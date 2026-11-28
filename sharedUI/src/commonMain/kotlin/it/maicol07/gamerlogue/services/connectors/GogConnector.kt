@@ -2,10 +2,12 @@ package it.maicol07.gamerlogue.services.connectors
 
 import it.maicol07.gamerlogue.services.ExternalGameRef
 import it.maicol07.gamerlogue.services.ExternalService
+import it.maicol07.gamerlogue.services.ReviewChange
 import it.maicol07.gamerlogue.services.ServiceConnector
 import it.maicol07.gamerlogue.services.SyncScripts
 import it.maicol07.gamerlogue.services.WebStep
 import it.maicol07.gamerlogue.services.WishlistWrite
+import it.maicol07.gamerlogue.services.reviewsJson
 import it.maicol07.gamerlogue.services.uidJsonArray
 import it.maicol07.gamerlogue.services.webProfile
 import it.maicol07.gamerlogue.services.webRefs
@@ -71,6 +73,44 @@ class GogConnector : ServiceConnector(ExternalService.GOG, host = "www.gog.com",
         }
         """.trimIndent(),
     )))
+
+    override val reviewRatingStep = 20
+
+    // The product page's own save (`PATCH /products/{id}/reviews`, with the page's token): stars 1–5, and a text as
+    // title + description; a rating alone goes with no content, like the page's star widget. GOG wants a rating with
+    // every review.
+    override val reviewWrite: (List<ReviewChange>) -> WebStep = { changes ->
+        WebStep(
+            ACCOUNT,
+            SyncScripts.wrap(
+                """
+                const changes = ${changes.reviewsJson()};
+                let token = window.gogAccessToken;
+                if (!token) throw new Error('GOG access token is missing');
+                out = [];
+                for (const [n, c] of changes.entries()) {
+                    if (__glCancelled()) break;
+                    __glProgress(n, changes.length);
+                    if (!c.rating) { __glSkip(c.name, 'REJECTED'); continue; }
+                    let body = { rating: { value: Math.min(5, Math.max(1, Math.round(c.rating / 20))) } };
+                    let parts = __glReviewParts(c.text);
+                    if (parts.body.trim()) {
+                        let title = parts.title || parts.body.split('\n')[0].slice(0, 60);
+                        body.content = { title: title, description: parts.body, language: navigator.language || 'en-US' };
+                    }
+                    let r = await fetch('https://reviews.gog.com/v1/products/' + c.uid + '/reviews', {
+                        method: 'PATCH',
+                        credentials: 'omit',
+                        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+                        body: JSON.stringify(body),
+                    });
+                    if (r.ok) out.push({ uid: c.uid, name: c.name, gameId: c.gameId });
+                    else { console.log('[GL] gog review ' + c.uid + ' HTTP ' + r.status); __glSkip(c.name, 'REJECTED'); }
+                }
+                """.trimIndent()
+            ),
+        )
+    }
 
     override val wishlist = webRefs(WebStep(ACCOUNT, SyncScripts.wrap(
         paginated("https://www.gog.com/account/wishlist/search?sortBy=date_added&page="),

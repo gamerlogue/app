@@ -45,6 +45,7 @@ import gamerlogue.sharedui.generated.resources.sync__help
 import gamerlogue.sharedui.generated.resources.sync__history
 import gamerlogue.sharedui.generated.resources.sync__history_empty
 import gamerlogue.sharedui.generated.resources.sync__kind_library
+import gamerlogue.sharedui.generated.resources.sync__kind_reviews
 import gamerlogue.sharedui.generated.resources.sync__kind_wishlist
 import gamerlogue.sharedui.generated.resources.sync__removed_confirm_text
 import gamerlogue.sharedui.generated.resources.sync__removed_confirm_title
@@ -147,6 +148,8 @@ fun SyncHistoryView() {
                     val action = when (run.kind) {
                         SyncKind.LIBRARY -> ServiceSyncAction.PREVIEW_LIBRARY_SYNC
                         SyncKind.WISHLIST -> ServiceSyncAction.PREVIEW_WISHLIST
+                        // The review sync has no match step: the import preview's picks are remembered for it.
+                        SyncKind.REVIEWS -> ServiceSyncAction.IMPORT_LIBRARY
                     }
                     navigationState.backStack.add(RootNavTree.ServiceSync(run.service, action))
                 },
@@ -318,6 +321,7 @@ internal val SyncKind.label
     get() = when (this) {
         SyncKind.WISHLIST -> Res.string.sync__kind_wishlist
         SyncKind.LIBRARY -> Res.string.sync__kind_library
+        SyncKind.REVIEWS -> Res.string.sync__kind_reviews
     }
 
 private val SyncTrigger.label

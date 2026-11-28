@@ -120,6 +120,10 @@ data class ResolvedRefs(
 internal fun List<StatusChange>.jsonArray(): String =
     scriptJson.encodeToString(ListSerializer(StatusChange.serializer()), this)
 
+/** JSON array literal of the reviews, for embedding in a [ServiceConnector.reviewWrite] script. */
+internal fun List<ReviewChange>.reviewsJson(): String =
+    scriptJson.encodeToString(ListSerializer(ReviewChange.serializer()), this)
+
 // Defaults are encoded too: the scripts read every field, and an omitted default (e.g. an empty
 // `platformIds`) would reach them as `undefined` instead of an empty list.
 private val scriptJson = Json { encodeDefaults = true }

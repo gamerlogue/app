@@ -195,7 +195,7 @@ class ReviewEditorViewModel(@InjectedParam private val entryId: String) : BaseVi
         val saved = safeRequest { entry.save() }.isOk
         saveLoading = false
         if (saved) {
-            libraryChanges.notifyChanged(LibraryChange.Other)
+            libraryChanges.notifyChanged(LibraryChange.Reviewed)
             onSaved()
         }
     }

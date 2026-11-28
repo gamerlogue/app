@@ -23,6 +23,7 @@ import gamerlogue.sharedui.generated.resources.sync__help_library
 import gamerlogue.sharedui.generated.resources.sync__help_none
 import gamerlogue.sharedui.generated.resources.sync__help_removed
 import gamerlogue.sharedui.generated.resources.sync__help_removed_here
+import gamerlogue.sharedui.generated.resources.sync__help_reviews
 import gamerlogue.sharedui.generated.resources.sync__help_skipped
 import gamerlogue.sharedui.generated.resources.sync__help_to_confirm
 import gamerlogue.sharedui.generated.resources.sync__help_trigger_change
@@ -75,6 +76,7 @@ private fun SyncRun.startText(service: String): String = when (trigger) {
 private fun SyncRun.kindText(service: String): String = when (kind) {
     SyncKind.LIBRARY -> stringResource(Res.string.sync__help_library, service)
     SyncKind.WISHLIST -> stringResource(Res.string.sync__help_wishlist, service)
+    SyncKind.REVIEWS -> stringResource(Res.string.sync__help_reviews, service)
 }
 
 /** What each part of the outcome means, for the parts this run has. */

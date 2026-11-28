@@ -33,6 +33,7 @@ import gamerlogue.sharedui.generated.resources.settings__service_phase_writing
 import it.maicol07.gamerlogue.services.DataSource
 import it.maicol07.gamerlogue.services.ExternalGameRef
 import it.maicol07.gamerlogue.services.LibrarySync
+import it.maicol07.gamerlogue.services.ReviewSyncChange
 import it.maicol07.gamerlogue.services.ServiceConnector
 import it.maicol07.gamerlogue.services.SkipReason
 import it.maicol07.gamerlogue.services.SkippedWrite
@@ -100,6 +101,14 @@ interface WebSession {
      * preview the outgoing direction before writing to the store.
      */
     suspend fun confirmPush(games: List<LibrarySync.OutgoingGame>): List<LibrarySync.OutgoingGame>
+
+    /**
+     * Show the review sync's [changes] and suspend until the user settles them: the ones to apply, each with the side
+     * to keep as its winner. With nobody to ask (the default), only the settled ones go: a conflict waits for a
+     * reviewed sync.
+     */
+    suspend fun confirmReviews(changes: List<ReviewSyncChange>): List<ReviewSyncChange> =
+        changes.filter { it.winner != null }
 }
 
 /** Track foreground/background so a paused WebView doesn't look like a stuck script (see [ServiceWebViewSession.hostActive]). */
@@ -274,10 +283,15 @@ class ServiceWebViewSession internal constructor(
 ) : WebSession {
     private var pending: CompletableDeferred<String?>? = null
     private var confirm: CompletableDeferred<List<LibrarySync.OutgoingGame>>? = null
+    private var reviewsConfirm: CompletableDeferred<List<ReviewSyncChange>>? = null
 
     var loginDone by mutableStateOf(false)
         private set
     var pendingConfirm by mutableStateOf<List<LibrarySync.OutgoingGame>?>(null)
+        private set
+
+    /** The review sync plan waiting for the user ([confirmReviews]), null when none is. */
+    var pendingReviews by mutableStateOf<List<ReviewSyncChange>?>(null)
         private set
     var awaitingLogin by mutableStateOf(false)
         private set
@@ -370,6 +384,24 @@ class ServiceWebViewSession internal constructor(
     /** Called by the checklist body with the user's selection. */
     fun resolveConfirm(selected: List<LibrarySync.OutgoingGame>) {
         confirm?.complete(selected)
+    }
+
+    override suspend fun confirmReviews(changes: List<ReviewSyncChange>): List<ReviewSyncChange> {
+        if (changes.isEmpty()) return emptyList()
+        val deferred = CompletableDeferred<List<ReviewSyncChange>>()
+        reviewsConfirm = deferred
+        pendingReviews = changes
+        try {
+            return deferred.await()
+        } finally {
+            pendingReviews = null
+            reviewsConfirm = null
+        }
+    }
+
+    /** Called by the review plan with the changes to apply, each with the side kept. */
+    fun resolveReviews(chosen: List<ReviewSyncChange>) {
+        reviewsConfirm?.complete(chosen)
     }
 
     override suspend fun awaitLogin(connector: ServiceConnector) {

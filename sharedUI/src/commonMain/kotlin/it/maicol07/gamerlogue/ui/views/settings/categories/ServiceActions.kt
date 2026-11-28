@@ -36,12 +36,14 @@ import gamerlogue.sharedui.generated.resources.settings__service_import_library
 import gamerlogue.sharedui.generated.resources.settings__service_sync_library
 import gamerlogue.sharedui.generated.resources.settings__service_sync_now
 import gamerlogue.sharedui.generated.resources.settings__service_sync_now_tooltip
+import gamerlogue.sharedui.generated.resources.settings__service_sync_reviews
 import gamerlogue.sharedui.generated.resources.settings__service_sync_wishlist
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.BookmarkW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.DownloadW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.KeyboardArrowRightW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PlayCircleW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.RateReviewW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SyncW500Rounded
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
@@ -101,7 +103,8 @@ internal fun CollapsibleServices(
 /**
  * Second-level list with a connected service's actions. The wishlist row is shown only for services with a
  * wishlist ([wishlistSync] non-null: its auto-sync flag). The library row syncs when the service can be
- * written to ([librarySync] non-null: the auto-sync flag), and is a plain import otherwise. The rows are shaped
+ * written to ([librarySync] non-null: the auto-sync flag), and is a plain import otherwise. The review row is shown
+ * for services whose reviews can be written ([reviewSync] non-null: its auto-sync flag). The rows are shaped
  * as segments after [segmentOffset] leading ones (e.g. a header segment above them in the same group).
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -113,11 +116,15 @@ internal fun ServiceActions(
     librarySync: Boolean?,
     onToggleLibrarySync: (Boolean) -> Unit,
     onLibrarySyncNow: () -> Unit,
+    reviewSync: Boolean?,
+    onToggleReviewSync: (Boolean) -> Unit,
+    onReviewSyncNow: () -> Unit,
     onImport: () -> Unit,
     segmentOffset: Int,
     modifier: Modifier = Modifier,
 ) = SegmentedListLayout(modifier.fillMaxWidth()) {
-    val count = segmentOffset + if (wishlistSync != null) 2 else 1
+    val count = segmentOffset + 1 + (if (wishlistSync != null) 1 else 0) + if (reviewSync != null) 1 else 0
+    val libraryIndex = count - 1 - if (reviewSync != null) 1 else 0
     if (wishlistSync != null) {
         SyncToggleItem(
             enabled = wishlistSync,
@@ -135,16 +142,26 @@ internal fun ServiceActions(
             onSyncNow = onLibrarySyncNow,
             icon = Icons.SyncW500Rounded,
             label = Res.string.settings__service_sync_library,
-            shapes = ListItemDefaults.segmentedShapes(count - 1, count),
+            shapes = ListItemDefaults.segmentedShapes(libraryIndex, count),
         )
     } else {
         SegmentedListItem(
             onClick = onImport,
-            shapes = ListItemDefaults.segmentedShapes(count - 1, count),
+            shapes = ListItemDefaults.segmentedShapes(libraryIndex, count),
             colors = ListItemDefaults.expressiveSegmentedColors(),
             leadingContent = { Icon(Icons.DownloadW500Rounded, contentDescription = null) },
             trailingContent = { Icon(Icons.KeyboardArrowRightW500Rounded, contentDescription = null) },
         ) { Text(stringResource(Res.string.settings__service_import_library)) }
+    }
+    if (reviewSync != null) {
+        SyncToggleItem(
+            enabled = reviewSync,
+            onToggle = onToggleReviewSync,
+            onSyncNow = onReviewSyncNow,
+            icon = Icons.RateReviewW500Rounded,
+            label = Res.string.settings__service_sync_reviews,
+            shapes = ListItemDefaults.segmentedShapes(count - 1, count),
+        )
     }
 }
 

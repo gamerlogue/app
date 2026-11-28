@@ -264,6 +264,13 @@ private fun LinkedServicesContent(
                     }
                 },
                 onLibrarySyncNow = { navigateToSync(service, ServiceSyncAction.PREVIEW_LIBRARY_SYNC) },
+                reviewSync = state.reviewSync.takeIf { viewModel.connector(service).reviewWrite != null },
+                onToggleReviewSync = { enabled ->
+                    viewModel.toggleReviewSync(service, enabled)
+                    // Like the library: the first sync is the reviewed one; this run shows its plan.
+                    if (enabled) navigateToSync(service, ServiceSyncAction.SYNC_REVIEWS)
+                },
+                onReviewSyncNow = { navigateToSync(service, ServiceSyncAction.SYNC_REVIEWS) },
                 onImport = { navigateToSync(service, ServiceSyncAction.IMPORT_LIBRARY) },
                 segmentOffset = segmentOffset,
                 modifier = modifier,

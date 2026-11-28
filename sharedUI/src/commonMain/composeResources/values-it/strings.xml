@@ -332,6 +332,7 @@
     <string name="sync__status_new">Nuovi esiti di sincronizzazione</string>
     <string name="sync__kind_wishlist">Wishlist</string>
     <string name="sync__kind_library">Libreria</string>
+    <string name="sync__kind_reviews">Recensioni</string>
     <string name="sync__trigger_manual">Manuale</string>
     <string name="sync__trigger_change">Dopo una modifica</string>
     <string name="sync__trigger_periodic">Periodica</string>
@@ -404,6 +405,7 @@
     <string name="sync__help_trigger_change">È partita da sola un minuto e mezzo dopo una modifica alla tua libreria, per portarla su %1$s.</string>
     <string name="sync__help_trigger_periodic">È partita da sola, all'intervallo impostato in Servizi collegati, per tenere allineati %1$s e Gamerlogue.</string>
     <string name="sync__help_library">Una sincronizzazione della libreria confronta lo stato di ogni gioco sui due lati con l'ultima sincronizzazione: quello che è cambiato su %1$s viene ricevuto qui, quello che è cambiato qui viene inviato lì.</string>
+    <string name="sync__help_reviews">Una sincronizzazione delle recensioni confronta il voto e la recensione di ogni gioco sui due lati con l'ultima sincronizzazione: quello che è cambiato su %1$s viene ricevuto qui, quello che è cambiato qui viene inviato lì. Quando sono cambiati entrambi, scegli tu nella sincronizzazione con anteprima.</string>
     <string name="sync__help_wishlist">Una sincronizzazione della wishlist aggiunge al tuo backlog i giochi della tua wishlist di %1$s, e invia lì i giochi del backlog che non possiedi.</string>
     <string name="sync__help_none">Gamerlogue e %1$s erano già allineati: non c'era niente da cambiare.</string>
     <string name="sync__help_conflicts">Un conflitto è un gioco cambiato su entrambi i lati dall'ultima sincronizzazione: non viene mai risolto da solo. Risolvilo con Sincronizza ora (▶) sul servizio in Servizi collegati.</string>
@@ -474,9 +476,14 @@
     <string name="settings__sync_title_import_library">Importazione libreria</string>
     <string name="settings__sync_title_sync_library">Sincronizzazione libreria</string>
     <string name="settings__service_sync_library">Sincronizza libreria</string>
+    <string name="settings__sync_title_sync_reviews">Sincronizzazione recensioni</string>
+    <string name="settings__service_sync_reviews">Sincronizza recensioni e voti</string>
     <string name="settings__library_sync_summary">Libreria sincronizzata</string>
     <string name="settings__library_sync_pulled">Aggiornati dal tracker</string>
     <string name="settings__library_sync_pushed">Inviati al tracker</string>
+    <string name="settings__reviews_sync_summary">Recensioni sincronizzate</string>
+    <string name="settings__reviews_sync_pulled">Aggiornate dal servizio</string>
+    <string name="settings__reviews_sync_pushed">Inviate al servizio</string>
     <string name="settings__library_sync_continue">Continua</string>
     <string name="settings__library_sync_apply">Sincronizza</string>
     <string name="settings__library_sync_nothing">È già tutto sincronizzato</string>
@@ -486,6 +493,9 @@
     <string name="settings__library_sync_status_change">Gamerlogue: %1$s · %2$s: %3$s</string>
     <string name="settings__library_sync_missing">assente</string>
     <string name="settings__library_sync_hint">Controlla cosa cambierà da una parte e dall'altra. Tocca un gioco per escluderlo da questa sincronizzazione; per ogni conflitto, scegli quale stato mantenere.</string>
+    <string name="settings__reviews_plan_title">Recensioni da sincronizzare</string>
+    <string name="settings__reviews_sync_hint">Controlla quali recensioni cambieranno da una parte e dall'altra. Tocca una recensione per leggerla tutta; togli la spunta a un gioco per escluderlo da questa sincronizzazione; per ogni conflitto, scegli quale recensione mantenere. Se mantieni l'altra parte, una recensione con sezioni viene sostituita da una semplice.</string>
+    <string name="settings__reviews_sync_none">nessuna recensione</string>
     <plurals name="settings__library_sync_conflicts_left">
         <item quantity="one">%1$d conflitto da risolvere con una sincronizzazione manuale</item>
         <item quantity="other">%1$d conflitti da risolvere con una sincronizzazione manuale</item>
@@ -508,6 +518,7 @@
     <string name="settings__service_skip_not_found">Non trovato sul servizio</string>
     <string name="settings__service_skip_unconfirmed">Il servizio non l’ha confermato</string>
     <string name="settings__service_skip_unsupported_account">Account non supportato (ad es. la regione)</string>
+    <string name="settings__service_skip_text_too_short">Testo troppo corto per il servizio: è stato inviato solo il voto</string>
     <string name="settings__service_technical_details">Dettagli tecnici</string>
     <string name="settings__service_connect">Collega</string>
     <string name="settings__service_disconnect">Scollega</string>

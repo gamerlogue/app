@@ -3,6 +3,7 @@ package it.maicol07.gamerlogue.services.connectors
 import it.maicol07.gamerlogue.services.DataSource
 import it.maicol07.gamerlogue.services.ExternalGameRef
 import it.maicol07.gamerlogue.services.ExternalService
+import it.maicol07.gamerlogue.services.ReviewChange
 import it.maicol07.gamerlogue.services.ServiceConnector
 import it.maicol07.gamerlogue.services.StatusChange
 import it.maicol07.gamerlogue.services.SyncScripts
@@ -11,6 +12,7 @@ import it.maicol07.gamerlogue.services.WishlistWrite
 import it.maicol07.gamerlogue.services.jsonArray
 import it.maicol07.gamerlogue.services.parseWriteResult
 import it.maicol07.gamerlogue.services.refsJson
+import it.maicol07.gamerlogue.services.reviewsJson
 import it.maicol07.gamerlogue.services.webProfile
 import it.maicol07.gamerlogue.services.webRefs
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
@@ -248,6 +250,40 @@ class BackloggeryConnector :
                 """.trimIndent()
             ),
             reload = false,
+        )
+    }
+
+    override val reviewRatingStep = 10
+
+    // The editor's Review tab: the same update as a status write, with `review_viewed` set (the server keeps the review
+    // and rating otherwise, which is what the status writes rely on). The rating is in half stars, empty = none.
+    override val reviewWrite: (List<ReviewChange>) -> WebStep = { changes ->
+        WebStep(
+            HOME,
+            SyncScripts.wrap(
+                """
+                $API_JS
+                const changes = ${changes.reviewsJson()};
+                let rows = {};
+                (await __bgLibrary()).forEach(function(g) { rows[String(g.game_inst_id)] = g; });
+                out = [];
+                for (const [n, c] of changes.entries()) {
+                    if (__glCancelled()) break;
+                    __bgProgress(n, changes.length);
+                    let info = await __bgPost('fetch_gameinfo.php', { game_inst_id: Number(c.uid) });
+                    let game = info && info.status && info.payload;
+                    if (!game || Array.isArray(game)) { __glSkip(c.name, 'UNREADABLE'); continue; }
+                    let review = c.text || '';
+                    let body = Object.assign(__bgEdit(rows[c.uid] || {}, game), {
+                        review: review, has_review: review.length > 0, review_viewed: true,
+                        rating: c.rating ? String(Math.round(c.rating / 10)) : '', is_stealth: false,
+                    });
+                    let saved = await __bgPost('update_game.php', body);
+                    if (saved && saved.status) out.push({ uid: c.uid, name: c.name, gameId: c.gameId });
+                    else __glSkip(c.name, 'REJECTED');
+                }
+                """.trimIndent()
+            ),
         )
     }
 

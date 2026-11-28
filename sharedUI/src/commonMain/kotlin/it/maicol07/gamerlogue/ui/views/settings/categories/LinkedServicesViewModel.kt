@@ -10,6 +10,7 @@ import it.maicol07.gamerlogue.services.ExternalService
 import it.maicol07.gamerlogue.services.IgdbUnavailableException
 import it.maicol07.gamerlogue.services.LibraryLoadException
 import it.maicol07.gamerlogue.services.LibrarySync
+import it.maicol07.gamerlogue.services.ReviewSyncState
 import it.maicol07.gamerlogue.services.ScriptWriteException
 import it.maicol07.gamerlogue.services.ServiceConnector
 import it.maicol07.gamerlogue.services.ServiceProfile
@@ -52,6 +53,9 @@ enum class ServiceSyncAction {
 
     /** Writes the tracker side of a reviewed library sync (handed over by the preview). */
     APPLY_LIBRARY_SYNC,
+
+    /** Review sync: reads the service, then shows the plan to settle before writing either side. */
+    SYNC_REVIEWS,
 }
 
 /**
@@ -64,6 +68,8 @@ enum class ServiceSyncAction {
  * the preview screen. Per-service link flags are kept in [settings] (the actual session lives in the
  * WebView cookies); [refreshAll] re-reads them when the list returns to the foreground.
  */
+// Each one is a store the list's flows read or clear on disconnect.
+@Suppress("LongParameterList")
 @KoinViewModel
 class LinkedServicesViewModel(
     private val connectors: Map<ExternalService, ServiceConnector>,
@@ -72,6 +78,7 @@ class LinkedServicesViewModel(
     private val trackerSync: TrackerSync,
     private val runner: SyncRunner,
     private val coordinator: SyncCoordinator,
+    private val reviewState: ReviewSyncState,
 ) : StateViewModel<LinkedServicesViewModel.UiState>(UiState()) {
 
 
@@ -79,6 +86,7 @@ class LinkedServicesViewModel(
         val connected: Boolean = false,
         val wishlistSync: Boolean = false,
         val librarySync: Boolean = false,
+        val reviewSync: Boolean = false,
         val lastSyncAt: Long? = null,
         val busy: Boolean = false,
         val profile: ServiceProfile? = null,
@@ -127,6 +135,11 @@ class LinkedServicesViewModel(
         refresh(service)
     }
 
+    fun toggleReviewSync(service: ExternalService, enabled: Boolean) {
+        settings.putBoolean(key(service, SyncCoordinator.REVIEW_SYNC), enabled)
+        refresh(service)
+    }
+
     /** Whether [service] was ever synced: the first sync must go through the preview, never unattended. */
     suspend fun hasSyncedLibrary(service: ExternalService) = trackerSync.base(service).isNotEmpty()
 
@@ -135,6 +148,7 @@ class LinkedServicesViewModel(
         viewModelScope.launch {
             trackerSync.forget(service)
             librarySync.wishlistState.forget(service)
+            reviewState.forget(service)
         }
         refresh(service)
         clearSession(service)
@@ -239,6 +253,9 @@ class LinkedServicesViewModel(
     suspend fun runLibrarySync(service: ExternalService, session: WebSession) =
         runManual(service, SyncKind.LIBRARY, session)
 
+    suspend fun runReviewSync(service: ExternalService, session: WebSession) =
+        runManual(service, SyncKind.REVIEWS, session)
+
     /** A sync the [coordinator] records in the history; a failure ends in [SyncOutcome.Failed]. */
     private suspend fun runManual(service: ExternalService, kind: SyncKind, session: WebSession) {
         setBusy(service, true)
@@ -295,6 +312,7 @@ class LinkedServicesViewModel(
         connected = isConnected(service),
         wishlistSync = isWishlistSyncEnabled(service),
         librarySync = settings.getBoolean(key(service, SyncCoordinator.LIBRARY_SYNC), false),
+        reviewSync = settings.getBoolean(key(service, SyncCoordinator.REVIEW_SYNC), false),
         lastSyncAt = lastSyncAt(service),
         profile = profile(service),
     )
@@ -324,6 +342,7 @@ class LinkedServicesViewModel(
 
             settings.remove(key(service, SyncCoordinator.WISHLIST_SYNC))
             settings.remove(key(service, SyncCoordinator.LIBRARY_SYNC))
+            settings.remove(key(service, SyncCoordinator.REVIEW_SYNC))
             settings.remove(key(service, SyncRunner.LAST_SYNC_AT))
             settings.remove(key(service, "profile"))
             settings.remove(key(service, ServiceConnector.HANDLE_KEY))

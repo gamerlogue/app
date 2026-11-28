@@ -27,6 +27,7 @@ class SyncRunner(
     private val librarySync: LibrarySync,
     private val trackerSync: TrackerSync,
     private val matcher: GameMatcher,
+    private val reviewState: ReviewSyncState,
 ) {
     /**
      * Whether [kind] can run for [service] with nobody to review it: the service supports it and, for a library
@@ -37,7 +38,65 @@ class SyncRunner(
         return when (kind) {
             SyncKind.WISHLIST -> connector.wishlist != null
             SyncKind.LIBRARY -> connector.statusWrite != null && trackerSync.base(service).isNotEmpty()
+            // A first sync can't overwrite anything unattended: with no baseline, two different reviews conflict.
+            SyncKind.REVIEWS -> connector.reviewWrite != null
         }
+    }
+
+    /**
+     * Review sync: reads the service's games (their refs carry the reviews), plans against the baseline, lets the
+     * session settle the plan ([WebSession.confirmReviews]: unattended, the conflicts wait), then pulls and pushes what
+     * was kept and records it. Name guesses are left out, as in [syncLibrary]. Null for a service whose reviews can only
+     * be imported.
+     */
+    suspend fun syncReviews(service: ExternalService, session: WebSession): SyncOutcome.ReviewsSynced? {
+        val connector = connectors.getValue(service)
+        val write = connector.reviewWrite ?: return null
+        session.awaitLogin(connector)
+        val refs = session.read(connector.ownedGames, SyncPhase.READING)
+        val entries = librarySync.allEntries().toMutableList()
+        val (remote, _, unsure) = trackerSync.resolve(connector, refs)
+        val step = connector.reviewRatingStep
+        val local = entries.associate { it.gameId to localReview(it) }
+        val plan = planReviewSync(local, remote, reviewState.base(service), step, canWrite = true)
+        reviewState.record(service, plan.agreed)
+        // Named and shown as IGDB knows the game, like the history.
+        val games = gamesById(plan.changes.map { it.gameId })
+        val chosen = session.confirmReviews(
+            plan.changes.map { c -> games[c.gameId]?.let { c.copy(name = it.name, coverImageId = it.cover?.image_id) } ?: c },
+        )
+        val (pulls, pushes) = chosen.partition { it.winner == SyncSide.REMOTE }
+        val pulled = librarySync.applyReviews(pulls.associate { it.gameId to it.remote }, entries)
+        reviewState.record(
+            service,
+            pulls.filter { it.gameId in pulled }.associate { it.gameId to SyncedReview(it.uid, it.remote, it.remote) },
+        )
+        val outgoing = pushes.map { c ->
+            val rating = c.local.rating?.let { r -> step?.let { roundToStep(r, it) } }
+            ReviewChange(c.gameId, c.uid, c.name, rating, c.local.text)
+        }
+        val missed = mutableListOf<String>()
+        val pushed = session.writeBatches(outgoing, write) { batch, written ->
+            missed += unconfirmed(batch, written) { listOf(it.gameId.toString(), it.uid, it.name) }.map { it.name }
+            val done = written.mapNotNull { it.gameId }.toSet()
+            // Unknown until the next read shows how the service stored it.
+            reviewState.record(
+                service,
+                pushes.filter { it.gameId in done }.associate { it.gameId to SyncedReview(it.uid, it.local, null) },
+            )
+        }
+        setLastSyncAt(service)
+        val skipped = session.leftOut(missed, outgoing.associate { it.name to it.gameId })
+        val left = skipped.mapTo(mutableSetOf()) { it.name }
+        return SyncOutcome.ReviewsSynced(
+            pulled.size,
+            pushed,
+            skipped,
+            conflicts = plan.changes.count { c -> c.winner == null && chosen.none { it.gameId == c.gameId } },
+            received = pulled.map { syncGame(it, games, null) },
+            sent = outgoing.filterNot { it.name in left }.map { syncGame(it.gameId, games, null, it.name) },
+            toConfirm = unsure.map { it.pending() },
+        )
     }
 
     /** Two-way wishlist sync: pulls the store wishlist, then pushes the backlog games missing from it. */
@@ -142,6 +201,8 @@ class SyncRunner(
                 val remove = connector.wishlistRemove
                 if (remove == null) emptyList() else refs.flatMap { removeFromWishlist(connector, session, remove, it) }
             }
+            // Removals come from the library and wishlist syncs only.
+            SyncKind.REVIEWS -> emptyList()
         }.mapTo(mutableSetOf()) { it.uid }
         val removed = refs.filter { it.uid in removedUids }.mapNotNullTo(mutableSetOf()) { it.gameId }
         if (kind == SyncKind.LIBRARY) trackerSync.prune(service, removed)

@@ -264,6 +264,16 @@ abstract class ServiceConnector(
         @Suppress("SameReturnValue")
         get() = null
 
+    /** Writes [ReviewChange]s onto the service in one step, delivering a ref (uid + [ExternalGameRef.gameId]) per game
+     *  written; null when its reviews can only be imported. */
+    open val reviewWrite: ((List<ReviewChange>) -> WebStep)?
+        @Suppress("SameReturnValue")
+        get() = null
+
+    /** The step of the service's ratings on Gamerlogue's 0–100 scale (10 = half stars of five, 20 = five stars), or null
+     *  when it has no rating, only a text. */
+    open val reviewRatingStep: Int? = 1
+
     /** Adjust an IGDB store URL before navigating to it for a push (e.g. strip the locale segment). */
     open fun normalizePushUrl(url: String): String = url
 
@@ -357,6 +367,9 @@ internal fun parseRefsJson(raw: String?): List<ExternalGameRef> {
 enum class SkipReason {
     ALREADY_PRESENT, NO_PLATFORM, PLATFORM_REJECTED, REJECTED, NOTES_TOO_LONG, UNREADABLE, NOT_FOUND, UNCONFIRMED,
     UNSUPPORTED_ACCOUNT,
+
+    /** The review text is too short for the service: only the rating went. */
+    TEXT_TOO_SHORT,
 }
 
 /** A game a write left out, by [name] as the script reports it; the IGDB game and its cover once the sync knows them. */
@@ -462,6 +475,9 @@ object SyncScripts {
      * - `__glSkip(name, reason)` — report a game the write left out, with a [SkipReason] name. Best-effort.
      * - `__glHtmlText(html)` — a review's HTML as Markdown text: paragraphs and line breaks kept, bold and italics
      *   marked, every other tag dropped. Parsed inert (DOMParser runs no scripts).
+     * - `__glMdHtml(md)` — the reverse for a write: escaped Markdown as paragraphs, line breaks, bold and italics.
+     * - `__glReviewParts(text)` — `{title, body}` of a review text: a leading `**title**` paragraph, as the reads write
+     *   a service's review title, else no title.
      */
     val HELPERS = """
         function __glSleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
@@ -484,6 +500,17 @@ object SyncScripts {
             doc.querySelectorAll('em, i').forEach(function(e) { e.replaceWith('*' + e.textContent + '*'); });
             doc.querySelectorAll('p, div, li').forEach(function(e) { e.append('\n\n'); });
             return doc.body.textContent.replace(/\n{3,}/g, '\n\n').trim();
+        }
+        function __glMdHtml(md) {
+            let esc = String(md || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return esc.split(/\n{2,}/).map(function(p) {
+                return '<p>' + p.replace(/\*\*([^*]+)\*\*/g, '<strong>${'$'}1</strong>')
+                    .replace(/\*([^*]+)\*/g, '<em>${'$'}1</em>').replace(/\n/g, '<br>') + '</p>';
+            }).join('');
+        }
+        function __glReviewParts(text) {
+            let m = String(text || '').match(/^\*\*([^*\n]+)\*\*\n\n([\s\S]*)${'$'}/);
+            return m ? { title: m[1], body: m[2] } : { title: '', body: String(text || '') };
         }
         async function __glPool(items, size, task) {
             let queue = items.slice();

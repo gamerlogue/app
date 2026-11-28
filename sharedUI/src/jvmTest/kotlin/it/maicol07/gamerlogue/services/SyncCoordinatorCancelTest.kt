@@ -62,7 +62,7 @@ class SyncCoordinatorCancelTest : StringSpec({
         val host = object : BackgroundWebHost {
             override suspend fun <T> withSession(block: suspend (WebSession) -> T): T = block(StuckSession)
         }
-        val runner = SyncRunner(connectors, settings, library, tracker, matcher)
+        val runner = SyncRunner(connectors, settings, library, tracker, matcher, ReviewSyncState(testSyncStorage()))
         return SyncCoordinator(settings, runner, history, host, LibraryChanges())
     }
 

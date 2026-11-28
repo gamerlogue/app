@@ -81,6 +81,8 @@ class WishlistSyncState(storage: SyncStorage) {
  * and [pullWishlist] (bidirectional additive merge; wishlist ≡ [GameLibraryStatus.BACKLOG]; a game removed on one
  * side since the last sync isn't added back there, see [WishlistSyncState]).
  */
+// The imports, the wishlist merge and the review saves share the library's load and save path.
+@Suppress("TooManyFunctions")
 @Single
 class LibrarySync(
     private val matcher: GameMatcher,
@@ -210,14 +212,33 @@ class LibrarySync(
 
     /** Give the [entries] with no review the rating and text of their game's service ref in [refs] (by IGDB id; see
      *  [reviewImports]). Returns how many saved successfully. */
-    suspend fun importReviews(refs: Map<Int, ExternalGameRef>, entries: MutableList<LibraryEntry>): Int {
+    suspend fun importReviews(refs: Map<Int, ExternalGameRef>, entries: MutableList<LibraryEntry>): Int =
+        saveReviews(entries, reviewImports(entries, refs).associate { (entry, ref) -> entry.gameId to ref }) { ref ->
+            ref.rating?.takeIf { it in 0..MAX_RATING }?.let { rating = it }
+            ref.review?.takeIf { it.isNotBlank() }?.let { review = it }
+        }.size
+
+    /** Replace the reviews of the [entries] named in [reviews] (by IGDB id) with those, sections included: a pulled
+     *  review is a plain one. Returns the ids saved. */
+    suspend fun applyReviews(reviews: Map<Int, ReviewValue>, entries: MutableList<LibraryEntry>): Set<Int> =
+        saveReviews(entries, reviews) { value ->
+            rating = value.rating
+            review = value.text
+            ratingDetails = null
+        }
+
+    /** Saves each of the [entries] named in [changes] with its change [apply]'d, and returns the ids saved. */
+    private suspend fun <T> saveReviews(
+        entries: MutableList<LibraryEntry>,
+        changes: Map<Int, T>,
+        apply: LibraryEntry.(T) -> Unit,
+    ): Set<Int> {
         val batch = Uuid.random().toString()
         // ponytail: one save at a time; reviews are few next to a library import, reuse persistEach's pool if not.
-        val saved = reviewImports(entries, refs).mapNotNull { (entry, ref) ->
+        val saved = entries.filter { it.gameId in changes }.mapNotNull { entry ->
             exceptionReporter.safeRequest {
                 entry.detachedCopy(::LibraryEntry).apply {
-                    ref.rating?.takeIf { it in 0..MAX_RATING }?.let { rating = it }
-                    ref.review?.takeIf { it.isNotBlank() }?.let { review = it }
+                    apply(changes.getValue(entry.gameId))
                     profileApi.saveImported(this, batch)
                     gameId = entry.gameId
                 }
@@ -227,7 +248,7 @@ class LibrarySync(
         entries.removeAll { it.gameId in ids }
         entries.addAll(saved)
         if (saved.isNotEmpty()) libraryChanges.notifyChanged(LibraryChange.Other)
-        return saved.size
+        return ids
     }
 
     /** Saves one entry per base game and returns the saved ones. */

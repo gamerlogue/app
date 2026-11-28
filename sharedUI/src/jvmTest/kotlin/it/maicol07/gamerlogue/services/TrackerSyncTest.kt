@@ -119,7 +119,14 @@ class TrackerSyncTest : StringSpec({
                 val tracker = TrackerSync(testSyncStorage(), matcher, library)
                 tracker.record(ExternalService.BACKLOGGD, mapOf(1 to SyncedGame("u1", GameLibraryStatus.PLAYING)))
                 val connector = BackloggdConnector()
-                val runner = SyncRunner(mapOf(connector.service to connector), settings, library, tracker, matcher)
+                val runner = SyncRunner(
+                    mapOf(connector.service to connector),
+                    settings,
+                    library,
+                    tracker,
+                    matcher,
+                    ReviewSyncState(testSyncStorage()),
+                )
                 val readsNothing = object : WebSession {
                     override val currentUrl: String = "https://backloggd.com/"
                     override suspend fun awaitLogin(connector: ServiceConnector) = Unit

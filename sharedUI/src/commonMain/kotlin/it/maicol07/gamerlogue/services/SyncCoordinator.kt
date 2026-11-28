@@ -17,7 +17,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
@@ -155,8 +154,14 @@ class SyncCoordinator(
     private suspend fun watchChanges(scheduler: SyncScheduler) {
         coroutineScope {
             launch {
-                libraryChanges.changes.filterIsInstance<LibraryChange.Saved>()
-                    .collect { schedulePush(scheduler, wishlist = it.status == GameLibraryStatus.BACKLOG) }
+                libraryChanges.changes.collect { change ->
+                    when (change) {
+                        is LibraryChange.Saved ->
+                            schedulePush(scheduler, wishlist = change.status == GameLibraryStatus.BACKLOG)
+                        LibraryChange.Reviewed -> schedulePush(scheduler, wishlist = false)
+                        LibraryChange.Other -> Unit
+                    }
+                }
             }
             launch {
                 settings.getIntFlow(PERIOD_KEY, DEFAULT_PERIOD_HOURS).collect { scheduler.period(it) }
@@ -196,6 +201,9 @@ class SyncCoordinator(
         ExternalService.entries.filter { isServiceSyncSupported && it.flag(CONNECTED) }.flatMap { service ->
             listOfNotNull(
                 SyncKind.LIBRARY.takeIf { service.flag(LIBRARY_SYNC) },
+                // ponytail: reviews run with every push and period, a review edit or not; a flag per change if the
+                // extra read gets in the way.
+                SyncKind.REVIEWS.takeIf { service.flag(REVIEW_SYNC) },
                 SyncKind.WISHLIST.takeIf { wishlist && service.flag(WISHLIST_SYNC) },
             ).filter { runner.runsUnattended(service, it) }.map { DueSync(service, it) }
         }
@@ -283,6 +291,7 @@ class SyncCoordinator(
                     when (kind) {
                         SyncKind.WISHLIST -> runner.syncWishlist(service, session)
                         SyncKind.LIBRARY -> runner.syncLibrary(service, session)
+                        SyncKind.REVIEWS -> runner.syncReviews(service, session)
                     }
                 }
                 // ponytail: one bound for a stuck script or page nobody watches; a background job gets about this
@@ -345,6 +354,17 @@ class SyncCoordinator(
                 toConfirm = outcome.toConfirm,
                 removedHere = outcome.removedHere,
             )
+            is SyncOutcome.ReviewsSynced -> run(
+                if (outcome.skipped.isEmpty() && outcome.conflicts == 0) SyncResult.OK else SyncResult.PARTIAL,
+            ).copy(
+                added = outcome.pulled,
+                pushed = outcome.pushed,
+                skipped = outcome.skipped,
+                conflicts = outcome.conflicts,
+                received = outcome.received,
+                sent = outcome.sent,
+                toConfirm = outcome.toConfirm,
+            )
             else -> run(SyncResult.OK)
         }
 
@@ -373,6 +393,7 @@ class SyncCoordinator(
         const val CONNECTED = "connected"
         const val WISHLIST_SYNC = "wishlistSync"
         const val LIBRARY_SYNC = "librarySync"
+        const val REVIEW_SYNC = "reviewSync"
 
         /** Hours between periodic syncs; 0 turns them off. */
         const val PERIOD_KEY = "sync.periodHours"

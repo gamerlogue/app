@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 import org.koin.core.annotation.Single
 
 @Serializable
-enum class SyncKind { WISHLIST, LIBRARY }
+enum class SyncKind { WISHLIST, LIBRARY, REVIEWS }
 
 /** What started a sync: the user on the sync screen, a library change, or the periodic pull. */
 @Serializable

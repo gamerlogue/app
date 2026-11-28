@@ -70,6 +70,23 @@ sealed interface SyncOutcome {
         val changedAnything: Boolean get() = pulled > 0 || pushed > 0 || skipped.isNotEmpty() || conflicts > 0
     }
 
+    /**
+     * [pulled] reviews updated from the service, [pushed] written to it, [skipped] writes the service didn't take (or
+     * took only in part), [conflicts] left for a reviewed sync, [received] and [sent] the games behind [pulled] and
+     * [pushed], [toConfirm] as in [WishlistSynced].
+     */
+    data class ReviewsSynced(
+        val pulled: Int,
+        val pushed: Int,
+        val skipped: List<SkippedWrite>,
+        val conflicts: Int,
+        val received: List<SyncGame> = emptyList(),
+        val sent: List<SyncGame> = emptyList(),
+        val toConfirm: List<PendingMatch> = emptyList(),
+    ) : SyncOutcome {
+        val changedAnything: Boolean get() = pulled > 0 || pushed > 0 || skipped.isNotEmpty() || conflicts > 0
+    }
+
     data object Failed : SyncOutcome
     data class IdsResynced(val updated: Int, val unmatched: Int) : SyncOutcome
 }

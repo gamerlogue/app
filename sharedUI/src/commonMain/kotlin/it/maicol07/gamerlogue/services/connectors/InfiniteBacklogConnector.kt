@@ -3,6 +3,7 @@ package it.maicol07.gamerlogue.services.connectors
 import it.maicol07.gamerlogue.services.ExternalGameRef
 import it.maicol07.gamerlogue.services.ExternalService
 import it.maicol07.gamerlogue.services.IgdbKey
+import it.maicol07.gamerlogue.services.ReviewChange
 import it.maicol07.gamerlogue.services.ServiceConnector
 import it.maicol07.gamerlogue.services.StatusChange
 import it.maicol07.gamerlogue.services.SyncScripts
@@ -10,6 +11,7 @@ import it.maicol07.gamerlogue.services.WebStep
 import it.maicol07.gamerlogue.services.WishlistWrite
 import it.maicol07.gamerlogue.services.jsonArray
 import it.maicol07.gamerlogue.services.refsJson
+import it.maicol07.gamerlogue.services.reviewsJson
 import it.maicol07.gamerlogue.services.uidJsonArray
 import it.maicol07.gamerlogue.services.webProfile
 import it.maicol07.gamerlogue.services.webRefs
@@ -155,6 +157,59 @@ class InfiniteBacklogConnector :
 
     // The site's own delete call, on every collection entry of the game (looked up as the edit page does); an
     // `entry-N` uid names the entry itself. A game with no entry left is already removed.
+    override val reviewRatingStep = 10
+
+    // As the site's forms do: the rating is its own record (`/ratings`, 1–10 half stars, one per user and game), the
+    // review another (`/reviews`, published, HTML), which the site takes only from 800 characters and with a score:
+    // a shorter text sends just the rating. A new review takes its platform and completion from the collection entry.
+    override val reviewWrite: (List<ReviewChange>) -> WebStep = { changes ->
+        WebStep(
+            HOME,
+            SyncScripts.wrap(
+                """
+                $API_JS
+                let me = await __ibMe();
+                if (!me.id) throw new Error('Infinite Backlog session is missing');
+                const changes = ${changes.reviewsJson()};
+                out = [];
+                for (const [n, c] of changes.entries()) {
+                    if (__glCancelled()) break;
+                    __glProgress(n, changes.length);
+                    let id = /^\d+$/.test(c.uid) ? Number(c.uid) : c.gameId;
+                    let score = c.rating ? Math.max(1, Math.round(c.rating / 10)) : null;
+                    // No rating yet answers 200 with an empty body.
+                    let rating = await __ibGet('/api/ratings?user_id=' + me.id + '&game_id=' + id).catch(function() {
+                        return null;
+                    });
+                    let ok = true;
+                    if (score && rating && rating.id) ok = await __ibSend('PUT', '/api/ratings/' + rating.id, { score: score });
+                    else if (score) ok = await __ibSend('POST', '/api/ratings', { game_id: id, score: score });
+                    else if (rating && rating.id) ok = await __ibSend('DELETE', '/api/ratings/' + rating.id);
+                    let parts = __glReviewParts(c.text);
+                    if (ok && parts.body.trim()) {
+                        if (parts.body.length < 800) {
+                            __glSkip(c.name, 'TEXT_TOO_SHORT');
+                        } else if (score) {
+                            let entry = __ibList(await __ibGet('/api/user_collections?user_id=' + me.id + '&game_id=' + id))[0] || {};
+                            let mine = await __ibGet('/api/reviews?user_id=' + me.id + '&game_id=' + id + '&limit=1&offset=0');
+                            let existing = __ibList(mine || [])[0];
+                            let review = {
+                                game_id: id, platform_id: entry.platform_id, language: (navigator.language || 'en').slice(0, 2),
+                                published: true, mature_content: false, completion: entry.completion || 'unfinished',
+                                spoilers: false, score: score, title: parts.title, content: __glMdHtml(parts.body),
+                            };
+                            ok = existing ? await __ibSend('PUT', '/api/reviews/' + existing.id, review)
+                                : await __ibSend('POST', '/api/reviews/', review);
+                        }
+                    }
+                    if (ok) out.push({ uid: c.uid, name: c.name, gameId: c.gameId });
+                    else __glSkip(c.name, 'REJECTED');
+                }
+                """.trimIndent()
+            ),
+        )
+    }
+
     override val statusRemove: (List<ExternalGameRef>) -> WebStep = { refs ->
         WebStep(HOME, SyncScripts.wrap("""
             $API_JS

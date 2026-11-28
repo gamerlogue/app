@@ -11,7 +11,10 @@ sealed interface LibraryChange {
     /** The user saved an entry, now with [status]. */
     data class Saved(val status: GameLibraryStatus) : LibraryChange
 
-    /** A change the background sync pushes nothing for: a removal (never propagated), a review, a sync's own writes. */
+    /** The user saved a review: the review syncs push it. */
+    data object Reviewed : LibraryChange
+
+    /** A change the background sync pushes nothing for: a removal (never propagated), a sync's own writes. */
     data object Other : LibraryChange
 }
 

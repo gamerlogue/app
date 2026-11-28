@@ -334,6 +334,7 @@
     <string name="sync__status_new">New sync results</string>
     <string name="sync__kind_wishlist">Wishlist</string>
     <string name="sync__kind_library">Library</string>
+    <string name="sync__kind_reviews">Reviews</string>
     <string name="sync__trigger_manual">Manual</string>
     <string name="sync__trigger_change">After a change</string>
     <string name="sync__trigger_periodic">Periodic</string>
@@ -406,6 +407,7 @@
     <string name="sync__help_trigger_change">It started on its own a minute and a half after you changed your library, to bring the change to %1$s.</string>
     <string name="sync__help_trigger_periodic">It started on its own, at the interval set in Linked Services, to keep %1$s and Gamerlogue in line.</string>
     <string name="sync__help_library">A library sync compares each game's status on both sides with the last sync: what changed on %1$s is received here, what changed here is sent there.</string>
+    <string name="sync__help_reviews">A review sync compares each game's rating and review on both sides with the last sync: what changed on %1$s is received here, what changed here is sent there. When both changed, the reviewed sync lets you choose.</string>
     <string name="sync__help_wishlist">A wishlist sync adds the games on your %1$s wishlist to your backlog, and sends there the backlog games you don't own.</string>
     <string name="sync__help_none">Gamerlogue and %1$s already agreed: there was nothing to change.</string>
     <string name="sync__help_conflicts">A conflict is a game changed on both sides since the last sync: it is never settled on its own. Settle it with Sync now (▶) on the service in Linked Services.</string>
@@ -476,9 +478,14 @@
     <string name="settings__sync_title_import_library">Importing library</string>
     <string name="settings__sync_title_sync_library">Syncing library</string>
     <string name="settings__service_sync_library">Sync library</string>
+    <string name="settings__sync_title_sync_reviews">Syncing reviews</string>
+    <string name="settings__service_sync_reviews">Sync reviews and ratings</string>
     <string name="settings__library_sync_summary">Library synced</string>
     <string name="settings__library_sync_pulled">Updated from the tracker</string>
     <string name="settings__library_sync_pushed">Sent to the tracker</string>
+    <string name="settings__reviews_sync_summary">Reviews synced</string>
+    <string name="settings__reviews_sync_pulled">Updated from the service</string>
+    <string name="settings__reviews_sync_pushed">Sent to the service</string>
     <string name="settings__library_sync_continue">Continue</string>
     <string name="settings__library_sync_apply">Sync</string>
     <string name="settings__library_sync_nothing">Everything is already in sync</string>
@@ -488,6 +495,9 @@
     <string name="settings__library_sync_status_change">Gamerlogue: %1$s · %2$s: %3$s</string>
     <string name="settings__library_sync_missing">missing</string>
     <string name="settings__library_sync_hint">Check what will change on each side. Tap a game to leave it out of this sync; for each conflict, pick which status to keep.</string>
+    <string name="settings__reviews_plan_title">Reviews to sync</string>
+    <string name="settings__reviews_sync_hint">Check which reviews will change on each side. Tap a review to read all of it; uncheck a game to leave it out of this sync; for each conflict, pick which review to keep. A review that has sections is replaced by a plain one if you keep the other side.</string>
+    <string name="settings__reviews_sync_none">no review</string>
     <plurals name="settings__library_sync_conflicts_left">
         <item quantity="one">%1$d conflict left: settle it with a manual sync</item>
         <item quantity="other">%1$d conflicts left: settle them with a manual sync</item>
@@ -510,6 +520,7 @@
     <string name="settings__service_skip_not_found">Not found on the service</string>
     <string name="settings__service_skip_unconfirmed">The service didn't confirm it</string>
     <string name="settings__service_skip_unsupported_account">The account isn't supported (e.g. its region)</string>
+    <string name="settings__service_skip_text_too_short">The text is too short for the service: only the rating was sent</string>
     <string name="settings__service_technical_details">Technical details</string>
     <string name="settings__service_connect">Connect</string>
     <string name="settings__service_disconnect">Disconnect</string>

@@ -73,6 +73,10 @@ import gamerlogue.sharedui.generated.resources.settings__library_sync_conflicts_
 import gamerlogue.sharedui.generated.resources.settings__library_sync_pulled
 import gamerlogue.sharedui.generated.resources.settings__library_sync_pushed
 import gamerlogue.sharedui.generated.resources.settings__library_sync_summary
+import gamerlogue.sharedui.generated.resources.settings__reviews_plan_title
+import gamerlogue.sharedui.generated.resources.settings__reviews_sync_pulled
+import gamerlogue.sharedui.generated.resources.settings__reviews_sync_pushed
+import gamerlogue.sharedui.generated.resources.settings__reviews_sync_summary
 import gamerlogue.sharedui.generated.resources.settings__service_progress_batch
 import gamerlogue.sharedui.generated.resources.settings__service_progress_count
 import gamerlogue.sharedui.generated.resources.settings__service_progress_of
@@ -84,6 +88,7 @@ import gamerlogue.sharedui.generated.resources.settings__service_skip_not_found
 import gamerlogue.sharedui.generated.resources.settings__service_skip_notes_too_long
 import gamerlogue.sharedui.generated.resources.settings__service_skip_platform_rejected
 import gamerlogue.sharedui.generated.resources.settings__service_skip_rejected
+import gamerlogue.sharedui.generated.resources.settings__service_skip_text_too_short
 import gamerlogue.sharedui.generated.resources.settings__service_skip_unconfirmed
 import gamerlogue.sharedui.generated.resources.settings__service_skip_unreadable
 import gamerlogue.sharedui.generated.resources.settings__service_skip_unsupported_account
@@ -102,6 +107,7 @@ import gamerlogue.sharedui.generated.resources.settings__sync_title_connect
 import gamerlogue.sharedui.generated.resources.settings__sync_title_import_library
 import gamerlogue.sharedui.generated.resources.settings__sync_title_refresh_profile
 import gamerlogue.sharedui.generated.resources.settings__sync_title_sync_library
+import gamerlogue.sharedui.generated.resources.settings__sync_title_sync_reviews
 import gamerlogue.sharedui.generated.resources.settings__sync_title_sync_wishlist
 import gamerlogue.sharedui.generated.resources.settings__wishlist_push_title
 import io.github.fopwoc.nav3ksp.annotation.Branch
@@ -181,6 +187,7 @@ fun ServiceSyncView(
             ServiceSyncAction.SYNC_WISHLIST -> viewModel.runWishlistSync(service, session)
             ServiceSyncAction.PUSH_WISHLIST -> viewModel.runWishlistPush(service, session)
             ServiceSyncAction.SYNC_LIBRARY -> viewModel.runLibrarySync(service, session)
+            ServiceSyncAction.SYNC_REVIEWS -> viewModel.runReviewSync(service, session)
             ServiceSyncAction.APPLY_LIBRARY_SYNC -> viewModel.runApplyLibrarySync(service, session)
             ServiceSyncAction.APPLY_RESYNC_IDS -> viewModel.runApplyResyncIds(service, session)
             ServiceSyncAction.RESYNC_IDS -> {
@@ -222,6 +229,9 @@ fun ServiceSyncView(
     val session = host.session
     val loginRequired = session.loginRequired
     val pending = session.pendingConfirm
+    val pendingReviews = session.pendingReviews
+    // A checklist or the review plan replaces the progress and hides the sheet.
+    val confirming = pending != null || pendingReviews != null
     val pushTitle = when (action) {
         ServiceSyncAction.SYNC_LIBRARY, ServiceSyncAction.APPLY_LIBRARY_SYNC -> Res.string.settings__library_push_title
         else -> Res.string.settings__wishlist_push_title
@@ -239,6 +249,8 @@ fun ServiceSyncView(
         ServiceSyncAction.SYNC_LIBRARY,
         ServiceSyncAction.PREVIEW_LIBRARY_SYNC,
         ServiceSyncAction.APPLY_LIBRARY_SYNC -> Res.string.settings__sync_title_sync_library
+
+        ServiceSyncAction.SYNC_REVIEWS -> Res.string.settings__sync_title_sync_reviews
     }
 
     // Closing a running flow interrupts it (writes already sent stay sent): ask first. Signing in or
@@ -257,7 +269,7 @@ fun ServiceSyncView(
 
     // The push review hides the sheet. Dropping the peek height to 0 instead crashed the scaffold: the partial
     // anchor vanished while the sheet was still animating to it.
-    val reviewing by rememberUpdatedState(pending != null)
+    val reviewing by rememberUpdatedState(confirming)
     val sheetState = rememberBottomSheetState(
         SheetValue.PartiallyExpanded,
         confirmValueChange = { it != SheetValue.Hidden || reviewing },
@@ -265,10 +277,10 @@ fun ServiceSyncView(
     val scaffoldState = rememberBottomSheetScaffoldState(bottomSheetState = sheetState)
 
     // Expand the sheet to a full, interactive WebView while login is needed; peek otherwise.
-    LaunchedEffect(loginRequired, pending != null) {
+    LaunchedEffect(loginRequired, confirming) {
         when {
             loginRequired -> sheetState.expand()
-            pending != null -> sheetState.hide()
+            confirming -> sheetState.hide()
             else -> sheetState.partialExpand()
         }
     }
@@ -279,16 +291,16 @@ fun ServiceSyncView(
         // While the WebView is interactive the sheet is expanded and stays put: the Android WebView doesn't
         // report reliably how much of a scroll it consumed (pages scrolling an inner container), so the
         // nested-scroll interop alone let the sheet steal drags. It collapses by itself once login is done.
-        sheetSwipeEnabled = !loginRequired && pending == null,
-        sheetDragHandle = { if (pending == null) SheetToggleHandle(sheetState) },
+        sheetSwipeEnabled = !loginRequired && !confirming,
+        sheetDragHandle = { if (!confirming) SheetToggleHandle(sheetState) },
         topBar = {
             MediumFlexibleTopAppBar(
                 title = {
                     Text(
-                        if (pending == null) {
-                            stringResource(title)
-                        } else {
-                            stringResource(pushTitle, stringResource(service.labelRes()))
+                        when {
+                            pending != null -> stringResource(pushTitle, stringResource(service.labelRes()))
+                            pendingReviews != null -> stringResource(Res.string.settings__reviews_plan_title)
+                            else -> stringResource(title)
                         }
                     )
                 },
@@ -355,7 +367,7 @@ fun ServiceSyncView(
         },
     ) { padding ->
         // The body is always padded by the peek height, even while the review hides the sheet: drop it then.
-        Box(Modifier.padding(if (pending == null) padding else PaddingValues()).fillMaxSize()) {
+        Box(Modifier.padding(if (!confirming) padding else PaddingValues()).fillMaxSize()) {
             val outcome = uiState.outcome
             when {
                 pending != null -> WishlistPushScreen(
@@ -366,6 +378,7 @@ fun ServiceSyncView(
                     onConfirm = session::resolveConfirm,
                     onSkip = { session.resolveConfirm(emptyList()) },
                 )
+                pendingReviews != null -> ReviewSyncPlan(service, pendingReviews, onApply = session::resolveReviews)
                 // Pop straight back to Linked Services unless there is something worth reporting.
                 finished && outcome == SyncOutcome.Failed ->
                     SyncReport(leftOut = emptyList(), session.console) { ErrorContent(onFinish) }
@@ -396,6 +409,21 @@ fun ServiceSyncView(
                         outcome.skipped.size,
                         outcome.conflicts,
                         outcome.removedOnOneSide,
+                        onFinish,
+                    )
+                }
+
+                finished && outcome is SyncOutcome.ReviewsSynced &&
+                    outcome.changedAnything -> SyncReport(outcome.skipped, session.console) {
+                    SyncSummary(
+                        Res.string.settings__reviews_sync_summary,
+                        outcome.pulled,
+                        Res.string.settings__reviews_sync_pulled,
+                        outcome.pushed,
+                        Res.string.settings__reviews_sync_pushed,
+                        outcome.skipped.size,
+                        outcome.conflicts,
+                        removedOnOneSide = 0,
                         onFinish,
                     )
                 }
@@ -629,6 +657,7 @@ internal val SkipReason.label: StringResource
         SkipReason.NOT_FOUND -> Res.string.settings__service_skip_not_found
         SkipReason.UNCONFIRMED -> Res.string.settings__service_skip_unconfirmed
         SkipReason.UNSUPPORTED_ACCOUNT -> Res.string.settings__service_skip_unsupported_account
+        SkipReason.TEXT_TOO_SHORT -> Res.string.settings__service_skip_text_too_short
     }
 
 @Composable
