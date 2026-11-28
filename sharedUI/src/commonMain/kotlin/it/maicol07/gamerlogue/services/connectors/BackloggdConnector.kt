@@ -54,11 +54,17 @@ class BackloggdConnector : ServiceConnector(ExternalService.BACKLOGGD, host = "b
     """.trimIndent())))
 
     // "games" lists only the played shelf: playing and backlog games have pages of their own.
+    // Reviews have pages of their own too (see REVIEWS_JS).
     override val ownedGames = webRefs(
-        WebStep(HOME, shelfScrape(listOf("games", "playing", "backlog"), withStatus = true)),
+        WebStep(
+            HOME,
+            SyncScripts.wrap(shelfScrape(listOf("games", "playing", "backlog"), withStatus = true) + REVIEWS_JS),
+        ),
     )
 
-    override val wishlist = webRefs(WebStep(HOME, shelfScrape(listOf("wishlist"), withStatus = false)))
+    override val wishlist = webRefs(
+        WebStep(HOME, SyncScripts.wrap(shelfScrape(listOf("wishlist"), withStatus = false))),
+    )
 
     override val wishlistWrite = WishlistWrite.ById { ids ->
         WebStep(HOME, SyncScripts.wrap("""
@@ -134,7 +140,8 @@ class BackloggdConnector : ServiceConnector(ExternalService.BACKLOGGD, host = "b
     // and the user's log state in a sibling `#preloaded-log-{id}`, on an inner element whose shelf attributes are
     // timestamps or empty strings (non-empty = on that shelf). Paginated until a page has no new cards; a failed
     // page throws, so the read reports an error instead of a partial library.
-    private fun shelfScrape(shelves: List<String>, withStatus: Boolean) = SyncScripts.wrap("""
+    // A script body, for SyncScripts.wrap.
+    private fun shelfScrape(shelves: List<String>, withStatus: Boolean) = """
         $API_JS
         let user = await __blUser();
         out = [];
@@ -176,13 +183,15 @@ class BackloggdConnector : ServiceConnector(ExternalService.BACKLOGGD, host = "b
                     let img = card.querySelector('img');
                     let ref = { uid: id, name: img ? img.getAttribute('alt') || '' : '' };
                     if ($withStatus) {
-                        // The shelf attributes sit on the log's inner element (`[data-log-id]`); older pages put them on
-                        // the wrapper itself.
+                        // The shelf attributes and the user's rating (`data-rating`, half stars, 0 = unrated) sit on the
+                        // log's inner element (`[data-log-id]`); older pages put them on the wrapper itself.
                         let wrapper = doc.getElementById('preloaded-log-' + id);
-                        let st = status(wrapper && (wrapper.querySelector('[data-log-id]') || wrapper));
+                        let log = wrapper && (wrapper.querySelector('[data-log-id]') || wrapper), st = status(log);
                         // Wishlist-only games belong to the wishlist read, not the tracked library.
                         if (!st) return;
                         ref.status = st;
+                        let stars = Number(log.getAttribute('data-rating'));
+                        if (stars > 0 && stars <= 10) ref.rating = stars * 10;
                     }
                     out.push(ref);
                 });
@@ -190,10 +199,33 @@ class BackloggdConnector : ServiceConnector(ExternalService.BACKLOGGD, host = "b
                 if (!added) break;
             }
         }
-    """.trimIndent())
+    """.trimIndent() + "\n"
 
     private companion object {
         const val HOME = "https://backloggd.com/"
+
+        // The user's reviews, `/u/{user}/reviews/?page=N`: each `.review-card` holds its game's cover (`game_id`) and
+        // the text as HTML (`.review-body .card-text`, whole even when collapsed). A game logged more than once can
+        // have several: the newest, listed first, wins. Best effort: a failed page ends the review reads.
+        val REVIEWS_JS = """
+            try {
+                let byId = {};
+                out.forEach(function(ref) { byId[ref.uid] = ref; });
+                for (let page = 1; page <= 100; page++) {
+                    let doc = await __glFetchDoc('/u/' + user + '/reviews/?page=' + page);
+                    let cards = doc.querySelectorAll('.review-card');
+                    cards.forEach(function(card) {
+                        let cover = card.querySelector('.game-cover[game_id]');
+                        let ref = cover && byId[cover.getAttribute('game_id')];
+                        let text = __glHtmlText((card.querySelector('.review-body .card-text') || {}).innerHTML);
+                        if (ref && text && !ref.review) ref.review = text;
+                    });
+                    if (!cards.length) break;
+                }
+            } catch (e) {
+                console.log('[GL] backloggd reviews stopped: ' + e);
+            }
+        """.trimIndent()
 
         // The signed-in username: the settings form holds it; the navbar profile link is the fallback.
         val API_JS = """

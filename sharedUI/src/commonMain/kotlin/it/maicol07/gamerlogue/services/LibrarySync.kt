@@ -9,6 +9,7 @@ import it.maicol07.gamerlogue.core.LibraryChange
 import it.maicol07.gamerlogue.core.LibraryChanges
 import it.maicol07.gamerlogue.core.safeRequest
 import it.maicol07.gamerlogue.data.LibraryEntry
+import it.maicol07.gamerlogue.data.MAX_RATING
 import it.maicol07.gamerlogue.data.ProfileApi
 import it.maicol07.gamerlogue.extensions.allPages
 import it.maicol07.gamerlogue.extensions.currentUserEntries
@@ -37,6 +38,18 @@ class LibraryLoadException(message: String) : IllegalStateException(message)
  */
 internal fun nextWishlistBase(previous: Set<Int>, wishlist: Set<Int>, library: Set<Int>): Set<Int> =
     (previous + (wishlist intersect library)) intersect (wishlist + library)
+
+/**
+ * The entries that take a service review: each one with no review of its own whose game's [refs] entry (by IGDB id)
+ * carries a rating or a text. A review written in Gamerlogue is never replaced: reviews are only imported.
+ */
+internal fun reviewImports(
+    entries: List<LibraryEntry>,
+    refs: Map<Int, ExternalGameRef>,
+): List<Pair<LibraryEntry, ExternalGameRef>> =
+    entries.filterNot { it.hasReview }.mapNotNull { entry ->
+        refs[entry.gameId]?.takeIf { it.rating in 0..MAX_RATING || !it.review.isNullOrBlank() }?.let { entry to it }
+    }
 
 /** The persisted wishlist baseline of each service (see [nextWishlistBase]). */
 @Single
@@ -193,6 +206,28 @@ class LibrarySync(
             LibraryEntry.quickDraft(game, statusOf.getValue(game.id), existing = entry?.detachedCopy(::LibraryEntry))
                 .apply { this.owned = owned }
         }.size
+    }
+
+    /** Give the [entries] with no review the rating and text of their game's service ref in [refs] (by IGDB id; see
+     *  [reviewImports]). Returns how many saved successfully. */
+    suspend fun importReviews(refs: Map<Int, ExternalGameRef>, entries: MutableList<LibraryEntry>): Int {
+        val batch = Uuid.random().toString()
+        // ponytail: one save at a time; reviews are few next to a library import, reuse persistEach's pool if not.
+        val saved = reviewImports(entries, refs).mapNotNull { (entry, ref) ->
+            exceptionReporter.safeRequest {
+                entry.detachedCopy(::LibraryEntry).apply {
+                    ref.rating?.takeIf { it in 0..MAX_RATING }?.let { rating = it }
+                    ref.review?.takeIf { it.isNotBlank() }?.let { review = it }
+                    profileApi.saveImported(this, batch)
+                    gameId = entry.gameId
+                }
+            }.get()
+        }
+        val ids = saved.mapTo(mutableSetOf()) { it.gameId }
+        entries.removeAll { it.gameId in ids }
+        entries.addAll(saved)
+        if (saved.isNotEmpty()) libraryChanges.notifyChanged(LibraryChange.Other)
+        return saved.size
     }
 
     /** Saves one entry per base game and returns the saved ones. */

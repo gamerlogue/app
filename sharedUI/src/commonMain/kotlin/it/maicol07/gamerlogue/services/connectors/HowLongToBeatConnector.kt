@@ -145,9 +145,11 @@ class HowLongToBeatConnector :
         let me = await __hlUser();
         if (!me.user_id) throw new Error('HowLongToBeat session is missing');
         // One ref per game, from its first entry: the same playthrough statusWrite updates, so the two agree.
-        let first = {};
+        // The review may sit on any of a game's entries: the first one that has a score or notes is taken.
+        let first = {}, reviewed = {};
         let games = (await __hlList(me)).filter(function(g) {
             let key = String(g.game_id);
+            if (!reviewed[key] && (Number(g.review_score) > 0 || g.review_notes)) reviewed[key] = g;
             if (first[key]) return false;
             first[key] = true;
             return true;
@@ -162,6 +164,10 @@ class HowLongToBeatConnector :
         out = games.map(function(g) {
             let ref = { uid: String(g.game_id), name: g.custom_title || g.game_name || '', status: status(g) };
             if (Number(g.profile_steam) > 0) ref.steamAppId = String(g.profile_steam);
+            // The review: a 0–100 score (0 = unrated) and its notes.
+            let rv = reviewed[String(g.game_id)];
+            if (rv && Number(rv.review_score) > 0) ref.rating = Math.min(Math.round(Number(rv.review_score)), 100);
+            if (rv && rv.review_notes) ref.review = String(rv.review_notes);
             return ref;
         });
         // A game's Steam app id (`profile_steam`, its "Steam" link) makes the match exact instead of by name. The

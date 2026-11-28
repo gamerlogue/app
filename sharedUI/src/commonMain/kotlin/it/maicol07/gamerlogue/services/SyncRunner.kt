@@ -97,6 +97,7 @@ class SyncRunner(
         val removedHere = if (connector.statusRemove == null) emptySet() else plan.removedOnOneSide - removedOnTracker
         val incoming = plan.changes.filter { it.winner == SyncSide.REMOTE }
         val pulled = trackerSync.pull(service, incoming, entries, remote)
+        librarySync.importReviews(remote, entries)
         val outgoing = trackerSync.outgoing(plan.changes.filter { it.winner == SyncSide.LOCAL }, entries)
         val (pushed, missed) = writeStatuses(service, session, write, outgoing)
         setLastSyncAt(service)

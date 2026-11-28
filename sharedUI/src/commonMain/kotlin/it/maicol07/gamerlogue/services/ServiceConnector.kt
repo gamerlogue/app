@@ -26,6 +26,10 @@ data class ExternalGameRef(
     val igdbSlug: String? = null,
     /** The game's Steam app id, when the service knows it: matched exactly via IGDB's Steam mapping. */
     val steamAppId: String? = null,
+    /** The user's rating of the game on the service, already scaled to 0–[it.maicol07.gamerlogue.data.MAX_RATING]. */
+    val rating: Int? = null,
+    /** The user's review text on the service. */
+    val review: String? = null,
 )
 
 /**

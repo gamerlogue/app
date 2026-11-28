@@ -165,6 +165,11 @@ class GrouveeConnector : ServiceConnector(ExternalService.GROUVEE, host = "www.g
                     seen[g.id] = true;
                     let ref = { uid: String(g.id), name: g.name || '', url: g.url || '' };
                     if (wanted[slug]) ref.status = wanted[slug];
+                    // The user's rating and text are one review, `ssg.review` ({id, rating: 1–5 stars, text: Markdown,
+                    // draft}, null when none); `average_rating` is the community's.
+                    let rv = ssg.review || {};
+                    if (rv.rating >= 1 && rv.rating <= 5) ref.rating = rv.rating * 20;
+                    if (rv.text && rv.text.trim()) ref.review = rv.text.replace(/\r\n/g, '\n').trim();
                     out.push(ref);
                 });
                 __glProgress(out.length, total);

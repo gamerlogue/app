@@ -322,7 +322,10 @@ class LibraryImportViewModel(
             // Games on the tracker under any row, confirmed or not, are never added to it; only the confirmed,
             // selected rows say what their status there is.
             val onTracker = state.rows.mapNotNull { it.game?.baseGameId }.toSet()
-            val plan = trackerSync.plan(connector, confirmedRemote(), loadLibrary(), onTracker)
+            val entries = loadLibrary()
+            val plan = trackerSync.plan(connector, confirmedRemote(), entries, onTracker)
+            // Reviews are only imported, so they need no plan.
+            librarySync.importReviews(matchedRefs(), entries)
             // Agreed games are recorded (with their confirmed matches) once the plan is applied: recording them now
             // would make this look like a synced library, and the next unattended run would apply unreviewed changes.
             // With nothing to apply there is nothing to approve, so they are recorded right away.
@@ -357,6 +360,7 @@ class LibraryImportViewModel(
 
             ImportMode.SYNC, ImportMode.ID_SYNC -> error("sync confirmation is handled above")
         }
+        librarySync.importReviews(matchedRefs(), entries)
         if (mode == ImportMode.WISHLIST) finishWishlist(count, entries)
         update { copy(importing = false, libraryFailed = false, importedCount = count, pushPending = canPushWishlist) }
     }
@@ -383,6 +387,12 @@ class LibraryImportViewModel(
     /** Tracker refs by IGDB game from the confirmed, selected rows, each carrying its matched IGDB id. */
     private fun confirmedRemote(): Map<Int, ExternalGameRef> = state.rows.filter { it.included }.mapNotNull { row ->
         row.game?.let { it.baseGameId to row.ref.copy(gameId = it.id.toInt()) }
+    }.onePerGame()
+
+    /** Service refs by IGDB game from every confirmed row, selected or not: a game already in the library, which
+     *  isn't selectable, still takes its review. */
+    private fun matchedRefs(): Map<Int, ExternalGameRef> = state.rows.filter { it.confident }.mapNotNull { row ->
+        row.game?.let { it.baseGameId to row.ref }
     }.onePerGame()
 
     fun choose(index: Int, side: SyncSide) = update {
