@@ -77,8 +77,32 @@ class InfiniteBacklogConnector :
         };
         if (!me.id) throw new Error('Infinite Backlog session is missing');
         out = (await __ibPages('/api/user_collections?user_id=' + me.id)).map(function(it) {
-            return { uid: __ibUid(it), name: __ibName(it), status: status(it) };
+            let ref = { uid: __ibUid(it), name: __ibName(it), status: status(it) };
+            // The user's rating, 1–10 (half stars), embedded in the entry as the site's `ratings` record (`score`)
+            // or as the bare value.
+            let score = Number(it.rating && typeof it.rating === 'object' ? it.rating.score : it.rating);
+            if (score >= 1 && score <= 10) ref.rating = Math.round(score * 10);
+            return ref;
         });
+        // Reviews are their own resource (`GET /reviews?user_id=`, as the profile's reviews page loads them), HTML
+        // with an optional title. Best effort: a failure leaves the library read whole.
+        try {
+            let byGame = {};
+            out.forEach(function(ref) { byGame[ref.uid] = ref; });
+            for (let offset = 0; offset < 5000; offset += 50) {
+                let page = await __ibGet('/api/reviews?user_id=' + me.id + '&limit=50&offset=' + offset);
+                let reviews = __ibList(page || []);
+                reviews.forEach(function(rv) {
+                    let ref = byGame[String((rv.game && rv.game.id) || rv.game_id)];
+                    let html = (rv.title ? '<p><strong>' + rv.title + '</strong></p>' : '') + (rv.content || '');
+                    let text = __glHtmlText(html);
+                    if (ref && text) ref.review = text;
+                });
+                if (reviews.length < 50) break;
+            }
+        } catch (e) {
+            console.log('[GL] infinite backlog reviews failed: ' + e);
+        }
     """.trimIndent())))
 
     // Every status of ours has a status + completion pair, the same ones the library read maps back.

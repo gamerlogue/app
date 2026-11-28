@@ -165,8 +165,28 @@ class BackloggeryConnector :
                 let gameId = __bgIgdbId(g.notes);
                 if (gameId !== null) ref.gameId = gameId;
                 if (!$wishlist) ref.status = __bgStatus(g);
+                // Half stars: 1–10, empty when unrated.
+                if (Number(g.rating) >= 1 && Number(g.rating) <= 10) ref.rating = Number(g.rating) * 10;
                 return ref;
             });
+        // The library row only flags a review (`has_review`); its Markdown text is in fetch_gameinfo, one paced request
+        // per reviewed game. Best effort: a failed request ends the review reads, not the library read.
+        let byUid = {};
+        out.forEach(function(r) { byUid[r.uid] = r; });
+        let reviewed = games.filter(function(g) {
+            return byUid[String(g.game_inst_id)] && (g.has_review === true || Number(g.has_review) === 1);
+        });
+        try {
+            for (const [n, g] of reviewed.entries()) {
+                if (__glCancelled()) break;
+                __bgProgress(n, reviewed.length);
+                let info = await __bgPost('fetch_gameinfo.php', { game_inst_id: Number(g.game_inst_id) });
+                let review = info && info.status && info.payload && __bgReview(info.payload);
+                if (review) byUid[String(g.game_inst_id)].review = review;
+            }
+        } catch (e) {
+            console.log('[GL] backloggery reviews stopped: ' + e);
+        }
         """.trimIndent()
     )
 
@@ -395,8 +415,12 @@ class BackloggeryConnector :
         // auth_login.php with no body restores the cookie session and returns the signed-in user.
         val API_JS = """
             // Both editor operations must send the same required bookkeeping fields.
+            // fetch_gameinfo sends the review HTML-escaped.
+            function __bgReview(game) {
+                return String(game.review || '').replaceAll('&#039;', "'").replaceAll('&amp;', '&');
+            }
             function __bgEdit(row, game) {
-                let review = String(game.review || '').replaceAll('&#039;', "'").replaceAll('&amp;', '&');
+                let review = __bgReview(game);
                 return Object.assign({}, row, game, {
                     platform_title: row.platform_title || game.platform_title,
                     prev_status: Number(game.status), prev_own: Number(game.own),

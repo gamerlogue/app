@@ -460,6 +460,8 @@ object SyncScripts {
      * - `__glProgress(done, total)` — report how many games were read/written so far for the progress
      *   bar; `total` 0 when not known yet (e.g. paginated reads). Best-effort: never throws.
      * - `__glSkip(name, reason)` — report a game the write left out, with a [SkipReason] name. Best-effort.
+     * - `__glHtmlText(html)` — a review's HTML as Markdown text: paragraphs and line breaks kept, bold and italics
+     *   marked, every other tag dropped. Parsed inert (DOMParser runs no scripts).
      */
     val HELPERS = """
         function __glSleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
@@ -475,6 +477,14 @@ object SyncScripts {
             try { return await __glFetchDoc(path); } catch (e) { if (e.status) return null; throw e; }
         }
         function __glCancelled() { return window.__glCancel === true; }
+        function __glHtmlText(html) {
+            let doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
+            doc.querySelectorAll('br').forEach(function(e) { e.replaceWith('\n'); });
+            doc.querySelectorAll('strong, b').forEach(function(e) { e.replaceWith('**' + e.textContent + '**'); });
+            doc.querySelectorAll('em, i').forEach(function(e) { e.replaceWith('*' + e.textContent + '*'); });
+            doc.querySelectorAll('p, div, li').forEach(function(e) { e.append('\n\n'); });
+            return doc.body.textContent.replace(/\n{3,}/g, '\n\n').trim();
+        }
         async function __glPool(items, size, task) {
             let queue = items.slice();
             await Promise.all(Array.from({ length: size }, async function() {

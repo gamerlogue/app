@@ -60,6 +60,25 @@ class SteamConnector : ServiceConnector(
             let games = (j && j.response && j.response.games) || [];
             out = games.map(g => ({ uid: String(g.appid), name: g.name || '' }));
             console.log('[GL] api games=' + out.length);
+            // The user's reviews of their games, as the store's "your review" box asks for them; best effort, so a
+            // failure leaves the library read whole. Only the text: a thumbs up/down isn't a score.
+            let byApp = {};
+            out.forEach(function(ref) { byApp[ref.uid] = ref; });
+            try {
+                for (let i = 0; i < out.length; i += 50) {
+                    let input = { requests: out.slice(i, i + 50).map(ref => ({ steamid: steamid, appid: Number(ref.uid) })) };
+                    let rr = await fetch('https://api.steampowered.com/IUserReviewsService/GetIndividualRecommendations/v1/'
+                        + '?access_token=' + encodeURIComponent(token)
+                        + '&input_json=' + encodeURIComponent(JSON.stringify(input)), { credentials: 'omit' });
+                    if (!rr.ok) throw new Error('HTTP ' + rr.status);
+                    let rj = await rr.json();
+                    for (const rec of ((rj && rj.response && rj.response.recommendations) || [])) {
+                        let ref = byApp[String(rec.appid)];
+                        if (ref && rec.review) ref.review = String(rec.review);
+                    }
+                    __glProgress(Math.min(i + 50, out.length), out.length);
+                }
+            } catch (e) { console.log('[GL] reviews err ' + e); }
         }
     """.trimIndent())))
 
