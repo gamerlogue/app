@@ -45,11 +45,36 @@ class GogConnector : ServiceConnector(ExternalService.GOG, host = "www.gog.com",
         };
     """.trimIndent())))
 
-    override val ownedGames = webRefs(WebStep(ACCOUNT,
-        paginated("https://www.gog.com/account/getFilteredProducts?mediaType=1&page=")))
+    // A product's `rating` here is the community's (every owned game has one), so the user's own review is read per
+    // product from the reviews service, as the product page does (`/products/{id}/users/{userId}/reviews`, with the
+    // page's `gogAccessToken`): `review.rating.value` in stars (1–5) and `review.content` (title, description).
+    // Best effort: a failure leaves the library read whole.
+    override val ownedGames = webRefs(WebStep(ACCOUNT, SyncScripts.wrap(
+        paginated("https://www.gog.com/account/getFilteredProducts?mediaType=1&page=") + """
+        try {
+            let token = window.gogAccessToken, user = window.gogAccessTokenUserId, done = 0;
+            if (!token || !user) throw new Error('no access token on the page');
+            await __glPool(out, 6, async function(ref) {
+                let r = await fetch('https://reviews.gog.com/v1/products/' + ref.uid + '/users/' + user + '/reviews',
+                    { credentials: 'omit', headers: { Authorization: 'Bearer ' + token } });
+                let rv = r.ok ? (await r.json()).review : null;
+                __glProgress(++done, out.length);
+                if (!rv) return;
+                let stars = Number(rv.rating && rv.rating.value);
+                if (stars >= 1 && stars <= 5) ref.rating = Math.round(stars * 20);
+                let c = rv.content || {};
+                let text = [c.title ? '**' + c.title + '**' : '', c.description || ''].filter(Boolean).join('\n\n').trim();
+                if (text) ref.review = text;
+            });
+        } catch (e) {
+            console.log('[GL] gog reviews failed: ' + e);
+        }
+        """.trimIndent(),
+    )))
 
-    override val wishlist = webRefs(WebStep(ACCOUNT,
-        paginated("https://www.gog.com/account/wishlist/search?sortBy=date_added&page=")))
+    override val wishlist = webRefs(WebStep(ACCOUNT, SyncScripts.wrap(
+        paginated("https://www.gog.com/account/wishlist/search?sortBy=date_added&page="),
+    )))
 
     override val wishlistWrite = WishlistWrite.Batch { refs ->
         WebStep(ACCOUNT, SyncScripts.wrap("""
@@ -64,8 +89,9 @@ class GogConnector : ServiceConnector(ExternalService.GOG, host = "www.gog.com",
         """.trimIndent()))
     }
 
-    // Shared by ownedGames + wishlist: same paginated products endpoint shape, only the URL differs.
-    private fun paginated(url: String) = SyncScripts.wrap("""
+    // Shared by ownedGames + wishlist: same paginated products endpoint shape, only the URL differs. A script body, for
+    // SyncScripts.wrap.
+    private fun paginated(url: String) = """
         out = [];
         let page = 1, totalPages = 1;
         do {
@@ -75,7 +101,7 @@ class GogConnector : ServiceConnector(ExternalService.GOG, host = "www.gog.com",
             totalPages = j.totalPages || 1;
             out = out.concat((j.products || []).map(p => ({ uid: String(p.id), name: p.title || '' })));
         } while (++page <= totalPages);
-    """.trimIndent())
+    """.trimIndent() + "\n"
 
     // The twin of /user/wishlist/add: removed once the wishlist it answers no longer has the game.
     override val wishlistRemove: (ExternalGameRef) -> WebStep = { ref ->

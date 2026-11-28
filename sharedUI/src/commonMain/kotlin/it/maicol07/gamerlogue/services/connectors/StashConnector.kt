@@ -74,7 +74,7 @@ class StashConnector(private val settings: ObservableSettings) :
     // 24 per page; stops on a page with no new card, in case past-the-end pages repeat the last one.
     private fun gamesScrape() = SyncScripts.wrap("""
         let statuses = { want: 'BACKLOG', playing: 'PLAYING', beaten: 'COMPLETED', archived: 'ABANDONED' };
-        let seen = {};
+        let seen = {}, bySlug = {};
         out = [];
         for (let page = 1; page <= 200; page++) {
             // A failed page throws, so the read reports an error instead of a partial library; past the last page the
@@ -98,10 +98,32 @@ class StashConnector(private val settings: ObservableSettings) :
                 let use = a.querySelector('use');
                 let key = ((use && (use.getAttribute('href') || use.getAttribute('xlink:href'))) || '').replace('#', '');
                 if (!statuses[key]) key = ((a.getAttribute('aria-label') || '').split('—').pop() || '').trim().toLowerCase();
-                out.push({ uid: cover || slug, name: a.getAttribute('data-text') || '', status: statuses[key] || null });
+                let ref = { uid: cover || slug, name: a.getAttribute('data-text') || '', status: statuses[key] || null };
+                // The user's rating, 0–10 with decimals, beside a star icon (an unrated card shows an ownership icon).
+                let score = Number(((a.querySelector('.game__rating span') || {}).textContent || '').trim());
+                if (score > 0 && score <= 10) ref.rating = Math.round(score * 10);
+                bySlug[slug] = ref;
+                out.push(ref);
             });
             __glProgress(out.length, 0);
             if (!added) break;
+        }
+        // Reviews: `/users/{handle}/reviews/?page=N` holds each one whole (`.user__review-text`, pre-line text), its game
+        // linked by slug. Best effort: a failed page ends the review reads, not the library read.
+        try {
+            for (let page = 1; page <= 100; page++) {
+                let doc = await __glFetchDoc($profileUrlJs + 'reviews/?page=' + page);
+                let items = doc.querySelectorAll('.user__review-item');
+                items.forEach(function(it) {
+                    let game = it.querySelector('a.user__review-game');
+                    let slug = ((game && game.getAttribute('href') || '').match(/\/games\/([^\/?#]+)/) || [])[1];
+                    let text = ((it.querySelector('.user__review-text') || {}).textContent || '').trim();
+                    if (slug && bySlug[slug] && text) bySlug[slug].review = text;
+                });
+                if (!items.length || !doc.querySelector('a[href*="reviews/?page=' + (page + 1) + '"]')) break;
+            }
+        } catch (e) {
+            console.log('[GL] stash reviews failed: ' + e);
         }
     """.trimIndent())
 
