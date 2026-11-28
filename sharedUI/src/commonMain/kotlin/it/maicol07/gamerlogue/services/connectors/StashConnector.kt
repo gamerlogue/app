@@ -77,8 +77,15 @@ class StashConnector(private val settings: ObservableSettings) :
         let seen = {};
         out = [];
         for (let page = 1; page <= 200; page++) {
-            // A failed page throws, so the read reports an error instead of a partial library.
-            let doc = await __glFetchDoc($profileUrlJs + 'games/?page=' + page);
+            // A failed page throws, so the read reports an error instead of a partial library; past the last page the
+            // paginator answers 404, which is the end.
+            let doc;
+            try {
+                doc = await __glFetchDoc($profileUrlJs + 'games/?page=' + page);
+            } catch (e) {
+                if (page > 1 && e.status === 404) break;
+                throw e;
+            }
             let added = 0;
             doc.querySelectorAll('a.games-list__item-link').forEach(function(a) {
                 let slug = ((a.getAttribute('href') || '').match(/\/games\/([^\/?#]+)/) || [])[1];
