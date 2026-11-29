@@ -13,14 +13,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateMapOf
@@ -45,6 +47,7 @@ import it.maicol07.gamerlogue.services.SyncSide
 import it.maicol07.gamerlogue.ui.components.HintCard
 import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.components.layout.CollapsibleSectionHeader
+import it.maicol07.gamerlogue.ui.components.layout.ExpandArrow
 import it.maicol07.gamerlogue.ui.components.layout.collapsibleSection
 import it.maicol07.gamerlogue.ui.components.social.MarkdownText
 import it.maicol07.gamerlogue.ui.theme.Dimens
@@ -57,7 +60,7 @@ private const val PREVIEW_LINES = 3
  * The review sync plan the sync screen shows before writing
  * ([it.maicol07.gamerlogue.ui.components.WebSession.confirmReviews]): reviews received from the service, sent to it,
  * and conflicts, where the user picks the review to keep. Rows read like the profile's reviews and open to the whole
- * text on a tap; the checkbox leaves a settled row out. [onApply] gets the changes to apply, each with the kept side
+ * text from the arrow; tapping a settled row leaves it out. [onApply] gets the changes to apply, each with the kept side
  * as its winner.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -138,7 +141,7 @@ private fun LazyListScope.reviewGroups(changes: List<ReviewSyncChange>, serviceN
 
 /**
  * A plan row, shaped like the profile's review cards: the game's cover and name, then each side's rating and rendered
- * text, cut short until the row is opened. A conflict picks its side; any other row has a checkbox to leave it out.
+ * text, cut short until the row is opened. A conflict picks its side; any other row is toggled to leave it out.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -152,49 +155,79 @@ private fun ReviewPlanItem(
     val app = stringResource(Res.string.app_name)
     val conflict = change.winner == null
     val expanded = state.expanded[change.gameId] == true
-    SegmentedListItem(
-        onClick = { state.expanded[change.gameId] = !expanded },
-        modifier = Modifier.fillMaxWidth().animateContentSize(),
-        shapes = ListItemDefaults.expressiveSegmentedShapes(index, count),
-        colors = ListItemDefaults.expressiveSegmentedColors(),
-        leadingContent = { GameCover(change.coverImageId, change.name) },
-        trailingContent = if (conflict) {
-            null
-        } else {
-            {
-                Checkbox(
-                    checked = state.excluded[change.gameId] != true,
-                    onCheckedChange = { state.excluded[change.gameId] = !it },
-                )
-            }
-        },
-        supportingContent = {
-            Column(verticalArrangement = Arrangement.spacedBy(Dimens.ItemGap)) {
-                ReviewSide(app, change.local, expanded)
-                ReviewSide(serviceName, change.remote, expanded)
-                if (conflict) {
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        val sides = listOf(SyncSide.LOCAL to app, SyncSide.REMOTE to serviceName)
-                        sides.forEachIndexed { i, (side, name) ->
-                            SegmentedButton(
-                                selected = state.kept(change) == side,
-                                onClick = { state.choice[change.gameId] = side },
-                                shape = SegmentedButtonDefaults.itemShape(index = i, count = 2),
-                            ) { Text(name) }
-                        }
-                    }
-                }
-            }
-        },
-    ) {
+    val toggleExpanded = { state.expanded[change.gameId] = !expanded }
+    val modifier = Modifier.fillMaxWidth().animateContentSize()
+    val shapes = ListItemDefaults.expressiveSegmentedShapes(index, count)
+    val colors = ListItemDefaults.expressiveSegmentedColors()
+    val leading = @Composable { GameCover(change.coverImageId, change.name) }
+    val title = @Composable {
         Text(change.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+    val supporting = @Composable {
+        Column(verticalArrangement = Arrangement.spacedBy(Dimens.ItemGap)) {
+            ReviewSide(app, change.local, expanded)
+            ReviewSide(serviceName, change.remote, expanded)
+            if (conflict) SidePicker(change, app, serviceName, state)
+        }
+    }
+    if (conflict) {
+        // A conflict is always applied: the tap opens it, the side is picked below.
+        SegmentedListItem(
+            onClick = toggleExpanded,
+            shapes = shapes,
+            modifier = modifier,
+            colors = colors,
+            leadingContent = leading,
+            trailingContent = { ExpandArrow(expanded, Modifier) },
+            supportingContent = supporting,
+            content = title,
+        )
+    } else {
+        // The tap includes/excludes the row; the arrow (or a long press) opens it.
+        SegmentedListItem(
+            checked = state.excluded[change.gameId] != true,
+            onCheckedChange = { state.excluded[change.gameId] = !it },
+            shapes = shapes,
+            modifier = modifier,
+            colors = colors,
+            leadingContent = leading,
+            trailingContent = {
+                IconButton(onClick = toggleExpanded, shapes = IconButtonDefaults.shapes()) {
+                    ExpandArrow(expanded, Modifier)
+                }
+            },
+            supportingContent = supporting,
+            onLongClick = toggleExpanded,
+            content = title,
+        )
     }
 }
 
-/** One side's review in a plan row: who holds it with its rating, then its text rendered from Markdown. */
+/** A conflict's choice of the review to keep: Gamerlogue's or the service's. */
 @Composable
-private fun ReviewSide(side: String, review: ReviewValue, expanded: Boolean) =
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+private fun SidePicker(change: ReviewSyncChange, app: String, serviceName: String, state: PlanState) =
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        val sides = listOf(SyncSide.LOCAL to app, SyncSide.REMOTE to serviceName)
+        sides.forEachIndexed { i, (side, name) ->
+            SegmentedButton(
+                selected = state.kept(change) == side,
+                onClick = { state.choice[change.gameId] = side },
+                shape = SegmentedButtonDefaults.itemShape(index = i, count = 2),
+            ) { Text(name) }
+        }
+    }
+
+/**
+ * One side's review in a plan row, on its own tonal block so Gamerlogue's and the service's read apart: who holds it
+ * with its rating, then its text rendered from Markdown.
+ */
+@Composable
+private fun ReviewSide(side: String, review: ReviewValue, expanded: Boolean) = Surface(
+    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    shape = MaterialTheme.shapes.medium,
+    modifier = Modifier.fillMaxWidth(),
+) {
+    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         val scale = currentRatingScale()
         Row(horizontalArrangement = Arrangement.spacedBy(Dimens.ItemGap)) {
             Text(side, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
@@ -215,3 +248,4 @@ private fun ReviewSide(side: String, review: ReviewValue, expanded: Boolean) =
             )
         }
     }
+}
