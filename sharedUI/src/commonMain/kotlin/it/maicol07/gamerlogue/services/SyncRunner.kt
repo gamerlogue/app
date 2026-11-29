@@ -58,7 +58,8 @@ class SyncRunner(
         val (remote, _, unsure) = trackerSync.resolve(connector, refs)
         val step = connector.reviewRatingStep
         val local = entries.associate { it.gameId to localReview(it) }
-        val plan = planReviewSync(local, remote, reviewState.base(service), step, canWrite = true)
+        val canAdd = connector.canAddReviews
+        val plan = planReviewSync(local, remote, reviewState.base(service), step, canWrite = true, canAdd = canAdd)
         reviewState.record(service, plan.agreed)
         // Named and shown as IGDB knows the game, like the history.
         val games = gamesById(plan.changes.map { it.gameId })
@@ -82,11 +83,13 @@ class SyncRunner(
         val missed = mutableListOf<String>()
         val record: suspend (List<ReviewChange>, List<ExternalGameRef>) -> Unit = { batch, written ->
             missed += unconfirmed(batch, written) { listOf(it.gameId.toString(), it.uid, it.name) }.map { it.name }
-            val done = written.mapNotNull { it.gameId }.toSet()
+            // A review added by name gets its uid from the write.
+            val uids = written.associate { it.gameId to it.uid }
             // Unknown until the next read shows how the service stored it.
             reviewState.record(
                 service,
-                pushes.filter { it.gameId in done }.associate { it.gameId to SyncedReview(it.uid, it.local, null) },
+                pushes.filter { it.gameId in uids }
+                    .associate { it.gameId to SyncedReview(uids.getValue(it.gameId), it.local, null) },
             )
         }
         val pushed = connector.reviewWrite?.let { session.writeBatches(outgoing, it, record) }

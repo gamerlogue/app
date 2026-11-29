@@ -15,7 +15,14 @@ class PlanReviewSyncTest : StringSpec({
         base: SyncedReview? = null,
         step: Int? = 10,
         canWrite: Boolean = true,
-    ) = planReviewSync(mapOf(1 to local), mapOf(1 to remote), listOfNotNull(base).associateBy { 1 }, step, canWrite)
+    ) = planReviewSync(
+        mapOf(1 to local),
+        mapOf(1 to remote),
+        listOfNotNull(base).associateBy { 1 },
+        step,
+        canWrite,
+        canAdd = false,
+    )
     fun ReviewPlan.winners() = changes.map { it.winner }
 
     "with no earlier sync, a review on one side fills the other and two different ones conflict" {
@@ -71,5 +78,14 @@ class PlanReviewSyncTest : StringSpec({
     "an import-only service is only pulled from, and one with no rating compares the text alone" {
         plan(local(70, "fine"), ref(), canWrite = false).changes.shouldBeEmpty()
         plan(local(90, "same"), ref(text = "same"), step = null).changes.shouldBeEmpty()
+    }
+
+    "a service that adds reviews gets the local ones it doesn't list, but not one cleared there since a sync" {
+        val reviews = mapOf(1 to local(70, "fine"), 2 to local(), 3 to local(80, "good"), 4 to local(90))
+        val base = mapOf(3 to SyncedReview("u3", ReviewValue(80, "good"), ReviewValue(80, "good")))
+        val added = planReviewSync(reviews, emptyMap(), base, step = 10, canWrite = true, canAdd = true).changes
+        added.map { it.gameId to it.winner } shouldBe listOf(1 to SyncSide.LOCAL, 4 to SyncSide.LOCAL)
+        added.first().uid shouldBe ""
+        planReviewSync(reviews, emptyMap(), base, step = 10, canWrite = true, canAdd = false).changes.shouldBeEmpty()
     }
 })

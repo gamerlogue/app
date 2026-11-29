@@ -279,6 +279,10 @@ abstract class ServiceConnector(
     /** Whether the service's reviews can be written, so synced and not just imported. */
     val writesReviews: Boolean get() = reviewWrite != null || reviewApiWrite != null
 
+    /** Whether the review write can add a review of a game the service's read doesn't list, finding it by name (a
+     *  [ReviewChange] with a blank uid): for review-only services, whose read holds only the games reviewed there. */
+    open val canAddReviews: Boolean = false
+
     /** The step of the service's ratings on Gamerlogue's 0–100 scale (10 = half stars of five, 20 = five stars), or null
      *  when it has no rating, only a text. */
     open val reviewRatingStep: Int? = 1

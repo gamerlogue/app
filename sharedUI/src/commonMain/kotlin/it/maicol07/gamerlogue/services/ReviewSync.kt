@@ -85,7 +85,9 @@ private fun normalizeText(text: String?): String? =
  * service refs by IGDB id, [base] the state of the last sync. Only games on both sides take part. A side that changed
  * since the last sync wins; both changed into different reviews, or no earlier sync and two different reviews, is a
  * conflict. A cleared review isn't propagated, like a removal. A service with no review write ([canWrite] false) is
- * only pulled from; [step] is its rating step (null: it has no rating, which then never takes part).
+ * only pulled from; [step] is its rating step (null: it has no rating, which then never takes part). A service that
+ * [canAdd] reviews also gets the local reviews of games it doesn't list, with a blank uid, unless they were synced
+ * before (then the review was cleared there).
  */
 fun planReviewSync(
     local: Map<Int, LocalReview>,
@@ -93,12 +95,20 @@ fun planReviewSync(
     base: Map<Int, SyncedReview>,
     step: Int?,
     canWrite: Boolean,
+    canAdd: Boolean,
 ): ReviewPlan {
     val changes = mutableListOf<ReviewSyncChange>()
     val agreed = mutableMapOf<Int, SyncedReview>()
+    val comparable = { value: ReviewValue -> if (step == null) value.copy(rating = null) else value }
+    if (canWrite && canAdd) {
+        for ((id, here) in local.filterKeys { it !in remote && it !in base }) {
+            val l = comparable(here.value)
+            if (!l.isEmpty) changes += ReviewSyncChange(id, "", "", l, ReviewValue(), SyncSide.LOCAL, here.detailed)
+        }
+    }
     for ((id, ref) in remote.filterKeys { it in local }) {
         val here = local.getValue(id)
-        val l = here.value.let { if (step == null) it.copy(rating = null) else it }
+        val l = comparable(here.value)
         val r = ReviewValue(ref.rating?.takeIf { step != null }, ref.review?.takeIf { it.isNotBlank() })
         when (val decision = reviewDecision(l, r, base[id], step, canWrite)) {
             ReviewDecision.Agree -> agreed[id] = SyncedReview(ref.uid, l, r)
