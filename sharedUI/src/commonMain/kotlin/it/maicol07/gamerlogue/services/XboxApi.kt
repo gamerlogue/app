@@ -1,20 +1,32 @@
 package it.maicol07.gamerlogue.services
 
+import co.touchlab.kermit.Logger
 import io.ktor.client.HttpClient
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.parameter
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
+import io.ktor.http.isSuccess
 import it.maicol07.gamerlogue.services.connectors.XboxConnector
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
@@ -29,17 +41,105 @@ import kotlinx.serialization.json.putJsonObject
  */
 class XboxApi(private val http: HttpClient) {
 
-    /** Run the full chain (access token → user token → XSTS → titlehub) and return the owned titles. */
+    /**
+     * Run the full chain (access token → user token → XSTS → titlehub) and return the owned titles, each with the
+     * user's store review when it has one (best effort: a failed review read leaves the titles without).
+     */
     suspend fun ownedGames(accessToken: String): List<ExternalGameRef> {
         val userToken = userToken(accessToken)
-        val (uhs, xsts, xuid) = xstsToken(userToken)
-        return titleHistory(uhs, xsts, xuid)
+        val (uhs, xsts, xuid) = xstsToken(userToken, XBOX_LIVE)
+        val titles = titleHistory(uhs, xsts, xuid)
+        val reviews = runCatching { reviews(userToken, titles.mapNotNull { it.productId }) }
+            .onFailure { Logger.w(it) { "Xbox reviews read failed" } }
+            .getOrDefault(emptyMap())
+        return titles.map { title ->
+            val review = title.productId?.let { reviews[it] } ?: return@map title.ref
+            title.ref.copy(rating = review.rating, review = review.text)
+        }
+    }
+
+    /**
+     * Write the [changes] as the user's store reviews (stars 1–5, title + text), as xbox.com's review form does:
+     * `PUT ratingsandreviews/submitreview/{productId}` with an XSTS token for the store (`mp.microsoft.com`). A
+     * change's uid is a title id, mapped to its product through the title history. Returns a ref per review written.
+     */
+    suspend fun writeReviews(accessToken: String, changes: List<ReviewChange>): List<ExternalGameRef> {
+        val userToken = userToken(accessToken)
+        val (uhs, xsts, xuid) = xstsToken(userToken, XBOX_LIVE)
+        val products = titleHistory(uhs, xsts, xuid).mapNotNull { t -> t.productId?.let { t.ref.uid to it } }.toMap()
+        val (storeUhs, store, _) = xstsToken(userToken, STORE)
+        return changes.mapNotNull { change ->
+            val product = products[change.uid] ?: return@mapNotNull null
+            // The store requires a rating with every review.
+            val stars = change.rating?.let { (it / STAR_STEP).coerceIn(1, MAX_STARS) } ?: return@mapNotNull null
+            val (title, text) = reviewParts(change.text)
+            val body = buildJsonObject {
+                put("title", title)
+                put("rating", stars)
+                put("reviewText", text)
+            }
+            val ok = runCatching {
+                http.put("$REVIEWS/submitreview/$product") {
+                    parameter("locale", LOCALE)
+                    parameter("deviceFamily", DEVICE_FAMILY)
+                    storeHeaders(storeUhs, store)
+                    contentType(ContentType.Application.Json)
+                    setBody(apiJson.encodeToString(JsonObject.serializer(), body))
+                }.status.isSuccess()
+            }.getOrDefault(false)
+            if (ok) ExternalGameRef(change.uid, change.name, gameId = change.gameId) else null
+        }
+    }
+
+    /** The user's store review of each of the [products], by product id. */
+    private suspend fun reviews(userToken: String, products: List<String>): Map<String, ReviewValue> {
+        val (uhs, store, _) = xstsToken(userToken, STORE)
+        val inFlight = Semaphore(PARALLEL_READS)
+        return coroutineScope {
+            products.distinct().map { product ->
+                async {
+                    inFlight.withPermit {
+                        runCatching {
+                            val resp = http.get("$REVIEWS/userreview/$product") {
+                                parameter("locale", LOCALE)
+                                storeHeaders(uhs, store)
+                            }
+                            // No review answers `{}`.
+                            val review = apiJson.parseToJsonElement(resp.bodyAsText()).jsonObject["review"]?.jsonObject
+                            review?.let { product to it.toReviewValue() }
+                        }.getOrNull()
+                    }
+                }
+            }.awaitAll().filterNotNull().toMap()
+        }
+    }
+
+    /** A store review (`{rating: 1–5, title, reviewText}`) as Markdown, its title as a leading bold paragraph. */
+    private fun JsonObject.toReviewValue(): ReviewValue {
+        val stars = this["rating"]?.jsonPrimitive?.intOrNull
+        val title = string("title")?.takeIf { it.isNotBlank() }
+        val text = string("reviewText")?.takeIf { it.isNotBlank() }
+        val markdown = listOfNotNull(title?.let { "**$it**" }, text).joinToString("\n\n").ifBlank { null }
+        return ReviewValue(stars?.takeIf { it in 1..MAX_STARS }?.let { it * STAR_STEP }, markdown)
+    }
+
+    /** The (title, text) of a Markdown review: a leading bold paragraph is its title, as [toReviewValue] writes it. */
+    private fun reviewParts(markdown: String?): Pair<String, String> {
+        val text = markdown.orEmpty()
+        val match = TITLE_PREFIX.find(text) ?: return "" to text
+        return match.groupValues[1] to text.substring(match.range.last + 1)
+    }
+
+    /** The store endpoints want a correlation vector besides the token. */
+    private fun HttpRequestBuilder.storeHeaders(uhs: String, store: String) {
+        header(HttpHeaders.Authorization, "XBL3.0 x=$uhs;$store")
+        header("MS-CV", "gamerlogue.1")
     }
 
     /** The signed-in user's profile (gamertag + avatar) via the same user→XSTS chain as [ownedGames]. */
     suspend fun profile(accessToken: String): ServiceProfile? {
         val userToken = userToken(accessToken)
-        val (uhs, xsts, _) = xstsToken(userToken)
+        val (uhs, xsts, _) = xstsToken(userToken, XBOX_LIVE)
         val resp = http.get(PROFILE) {
             header(HttpHeaders.Authorization, "XBL3.0 x=$uhs;$xsts")
             header("x-xbl-contract-version", "2")
@@ -79,14 +179,14 @@ class XboxApi(private val http: HttpClient) {
             .requireString("Token", "Xbox user token: no Token (access_token invalid?)")
     }
 
-    /** Exchange the [userToken] for an XSTS token, returning (userhash, xstsToken, xuid). */
-    private suspend fun xstsToken(userToken: String): Triple<String, String, String> {
+    /** Exchange the [userToken] for an XSTS token for [relyingParty], returning (userhash, xstsToken, xuid). */
+    private suspend fun xstsToken(userToken: String, relyingParty: String): Triple<String, String, String> {
         val body = buildJsonObject {
             putJsonObject("Properties") {
                 put("SandboxId", "RETAIL")
                 putJsonArray("UserTokens") { add(userToken) }
             }
-            put("RelyingParty", "http://xboxlive.com")
+            put("RelyingParty", relyingParty)
             put("TokenType", "JWT")
         }
         val resp = http.post(XSTS_AUTH) {
@@ -99,12 +199,16 @@ class XboxApi(private val http: HttpClient) {
         val xui = obj["DisplayClaims"]?.jsonObject?.get("xui")?.jsonArray?.firstOrNull()?.jsonObject
             ?: error("Xbox XSTS: no DisplayClaims")
         val uhs = xui.requireString("uhs", "Xbox XSTS: no uhs")
-        val xuid = xui.requireString("xid", "Xbox XSTS: no xid")
+        // The store's token carries no xuid.
+        val xuid = xui.string("xid").orEmpty()
         return Triple(uhs, token, xuid)
     }
 
+    /** A title of the history: its [ref] and its store product, when it has one (reviews are by product). */
+    private data class Title(val ref: ExternalGameRef, val productId: String?)
+
     /** The user's title history (every game launched on the account). */
-    private suspend fun titleHistory(uhs: String, xsts: String, xuid: String): List<ExternalGameRef> {
+    private suspend fun titleHistory(uhs: String, xsts: String, xuid: String): List<Title> {
         val resp = http.get(titleHistoryUrl(xuid)) {
             header(HttpHeaders.Authorization, "XBL3.0 x=$uhs;$xsts")
             header("x-xbl-contract-version", "2")
@@ -119,7 +223,9 @@ class XboxApi(private val http: HttpClient) {
             if (o.string("pfn").isNullOrBlank()) return@mapNotNull null
             val name = o.string("name") ?: return@mapNotNull null
             val uid = o.string("titleId") ?: name
-            ExternalGameRef(uid, name)
+            val product = o["detail"]?.jsonObject?.get("availabilities")?.jsonArray?.firstOrNull()?.jsonObject
+                ?.string("ProductId")
+            Title(ExternalGameRef(uid, name), product)
         }
     }
 
@@ -128,7 +234,18 @@ class XboxApi(private val http: HttpClient) {
         const val XSTS_AUTH = "https://xsts.auth.xboxlive.com/xsts/authorize"
         const val PROFILE = "https://profile.xboxlive.com/users/me/profile/settings" +
             "?settings=Gamertag,GameDisplayPicRaw"
+        const val XBOX_LIVE = "http://xboxlive.com"
+        const val STORE = "http://mp.microsoft.com/"
+        const val REVIEWS = "https://emerald.xboxservices.com/xboxcomfd/ratingsandreviews"
+        const val LOCALE = "en-US"
+        const val DEVICE_FAMILY = "Windows.Xbox"
+        const val STAR_STEP = 20
+        const val MAX_STARS = 5
+        const val PARALLEL_READS = 6
+        val TITLE_PREFIX = Regex("""^\*\*([^*\n]+)\*\*\n\n""")
+
+        // `detail` also carries the store availabilities, whose product the reviews are keyed by.
         fun titleHistoryUrl(xuid: String) =
-            "https://titlehub.xboxlive.com/users/xuid($xuid)/titles/titleHistory/decoration/scid"
+            "https://titlehub.xboxlive.com/users/xuid($xuid)/titles/titleHistory/decoration/scid,detail"
     }
 }

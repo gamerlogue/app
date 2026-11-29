@@ -270,6 +270,15 @@ abstract class ServiceConnector(
         @Suppress("SameReturnValue")
         get() = null
 
+    /** For a service written through its API rather than the WebView: writes the [ReviewChange]s from Kotlin with the
+     *  credential its read grabs, delivering a ref per game written; null when [reviewWrite] does it, or nothing. */
+    open val reviewApiWrite: ((List<ReviewChange>) -> DataSource<List<ExternalGameRef>>)?
+        @Suppress("SameReturnValue")
+        get() = null
+
+    /** Whether the service's reviews can be written, so synced and not just imported. */
+    val writesReviews: Boolean get() = reviewWrite != null || reviewApiWrite != null
+
     /** The step of the service's ratings on Gamerlogue's 0–100 scale (10 = half stars of five, 20 = five stars), or null
      *  when it has no rating, only a text. */
     open val reviewRatingStep: Int? = 1

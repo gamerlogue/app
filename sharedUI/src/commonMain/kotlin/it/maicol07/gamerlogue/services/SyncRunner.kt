@@ -39,7 +39,7 @@ class SyncRunner(
             SyncKind.WISHLIST -> connector.wishlist != null
             SyncKind.LIBRARY -> connector.statusWrite != null && trackerSync.base(service).isNotEmpty()
             // A first sync can't overwrite anything unattended: with no baseline, two different reviews conflict.
-            SyncKind.REVIEWS -> connector.reviewWrite != null
+            SyncKind.REVIEWS -> connector.writesReviews
         }
     }
 
@@ -51,7 +51,7 @@ class SyncRunner(
      */
     suspend fun syncReviews(service: ExternalService, session: WebSession): SyncOutcome.ReviewsSynced? {
         val connector = connectors.getValue(service)
-        val write = connector.reviewWrite ?: return null
+        if (!connector.writesReviews) return null
         session.awaitLogin(connector)
         val refs = session.read(connector.ownedGames, SyncPhase.READING)
         val entries = librarySync.allEntries().toMutableList()
@@ -80,7 +80,7 @@ class SyncRunner(
             ReviewChange(c.gameId, c.uid, c.name, rounded, c.local.text, recommended)
         }
         val missed = mutableListOf<String>()
-        val pushed = session.writeBatches(outgoing, write) { batch, written ->
+        val record: suspend (List<ReviewChange>, List<ExternalGameRef>) -> Unit = { batch, written ->
             missed += unconfirmed(batch, written) { listOf(it.gameId.toString(), it.uid, it.name) }.map { it.name }
             val done = written.mapNotNull { it.gameId }.toSet()
             // Unknown until the next read shows how the service stored it.
@@ -89,6 +89,10 @@ class SyncRunner(
                 pushes.filter { it.gameId in done }.associate { it.gameId to SyncedReview(it.uid, it.local, null) },
             )
         }
+        val pushed = connector.reviewWrite?.let { session.writeBatches(outgoing, it, record) }
+            ?: connector.reviewApiWrite?.takeIf { outgoing.isNotEmpty() }
+                ?.let { write -> session.read(write(outgoing), SyncPhase.WRITING).also { record(outgoing, it) }.size }
+            ?: 0
         setLastSyncAt(service)
         val skipped = session.leftOut(missed, outgoing.associate { it.name to it.gameId })
         val left = skipped.mapTo(mutableSetOf()) { it.name }

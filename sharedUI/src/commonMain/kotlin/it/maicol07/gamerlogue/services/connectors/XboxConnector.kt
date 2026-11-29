@@ -1,7 +1,9 @@
 package it.maicol07.gamerlogue.services.connectors
 
+import it.maicol07.gamerlogue.services.DataSource
 import it.maicol07.gamerlogue.services.ExternalGameRef
 import it.maicol07.gamerlogue.services.ExternalService
+import it.maicol07.gamerlogue.services.ReviewChange
 import it.maicol07.gamerlogue.services.ServiceConnector
 import it.maicol07.gamerlogue.services.SyncScripts
 import it.maicol07.gamerlogue.services.WebStep
@@ -74,6 +76,13 @@ class XboxConnector(private val api: XboxApi) :
     // Owned games and profile come from the Xbox Live title history (MSA credential); the wishlist is
     // scraped from the store, and wishlist write opens each product page and clicks add (PSN-style).
     override val ownedGames = apiRefs(credentialStep) { token -> api.ownedGames(token) }
+
+    // Store reviews: stars (1–5) with a title and text, written from Kotlin like the read (see XboxApi.writeReviews).
+    override val reviewRatingStep = 20
+
+    override val reviewApiWrite: (List<ReviewChange>) -> DataSource<List<ExternalGameRef>> = { changes ->
+        DataSource.Api(credentialStep, emptyList()) { token -> api.writeReviews(token, changes) }
+    }
 
     override val profile = apiProfile(credentialStep) { token -> api.profile(token) }
 

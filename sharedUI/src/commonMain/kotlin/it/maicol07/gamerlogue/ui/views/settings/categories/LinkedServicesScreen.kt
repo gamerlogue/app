@@ -264,7 +264,7 @@ private fun LinkedServicesContent(
                     }
                 },
                 onLibrarySyncNow = { navigateToSync(service, ServiceSyncAction.PREVIEW_LIBRARY_SYNC) },
-                reviewSync = state.reviewSync.takeIf { viewModel.connector(service).reviewWrite != null },
+                reviewSync = state.reviewSync.takeIf { viewModel.connector(service).writesReviews },
                 onToggleReviewSync = { enabled ->
                     viewModel.toggleReviewSync(service, enabled)
                     // Like the library: the first sync is the reviewed one; this run shows its plan.

@@ -1,5 +1,6 @@
 package it.maicol07.gamerlogue.services
 
+import co.touchlab.kermit.Logger
 import io.ktor.client.HttpClient
 import io.ktor.client.request.forms.FormDataContent
 import io.ktor.client.request.get
@@ -11,6 +12,12 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.Parameters
 import it.maicol07.gamerlogue.services.connectors.PsnConnector
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -98,10 +105,65 @@ class PsnApi(private val http: HttpClient) {
             }
             val total = obj["totalItemCount"]?.jsonPrimitive?.intOrNull ?: out.size
             offset += titles.size
-            if (titles.isEmpty() || offset >= total) return out
+            if (titles.isEmpty() || offset >= total) return withReviews(token, out)
         }
-        return out
+        return withReviews(token, out)
     }
+
+    /** The [refs] with the user's PlayStation Store reviews, matched by name (best effort: none on a failure). */
+    private suspend fun withReviews(token: String, refs: List<ExternalGameRef>): List<ExternalGameRef> {
+        val reviews = runCatching { reviews(token) }
+            .onFailure { Logger.w(it) { "PSN reviews read failed" } }
+            .getOrDefault(emptyMap())
+        return refs.map { ref -> reviews[nameKey(ref.name)]?.let { ref.copy(rating = it.rating, review = it.text) } ?: ref }
+    }
+
+    /**
+     * The user's store reviews by game name, as the PlayStation app reads them: the game list gives each purchased
+     * game's concept, and the store GraphQL (`wcaProductUserReviewRetrieveByConceptId`, with the app's bearer token)
+     * its review — `{rating, title, comment}`, all null when there is none. Trophy titles carry no concept, hence
+     * the names. ponytail: the rating is taken as stars 1–5, as the store shows it; no account had one to check.
+     */
+    private suspend fun reviews(token: String): Map<String, ReviewValue> {
+        val titles = apiJson.parseToJsonElement(
+            http.get(GAME_LIST) {
+                parameter("categories", "ps4_game,ps5_native_game")
+                parameter("limit", GAME_LIST_SIZE)
+                header(HttpHeaders.Authorization, "Bearer $token")
+            }.bodyAsText(),
+        ).jsonObject["titles"]?.jsonArray.orEmpty().map { it.jsonObject }
+        val inFlight = Semaphore(PARALLEL_READS)
+        return coroutineScope {
+            titles.mapNotNull { title ->
+                val name = title.string("name") ?: return@mapNotNull null
+                val concept = title["concept"]?.jsonObject?.get("id")?.jsonPrimitive?.content ?: return@mapNotNull null
+                async {
+                    val review = inFlight.withPermit { runCatching { review(token, concept) }.getOrNull() }
+                    review?.let { nameKey(name) to it }
+                }
+            }.awaitAll().filterNotNull().toMap()
+        }
+    }
+
+    private suspend fun review(token: String, concept: String): ReviewValue? {
+        val body = http.get(STORE_GRAPHQL) {
+            parameter("operationName", "wcaProductUserReviewRetrieveByConceptId")
+            parameter("variables", "{\"conceptId\":\"$concept\"}")
+            parameter("extensions", "{\"persistedQuery\":{\"version\":1,\"sha256Hash\":\"$USER_REVIEW_HASH\"}}")
+            header(HttpHeaders.Authorization, "Bearer $token")
+            header(HttpHeaders.ContentType, "application/json")
+        }.bodyAsText()
+        val review = apiJson.parseToJsonElement(body).jsonObject["data"]?.jsonObject
+            ?.get("myReviewForProductByConceptIdRetrieve") as? JsonObject ?: return null
+        val stars = review["rating"]?.jsonPrimitive?.intOrNull?.takeIf { it in 1..MAX_STARS }
+        val title = review.string("title")?.takeIf { it.isNotBlank() }
+        val comment = review.string("comment")?.takeIf { it.isNotBlank() }
+        val text = listOfNotNull(title?.let { "**$it**" }, comment).joinToString("\n\n").ifBlank { null }
+        return ReviewValue(stars?.let { it * STAR_STEP }, text).takeUnless { it.isEmpty }
+    }
+
+    /** A game name as both lists can match it: case, symbols (® ™) and spacing ignored. */
+    private fun nameKey(name: String) = name.lowercase().filter { it.isLetterOrDigit() }
 
     private companion object {
         const val CLIENT_ID = "09515159-7237-4370-9b40-3806e67c0891"
@@ -114,6 +176,13 @@ class PsnApi(private val http: HttpClient) {
         const val MY_ACCOUNT = "https://dms.api.playstation.com/api/v1/devices/accounts/me"
         const val PROFILE_BASE = "https://m.np.playstation.com/api/userProfile/v1/internal/users"
         const val PAGE_SIZE = 100
+        const val GAME_LIST = "https://m.np.playstation.com/api/gamelist/v2/users/me/titles"
+        const val GAME_LIST_SIZE = 500
+        const val STORE_GRAPHQL = "https://m.np.playstation.com/api/graphql/v1/op"
+        const val USER_REVIEW_HASH = "e34a6ccfda7e0244d0ed35cec16c71be51aeb61a8b57fbb67f092e452b6043be"
+        const val PARALLEL_READS = 6
+        const val MAX_STARS = 5
+        const val STAR_STEP = 20
         const val MAX_PAGES = 50
         val CODE_REGEX = Regex("code=([^&]+)")
         val BASIC = basicAuth(CLIENT_ID, CLIENT_SECRET)
