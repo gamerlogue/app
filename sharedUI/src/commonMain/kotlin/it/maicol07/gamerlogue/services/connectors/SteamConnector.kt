@@ -2,10 +2,12 @@ package it.maicol07.gamerlogue.services.connectors
 
 import it.maicol07.gamerlogue.services.ExternalGameRef
 import it.maicol07.gamerlogue.services.ExternalService
+import it.maicol07.gamerlogue.services.ReviewChange
 import it.maicol07.gamerlogue.services.ServiceConnector
 import it.maicol07.gamerlogue.services.SyncScripts
 import it.maicol07.gamerlogue.services.WebStep
 import it.maicol07.gamerlogue.services.WishlistWrite
+import it.maicol07.gamerlogue.services.reviewsJson
 import it.maicol07.gamerlogue.services.uidJsonArray
 import it.maicol07.gamerlogue.services.webProfile
 import it.maicol07.gamerlogue.services.webRefs
@@ -74,7 +76,11 @@ class SteamConnector : ServiceConnector(
                     let rj = await rr.json();
                     for (const rec of ((rj && rj.response && rj.response.recommendations) || [])) {
                         let ref = byApp[String(rec.appid)];
-                        if (ref && rec.review) ref.review = String(rec.review);
+                        // BBCode bold and italics as Markdown, the reverse of the review write.
+                        if (ref && rec.review) {
+                            ref.review = String(rec.review).replace(/\[b\]([\s\S]*?)\[\/b\]/gi, '**${'$'}1**')
+                                .replace(/\[i\]([\s\S]*?)\[\/i\]/gi, '*${'$'}1*');
+                        }
                     }
                     __glProgress(Math.min(i + 50, out.length), out.length);
                 }
@@ -117,6 +123,70 @@ class SteamConnector : ServiceConnector(
         console.log('[GL] wishlist names=' + Object.keys(names).length);
         out = ids.map(id => ({ uid: id, name: names[id] || '' }));
     """.trimIndent())))
+
+    // No score, only a thumbs up or down: the sync sends it as `ReviewChange.recommended`, from the user's threshold.
+    override val reviewRatingStep: Int? = null
+
+    // The store's own calls: an existing review (found by GetIndividualRecommendations, like the read) is updated with
+    // `userreviews/update/{id}`, keeping its visibility; a new one is posted with `friends/recommendgame`, public as
+    // the store's form makes it. A review needs a text and a thumb. Steam answers `success: 84` when writes come too
+    // fast: wait and try once more.
+    override val reviewWrite: (List<ReviewChange>) -> WebStep = { changes ->
+        WebStep(
+            HOME,
+            SyncScripts.wrap(
+                """
+                $TOKEN_PREAMBLE
+                const changes = ${changes.reviewsJson()};
+                if (!token || !steamid) throw new Error('Steam session is missing');
+                let input = { requests: changes.map(function(c) { return { steamid: steamid, appid: Number(c.uid) }; }) };
+                let mine = {};
+                let rr = await fetch('https://api.steampowered.com/IUserReviewsService/GetIndividualRecommendations/v1/'
+                    + '?access_token=' + encodeURIComponent(token)
+                    + '&input_json=' + encodeURIComponent(JSON.stringify(input)), { credentials: 'omit' });
+                (((rr.ok ? await rr.json() : {}).response || {}).recommendations || [])
+                    .forEach(function(rec) { mine[String(rec.appid)] = rec; });
+                let language = window.g_strLanguage || 'english';
+                async function send(url, body) {
+                    for (let attempt = 0; attempt < 2; attempt++) {
+                        let r = await fetch(url, { method: 'POST', credentials: 'include', body: new URLSearchParams(body) });
+                        let j = r.ok ? await r.json().catch(function() { return {}; }) : {};
+                        if (j.success !== 84) return j.success === 1 || j.success === true;
+                        // Pinged meanwhile, or the step's idle timeout would end it.
+                        for (let s = 0; s < 12; s++) { __glProgress(done, changes.length); await __glSleep(5000); }
+                    }
+                    return false;
+                }
+                out = [];
+                let done = 0;
+                for (const [n, c] of changes.entries()) {
+                    if (__glCancelled()) break;
+                    done = n;
+                    __glProgress(n, changes.length);
+                    let rec = mine[c.uid];
+                    let up = c.recommended !== null && c.recommended !== undefined ? c.recommended : rec && rec.voted_up;
+                    if (!c.text || up === undefined) { __glSkip(c.name, 'REJECTED'); continue; }
+                    // Steam formats with BBCode: bold and italics carried over.
+                    let text = c.text.replace(/\*\*([^*]+)\*\*/g, '[b]${'$'}1[/b]').replace(/\*([^*]+)\*/g, '[i]${'$'}1[/i]');
+                    let ok = rec
+                        ? await send('/userreviews/update/' + rec.recommendationid, {
+                            review_text: text, voted_up: String(up), is_public: String(rec.is_public),
+                            language: rec.language || language, received_compensation: rec.received_compensation ? '1' : '0',
+                            comments_disabled: String(!!rec.comments_disabled), sessionid: window.g_sessionID || '',
+                        })
+                        : await send('/friends/recommendgame', {
+                            appid: c.uid, steamworksappid: c.uid, comment: text, rated_up: String(up), is_public: 'true',
+                            language: language, received_compensation: '0', disable_comments: '0',
+                            sessionid: window.g_sessionID || '',
+                        });
+                    if (ok) out.push({ uid: c.uid, name: c.name, gameId: c.gameId });
+                    else __glSkip(c.name, 'REJECTED');
+                    await __glSleep(2000);
+                }
+                """.trimIndent()
+            ),
+        )
+    }
 
     override val wishlistWrite = WishlistWrite.Batch { refs ->
         WebStep(HOME, SyncScripts.wrap("""

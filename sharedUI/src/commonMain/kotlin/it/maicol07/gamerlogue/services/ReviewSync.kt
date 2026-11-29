@@ -47,10 +47,18 @@ data class ReviewPlan(val changes: List<ReviewSyncChange>, val agreed: Map<Int, 
 
 /**
  * One review to write onto a service: the IGDB [gameId] and [name] of the game, its service [uid], the [rating]
- * already rounded to the service's step (null = none) and the Markdown [text] (null = none).
+ * already rounded to the service's step (null = none) and the Markdown [text] (null = none). For a service with no
+ * rating, [recommended] says whether the Gamerlogue rating reaches the user's thumbs-up threshold (null: no rating).
  */
 @Serializable
-data class ReviewChange(val gameId: Int, val uid: String, val name: String, val rating: Int?, val text: String?)
+data class ReviewChange(
+    val gameId: Int,
+    val uid: String,
+    val name: String,
+    val rating: Int?,
+    val text: String?,
+    val recommended: Boolean? = null,
+)
 
 /** A Gamerlogue review as the sync compares it: whether it has sections ([detailed]) and its [value]. */
 data class LocalReview(val value: ReviewValue, val detailed: Boolean = false)

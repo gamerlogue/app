@@ -3,6 +3,7 @@ package it.maicol07.gamerlogue.services.connectors
 import it.maicol07.gamerlogue.services.ExternalGameRef
 import it.maicol07.gamerlogue.services.ExternalService
 import it.maicol07.gamerlogue.services.IgdbKey
+import it.maicol07.gamerlogue.services.ReviewChange
 import it.maicol07.gamerlogue.services.ServiceConnector
 import it.maicol07.gamerlogue.services.StatusChange
 import it.maicol07.gamerlogue.services.SyncScripts
@@ -10,6 +11,7 @@ import it.maicol07.gamerlogue.services.WebStep
 import it.maicol07.gamerlogue.services.WishlistWrite
 import it.maicol07.gamerlogue.services.jsonArray
 import it.maicol07.gamerlogue.services.refsJson
+import it.maicol07.gamerlogue.services.reviewsJson
 import it.maicol07.gamerlogue.services.uidJsonArray
 import it.maicol07.gamerlogue.services.webProfile
 import it.maicol07.gamerlogue.services.webRefs
@@ -120,6 +122,51 @@ class BackloggdConnector : ServiceConnector(ExternalService.BACKLOGGD, host = "b
     }
 
     // A game on no shelf has no log left: switching off the one it's on removes it.
+    override val reviewRatingStep = 10
+
+    // The site's own log editor, which any page can open (`openLogModal`): the rating radios (half stars, the cancel
+    // button for none) and the review box, saved as the editor saves them, so the log keeps its status and play data.
+    override val reviewWrite: (List<ReviewChange>) -> WebStep = { changes ->
+        WebStep(
+            HOME,
+            SyncScripts.wrap(
+                """
+                const changes = ${changes.reviewsJson()};
+                out = [];
+                for (const [n, c] of changes.entries()) {
+                    if (__glCancelled()) break;
+                    __glProgress(n, changes.length);
+                    if (typeof window.openLogModal !== 'function') throw new Error('Backloggd log editor is missing');
+                    window.openLogModal(c.uid);
+                    let modal = await __glWaitFor(function() {
+                        let m = document.querySelector('#journal-game-modal.show');
+                        let save = m && m.querySelector('.save-log');
+                        return m && m.querySelector('#review') && save && !save.disabled ? m : null;
+                    }, 40, 250);
+                    if (!modal || !modal.querySelector) { __glSkip(c.name, 'UNREADABLE'); continue; }
+                    let stars = c.rating ? Math.round(c.rating / 10) : 0;
+                    if (stars > 0) {
+                        modal.querySelector('label[for=rating_modal_' + stars + ']').click();
+                    } else {
+                        let cancel = modal.querySelector('#cancel-journal-rating');
+                        if (cancel) cancel.click();
+                        modal.querySelectorAll('input[name=rating_modal]').forEach(function(i) { i.checked = false; });
+                    }
+                    let box = modal.querySelector('#review');
+                    box.value = c.text || '';
+                    box.dispatchEvent(new Event('input', { bubbles: true }));
+                    modal.querySelector('.save-log').click();
+                    let closed = await __glWaitFor(function() {
+                        return !document.querySelector('#journal-game-modal.show');
+                    }, 40, 250);
+                    if (closed) out.push({ uid: c.uid, name: c.name, gameId: c.gameId });
+                    else __glSkip(c.name, 'REJECTED');
+                }
+                """.trimIndent()
+            ),
+        )
+    }
+
     override val statusRemove: (List<ExternalGameRef>) -> WebStep = { refs ->
         WebStep(HOME, SyncScripts.wrap("""
             $API_JS

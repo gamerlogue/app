@@ -480,6 +480,7 @@
     <string name="settings__service_sync_library">Sync library</string>
     <string name="settings__sync_title_sync_reviews">Syncing reviews</string>
     <string name="settings__service_sync_reviews">Sync reviews and ratings</string>
+    <string name="settings__service_thumbs_up_from">Thumbs up from</string>
     <string name="settings__library_sync_summary">Library synced</string>
     <string name="settings__library_sync_pulled">Updated from the tracker</string>
     <string name="settings__library_sync_pushed">Sent to the tracker</string>

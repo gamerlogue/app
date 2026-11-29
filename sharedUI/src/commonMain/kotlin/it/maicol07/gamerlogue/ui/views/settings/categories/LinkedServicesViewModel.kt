@@ -87,6 +87,7 @@ class LinkedServicesViewModel(
         val wishlistSync: Boolean = false,
         val librarySync: Boolean = false,
         val reviewSync: Boolean = false,
+        val thumbsUpFrom: Int = SyncRunner.DEFAULT_THUMBS_UP,
         val lastSyncAt: Long? = null,
         val busy: Boolean = false,
         val profile: ServiceProfile? = null,
@@ -132,6 +133,11 @@ class LinkedServicesViewModel(
 
     fun toggleLibrarySync(service: ExternalService, enabled: Boolean) {
         settings.putBoolean(key(service, SyncCoordinator.LIBRARY_SYNC), enabled)
+        refresh(service)
+    }
+
+    fun setThumbsUpFrom(service: ExternalService, rating: Int) {
+        settings.putInt(key(service, SyncRunner.THUMBS_UP_KEY), rating)
         refresh(service)
     }
 
@@ -313,6 +319,7 @@ class LinkedServicesViewModel(
         wishlistSync = isWishlistSyncEnabled(service),
         librarySync = settings.getBoolean(key(service, SyncCoordinator.LIBRARY_SYNC), false),
         reviewSync = settings.getBoolean(key(service, SyncCoordinator.REVIEW_SYNC), false),
+        thumbsUpFrom = settings.getInt(key(service, SyncRunner.THUMBS_UP_KEY), SyncRunner.DEFAULT_THUMBS_UP),
         lastSyncAt = lastSyncAt(service),
         profile = profile(service),
     )
@@ -343,6 +350,7 @@ class LinkedServicesViewModel(
             settings.remove(key(service, SyncCoordinator.WISHLIST_SYNC))
             settings.remove(key(service, SyncCoordinator.LIBRARY_SYNC))
             settings.remove(key(service, SyncCoordinator.REVIEW_SYNC))
+            settings.remove(key(service, SyncRunner.THUMBS_UP_KEY))
             settings.remove(key(service, SyncRunner.LAST_SYNC_AT))
             settings.remove(key(service, "profile"))
             settings.remove(key(service, ServiceConnector.HANDLE_KEY))

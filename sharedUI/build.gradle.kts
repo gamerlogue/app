@@ -370,6 +370,7 @@ symbolCraft {
         "tactic",
         "tag",
         "theater_comedy",
+        "thumb_up",
         "timer",
         "toys_and_games",
         "trophy",

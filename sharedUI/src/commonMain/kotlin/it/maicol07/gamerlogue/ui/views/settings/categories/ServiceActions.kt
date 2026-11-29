@@ -14,7 +14,10 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
@@ -38,6 +41,7 @@ import gamerlogue.sharedui.generated.resources.settings__service_sync_now
 import gamerlogue.sharedui.generated.resources.settings__service_sync_now_tooltip
 import gamerlogue.sharedui.generated.resources.settings__service_sync_reviews
 import gamerlogue.sharedui.generated.resources.settings__service_sync_wishlist
+import gamerlogue.sharedui.generated.resources.settings__service_thumbs_up_from
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.BookmarkW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.DownloadW500Rounded
@@ -45,9 +49,11 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Key
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PlayCircleW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.RateReviewW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SyncW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.ThumbUpW500Rounded
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
 import it.maicol07.gamerlogue.services.ExternalService
+import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
 import it.maicol07.gamerlogue.ui.components.layout.rememberCollapsibleHeaderShapes
 import it.maicol07.gamerlogue.ui.theme.Dimens
@@ -119,12 +125,17 @@ internal fun ServiceActions(
     reviewSync: Boolean?,
     onToggleReviewSync: (Boolean) -> Unit,
     onReviewSyncNow: () -> Unit,
+    thumbsUpFrom: Int?,
+    onThumbsUpFrom: (Int) -> Unit,
     onImport: () -> Unit,
     segmentOffset: Int,
     modifier: Modifier = Modifier,
 ) = SegmentedListLayout(modifier.fillMaxWidth()) {
-    val count = segmentOffset + 1 + (if (wishlistSync != null) 1 else 0) + if (reviewSync != null) 1 else 0
-    val libraryIndex = count - 1 - if (reviewSync != null) 1 else 0
+    // The thumbs-up threshold belongs to the review sync, under its row.
+    val thumbs = thumbsUpFrom.takeIf { reviewSync != null }
+    val after = listOfNotNull(reviewSync, thumbs).size
+    val count = segmentOffset + 1 + (if (wishlistSync != null) 1 else 0) + after
+    val libraryIndex = count - 1 - after
     if (wishlistSync != null) {
         SyncToggleItem(
             enabled = wishlistSync,
@@ -160,10 +171,38 @@ internal fun ServiceActions(
             onSyncNow = onReviewSyncNow,
             icon = Icons.RateReviewW500Rounded,
             label = Res.string.settings__service_sync_reviews,
-            shapes = ListItemDefaults.segmentedShapes(count - 1, count),
+            shapes = ListItemDefaults.segmentedShapes(libraryIndex + 1, count),
         )
     }
+    if (thumbs != null) ThumbsUpItem(thumbs, onThumbsUpFrom, ListItemDefaults.segmentedShapes(count - 1, count))
 }
+
+/** For a service with only thumbs, the rating from which a review is sent as a thumbs up. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ThumbsUpItem(from: Int, onChange: (Int) -> Unit, shapes: ListItemShapes) {
+    val scale = currentRatingScale()
+    SegmentedListItem(
+        onClick = {},
+        shapes = shapes,
+        colors = ListItemDefaults.expressiveSegmentedColors(),
+        leadingContent = { Icon(Icons.ThumbUpW500Rounded, contentDescription = null) },
+        supportingContent = {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                THUMBS_UP_CHOICES.forEachIndexed { i, value ->
+                    SegmentedButton(
+                        selected = value == from,
+                        onClick = { onChange(value) },
+                        shape = SegmentedButtonDefaults.itemShape(index = i, count = THUMBS_UP_CHOICES.size),
+                    ) { Text(scale.format(value)) }
+                }
+            }
+        },
+    ) { Text(stringResource(Res.string.settings__service_thumbs_up_from)) }
+}
+
+/** The thumbs-up thresholds offered, on the 0–100 scale. */
+private val THUMBS_UP_CHOICES = listOf(50, 60, 70, 80)
 
 /** A sync row: the whole row toggles auto-sync; the trailing play button runs a manual, reviewed sync. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)

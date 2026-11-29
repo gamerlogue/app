@@ -71,9 +71,13 @@ class SyncRunner(
             service,
             pulls.filter { it.gameId in pulled }.associate { it.gameId to SyncedReview(it.uid, it.remote, it.remote) },
         )
+        // A service with no rating compares texts only, so its changes carry none: the thumb comes from the entry's.
+        val thumbsUpFrom = settings.getInt(service.settingsKey(THUMBS_UP_KEY), DEFAULT_THUMBS_UP)
         val outgoing = pushes.map { c ->
-            val rating = c.local.rating?.let { r -> step?.let { roundToStep(r, it) } }
-            ReviewChange(c.gameId, c.uid, c.name, rating, c.local.text)
+            val rating = local.getValue(c.gameId).value.rating
+            val recommended = rating?.takeIf { step == null }?.let { it >= thumbsUpFrom }
+            val rounded = rating?.let { r -> step?.let { roundToStep(r, it) } }
+            ReviewChange(c.gameId, c.uid, c.name, rounded, c.local.text, recommended)
         }
         val missed = mutableListOf<String>()
         val pushed = session.writeBatches(outgoing, write) { batch, written ->
@@ -474,6 +478,10 @@ class SyncRunner(
     ): Int = writeEach(games) { g -> action(g).also { if (it == 0) missed += g } }
 
     companion object {
+        /** The rating (0–100) from which a review sent to a service with only thumbs is a thumbs up. */
+        const val THUMBS_UP_KEY = "thumbsUpFrom"
+        const val DEFAULT_THUMBS_UP = 60
+
         const val LAST_SYNC_AT = "lastSyncAt"
     }
 }

@@ -2,6 +2,7 @@ package it.maicol07.gamerlogue.services.connectors
 
 import it.maicol07.gamerlogue.services.ExternalGameRef
 import it.maicol07.gamerlogue.services.ExternalService
+import it.maicol07.gamerlogue.services.ReviewChange
 import it.maicol07.gamerlogue.services.ServiceConnector
 import it.maicol07.gamerlogue.services.StatusChange
 import it.maicol07.gamerlogue.services.SyncScripts
@@ -9,6 +10,7 @@ import it.maicol07.gamerlogue.services.WebStep
 import it.maicol07.gamerlogue.services.WishlistWrite
 import it.maicol07.gamerlogue.services.jsonArray
 import it.maicol07.gamerlogue.services.refsJson
+import it.maicol07.gamerlogue.services.reviewsJson
 import it.maicol07.gamerlogue.services.uidJsonArray
 import it.maicol07.gamerlogue.services.webProfile
 import it.maicol07.gamerlogue.services.webRefs
@@ -109,6 +111,51 @@ class GrouveeConnector : ServiceConnector(ExternalService.GROUVEE, host = "www.g
 
     // A game leaves the collection with the shelf of its status toggled off. A toggle that reports it added the
     // game instead (the status was stale) is undone, and the game counts as not removed.
+    override val reviewRatingStep = 20
+
+    // The site's review form: `reviews/create/{gameId}/` opens it, or redirects to the user's review's own `edit/`
+    // page, where the same form edits it. The site takes a public review only over 10 words: a shorter one goes
+    // private. The rating is in stars, one to five.
+    override val reviewWrite: (List<ReviewChange>) -> WebStep = { changes ->
+        WebStep(
+            HOME,
+            SyncScripts.wrap(
+                """
+                $SHELVES_JS
+                const changes = ${changes.reviewsJson()};
+                let user = __gvUser();
+                if (!user.name) throw new Error('Grouvee session is missing');
+                out = [];
+                for (const [n, c] of changes.entries()) {
+                    if (__glCancelled()) break;
+                    __glProgress(n, changes.length);
+                    let page = await fetch('/user/' + user.name + '/reviews/create/' + c.uid + '/', { credentials: 'include' });
+                    let doc = page.ok && new DOMParser().parseFromString(await page.text(), 'text/html');
+                    let form = doc && Array.from(doc.querySelectorAll('form')).find(function(f) {
+                        return f.querySelector('textarea');
+                    });
+                    if (!form) { __glSkip(c.name, 'UNREADABLE'); continue; }
+                    let parts = __glReviewParts(c.text);
+                    let data = new FormData(form);
+                    if (c.rating) data.set('rating', String(Math.min(5, Math.max(1, Math.round(c.rating / 20)))));
+                    data.set('title', parts.title);
+                    data.set('text', parts.body);
+                    if (parts.body.trim().split(/\s+/).length <= 10) data.set('private', 'on');
+                    let saved = await fetch(page.url, { method: 'POST', credentials: 'include', body: data });
+                    let answer = new DOMParser().parseFromString(await saved.text(), 'text/html');
+                    // Saved, the form redirects away from itself; rejected, it shows again with its errors.
+                    if (saved.ok && !answer.querySelector('.errorlist') && !/\/(create\/\d+|edit)\/$/.test(saved.url)) {
+                        out.push({ uid: c.uid, name: c.name, gameId: c.gameId });
+                    } else {
+                        console.log('[GL] grouvee review ' + c.uid + ' rejected at ' + saved.url);
+                        __glSkip(c.name, 'REJECTED');
+                    }
+                }
+                """.trimIndent()
+            ),
+        )
+    }
+
     override val statusRemove: (List<ExternalGameRef>) -> WebStep = { refs ->
         WebStep(HOME, SyncScripts.wrap("""
             $SHELVES_JS

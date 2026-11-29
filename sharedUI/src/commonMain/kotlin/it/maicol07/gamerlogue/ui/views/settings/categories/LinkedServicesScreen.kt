@@ -271,6 +271,9 @@ private fun LinkedServicesContent(
                     if (enabled) navigateToSync(service, ServiceSyncAction.SYNC_REVIEWS)
                 },
                 onReviewSyncNow = { navigateToSync(service, ServiceSyncAction.SYNC_REVIEWS) },
+                // A service with only thumbs takes the rating that makes one a thumbs up.
+                thumbsUpFrom = state.thumbsUpFrom.takeIf { viewModel.connector(service).reviewRatingStep == null },
+                onThumbsUpFrom = { viewModel.setThumbsUpFrom(service, it) },
                 onImport = { navigateToSync(service, ServiceSyncAction.IMPORT_LIBRARY) },
                 segmentOffset = segmentOffset,
                 modifier = modifier,
