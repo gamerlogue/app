@@ -491,6 +491,8 @@ object SyncScripts {
      * - `__glMdHtml(md)` — the reverse for a write: escaped Markdown as paragraphs, line breaks, bold and italics.
      * - `__glReviewParts(text)` — `{title, body}` of a review text: a leading `**title**` paragraph, as the reads write
      *   a service's review title, else no title.
+     * - `__glPlainText(md)` — a Markdown review as trimmed plain text for a service with no markup: bold and italics
+     *   markers dropped.
      */
     val HELPERS = """
         function __glSleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
@@ -524,6 +526,9 @@ object SyncScripts {
         function __glReviewParts(text) {
             let m = String(text || '').match(/^\*\*([^*\n]+)\*\*\n\n([\s\S]*)${'$'}/);
             return m ? { title: m[1], body: m[2] } : { title: '', body: String(text || '') };
+        }
+        function __glPlainText(md) {
+            return String(md || '').replace(/\*\*([^*]+)\*\*/g, '${'$'}1').replace(/\*([^*]+)\*/g, '${'$'}1').trim();
         }
         async function __glPool(items, size, task) {
             let queue = items.slice();

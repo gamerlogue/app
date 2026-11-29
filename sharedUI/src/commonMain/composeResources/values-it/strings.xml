@@ -456,6 +456,8 @@
     <string name="settings__service_grouvee">Grouvee</string>
     <string name="settings__service_infinite_backlog">Infinite Backlog</string>
     <string name="settings__service_stash">Stash</string>
+    <string name="settings__service_metacritic">Metacritic</string>
+    <string name="settings__service_opencritic">OpenCritic</string>
     <string name="settings__service_handle_title">Nome utente Stash</string>
     <string name="settings__service_handle_message">Stash non ha un accesso web: inserisci il tuo nome utente pubblico per
         importare giochi e wishlist.
@@ -465,6 +467,7 @@
     <string name="settings__service_category_console">Console</string>
     <string name="settings__service_category_pc">Store PC</string>
     <string name="settings__service_category_tracker">Tracker</string>
+    <string name="settings__service_category_reviews">Siti di recensioni</string>
     <string name="settings__service_pc_only">Solo PC</string>
     <string name="settings__service_webview_busy">Operazione in corso — la WebView non è utilizzabile ora</string>
     <string name="settings__service_webview_login_hint">Accedi a %1$s qui sotto come faresti nel browser. Dopo l'accesso, Gamerlogue prosegue da solo.</string>

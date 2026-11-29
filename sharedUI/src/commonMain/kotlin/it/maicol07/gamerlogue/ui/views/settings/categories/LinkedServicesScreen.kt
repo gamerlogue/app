@@ -53,6 +53,7 @@ import gamerlogue.sharedui.generated.resources.settings__service_backloggd
 import gamerlogue.sharedui.generated.resources.settings__service_backloggery
 import gamerlogue.sharedui.generated.resources.settings__service_category_console
 import gamerlogue.sharedui.generated.resources.settings__service_category_pc
+import gamerlogue.sharedui.generated.resources.settings__service_category_reviews
 import gamerlogue.sharedui.generated.resources.settings__service_category_tracker
 import gamerlogue.sharedui.generated.resources.settings__service_connect
 import gamerlogue.sharedui.generated.resources.settings__service_disconnect
@@ -61,8 +62,10 @@ import gamerlogue.sharedui.generated.resources.settings__service_gog
 import gamerlogue.sharedui.generated.resources.settings__service_grouvee
 import gamerlogue.sharedui.generated.resources.settings__service_howlongtobeat
 import gamerlogue.sharedui.generated.resources.settings__service_infinite_backlog
+import gamerlogue.sharedui.generated.resources.settings__service_metacritic
 import gamerlogue.sharedui.generated.resources.settings__service_nintendo
 import gamerlogue.sharedui.generated.resources.settings__service_open_profile
+import gamerlogue.sharedui.generated.resources.settings__service_opencritic
 import gamerlogue.sharedui.generated.resources.settings__service_pc_only
 import gamerlogue.sharedui.generated.resources.settings__service_playstation
 import gamerlogue.sharedui.generated.resources.settings__service_refresh_profile
@@ -90,6 +93,8 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Tro
 import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.icons.EpicgamesSimpleIcons
 import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.icons.GogdotcomSimpleIcons
+import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.icons.MetacriticSimpleIcons
+import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.icons.OpencriticSimpleIcons
 import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.icons.PlaystationSimpleIcons
 import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.icons.SteamSimpleIcons
 import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.icons.UbisoftSimpleIcons
@@ -274,7 +279,9 @@ private fun LinkedServicesContent(
                 // A service with only thumbs takes the rating that makes one a thumbs up.
                 thumbsUpFrom = state.thumbsUpFrom.takeIf { viewModel.connector(service).reviewRatingStep == null },
                 onThumbsUpFrom = { viewModel.setThumbsUpFrom(service, it) },
-                onImport = { navigateToSync(service, ServiceSyncAction.IMPORT_LIBRARY) },
+                // A review-only service has no library to import: its reviews come with the review sync.
+                onImport = { navigateToSync(service, ServiceSyncAction.IMPORT_LIBRARY) }
+                    .takeUnless { service.category == ServiceCategory.REVIEWS },
                 segmentOffset = segmentOffset,
                 modifier = modifier,
             )
@@ -283,8 +290,8 @@ private fun LinkedServicesContent(
             Column {
                 SettingsGroupHeader(stringResource(category.labelRes()))
                 val connected = { service: ExternalService -> stateOf(service).connected }
-                if (category == ServiceCategory.TRACKER) {
-                    // Like the sync preview's sections: each tracker is its own group, and a connected one
+                if (category in listOf(ServiceCategory.TRACKER, ServiceCategory.REVIEWS)) {
+                    // Like the sync preview's sections: each tracker (or review service) is its own group, and a connected one
                     // collapses its actions, drawn as the segments right below it.
                     CollapsibleServices(
                         services = services,
@@ -451,6 +458,8 @@ private fun ServiceMenuItem(menu: AppBarMenuState, icon: ImageVector, label: Str
         leadingIcon = { Icon(icon, contentDescription = null) },
     )
 
+// One branch per service; a map would only lose the exhaustiveness check.
+@Suppress("CyclomaticComplexMethod")
 internal fun ExternalService.icon(): ImageVector = when (this) {
     ExternalService.STEAM -> Icons.SteamSimpleIcons
     ExternalService.PLAYSTATION -> Icons.PlaystationSimpleIcons
@@ -467,6 +476,8 @@ internal fun ExternalService.icon(): ImageVector = when (this) {
     ExternalService.GROUVEE -> MaterialSymbols.TrophyW500Rounded
     ExternalService.INFINITE_BACKLOG -> MaterialSymbols.EditNoteW500Rounded
     ExternalService.STASH -> MaterialSymbols.ToysAndGamesW500Rounded
+    ExternalService.METACRITIC -> Icons.MetacriticSimpleIcons
+    ExternalService.OPENCRITIC -> Icons.OpencriticSimpleIcons
 }
 
 // No tracker has a brand icon on simple-icons/svgl, and bundling their artwork would redistribute it: their
@@ -488,6 +499,8 @@ internal fun ExternalService.logoUrl(): String? = when (this) {
     else -> null
 }
 
+// One branch per service; a map would only lose the exhaustiveness check.
+@Suppress("CyclomaticComplexMethod")
 internal fun ExternalService.labelRes(): StringResource = when (this) {
     ExternalService.STEAM -> Res.string.settings__service_steam
     ExternalService.PLAYSTATION -> Res.string.settings__service_playstation
@@ -502,12 +515,15 @@ internal fun ExternalService.labelRes(): StringResource = when (this) {
     ExternalService.GROUVEE -> Res.string.settings__service_grouvee
     ExternalService.INFINITE_BACKLOG -> Res.string.settings__service_infinite_backlog
     ExternalService.STASH -> Res.string.settings__service_stash
+    ExternalService.METACRITIC -> Res.string.settings__service_metacritic
+    ExternalService.OPENCRITIC -> Res.string.settings__service_opencritic
 }
 
 private fun ServiceCategory.labelRes(): StringResource = when (this) {
     ServiceCategory.CONSOLE -> Res.string.settings__service_category_console
     ServiceCategory.PC -> Res.string.settings__service_category_pc
     ServiceCategory.TRACKER -> Res.string.settings__service_category_tracker
+    ServiceCategory.REVIEWS -> Res.string.settings__service_category_reviews
 }
 
 // Ubisoft's console releases are already covered by their own platform connectors, so this

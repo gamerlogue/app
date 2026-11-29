@@ -416,16 +416,19 @@ class ServiceWebViewSession internal constructor(
     private suspend fun awaitLoginLoop(connector: ServiceConnector) {
         Logger.i(tag = TAG) { "awaitLogin(${connector.service}) — current=${state.lastLoadedUrl}" }
         val reached = withTimeoutOrNull(LOGIN_TIMEOUT.milliseconds) {
-            // Null once injected (or when the store needs none).
-            var trigger = connector.loginTriggerScript
+            val trigger = connector.loginTriggerScript
+            // The page the trigger last ran on: each page of the sign-in gets it once.
+            var injectedOn: String? = null
             while (true) {
                 val url = state.lastLoadedUrl
                 if (url != null && connector.isLoggedIn(url)) return@withTimeoutOrNull true
-                // Once the landing page has loaded, kick off the store's sign-in flow (e.g. PSN: click
-                // the header sign-in button). Fire-and-forget and idempotent, so injecting once is enough.
-                if (trigger != null && url != null && !state.isLoading) {
+                // Once a page has loaded, kick off or finish the store's sign-in flow there (e.g. PSN: click the
+                // header sign-in button; OpenCritic: keep the session its popup-only callback page hands over).
+                // Fire-and-forget and a no-op where it has nothing to do.
+                val newPage = url != null && url != injectedOn
+                if (trigger != null && newPage && !state.isLoading) {
                     controller.evaluateJavascript(trigger) {}
-                    trigger = null
+                    injectedOn = url
                 }
                 delay(POLL_INTERVAL.milliseconds)
             }

@@ -458,6 +458,8 @@
     <string name="settings__service_grouvee">Grouvee</string>
     <string name="settings__service_infinite_backlog">Infinite Backlog</string>
     <string name="settings__service_stash">Stash</string>
+    <string name="settings__service_metacritic">Metacritic</string>
+    <string name="settings__service_opencritic">OpenCritic</string>
     <string name="settings__service_handle_title">Stash username</string>
     <string name="settings__service_handle_message">Stash has no web sign-in: enter your public username to import your games and
         wishlist.
@@ -467,6 +469,7 @@
     <string name="settings__service_category_console">Consoles</string>
     <string name="settings__service_category_pc">PC stores</string>
     <string name="settings__service_category_tracker">Trackers</string>
+    <string name="settings__service_category_reviews">Review sites</string>
     <string name="settings__service_pc_only">PC only</string>
     <string name="settings__service_webview_busy">Operation in progress — the WebView can't be used right now</string>
     <string name="settings__service_webview_login_hint">Sign in to %1$s below as you would in a browser. Once you are in, Gamerlogue carries on by itself.</string>

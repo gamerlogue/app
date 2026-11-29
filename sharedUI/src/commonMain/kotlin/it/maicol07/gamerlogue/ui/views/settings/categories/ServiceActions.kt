@@ -109,8 +109,9 @@ internal fun CollapsibleServices(
 /**
  * Second-level list with a connected service's actions. The wishlist row is shown only for services with a
  * wishlist ([wishlistSync] non-null: its auto-sync flag). The library row syncs when the service can be
- * written to ([librarySync] non-null: the auto-sync flag), and is a plain import otherwise. The review row is shown
- * for services whose reviews can be written ([reviewSync] non-null: its auto-sync flag). The rows are shaped
+ * written to ([librarySync] non-null: the auto-sync flag), and is a plain import otherwise ([onImport] null: none, for
+ * a review-only service). The review row is shown for services whose reviews can be written ([reviewSync] non-null:
+ * its auto-sync flag). The rows are shaped
  * as segments after [segmentOffset] leading ones (e.g. a header segment above them in the same group).
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -127,14 +128,15 @@ internal fun ServiceActions(
     onReviewSyncNow: () -> Unit,
     thumbsUpFrom: Int?,
     onThumbsUpFrom: (Int) -> Unit,
-    onImport: () -> Unit,
+    onImport: (() -> Unit)?,
     segmentOffset: Int,
     modifier: Modifier = Modifier,
 ) = SegmentedListLayout(modifier.fillMaxWidth()) {
     // The thumbs-up threshold belongs to the review sync, under its row.
     val thumbs = thumbsUpFrom.takeIf { reviewSync != null }
     val after = listOfNotNull(reviewSync, thumbs).size
-    val count = segmentOffset + 1 + (if (wishlistSync != null) 1 else 0) + after
+    val library = if (librarySync != null || onImport != null) 1 else 0
+    val count = segmentOffset + library + (if (wishlistSync != null) 1 else 0) + after
     val libraryIndex = count - 1 - after
     if (wishlistSync != null) {
         SyncToggleItem(
@@ -155,7 +157,7 @@ internal fun ServiceActions(
             label = Res.string.settings__service_sync_library,
             shapes = ListItemDefaults.segmentedShapes(libraryIndex, count),
         )
-    } else {
+    } else if (onImport != null) {
         SegmentedListItem(
             onClick = onImport,
             shapes = ListItemDefaults.segmentedShapes(libraryIndex, count),
@@ -171,7 +173,7 @@ internal fun ServiceActions(
             onSyncNow = onReviewSyncNow,
             icon = Icons.RateReviewW500Rounded,
             label = Res.string.settings__service_sync_reviews,
-            shapes = ListItemDefaults.segmentedShapes(libraryIndex + 1, count),
+            shapes = ListItemDefaults.segmentedShapes(count - after, count),
         )
     }
     if (thumbs != null) ThumbsUpItem(thumbs, onThumbsUpFrom, ListItemDefaults.segmentedShapes(count - 1, count))

@@ -18,7 +18,9 @@ import it.maicol07.gamerlogue.services.connectors.GogConnector
 import it.maicol07.gamerlogue.services.connectors.GrouveeConnector
 import it.maicol07.gamerlogue.services.connectors.HowLongToBeatConnector
 import it.maicol07.gamerlogue.services.connectors.InfiniteBacklogConnector
+import it.maicol07.gamerlogue.services.connectors.MetacriticConnector
 import it.maicol07.gamerlogue.services.connectors.NintendoConnector
+import it.maicol07.gamerlogue.services.connectors.OpenCriticConnector
 import it.maicol07.gamerlogue.services.connectors.PsnConnector
 import it.maicol07.gamerlogue.services.connectors.StashConnector
 import it.maicol07.gamerlogue.services.connectors.SteamConnector
@@ -64,5 +66,7 @@ object AppModule {
         GrouveeConnector(),
         InfiniteBacklogConnector(),
         StashConnector(settings),
+        MetacriticConnector(),
+        OpenCriticConnector(),
     ).associateBy { it.service }
 }
