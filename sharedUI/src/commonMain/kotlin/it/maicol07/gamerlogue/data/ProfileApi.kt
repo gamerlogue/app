@@ -10,6 +10,7 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import it.maicol07.gamerlogue.extensions.ResourcePage
@@ -27,7 +28,7 @@ import org.koin.core.qualifier.named
 
 /**
  * The profile calls that are not a plain resource read or write: plain-JSON endpoints (stats, list
- * reordering, read-all, the account), and the operations that need a lookup first (unfollow and
+ * reordering, read-all, the account, a game's review site scores), and the operations that need a lookup first (unfollow and
  * unblock by user, reactions by subject) or a header the resources cannot send (library imports).
  *
  * Calls go through the same authenticated client as the resources, so the bearer refresh and the
@@ -47,6 +48,19 @@ class ProfileApi : KoinComponent {
     suspend fun stats(userId: String, year: Int?): UserStats {
         val params = year?.let { mapOf("year" to it.toString()) }.orEmpty()
         return json.decodeFromString(getJson("users/$userId/stats", params))
+    }
+
+    // ponytail: lives here for getJson; move to its own class if more game endpoints appear.
+    /**
+     * Metacritic and OpenCritic averages of the IGDB game [gameId], looked up by the server; null on a 404:
+     * a game IGDB doesn't know, or a server older than the endpoint (Laravel's plain "route not found",
+     * with no JSON:API code to tell it by).
+     */
+    suspend fun reviewSiteScores(gameId: Int): ReviewSiteScores? = try {
+        json.decodeFromString(getJson("games/$gameId/review_scores", emptyMap()))
+    } catch (e: JsonApiException) {
+        if (e.statusCode != HttpStatusCode.NotFound.value) throw e
+        null
     }
 
     suspend fun follow(userId: String) = Follow().apply { followableId = userId }.save()

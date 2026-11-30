@@ -112,6 +112,8 @@ fun GameDetailView(
                         timeToBeat = uiState.timeToBeat,
                         reviews = uiState.reviews,
                         reviewStats = uiState.reviewStats,
+                        siteScores = uiState.siteScores,
+                        isLoadingSiteScores = uiState.isLoadingSiteScores,
                         ownEntry = uiState.libraryEntry,
                         onReviewClick = {
                             navigationState.backStack.add(RootNavTree.ReviewDetail(it.id.orEmpty(), it.userId))

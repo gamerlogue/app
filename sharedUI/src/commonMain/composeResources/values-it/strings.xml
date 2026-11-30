@@ -66,6 +66,9 @@
     <string name="game__ratings_igdb_user">Utenti IGDB</string>
     <string name="game__ratings_igdb_critics">Critica IGDB</string>
     <string name="game__rating_description">%1$s: %2$s su %4$d, %3$d voti</string>
+    <string name="game__ratings_open_reviews">Apri le recensioni</string>
+    <string name="game__ratings_critics">Critica</string>
+    <string name="game__ratings_users">Giocatori</string>
     <string name="game__genres_title">Generi</string>
     <string name="game__themes_title">Temi</string>
     <string name="game__game_modes_title">Modalità di gioco</string>

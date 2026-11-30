@@ -9,12 +9,15 @@ import at.released.igdbclient.dsl.field.field
 import at.released.igdbclient.model.Game
 import at.released.igdbclient.model.GameTimeToBeat
 import at.released.igdbclient.multiquery
+import com.github.michaelbull.result.get
 import com.github.michaelbull.result.unwrap
 import it.maicol07.gamerlogue.auth.AuthTokenProvider
 import it.maicol07.gamerlogue.core.LibraryChange
 import it.maicol07.gamerlogue.core.LibraryChanges
 import it.maicol07.gamerlogue.core.StateViewModel
 import it.maicol07.gamerlogue.data.LibraryEntry
+import it.maicol07.gamerlogue.data.ProfileApi
+import it.maicol07.gamerlogue.data.ReviewSiteScores
 import it.maicol07.gamerlogue.extensions.averageRating
 import it.maicol07.gamerlogue.extensions.currentUserEntryForGame
 import it.maicol07.gamerlogue.extensions.gameReviews
@@ -151,6 +154,9 @@ class GameDetailViewModel(@InjectedParam val gameId: Int) : StateViewModel<GameD
         /** The first page of the game's reviews by every user, the most liked first. */
         val reviews: List<LibraryEntry> = emptyList(),
         val reviewStats: ReviewStats? = null,
+        val siteScores: ReviewSiteScores? = null,
+        /** [siteScores] are still being fetched (they come after the game, from the server). */
+        val isLoadingSiteScores: Boolean = true,
         val isLoading: Boolean = true,
         /** The last load failed (network, server), as opposed to IGDB returning no such game. */
         val isLoadError: Boolean = false,
@@ -163,6 +169,7 @@ class GameDetailViewModel(@InjectedParam val gameId: Int) : StateViewModel<GameD
     private val igdb by inject<IgdbClient>()
     private val authProvider by inject<AuthTokenProvider>()
     private val libraryChanges by inject<LibraryChanges>()
+    private val profileApi by inject<ProfileApi>()
 
     companion object {
         /** Sub-query names of the detail multiquery; they pick the results apart again below. */
@@ -174,6 +181,13 @@ class GameDetailViewModel(@InjectedParam val gameId: Int) : StateViewModel<GameD
 
     init {
         val details = loadGameDetails()
+        viewModelScope.launch {
+            // Keyed by the base game, like the reviews: editions share its reviews.
+            details.join()
+            val baseGameId = state.game?.baseGameId ?: gameId
+            val result = safeRequest { profileApi.reviewSiteScores(baseGameId) }
+            update { copy(siteScores = result.get(), isLoadingSiteScores = false) }
+        }
         viewModelScope.launch {
             authProvider.session.map { it.isAuthenticated }.distinctUntilChanged().collect { authenticated ->
                 update {

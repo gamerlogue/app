@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.dp
 import at.released.igdbclient.model.Game
 import at.released.igdbclient.model.GameTimeToBeat
 import it.maicol07.gamerlogue.data.LibraryEntry
+import it.maicol07.gamerlogue.data.ReviewSiteScores
 import it.maicol07.gamerlogue.ui.views.game.ReviewStats
 import it.maicol07.gamerlogue.ui.views.list.GameListPreset
 
@@ -29,6 +30,8 @@ internal fun LazyListScope.gameDetailContent(
     timeToBeat: GameTimeToBeat?,
     reviews: List<LibraryEntry>,
     reviewStats: ReviewStats?,
+    siteScores: ReviewSiteScores?,
+    isLoadingSiteScores: Boolean,
     ownEntry: LibraryEntry?,
     onReviewClick: (LibraryEntry) -> Unit,
     onAllReviewsClick: () -> Unit,
@@ -41,7 +44,7 @@ internal fun LazyListScope.gameDetailContent(
     // how it plays, what else belongs to it, its other releases; then reference data, and similar
     // games last as the way out.
     item { GameHeader(game, onTitleVisibilityChange, onPresetClick) }
-    item { GameRatings(game, reviewStats) }
+    item { GameRatings(game, reviewStats, siteScores, isLoadingSiteScores) }
     item { GameReviewsSection(reviews, reviewStats, ownEntry, onReviewClick, onAllReviewsClick) }
     item { GameDescription(game) }
     item { GameMedia(game) }

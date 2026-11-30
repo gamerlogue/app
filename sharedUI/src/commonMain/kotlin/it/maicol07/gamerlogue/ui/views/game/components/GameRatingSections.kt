@@ -1,5 +1,6 @@
 package it.maicol07.gamerlogue.ui.views.game.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,40 +29,53 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import at.released.igdbclient.model.Game
 import at.released.igdbclient.model.GameTimeToBeat
 import gamerlogue.sharedui.generated.resources.Res
+import gamerlogue.sharedui.generated.resources.common_loading
 import gamerlogue.sharedui.generated.resources.game__age_ratings_title
 import gamerlogue.sharedui.generated.resources.game__rating_description
+import gamerlogue.sharedui.generated.resources.game__ratings_critics
 import gamerlogue.sharedui.generated.resources.game__ratings_gamerlogue
 import gamerlogue.sharedui.generated.resources.game__ratings_igdb_critics
 import gamerlogue.sharedui.generated.resources.game__ratings_igdb_user
+import gamerlogue.sharedui.generated.resources.game__ratings_open_reviews
 import gamerlogue.sharedui.generated.resources.game__ratings_title
+import gamerlogue.sharedui.generated.resources.game__ratings_users
 import gamerlogue.sharedui.generated.resources.game__time_to_beat_completionist
 import gamerlogue.sharedui.generated.resources.game__time_to_beat_hastly
 import gamerlogue.sharedui.generated.resources.game__time_to_beat_main
 import gamerlogue.sharedui.generated.resources.game_time_to_beat
+import gamerlogue.sharedui.generated.resources.settings__service_metacritic
+import gamerlogue.sharedui.generated.resources.settings__service_opencritic
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.FamilyStarW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.InfoW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.OpenInNewW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.StarShineW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.TimerW500Rounded
+import it.maicol07.gamerlogue.data.ReviewSiteScores
 import it.maicol07.gamerlogue.extensions.igdb.displayTitle
 import it.maicol07.gamerlogue.extensions.igdb.formattedCoverUrl
 import it.maicol07.gamerlogue.ui.components.RemoteImage
 import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import it.maicol07.gamerlogue.ui.views.game.ReviewStats
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val MaxIgdbRating = 100.0
 private const val RatingTrackAlpha = 0.16f
 private val RatingGaugeSize = 96.dp
 private val RatingGaugeStroke = 6.dp
+private val LinkIconSize = 16.dp
 
 private val ConnectedTileGap = 2.dp
 private val ConnectedOuterCorner = 24.dp
@@ -72,35 +86,73 @@ private const val SecondsThreshold = 300
 private const val SecondsPerHour = 3600
 private const val SecondsPerMinute = 60
 
-/** IGDB's user and critic scores, and the mean rating of the Gamerlogue reviews when there are any. */
+/** A gauge's source, score (0-100) and count; [url] opens the source's page with the reviews. */
+private data class Rating(val label: StringResource, val value: Double, val count: Int, val url: String? = null)
+
+/**
+ * The scores in two groups: the critics' (IGDB, Metacritic, OpenCritic) and the players' (the mean of the
+ * Gamerlogue reviews, IGDB, Metacritic). The review sites' gauges open their page; while their scores load,
+ * each group ends with a placeholder gauge.
+ */
 @Composable
-internal fun GameRatings(game: Game, reviewStats: ReviewStats?) {
-    val ratings = remember(game, reviewStats) {
+internal fun GameRatings(
+    game: Game,
+    reviewStats: ReviewStats?,
+    siteScores: ReviewSiteScores?,
+    isLoadingSiteScores: Boolean,
+) {
+    val critics = remember(game, siteScores) {
         listOfNotNull(
-            reviewStats?.averageRating?.let { Res.string.game__ratings_gamerlogue to it to reviewStats.total },
-            (Res.string.game__ratings_igdb_user to game.rating to game.rating_count)
-                .takeIf { game.rating > 0.0 },
-            (Res.string.game__ratings_igdb_critics to game.aggregated_rating to game.aggregated_rating_count)
-                .takeIf { game.aggregated_rating > 0.0 }
+            Rating(Res.string.game__ratings_igdb_critics, game.aggregated_rating, game.aggregated_rating_count)
+                .takeIf { game.aggregated_rating > 0.0 },
+            siteScores?.metacritic?.critics?.toRating(Res.string.settings__service_metacritic),
+            siteScores?.opencritic?.critics?.toRating(Res.string.settings__service_opencritic),
         )
     }
-    if (ratings.isEmpty()) return
+    val users = remember(game, reviewStats, siteScores) {
+        listOfNotNull(
+            reviewStats?.averageRating?.let { Rating(Res.string.game__ratings_gamerlogue, it, reviewStats.total) },
+            Rating(Res.string.game__ratings_igdb_user, game.rating, game.rating_count)
+                .takeIf { game.rating > 0.0 },
+            siteScores?.metacritic?.users?.toRating(Res.string.settings__service_metacritic),
+        )
+    }
+    if (critics.isEmpty() && users.isEmpty() && !isLoadingSiteScores) return
 
     GameSection(stringResource(Res.string.game__ratings_title), Icons.StarShineW500Rounded) {
-        Surface(
-            color = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            shape = MaterialTheme.shapes.extraLarge,
-            modifier = Modifier.fillMaxWidth()
+        Column(verticalArrangement = Arrangement.spacedBy(Dimens.ItemGap)) {
+            RatingGroup(stringResource(Res.string.game__ratings_critics), critics, isLoadingSiteScores)
+            RatingGroup(stringResource(Res.string.game__ratings_users), users, isLoadingSiteScores)
+        }
+    }
+}
+
+private fun ReviewSiteScores.Score.toRating(label: StringResource) = Rating(label, score, count, url)
+
+@Composable
+private fun RatingGroup(title: String, ratings: List<Rating>, isLoading: Boolean) {
+    if (ratings.isEmpty() && !isLoading) return
+    Surface(
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        shape = MaterialTheme.shapes.extraLarge,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            Modifier.padding(horizontal = 16.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Row(
-                Modifier.padding(horizontal = 16.dp, vertical = 24.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly
+            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            // Wraps: a phone fits about three gauges.
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                for ((pair, count) in ratings) {
-                    val (labelRes, value) = pair
-                    RatingGauge(stringResource(labelRes), value, count)
+                for (rating in ratings) {
+                    RatingGauge(rating)
                 }
+                if (isLoading) LoadingGauge()
             }
         }
     }
@@ -109,14 +161,25 @@ internal fun GameRatings(game: Game, reviewStats: ReviewStats?) {
 /** A score (0-100) as a wavy ring around its value on the scale picked in the settings. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun RatingGauge(label: String, value: Double, count: Int) {
+private fun RatingGauge(rating: Rating) {
+    val (labelRes, value, count, url) = rating
+    val label = stringResource(labelRes)
+    val uriHandler = LocalUriHandler.current
+    val open = url?.let { { uriHandler.openUri(it) } }
     val scale = currentRatingScale()
     val score = scale.format(value)
     val description = stringResource(Res.string.game__rating_description, label, score, count, scale.max)
     val stroke = with(LocalDensity.current) { Stroke(width = RatingGaugeStroke.toPx(), cap = StrokeCap.Round) }
+    val openLabel = stringResource(Res.string.game__ratings_open_reviews)
     // One announcement for the whole gauge; the ring's own progress semantics would read as a running task.
+    // The click comes before clearAndSetSemantics, which only clears what follows it.
     Column(
-        Modifier.clearAndSetSemantics { contentDescription = description },
+        Modifier
+            .clip(MaterialTheme.shapes.large)
+            .then(
+                if (open == null) Modifier else Modifier.clickable(onClickLabel = openLabel, onClick = open)
+            )
+            .clearAndSetSemantics { contentDescription = description },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -133,11 +196,30 @@ private fun RatingGauge(label: String, value: Double, count: Int) {
             )
             Text(score, style = MaterialTheme.typography.headlineMediumEmphasized)
         }
-        Text(label, style = MaterialTheme.typography.labelLarge)
+        // The link icon is what tells a tappable gauge apart from the others.
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(label, style = MaterialTheme.typography.labelLarge)
+            if (url != null) Icon(Icons.OpenInNewW500Rounded, contentDescription = null, Modifier.size(LinkIconSize))
+        }
         if (count > 0) {
             Text("($count)", style = MaterialTheme.typography.labelMedium)
         }
     }
+}
+
+/** Stands in for the review sites' gauges while they load: the same ring, turning. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun LoadingGauge() {
+    val loading = stringResource(Res.string.common_loading)
+    val stroke = with(LocalDensity.current) { Stroke(width = RatingGaugeStroke.toPx(), cap = StrokeCap.Round) }
+    CircularWavyProgressIndicator(
+        modifier = Modifier.size(RatingGaugeSize).clearAndSetSemantics { contentDescription = loading },
+        color = MaterialTheme.colorScheme.primary,
+        trackColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = RatingTrackAlpha),
+        stroke = stroke,
+        trackStroke = stroke,
+    )
 }
 
 @Composable
