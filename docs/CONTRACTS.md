@@ -640,18 +640,18 @@ Nobody is notified of their own actions, nor by a user they are in a block with.
 reaction or deleting a comment deletes its notification; deleting content deletes the
 notifications about it.
 
-**`mention`** (not implemented yet on the server): on comment creation only, every distinct
+**`mention`**: on comment creation only, every distinct
 `@nickname` (case-insensitive, `@` at the start or after a non-word character) naming an existing
-user who can read the thread. At most 10 per comment. Someone already notified about the same
+user who can read the thread. Only the first 10 distinct nicknames of a comment count. Someone already notified about the same
 comment (`review_commented`, `list_commented`, `comment_replied`) gets only that one.
 
-**`followed_user_activity`** (not implemented yet on the server): one per follower, only for the
+**`followed_user_activity`**: one per follower, only for the
 verbs `completed`, `reviewed` (subject `library_entry`) and `list_created` (subject `list`), and
 only when the follower can see the subject. `game_name` is the IGDB name for the push body and the
 list; `game_id`/`game_name` are null for `list_created`, `list_name` for the others. Deleting the
 activity deletes these notifications.
 
-**`badge_earned`** (not implemented yet on the server): sent with the `badge_earned` activity, to
+**`badge_earned`**: sent with the `badge_earned` activity (which the server does not record yet), to
 the user who earned the badge; the only type about one's own action, so its `actor` is that user.
 
 ```json
@@ -721,6 +721,79 @@ The export holds `exported_at` and `profile`, `library`, `lists` (with `items`),
  "lists": [{"id": 12, "name": "Top", "items": [{"game_id": 1942, "position": 0}]}],
  "comments": [], "reactions": [], "following": ["0198…"], "followers": [], "blocked": [],
  "reports": []}
+```
+
+---
+
+## Review site scores: `GET /games/{igdbId}/review_scores`
+
+**Plain JSON**. Unlike the rest, **no authentication**: the game detail is visible signed out and
+the data is public. Rate-limited to 60 requests a minute per IP. `{igdbId}` is a positive integer;
+a game IGDB does not know is `404`.
+
+The game's averages on Metacritic and OpenCritic, looked up by the server from the IGDB game's name
+(fetched by the server itself, never taken from the client, so a cache entry can't be poisoned)
+and, to tell same-named games apart, its first release year. A site with no match is `null`; a
+site that fails is `null` too, not an error for the whole response. Inside a site, `critics` and
+`users` are each `null` when the site has no such score yet.
+
+A score is `{score, count, url}`: `score` 0–100 (sites on a 0–10 scale are multiplied by 10), `count`
+the reviews or ratings behind it, `url` the page listing them.
+
+| Field | Content |
+|---|---|
+| `metacritic.critics` | the Metascore |
+| `metacritic.users` | the User Score |
+| `opencritic.critics` | the Top Critic Average |
+| `opencritic.users` | always `null`: OpenCritic publishes no player average |
+
+Sources (Metacritic's public and keyless, checked 2026-11-29):
+- Metacritic game: `GET backend.metacritic.com/finder/metacritic/search/{name}/web?mcoTypeId=13`
+  → `data.items[]` with `type: game-title`, `title`, `slug`, `premiereYear`.
+- Metacritic critics: `composer/metacritic/pages/games/{slug}/web`, the first `criticScoreSummary`
+  (all platforms) → `score` (null = none yet), `reviewCount`; `url` =
+  `https://www.metacritic.com/game/{slug}/critic-reviews/`. The
+  `reviews/metacritic/critic/games/{slug}/stats/web` endpoint is one platform's only.
+- Metacritic users: `GET reviews/metacritic/user/games/{slug}/stats/web` is the **lead platform's
+  only** (checked on Hades: same id and 5758 ratings as `…/platform/pc/stats/web`, while Switch alone
+  has 995), and Metacritic publishes no user aggregate across platforms, its own site included. So
+  the server asks `reviews/metacritic/user/games/{slug}/platform/{platform}/stats/web` for every
+  platform of the product (`data.item.platforms[].slug` in the composer document) and answers the
+  average weighted by ratings: `count` is their sum, `score` = Σ(score × ratings) / count × 10,
+  rounded. Platforms with no ratings (`reviewCount` 0) are left out; none left = `null`. `url` =
+  `https://www.metacritic.com/game/{slug}/user-reviews/`, which the site opens on the lead platform.
+- OpenCritic: the official API through RapidAPI (`opencritic-api.p.rapidapi.com`, key in the
+  server's `OPENCRITIC_RAPIDAPI_KEY`; without one `opencritic` is `null`). `GET game/search?criteria=`
+  → `[{id, name, dist}]`, then `GET game/{id}` → `topCriticScore` (`-1` = none: `null`; rounded),
+  `numTopCriticReviews` (the reviews behind that average, not `numReviews`, which counts every
+  review), `url`, `firstReleaseDate` (ISO-8601); reviews page = `url` + `/reviews`. Checked
+  live on 2026-11-30.
+
+Matching: titles compared lowercased, transliterated to ASCII and reduced to `[a-z0-9]` (`™`, `®`
+dropped). A result must also be released within a year of IGDB's first release (when IGDB has
+one), even when it is the only same-titled one: both sites list only the 2020 Hades, which must not
+lend its scores to IGDB's 1995 one. None, or more than one: `null`.
+
+Cache, per game and per site: a match for 24 hours, a miss (no game, or a 4xx other than 429) for 6
+on Metacritic. On OpenCritic a miss costs a search, so it is kept for 6 hours only from a week before
+the IGDB release to a month after, when the game and its reviews arrive, and otherwise for 7 days
+(less if that would run into the window). A timeout, a 5xx or a 429 is not cached: the next
+request asks again, after the `Retry-After` of a 429 that has one.
+
+OpenCritic's free plan allows 25 searches and 200 requests a day, shared by every user. The id
+matched to a game is kept for 30 days, so a refresh costs a `game/{id}` and no search. Every
+response's `X-RateLimit-Searches-Remaining` / `X-RateLimit-Requests-Remaining` is read: at `0` the
+server stops searching (games already matched still refresh) or stops calling OpenCritic at all,
+until the matching `*-Reset`. Cached scores are served either way; the rest is `null`, uncached.
+
+```json
+{"metacritic": {"critics": {"score": 93, "count": 61,
+                            "url": "https://www.metacritic.com/game/hades/critic-reviews/"},
+                "users": {"score": 86, "count": 7858,
+                          "url": "https://www.metacritic.com/game/hades/user-reviews/"}},
+ "opencritic": {"critics": {"score": 93, "count": 140,
+                            "url": "https://opencritic.com/game/9134/hades/reviews"},
+                "users": null}}
 ```
 
 ---
