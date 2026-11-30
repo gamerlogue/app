@@ -22,3 +22,8 @@ kotlin {
         }
     }
 }
+
+// The production minifier ran out of the default Node heap on CI (ERR_WORKER_OUT_OF_MEMORY).
+tasks.withType<org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpack>().configureEach {
+    nodeArgs += "--max-old-space-size=8192"
+}
