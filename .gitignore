@@ -14,7 +14,6 @@ libsekret.so
 composeApp/composeApp.podspec
 iosApp/Pods
 iosApp/Podfile.lock
-kotlin-js-store
 *.gpg
 .idea/claudeCodeEditorTabs.xml
 .agent-work
