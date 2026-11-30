@@ -1,5 +1,991 @@
 # Changelog
 
+<a name="0.8.0"></a>
+## [0.8.0](https://github.com/gamerlogue/app/compare/0.7.0...0.8.0)
+
+> Released on November 30, 2026
+
+### ✨ Features
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/ff120b636d66efb62d8a4f66356638d5ca9f4924"><code>ff120b6</code></a> <b>android:</b> ✨ ask for local network access when the server is on the LAN</summary>
+
+  > The ACCESS_LOCAL_NETWORK prompt moves from AppActivity, where it fired
+  > on every debug launch, to LocalNetworkAccess, a composable in App that
+  > follows the server URL. It asks only when the URL points at a LAN host
+  > (a private, link-local or unique local IP, or an mDNS .local name), so
+  > a self-hosted backend reached from a physical device gets the
+  > permission as well as the emulator's 10.0.2.2, and asks again when the
+  > URL changes in the settings. Hostnames are not resolved.
+  >
+  > The permission stays declared in debug builds only, and the request is
+  > gated on a debuggable app.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/72c99b35ed26bc08c14d9a298386ddb6e58a5ae9"><code>72c99b3</code></a> <b>ui:</b> ✨ support remote logos in section icons</summary>
+
+  > Allow section icons to display a remote logo with the existing vector icon as the fallback when image loading fails.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/a28caf11e19d26be09b1048ed900923cefbb9290"><code>a28caf1</code></a> <b>android:</b> ✨ add screen wake support for service sync</summary>
+
+  > Provide a composable KeepScreenOn hook that keeps the Android view awake while composed and clears the flag on disposal. Desktop and web implementations are no-ops.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/5fd0fc17d427eee9f10ce15ba006f29e7ff5c445"><code>5fd0fc1</code></a> <b>trackers:</b> ✨ add tracker connections and reviewed sync</summary>
+
+  > Add Backloggery, Backloggd, HowLongToBeat, Grouvee, Infinite Backlog and Stash connections, grouped settings, profiles and tracker status imports. Keep Stash import-only and HowLongToBeat limited to existing library entries.
+  >
+  > Support reviewed two-way library merges, outgoing wishlist selection, platform choices, bounded WebView write batches and progress reporting. Backloggery stores IGDB markers in preserved notes and provides an ID resync flow with matcher confirmation.
+  >
+  > Include connector, matching, merge and view-model regression tests and project guidance. Verified with targeted JVM tests and the Android alpha debug build.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/18d665401e56e0707ef88a8a0f03cec3f2ef1714"><code>18d6654</code></a> <b>profile:</b> ✨ use segmented lists for activities and reviews</summary>
+
+  > Group activity and review rows with segmented shapes and spacing, including the shared Discover feed preview. Exclude unsupported activity verbs before calculating segment positions.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/74ac88f489b6d947f2091b3c330acc93bb38ec09"><code>74ac88f</code></a> ✨ animate sync previews and show overall and batch progress</summary>
+
+  > Give the outgoing wishlist selection its own screen without the WebView sheet, keep segmented rows and move selected games to the top with stable item animations.
+  >
+  > Animate progress changes and show cumulative games sent plus the active batch count and progress. Bound Backloggd wishlist writes and retain completed counts when a batch is interrupted.
+  >
+  > Validated with sync service tests and focused batch progress regressions.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/0ded09a809123ef35cc1d17024925264e58d2ad6"><code>0ded09a</code></a> <b>ui:</b> ✨ swipe between the profile tabs</summary>
+
+  > The tabs' content is now a HorizontalPager that follows the finger. The header scrolls away first through a nested scroll connection, then each tab scrolls its own list, loading when it first shows.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/3394d7c4882bd221391e9dfdeab94324c8fa954d"><code>3394d7c</code></a> <b>sync:</b> ✨ rank name-match candidates by title similarity</summary>
+
+  > IGDB's search relevance put "The Clown's Forest 3: Haunting Apparitions" before "Forest 3". Candidates are now
+  > ordered by edit distance to the store title, and more of them are fetched so the closest one is likely among them.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/08b62d177754457c3dc166df9d283c5b9f7485e1"><code>08b62d1</code></a> <b>sync:</b> ✨ show which import rows are still being matched</summary>
+
+  > Rows waiting for their automatic match show a spinner and a searching label instead of reading as unmatched.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/9c7ad0acc3ba6958ebda0371fa4bc849d6432468"><code>9c7ad0a</code></a> <b>sync:</b> ✨ open the match picker already searching the store title</summary>
+
+  > The picker searches the store's name for the game and skips the keyboard.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/fae7665e1454a62b0a5364fb88d75937d0aaf45a"><code>fae7665</code></a> <b>sync:</b> ✨ make the import preview sections collapsible segmented lists</summary>
+
+  > The to-import / to-review / already-present groups get the same expandable segmented header as the tracker
+  > status sections.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/dbaa72e2fc6489dbfae8f3ece38910e48f9b02f9"><code>dbaa72e</code></a> <b>sync:</b> ✨ accept DLCs as library matches</summary>
+
+  > The library already stores DLCs added from their page; the sync now matches them too, by id and by name. Bundles,
+  > packs and updates stay excluded.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/35cd5d801b939e391a0b94eb13fffeca3d19b082"><code>35cd5d8</code></a> <b>sync:</b> ✨ choose an edition, DLC or expansion when confirming a match</summary>
+
+  > Picking a game opens a sheet that loads its editions, DLCs and expansions and shows them as covers, like the
+  > editions of the add-to-library sheet; a game with none is picked right away.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/396f03f4e77f532eb8373d249642093190501594"><code>396f03f</code></a> <b>sync:</b> ✨ review the wishlist push in collapsible sections</summary>
+
+  > The push review splits games into To add, Choose a platform, No match, Already on wishlist and Not
+  > available on this platform; the last two start collapsed. Sections are fixed on open so picking a
+  > platform doesn't move the row. The review now uses the whole screen: the scaffold's peek-height
+  > padding is dropped while the sheet is hidden.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/37d81a45d1cda05f9bfe191c3822b497c6caf393"><code>37d81a4</code></a> <b>sync:</b> ✨ set one platform on many wishlist games at once</summary>
+
+  > "Platform for all" lists the platforms of the games still missing one, most common first, and sets
+  > the picked one on every game that releases on it.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/cc3c10f2edbd161e4a27e605ca4a529ef6305da4"><code>cc3c10f</code></a> <b>sync:</b> ✨ name the service in the push review titles</summary>
+
+  > "Add to store wishlist" and "Add to tracker library" now name the service being written to.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/5c1a305cac7f6672b16a5ccee037eb912810306f"><code>5c1a305</code></a> <b>sync:</b> ✨ remember the preferred wishlist platforms</summary>
+
+  > Confirming a push that needs a platform saves the platforms used, most used first, ahead of the
+  > earlier preference. The next review preselects the first preferred platform a game releases on, for
+  > games with no platform in the library.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/1c66c006065a7aef5c94deda3391d71fdf91df06"><code>1c66c00</code></a> <b>sync:</b> ✨ list the games a sync couldn&#x27;t write, with why, and its script logs</summary>
+
+  > A sync whose writes were all left out used to close straight back to Linked
+  > Services, as if it had crashed. The summary now stays up, lists each selected
+  > game that wasn't written with its reason and offers the flow's script logs as
+  > copyable technical details, also on a failed sync.
+  >
+  > Scripts report a left-out game through the new `glSkip` bridge method
+  > (Backloggery gives the reason); any game a write doesn't confirm, by IGDB id,
+  > store uid or name, is listed as unconfirmed for every service.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/d3e51d221b768156181dcca26c5265501f26aea8"><code>d3e51d2</code></a> <b>sync:</b> ✨ say when a pushed game wasn&#x27;t found on the service</summary>
+
+  > Search and resolve writes (Grouvee, Ubisoft, Nintendo) now report a game they
+  > couldn't find, instead of leaving it as merely unconfirmed.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/045c1d12a11ea9058b616dcd2742cf36ff704a54"><code>045c1d1</code></a> <b>sync:</b> ✨ flag games already in the Backloggery library in the push review</summary>
+
+  > Backloggery refuses to add a game its library already has, so those games were
+  > only left out at write time. The review now reads the library first and shows
+  > them as already present (matched on the IGDB marker, else the title); the label
+  > becomes "Already on the service" for every store.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/d623c2c177d132494027a5939b15138094df0e05"><code>d623c2c</code></a> <b>sync:</b> ✨ remember the matches picked by hand for each service</summary>
+
+  > A game matched by hand in an import or sync preview no longer comes back as a
+  > name guess to confirm again: the pick is stored on the device per service and
+  > read as an exact match by every later sync, automatic ones included. An IGDB id
+  > carried by the service itself (Backloggery's notes marker) still wins. This is
+  > the only memory for services with no per-game field to hold the id, such as
+  > PlayStation, Xbox, Epic and Nintendo.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/25ddffdad009b03fdf00a58e02729a988fa671ca"><code>25ddffd</code></a> <b>navigation:</b> ✨ keep the navigation bar on the game detail</summary>
+
+  > Each section keeps its own back stack, so the bar lets users jump between
+  > sections from a deep game detail stack instead of backing out first.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/e76d1ccd369739b8bbf07b39ab742769defc4d7d"><code>e76d1cc</code></a> <b>navigation:</b> ✨ use Material shared axis and fade through transitions</summary>
+
+  > Push and pop slide along the X axis, tab switches fade through. The
+  > leaving screen ignores taps while it fades out, then stays unplaced so
+  > taps reach the incoming screen until the transition settles.
+
+  </details>
+- [`834a37b`](https://github.com/gamerlogue/app/commit/834a37b48c95bbc18d95cf6d6cc1dd5bf90104d6) **sync:** ✨ add a button to accept the suggested match
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/969ad298f729cfbb5279f51dd3600c5e209dde82"><code>969ad29</code></a> <b>sync:</b> ✨ make linked trackers collapsible like the sync preview</summary>
+
+  > Each tracker is its own segmented group: a connected one collapses its
+  > actions, drawn without indentation as the segments right below it. The
+  > header keeps the same shapes instance and morphs its bottom corners,
+  > since M3 rebuilds a list item's ripple when its shapes change.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/12f52bfba0cb5c9cfb138050f98a3a4474a9b2ac"><code>12f52bf</code></a> <b>sync:</b> ✨ turn linked service actions into icon buttons</summary>
+
+  > Connect/disconnect become icon buttons with tooltips, slightly spaced.
+  > A connected service's actions sit in an AppBarRow that leaves room for
+  > the service name and moves what doesn't fit, re-syncing Backloggery IDs
+  > included, to the overflow menu.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/582d0ce25f3fd20530b49125cbe29a3675f4f6a8"><code>582d0ce</code></a> <b>sync:</b> ✨ expand a tracker by tapping it and open the profile from a button</summary>
+
+  > Tapping a collapsible service now toggles its actions, so its public
+  > profile opens from a button in the account row, next to refresh, shown
+  > only when the service exposes a profile URL.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/25805707ad8e2fc56d01217937f6b9fe8cba6e25"><code>2580570</code></a> <b>sync:</b> ✨ collapse the library sync plan&#x27;s groups like the other previews</summary>
+
+  > The "from" and "to" groups now collapse on their header's tap, starting
+  > expanded; conflicts keep a plain header and never collapse, since each
+  > one must be settled before applying.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/1d5516d18d02fb97358aefc800b10aaff4bf40a5"><code>1d5516d</code></a> <b>sync:</b> ✨ explain what to do in the import preview, sync plan and match pick</summary>
+
+  > Tips on top of the import preview and the sync plan, in the variant sheet and in the game list
+  > when it is opened to pick a match or several games. The "to review" status line now says the
+  > match is uncertain instead of asking for a tap that opens the editor.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/d803288c8a32386c20b0c9de6e35b55be00b9b80"><code>d803288</code></a> <b>sync:</b> ✨ guide linked services, wishlist push, Stash username and service sign-in</summary>
+
+  > The privacy note keeps its prominent card, with a lock icon, and a tip below it explains what
+  > linking does and what the sync switch and play button are for. The wishlist push says where
+  > its games come from and why some are left out, the Stash dialog where the username is found,
+  > and the sign-in sheet that the flow carries on by itself once logged in.
+
+  </details>
+- [`b4fe6c7`](https://github.com/gamerlogue/app/commit/b4fe6c7df63d59e35322c9b470eb862274fb2a7d) **sync:** ✨ move the open profile button up with the service actions
+- [`ae863ed`](https://github.com/gamerlogue/app/commit/ae863ed95205fae52f403c6be1ce5f9edecb6766) **social:** ✨ keep the notifications bell on the own profile and badge its nav entry
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/b30780fdd096273b3845784f4e46830ecc2f5f4e"><code>b30780f</code></a> <b>sync:</b> ✨ keep a wishlist baseline so removed games don&#x27;t come back</summary>
+
+  > The wishlist sync was additive with no memory, so a game removed from
+  > the Gamerlogue backlog was re-imported from the store wishlist and one
+  > removed from the store was offered for push again. Each service now keeps
+  > the games that were on both sides at a sync, until they're gone from
+  > both: a game missing from one side since is no longer re-imported (the
+  > reviewed import leaves it unselected) nor pushed back.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/c85083297e1220178a49ac6185a34758ca5481e4"><code>c850832</code></a> <b>sync:</b> ✨ show games removed on one side instead of hiding them</summary>
+
+  > A game removed on one side since the last sync is left on the other
+  > without a word, so it looked like the sync just didn't work. The
+  > previews now label it (unselected but selectable, removed-from-store
+  > games in their own collapsed push section), the tracker plan counts
+  > them, and an unattended sync reports the count with its other results.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/d9cf19ca07a97a23082908220257b3b2e11e1199"><code>d9cf19c</code></a> <b>social:</b> ✨ receive push notifications on Android through FCM</summary>
+
+  > Register the device token with the backend while signed in, ask for the
+  > notification permission after sign-in and open the notifications list when
+  > one is tapped. Without google-services.json the app builds without push.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/c4ad42f11005be7e462b38828b57a5e5971680e9"><code>c4ad42f</code></a> <b>sync:</b> ✨ run enabled syncs in the background and keep a sync history</summary>
+
+  > While the app is open and signed in, `SyncCoordinator` pushes a library change
+  > 90 s after the user's last one (library sync on the trackers that have it on,
+  > plus the wishlist sync for a backlog game) and runs both every few hours,
+  > configurable in Linked Services (default 6 h, or never). Trackers that never had
+  > the reviewed first sync are left out. Background runs go one at a time through
+  > a `BackgroundWebHost`: a WebView attached to no window on Android
+  > (`HeadlessWebSession`), an off-screen window on desktop, since JCEF runs no
+  > scripts in a hidden one. `UnattendedSession` fails fast on a missing sign-in and
+  > confirms nothing.
+  >
+  > The unattended flows move from `LinkedServicesViewModel` into `SyncRunner`, so
+  > the sync screen and the coordinator share them; a tracker that held games at the
+  > last sync and now reads none fails the run instead of looking emptied.
+  >
+  > Every run, manual ones included, is kept in `SyncHistory` (last 50), with the
+  > games it received, sent, couldn't send and found removed. The top bar shows a
+  > loading indicator while one runs and a badge for unseen results; the history
+  > screen lists the runs by day as segmented groups with covers, opens each game,
+  > and explains each run in a help dialog. Games a service no longer has are a
+  > choice in its latest run only: keep them, or delete them from Gamerlogue after
+  > confirmation.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/4a3925f1bc6ce9fef97d3fdf0d4dff42ba56235d"><code>4a3925f</code></a> <b>sync:</b> ✨ run background syncs with the app closed on Android</summary>
+
+  > Hand the background syncs to WorkManager through a SyncScheduler: a library
+  > change waits in a delayed trigger job (so the cached-app freezer can't stall
+  > it) that queues an expedited SyncWorker after any run still going, and the
+  > period is unique periodic work (network, battery not low). The worker becomes
+  > a dataSync foreground service when the app is visible, shows its progress as
+  > a promoted ProgressStyle notification, and notifies at the end only the runs
+  > that need a look, opening the sync history. Koin now starts in the
+  > Application so a worker-only process has its graph; desktop and web keep an
+  > in-process scheduler.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/d43d7acc8303e2ad99ca217d52e8f6fc9f27f702"><code>d43d7ac</code></a> <b>desktop:</b> ✨ keep the app in the tray so background syncs go on with the window closed</summary>
+
+  > Closing the window now hides it in a tray icon (open on click, Open/Quit in
+  > its menu, a tooltip while a sync runs); without a system tray it still quits.
+  > The background sync watch follows the app's composition instead of the window
+  > lifecycle, so it keeps running while hidden; on Android WorkManager already
+  > takes over once the activity is gone.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/64817a2a68f93015bc303ee7cc345a528946b708"><code>64817a2</code></a> <b>sync:</b> ✨ let the user settle guessed matches and remove games from Backloggd</summary>
+
+  > Unattended runs now keep the service games matched only by a guess as games
+  > to confirm: the history offers to confirm the guess (remembered in
+  > MatchMemory and synced soon), pick another in the reviewed sync, or ignore
+  > it for good. Games removed from Gamerlogue that are still on a tracker that
+  > can remove them (Backloggd, through statusRemove) can be removed there after
+  > confirmation. Kept removals and ignored games persist as history decisions,
+  > so later runs stop asking, and Android notifies only what the previous run
+  > didn't list.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/8f7f70f12ace11ed1df6dec23070bc06b78d742b"><code>8f7f70f</code></a> <b>sync:</b> ✨ remove games from Backloggery, Grouvee, HowLongToBeat and Infinite Backlog too</summary>
+
+  > Every tracker with a library sync can now remove the games removed from
+  > Gamerlogue, through the calls its own site makes: Backloggery deletes the
+  > synced row, Grouvee toggles the status shelf off (undoing a toggle that added
+  > the game instead), HowLongToBeat deletes each playthrough of the game and
+  > Infinite Backlog each collection entry. A game already gone counts as removed.
+
+  </details>
+- [`d0fcdf5`](https://github.com/gamerlogue/app/commit/d0fcdf5ebe718ba4209e96024f1d3f635c47de67) **settings:** 💄 move profile refresh and open actions into the linked service's overflow menu
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/896047daa2db968409548c995733cdcc8a0102dd"><code>896047d</code></a> <b>sync:</b> ✨ remove games from store wishlists too</summary>
+
+  > A wishlist sync now records the games removed from Gamerlogue that are still
+  > on the store wishlist, and the history offers to remove them there as well,
+  > through each service's own call: Steam and GOG's remove endpoints, Epic's
+  > remove mutation, Ubisoft's wishlist toggle (sent only while the game is
+  > listed), the game's own wishlist toggle on PlayStation, the wishlist's edit
+  > mode on Xbox, the eShop page Nintendo's wishlist links to (a new
+  > wishlistRemovePage step finds it), and the four trackers' wishlist shelves or
+  > entries.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/61ca32b379d23d201fdab36352c382cba2333204"><code>61ca32b</code></a> <b>sync:</b> ✨ show background sync progress and queue in the app</summary>
+
+  > The sync history now lists the current background sync as X of N and the
+  > ones waiting after it; the top bar indicator stays on for the whole queue,
+  > session start-up and hand-offs between services included.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/8b2f7a70e9bfe66b1a255ee1bd00773c72bb716b"><code>8b2f7a7</code></a> <b>sync:</b> ✨ make the top bar sync indicator recognisable</summary>
+
+  > The loading indicator read as the screen loading: a sync icon in a ring
+  > filling with the background queue takes its place, and a tooltip names
+  > the sync going on (X of N, service, kind) or the new results.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/7130715b3f13b4a59da1ccc5970a6f296b6e7827"><code>7130715</code></a> <b>sync:</b> ✨ follow and control the syncs from the app</summary>
+
+  > The sync history now shows where the current background sync is (signing
+  > in, reading, writing X of N) and for how long, the library changes waiting
+  > to be pushed and the next automatic sync. Any sync can be stopped there:
+  > the current or a queued background one, the whole queue, a sync-screen run
+  > or a removal. A run the user stops is recorded as cancelled, one the system
+  > stops as interrupted, and neither takes the pending choices away from the
+  > last run that reported games. The history can also sync everything now and
+  > open the sign-in of a service that signed the user out; the desktop tray
+  > tooltip tells the progress too.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/3977938dffd456d1fd9fbc48aed24a32b50c6c82"><code>3977938</code></a> <b>sync:</b> ✨ push to the Nintendo wishlist of US accounts too</summary>
+
+  > US accounts were skipped as unsupported: their eShop ids aren't in Europe's
+  > search. For them a push now searches nintendo.com in the WebView (the results
+  > are only rendered by the page), picks the game by title like the European
+  > search, and clicks the product page's wish list button, whose aria-pressed
+  > gives its state. WishlistWrite.ResolvedByName's resolve can now run WebView
+  > steps for this. The US click is read off the public page, not yet tried with a
+  > US account; other non-European regions are still skipped.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/f3b44e691f6bdb9de8ececbfcb599ee4c06c13c5"><code>f3b44e6</code></a> <b>web:</b> ✨ build the web app for Wasm with a JS fallback</summary>
+
+  > igdbclient now ships a wasm-js artifact, so sharedUI and webApp target
+  > wasmJs next to js. The published bundle comes from
+  > composeCompatibilityBrowserDistribution: its loader runs the Wasm build
+  > where the browser supports it and the JS one elsewhere.
+  >
+  > The shared web sources now type their JS interop for both targets
+  > (JsAny locales, JsString fetch credentials). The production Wasm link
+  > ran out of heap at 4G, so the Kotlin daemon gets 6G.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/f6ec8fece3c0fbb41260f74fa67e3482714bd709"><code>f6ec8fe</code></a> <b>notifications:</b> ✨ add reminders and per-type system channels</summary>
+
+  > The app now shows its own notifications through LocalNotifier: Android
+  > posts them on one system channel per kind, the desktop as messages of
+  > the tray icon, the browser shows none. Users pick which kinds to get in
+  > the system settings, so there is no notification screen in the app.
+  >
+  > - Backlog releases: a daily check notifies the backlog games that came
+  >   out, catching up to a week of missed checks.
+  > - Events: "Remind me" on an upcoming event's header notifies 15 minutes
+  >   before it starts; the follow is stored on the device.
+  > - Syncs: SyncAlerts tells what needs a look on the desktop too, and a
+  >   service that signed out gets its own notification, once, opening the
+  >   linked services.
+  > - Pushes: shown in the foreground on the channel of their type
+  >   (KMPNotifier no longer shows them itself); the in-app list renders
+  >   the new mention and followed_user_activity types.
+  >
+  > A tapped notification opens the NavKey serialized in its intent, which
+  > replaces App()'s openNotifications/openSyncHistory flags.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/5c60f7cc3c585e6f078dee6b3618e54fbc74aeb8"><code>5c60f7c</code></a> <b>settings:</b> ✨ gather notification subscriptions in one screen</summary>
+
+  > Settings → Notifications links to the system page of the app's
+  > notification channels (Android only, through
+  > LocalNotifier.openSystemSettings) and to the people the user follows,
+  > and lists the events followed on this device, each of which can be
+  > opened or unfollowed there. It still has no per-type toggles of its
+  > own: the system channels stay the only place for those.
+  >
+  > The entry shows only where the app notifies, so not in the browser.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/28a5f43a2215854ac7c2fc4fa2d5104cdc93c3e1"><code>28a5f43</code></a> <b>notifications:</b> ✨ tell upcoming, moved and DLC releases, and badges</summary>
+
+  > The daily release check moves to ReleaseReminders. On top of the
+  > backlog games that came out, it now tells:
+  > - the ones coming out in a week;
+  > - the ones whose release day moved by a week or more, to a day still
+  >   to come, compared with the days saved on the previous check;
+  > - the DLCs and expansions that came out for games in the library
+  >   (abandoned ones excepted), on a new "dlc" channel.
+  > What to tell is decided by the pure releaseNews(), which is covered by
+  > a test.
+  >
+  > The in-app list renders badge_earned, which goes on a new "badges"
+  > channel; the server doesn't send it yet.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/4468721febf503aab2ed2dde21d2f1c66af7faf2"><code>4468721</code></a> <b>events:</b> 💄 make the event reminder an icon toggle beside the title</summary>
+
+  > The reminder toggle moves from a labelled button under the date to a
+  > tonal icon toggle to the right of the title and date. It shows
+  > notification_add while the event isn't followed and a filled
+  > notifications_active once it is; the label moves to the content
+  > description.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/c7e7012707b0a26310ac786391959f170cc31924"><code>c7e7012</code></a> <b>sync:</b> ✨ import ratings and reviews from linked services</summary>
+
+  > A library read can carry the user's rating (scaled to 0-100) and review
+  > text per game. They fill a Gamerlogue entry with no review of its own
+  > and never replace one: reviews are only imported. The pure
+  > reviewImports() picks the entries and is covered by a test.
+  >
+  > They are imported from every confirmed row of an import preview,
+  > selected or not, from a reviewed tracker sync and by the unattended
+  > tracker sync. HowLongToBeat (score and notes, from any of a game's
+  > entries), Backloggd (the log's half-star rating, and the texts from the
+  > profile's reviews pages) and Grouvee (the shelf entry's review) emit
+  > them. All three were checked live with a test review.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/d16454cee12cd77221ce70cf53f5c5e2d46a4fc9"><code>d16454c</code></a> <b>sync:</b> ✨ import reviews from Backloggery, Infinite Backlog and Steam</summary>
+
+  > Backloggery reads the half-star rating of each library row and, for the
+  > rows flagged as reviewed, the Markdown text from fetch_gameinfo, one
+  > paced request each. Infinite Backlog reads the collection entry's
+  > half-star rating and the user's reviews from the reviews API, turning
+  > their HTML into Markdown with a new __glHtmlText helper. Steam asks
+  > IUserReviewsService/GetIndividualRecommendations for the owned games in
+  > batches of 50, text only: a thumbs up/down isn't a score.
+  >
+  > The extra review reads are best effort, so a failure leaves the library
+  > read whole. The shapes come from the sites' own scripts, checked live
+  > on accounts with no reviews there.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/ab81ed7b549368dce36d8e421795e44195a111d1"><code>ab81ed7</code></a> <b>sync:</b> ✨ import ratings and reviews from GOG and Stash</summary>
+
+  > GOG's product rating is the community's, so the user's own review is
+  > read per owned product from the reviews service, as the product page
+  > does, with the page's access token: stars (1-5) and title plus text.
+  >
+  > Stash reads the rating on each game card (0-10) and the reviews from
+  > the profile's reviews pages, matched to the games by slug.
+  >
+  > Both review reads are best effort: a failure leaves the library read
+  > whole. Checked live: Stash with real reviews, GOG's requests on an
+  > account with none.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/90a804787c4edfc94d5aae2860dd5e2a7ef6d3ce"><code>90a8047</code></a> <b>sync:</b> ✨ sync reviews and ratings with linked services</summary>
+
+  > A new "Sync reviews and ratings" row, on the services whose reviews can
+  > be written, syncs them both ways like the library sync: a toggle for
+  > the background sync and a button for a reviewed one.
+  >
+  > The pure planReviewSync() merges each game's review three-way against
+  > the last sync, comparing ratings at the service's step and keeping each
+  > side's own form of the review, so a service's markup or scale doesn't
+  > read as a change. With no earlier sync two different reviews conflict,
+  > so nothing is overwritten unattended; cleared reviews aren't propagated
+  > and a pull over a review with sections always asks. The sync screen
+  > shows the plan to settle; a background run applies only what's settled.
+  > Saving a review now schedules a push.
+  >
+  > Backloggery, Infinite Backlog (texts under 800 characters send only the
+  > rating) and GOG write reviews; the others follow. Covered by unit tests;
+  > not yet tried end-to-end on a device.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/1963c28a3e6ee17827d83b07aa334672e8d52794"><code>1963c28</code></a> <b>sync:</b> ✨ sync reviews with Backloggd, Grouvee and Steam</summary>
+
+  > Backloggd writes through the site's own log editor, which any page can
+  > open, so the log keeps its status and play data. Grouvee posts its
+  > review form, which edits the user's review when there is one; texts of
+  > ten words or fewer go private, since the site refuses them public.
+  >
+  > Steam has only a thumbs up or down: the review row of such a service
+  > gets a threshold (60 by default) that turns the Gamerlogue rating into
+  > the thumb. Existing reviews are updated in place, keeping their
+  > visibility; Markdown bold and italics become BBCode and back, and a
+  > rate-limited write is retried after a minute.
+  >
+  > All three writes were checked on the live sites with test reviews,
+  > removed afterwards.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/1dfe7afad35ee4e2a39183438c311d1e3ae5ea0c"><code>1dfe7af</code></a> <b>sync:</b> ✨ sync reviews with Xbox and import PlayStation&#x27;s</summary>
+
+  > Xbox reads each played title's store review (stars, title and text)
+  > and writes it back as xbox.com does, with a store token from the same
+  > sign-in. Since that token never reaches a page, the write runs from
+  > Kotlin: a service can now give a reviewWrite through its API as well as
+  > through a WebView script.
+  >
+  > PlayStation reads the user's PlayStation Store reviews with the app's
+  > token, by game concept; the web store offers no way to write them, so
+  > they are only imported.
+  >
+  > Checked live: an Xbox review read back and rewritten unchanged; the
+  > PlayStation reads answered for every game, none of them reviewed.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/d53caf309077f91d5f5579efa4afe62cefe5689e"><code>d53caf3</code></a> <b>sync:</b> ✨ push reviews of games a review service doesn&#x27;t list</summary>
+
+  > A connector with canAddReviews gets the local reviews of games its read
+  > doesn't list (and that weren't synced before), with a blank uid its
+  > write resolves by name; the recorded uid is the one the write returns.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/6205a629cd41e814b81ba7dcf8bfd64973021b4e"><code>6205a62</code></a> <b>sync:</b> ✨ add Metacritic and OpenCritic as review services</summary>
+
+  > A new REVIEWS category holds services whose library is only the games
+  > reviewed there: no import row, just the review sync, which can add
+  > reviews found by title. OpenCritic reads and writes through its API;
+  > Metacritic reads its ratings list and writes, best effort, through the
+  > site's Firebase function.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/008c6edd5acba0b4003c64894b5de81bc7315fbb"><code>008c6ed</code></a> <b>sync:</b> 💄 toggle review plan rows and split each side&#x27;s review</summary>
+
+  > Settled rows of the review sync plan are now toggleable segmented list
+  > items instead of carrying a checkbox; the full text opens from a trailing
+  > arrow or a long press. Gamerlogue's and the service's reviews sit on
+  > separate tonal blocks so the two sides read apart.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/27ba6e1c0b0a079325f9ca622fd59db3f7d44063"><code>27ba6e1</code></a> <b>game:</b> ✨ show Metacritic and OpenCritic scores, critics and players apart</summary>
+
+  > The ratings section splits into a critics' and a players' group and adds the
+  > review sites' averages from the backend's games/{id}/review_scores; their
+  > gauges open the site's reviews. A placeholder gauge turns while they load, and
+  > a server without the endpoint (404) just leaves them out.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/459f22731268628a1bcb1b6d940c6aadcf125c9a"><code>459f227</code></a> <b>game:</b> ✨ open the IGDB and Gamerlogue reviews from their gauges</summary>
+
+  > The IGDB gauges open the game's IGDB page and the Gamerlogue one the game's
+  > reviews screen. An arrow marks the app's own screen, "open in new" a site.
+
+  </details>
+
+### 🐛 Bug Fixes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/4fc081fd1a1d46ae793705072bdeb32ffd5f5fdf"><code>4fc081f</code></a> <b>android:</b> 🐛 allow plaintext to any backend in debug builds</summary>
+
+  > The debug network security config allowed cleartext to 10.0.2.2 only,
+  > so a backend on a LAN address (http://192.168.1.2 from a physical
+  > device) failed with "CLEARTEXT communication not permitted".
+  > domain-config cannot express address ranges, so the debug base-config
+  > now permits cleartext everywhere; release builds still ship no config
+  > and stay HTTPS-only.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/820a228bc4ca1edf34aefd852b8aaf898659c9a8"><code>820a228</code></a> <b>filters:</b> 🐛 handle range slider value changes</summary>
+
+  > Update the slider state from onValueChange so range filters work with the current Material 3 API.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/fdb47cfa9630d36a57930c137f343b5d576e52fa"><code>fdb47cf</code></a> 🐛 match sync games to base entries and reuse the library snapshot</summary>
+
+  > Exclude editions and minor add-ons from name candidates, preserve exact edition matches in editionsIds, and use GameList for manual picks.
+  >
+  > Reuse one library snapshot through reviewed and automatic syncs, updating it only after successful saves and carrying the prepared wishlist into the outgoing step.
+  >
+  > Tests cover category filtering, merged editions, explicit IDs, asynchronous manual picks and library snapshot reuse.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/7fd26695bedc9984d53fc46e972c06d00b033aac"><code>7fd2669</code></a> <b>social:</b> 🐛 show the empty state when no activity verb is known</summary>
+
+  > Base the empty checks on the activities with a known verb, so a page of only unsupported verbs shows the empty state instead of a blank list. Resolve the verb once in the callers and pass it to ActivityItem instead of dropping the row inside it.
+  >
+  > Rows without a target are no longer clickable, and paginated lists keep the last loaded row as a middle segment until the end is reached.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/1d23acffefb489e2ad747252a68a5cf3284ddb29"><code>1d23acf</code></a> <b>ui:</b> 🐛 show the section glyph while a remote logo loads</summary>
+
+  > Use the vector glyph as the loading placeholder too, instead of a square container with a spinner inside the shaped icon, and mark the logo as decorative.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/02dba70efc159d93bdc43552b569937ce3abc763"><code>02dba70</code></a> <b>sync:</b> 🐛 keep wishlist push rows in place while toggling</summary>
+
+  > Sort the initially selected games first only when the screen opens, so toggling a row no longer moves it under the pointer.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/36e8895e8ed0ca45904a742b4d4b07a4635276e9"><code>36e8895</code></a> <b>sync:</b> 🐛 keep the requested fields in matcher queries</summary>
+
+  > igdbclient's fields() replaces the field list, so the separate identity-fields call dropped name, slug, cover and platforms from every matcher query. Store-id and slug matches, previews and outgoing names came back empty. Pass the identity fields in the same fields() call.
+  >
+  > The new test records the matcher's queries, since the fake IGDB clients ignore them.
+
+  </details>
+- [`f96a62f`](https://github.com/gamerlogue/app/commit/f96a62f5316bba150a0806387b540e44ddd6beab) **sync:** 🐛 stop tracker syncs on failed reads and unapproved writes
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/bf4c59763518501762b9dfe295c51d8c3b17dcff"><code>bf4c597</code></a> <b>ui:</b> 🐛 space the profile tabs&#x27; segmented lists from the edges</summary>
+
+  > Activity, reviews and lists get a top and bottom gap, so the lists no longer touch the tabs or the screen's bottom edge.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/a317a3acfd4aa9370061b5c09f49bfe704a5e70f"><code>a317a3a</code></a> <b>sync:</b> 🐛 hide the WebView sheet during the wishlist review</summary>
+
+  > Dropping the peek height to 0 removed the partially-expanded anchor while the sheet was animating to it, crashing
+  > BottomSheetScaffold with AnchoredDraggableUninitializedException.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/b07222b28b4fecec4636023bc30bbc16e3a38039"><code>b07222b</code></a> <b>sync:</b> 🐛 add Backloggery games on Quest and Series X|S and keep pushing after a new platform</summary>
+
+  > IGDB names platforms Backloggery splits or merges differently (Meta Quest 3,
+  > Xbox Series X|S): map them, preferring the one the user already registered.
+  > add_user_platform and add_game answer `{ msg, payload }` without `status`, so a
+  > successful platform registration was taken for a rejection and the next game on
+  > it failed the whole push with HTTP 400. Dropped additions are now logged.
+
+  </details>
+- [`911b164`](https://github.com/gamerlogue/app/commit/911b164931239bcbfe2e292b49cdab91917f70f5) **library:** 🐛 title the add-to-library sheet with the base game for editions
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/3b8104d210c8cc7862ec2d30eb3003e91d120537"><code>3b8104d</code></a> <b>list:</b> 🐛 group a game&#x27;s variants by type in the variant picker</summary>
+
+  > Everything that wasn't an edition was listed under "DLCs & Expansions", so an
+  > expanded game, a standalone expansion or a remaster with a parent game read as
+  > a DLC. Each variant now sits under its IGDB game type.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/79125bb18e6135fc588eeb5df5d75768087af02a"><code>79125bb</code></a> <b>discover:</b> 🐛 keep expansions and expanded games in recently released</summary>
+
+  > Recently released dropped every game with a parent game, while upcoming and
+  > the game lists only drop editions, bundles and minor add-ons: an expanded game
+  > showed up as upcoming and vanished once out. Both sections now use the same
+  > rule.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/651511732abd67eb8ac49f0a9c05006afdf1bd75"><code>6515117</code></a> <b>sync:</b> 🐛 keep the copy button on the right of the technical details</summary>
+
+  > TooltipBox applies its modifier to an inner Box, so the caller's align
+  > was dropped and the button ended up on the left.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/71bbf856d01ed1e056a18e7559891f5a44e8ae99"><code>71bbf85</code></a> <b>ui:</b> 🐛 keep the ripple when toggling a collapsible section</summary>
+
+  > The section header got new shapes whenever it expanded or collapsed,
+  > and M3 rebuilds a list item's ripple when its shapes change, so the
+  > toggling tap's ripple was cancelled in the import, wishlist push and
+  > sync report previews. The header now keeps one shapes instance and
+  > morphs its bottom corners.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/52b036bdcb0400289cff88c74a070b8d3fa207a4"><code>52b036b</code></a> <b>ui:</b> 🐛 keep the variant sheet under the finger while dragging it down</summary>
+
+  > A sheet almost as tall as the screen padded the status bar minus its own offset, so dragging it from the content
+  > changed its height, moved its anchors and snapped it back to Expanded every ~100px. A fixed status bar margin
+  > outside the sheet keeps its height stable.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/581cf16db8b28d35f980d70f069100e580c33dac"><code>581cf16</code></a> <b>sync:</b> 🐛 forget tracker games removed from both sides</summary>
+
+  > The last-synced state only ever grew, so a game removed from both
+  > Gamerlogue and the tracker stayed in it: re-added later on one side, it
+  > read as removed from the other and never synced again. Games gone from
+  > both sides (unconfirmed tracker rows count as present) now leave it.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/4c988c38aecc8359ac19477e81505436e347d432"><code>4c988c3</code></a> <b>sync:</b> 🐛 read every Backloggd shelf and set shelves instead of toggling them blindly</summary>
+
+  > The owned read only paged /u/<user>/games/, which lists the played shelf alone,
+  > and looked for the shelf flags on the #preloaded-log wrapper, where they no
+  > longer are. Playing and backlog games looked missing, and pushing them sent a
+  > POST /log/ that toggles the shelf, switching it off when it was already on.
+  >
+  > Owned reads now also page /playing/ and /backlog/ and read the flags from the
+  > [data-log-id] child. Writes go through __blSet, which checks the `action` the
+  > endpoint answers and flips a wrong-way toggle back, and switches the new shelf
+  > on before the old one off so a game is never left on none. __glFetchDoc fails
+  > on an Anubis challenge page, which answers 200, instead of reading it as empty.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/9c57536ac4139e93480312a71b39bc939870ae3b"><code>9c57536</code></a> <b>ui:</b> 🐛 keep the end of every screen clear of the system navigation bar</summary>
+
+  > With the app's bottom bar hidden (Linked Services, Appearance, the sync
+  > flows) or replaced by a rail, nothing kept clear of the system navigation
+  > bar, so the last items and the bottom buttons ended up under it. Scrolling
+  > content now still runs behind the bar but ends above it, and fixed bottom
+  > buttons sit above it. Appearance also scrolls now, since it overflows in
+  > landscape.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/98e65d79ea6c416a27e9c877776a930090b63af1"><code>98e65d7</code></a> <b>sync:</b> 🐛 write the GOG wishlist again and read the Epic one</summary>
+
+  > GOG moved its wishlist calls under /user/wishlist/ (the old /wishlist/add
+  > answers 404), so pushes went nowhere; a game now counts as added only when
+  > the wishlist GOG answers has it. Epic no longer answers its wishlist query as
+  > plain text, so the read always found no games: it now sends the store's own
+  > persisted getWishlist query and names each offer from the catalog, and throws
+  > when the query fails instead of reading an empty wishlist.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/85083af46ea1366fde021f34a661d7c641bd2e2c"><code>85083af</code></a> <b>sync:</b> 🐛 confirm a PlayStation wishlist push on the game&#x27;s own toggle</summary>
+
+  > A store page carries other editions' wishlist toggles and hidden duplicates,
+  > so any "remove from wishlist" button could pass a push that did nothing. The
+  > push now clicks and checks only the toggle whose telemetry names the product
+  > or concept of the page.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/9b3c508c89c9e5fa99a9100f723fe487b3621d28"><code>9b3c508</code></a> <b>sync:</b> 🐛 push to the Xbox wishlist whatever the store language</summary>
+
+  > The add control has no stable selector, only a localized label, and outside
+  > English it doesn't say "wishlist" ("Aggiungi … all'elenco preferenze"), so
+  > pushes found nothing to click. Pushes now open the en-US store page (the
+  > wishlist is the account's) and count as done once the add control leaves the
+  > page, which is what it does after adding.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/cfe029a187ace834ab3d9852827a1396f41c8a5c"><code>cfe029a</code></a> <b>sync:</b> 🐛 push to the Nintendo wishlist through the European eShop</summary>
+
+  > IGDB links US store pages and eShop ids are per region, while the push built a
+  > region-less eShop link that no longer opens, so nothing was ever added. A push
+  > now finds the game by exact name in Europe's eShop search (off-WebView, it
+  > sends no CORS headers) and opens its page for the app's country and language,
+  > where the wishlist toggle is clicked and its label checked. European accounts
+  > only for now; the resolve-by-name write replaces the page-to-page one.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/f7f2a520994994b3292b7ed980c355c0b5d3234f"><code>f7f2a52</code></a> <b>sync:</b> 🐛 push to the Xbox wishlist from microsoft.com store links too</summary>
+
+  > IGDB links some games to microsoft.com, where the en-US rewrite didn't apply,
+  > so the push opened a localized page whose add control it can't recognise. The
+  > push URL is now rebuilt from the product id on xbox.com's en-US store, which
+  > ignores the slug.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/9d216d011748b8d7d77716a281702fec85fac2ca"><code>9d216d0</code></a> <b>sync:</b> 🐛 pick the remembered Epic account without asking</summary>
+
+  > With a session, Epic's login is now an account picker (id/login/switch-account)
+  > whose accounts are #account-<id> tiles with no "Continue" button, so the
+  > auto-click found nothing and every flow waited for the user. The tile is now
+  > clicked when it's the only account; with several, picking stays the user's.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/641fc69eec53c7b33bc198d59aaaf20adac2bde5"><code>641fc69</code></a> <b>sync:</b> 🐛 push to the Nintendo wishlist in the account&#x27;s region and by near names</summary>
+
+  > The eShop page was built from the app locale, which needn't be the account's
+  > country, and only a title equal to the game's name was accepted. The account's
+  > country and language now come from the eShop session (/api/auth/session); a
+  > non-European account skips its games as UNSUPPORTED_ACCOUNT instead of opening
+  > pages of another region. The search runs in English (ids are shared across
+  > Europe, and IGDB names are English) and, with no exact title, takes the only
+  > one a typo or accent away, never one with a word or number more.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/0b7903e092c4323307a5e64600791724197a1bc2"><code>0b7903e</code></a> <b>sync:</b> 🐛 inject the JS bridge with every step</summary>
+
+  > compose-webview defines window.GlBridge from a LaunchedEffect keyed on the
+  > loading state. A page that loads before composition sees it start (Epic's
+  > id/api/redirect JSON) leaves the state at Finished, so the bootstrap isn't run
+  > again and the step waited 20 s for a bridge that never came, failing the
+  > library import now and then. The session now runs the bridge's own bootstrap
+  > (idempotent) before each step's script.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/5597601b1a5972057fd5b543bb23335a9a154586"><code>5597601</code></a> <b>sync:</b> 🐛 read the Epic wishlist query hash off the wishlist page</summary>
+
+  > The persisted getWishlist query's hash was a constant, so the wishlist read and
+  > removal broke whenever Epic changed the query. Both now open the wishlist page,
+  > whose server-rendered React Query state keys the store's own query by its hash,
+  > and use that one; the constant is only a fallback.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/c2a4d7810ec536e25e237889609aae1f1ab89f46"><code>c2a4d78</code></a> <b>sync:</b> 🐛 stop the page script of a cancelled step too</summary>
+
+  > A step ended by cancellation left its script running in the page, still
+  > acting on it when the next step or service loaded. Both sessions now set
+  > window.__glCancel whenever the step ends without a reply, not only on the
+  > idle timeout.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/3d8c62913de621266387e40289f7b2eb098100ec"><code>3d8c629</code></a> <b>sync:</b> 🐛 don&#x27;t count an Xbox or Ubisoft wishlist removal the page can&#x27;t see</summary>
+
+  > Both took a game missing from the wishlist page for one already removed, so
+  > selectors the page no longer matched reported every removal as done while the
+  > games stayed listed. A missing game now counts as removed only if the page lists
+  > other games; with none recognised, the removal fails.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/6dedf3f1b39f004ef6b12b1e21f354797eeca488"><code>6dedf3f</code></a> <b>sync:</b> 🐛 tell an IGDB that didn&#x27;t answer from games with no match</summary>
+
+  > When the IGDB server couldn't be reached, the name search returned nothing, so
+  > an import listed every game as "No match found" and a sync went on with no
+  > matches at all. The matcher now throws IgdbUnavailableException when a name
+  > search gets no answer: the import marks the games still searching as "IGDB
+  > search failed" (cleared by a manual pick), and syncs fail and are recorded as
+  > such.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/097c4d69166fc4700d6e2148dc449c2126bacbbb"><code>097c4d6</code></a> <b>stash:</b> 🐛 end the games read at the paginator&#x27;s 404</summary>
+
+  > Past the last page Stash answers 404, which failed the whole library
+  > read (seen live at page 20 of a 560-game profile). A 404 after the
+  > first page now ends the read, as Backloggd's does.
+
+  </details>
+
+### ⚡ Performance Improvements
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/30943e73f89db67e33897d0b1bf64216fc32b950"><code>30943e7</code></a> <b>sync:</b> ⚡️ overlap the name-search batches</summary>
+
+  > Batch starts stay spaced to respect IGDB's rate limit, but a batch no longer waits for the previous one's response.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/bd64ed15514668bb58e92c270183590dfed49f2c"><code>bd64ed1</code></a> <b>sync:</b> ⚡️ speed up the wishlist push preparation</summary>
+
+  > - Fetch the library pages four at a time once the first page reports the total.
+  > - Skip the store page lookup for wishlist writes by name, IGDB id or game, which never open one.
+  > - Fetch games by id up to IGDB's page size per request.
+
+  </details>
+
+### ♻️ Code Refactoring
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/773497fa6441241e2d54d3bad144f53704ac1dad"><code>773497f</code></a> <b>sync:</b> ♻️ keep the screen on with Compose&#x27;s keepScreenOn modifier</summary>
+
+  > Replace the KeepScreenOn expect/actual with Modifier.keepScreenOn() on the sync sheet. The built-in modifier reference-counts its users, while the old hook cleared the view flag unconditionally on dispose, and it is already a no-op off Android.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/eb76853d77b746f83d6384735857e260bb0e41c1"><code>eb76853</code></a> <b>ui:</b> ♻️ make the collapsible sections generic over their rows</summary>
+
+  > The import preview's collapsible segmented sections take a row composable and a row key, so other
+  > review lists can reuse them.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/cbed826f619f01bb532c12fc71c4a9bd29aa95fb"><code>cbed826</code></a> <b>ui:</b> ♻️ move collapsible sections to a shared layout component</summary>
+
+  > collapsibleSection, its header (now CollapsibleSectionHeader) and
+  > ExpandArrow leave the library import preview for
+  > ui/components/layout, next to the collapsible header shapes the linked
+  > services list uses, since the wishlist push and the sync report use
+  > them too.
+
+  </details>
+- [`05eff41`](https://github.com/gamerlogue/app/commit/05eff419c1e9dd11d34a494fc101405e27f5cf33) **ui:** ♻️ extract the error sheet's tip box into a shared HintCard
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/cec9b7bbbb1b51291fbf0c368f220790ae89cb35"><code>cec9b7b</code></a> <b>core:</b> ♻️ say what changed when notifying a library change</summary>
+
+  > `LibraryChanges.notifyChanged` now takes a `LibraryChange`: `Saved` with the
+  > entry's new status for a save the user made, `Other` for a removal, a review
+  > or a sync's own writes. Existing collectors still only refresh; the status lets
+  > a background sync tell which services a change should be pushed to.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/fe4f419917d0416dc3e7b268124f0e6b0b8ec91a"><code>fe4f419</code></a> <b>sync:</b> ♻️ keep the sync state in DataStore instead of the settings</summary>
+
+  > The library and wishlist baselines, the match picks and the sync history
+  > grew with the libraries past what a settings value holds (8 KB per value
+  > in the desktop Preferences). Each is now a JSON document in a DataStore,
+  > opened through SyncStorage: app files on Android, the per-user data
+  > directory on desktop, localStorage on the web.
+  >
+  > An unreadable document now fails with a CorruptionException instead of
+  > reading as an empty baseline, which a sync would take for a first one.
+  > The old settings keys are not migrated.
+
+  </details>
+
+### 📝 Docs changes
+
+- [`8d71014`](https://github.com/gamerlogue/app/commit/8d710146a460f2a3c2c25d53a46d3ab707885f36) 📝 document the local setup in the README and the current release flow
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/1e24633e04e916db394ed1fccd513b0348dc92f2"><code>1e24633</code></a> 📝 rename the README to README.md and document the project</summary>
+
+  > - Rename README.MD to README.md.
+  > - Document the requirements, local setup, backend configuration, run and packaging commands, and checks.
+  > - Describe the release flow and add the icon credits.
+
+  </details>
+- [`a7eee63`](https://github.com/gamerlogue/app/commit/a7eee6395434883dd26a58ab7e199a2591cf825e) 📝 explain the Firebase setup for push notifications in the README
+- [`16a18de`](https://github.com/gamerlogue/app/commit/16a18de0eb04d06f0378bd02eb01df7c1d6896bd) 📝 describe the background sync queue and its controls
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/3d479521ce4b5276f8fd756a58f95fc443eb1118"><code>3d47952</code></a> 📝 describe the notification channels and the new notification types</summary>
+
+  > AGENTS.md covers LocalNotifier, the system channels in place of
+  > in-app settings, and the reminders. CONTRACTS.md specifies what the
+  > backend still has to implement: the mention and followed_user_activity
+  > types, and the channel_id, type and notification_id each push carries.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/590c63af1baff4db209acc16137c187984fbe067"><code>590c63a</code></a> 📝 describe the release reminders and the badge_earned notification</summary>
+
+  > AGENTS.md covers what ReleaseReminders tells. CONTRACTS.md adds the
+  > badge_earned type, for the server to implement, and maps it to the
+  > "badges" push channel.
+
+  </details>
+- [`628bcaa`](https://github.com/gamerlogue/app/commit/628bcaa60ce4313352cff6973c490ec5fc53826d) 📝 describe the review import from linked services
+- [`e3ac6e6`](https://github.com/gamerlogue/app/commit/e3ac6e63821eff7e5aba5860e78318f5c1048c28) 📝 list the services that import reviews
+- [`7985efc`](https://github.com/gamerlogue/app/commit/7985efcb778b629b21118b06fdd1556914e56d91) 📝 describe the review sync
+- [`2a56064`](https://github.com/gamerlogue/app/commit/2a56064af5be4d9059fdc1cd030fb39d7297ee7e) 📝 describe the Xbox, PlayStation and Epic reviews
+- [`609ee3d`](https://github.com/gamerlogue/app/commit/609ee3d7e99a0b5dc8deb55dcc9dc1e5751f46a0) 📝 describe the Metacritic and OpenCritic review services
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/8f88acd10c047086cbb2dc68861d49dd0a897b4c"><code>8f88acd</code></a> 📝 describe the review site scores</summary>
+
+  > Adds the games/{id}/review_scores contract, as the backend implements it,
+  > and the ratings section's groups and links to AGENTS.md.
+
+  </details>
+
+### ✅ Tests
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/30c53904345e45254f4111c0836185aa26b499a0"><code>30c5390</code></a> <b>game:</b> ✅ expect the collection fields the detail query asks for</summary>
+
+  > The collection carousels added collections.type.name and the games'
+  > game_type and version_parent to the detail query; the pinned field list
+  > missed them.
+
+  </details>
+
+### 👷 Building scripts changes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/ce08b3a9ec84004175968191471ded11903adf43"><code>ce08b3a</code></a> <b>dependencies:</b> 🔧 update Gradle and library versions</summary>
+
+  > - Upgraded Gradle from 9.8.1 to 9.8.2 for improved performance and stability.
+  > - Updated various library versions to their latest releases for better compatibility and features.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/bc07f6e3b0e643144bd96350f3e3868206585e70"><code>bc07f6e</code></a> 🔧 load the git semver plugins once in the root project</summary>
+
+  > androidApp and desktopApp loaded the plugins in separate classloaders, so
+  > the shared GitRepositoryStateService crossed them and failed with a
+  > ClassCastException once both depended on the same base plugin.
+
+  </details>
+- [`902c2f5`](https://github.com/gamerlogue/app/commit/902c2f531cda391f8f2857b7325ca6a426ac2efa) **deps:** ⬆️ update dependencies and Gradle to 9.9.1
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/f3f7d2e1f8fc4c33d4663368f4440ff065abbd10"><code>f3f7d2e</code></a> 🔧 point the Compose dev repository to packages.jetbrains.team</summary>
+
+  > maven.pkg.jetbrains.space is gone with JetBrains Space: Gradle failed on the unreachable host before trying the next repositories.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/f215737e3437fe4670a05caa12ab45a8b10edb3b"><code>f215737</code></a> 🔧 give the web webpack tasks an 8 GB Node heap</summary>
+
+  > The production minifier of the Kotlin/JS bundle ran out of memory with the default heap and with 4 GB.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/fcc06a5b44e48817602124ecd3936f018b0d6374"><code>fcc06a5</code></a> 📌 commit the Kotlin&#x2F;JS yarn lockfiles</summary>
+
+  > The transitive npm dependencies of the web build (webpack's minimizer, terser) floated on each CI run.
+
+  </details>
+
+### 👷 CI changes
+
+- [`fd79d24`](https://github.com/gamerlogue/app/commit/fd79d24defaaba4911698ce11537fcf2fdeba56c) 👷 move the CI to the maicol07/actions reusable workflows
+- [`e08bff6`](https://github.com/gamerlogue/app/commit/e08bff6bca542dc426ed29a52f35b6a548bee480) 👷 add the quality jobs
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/e5fef2f8d4f9afacf7cb7155d023d977dff05c69"><code>e5fef2f</code></a> 👷 create google-services.json from a secret and drop the unused URL properties</summary>
+
+  > The backend and IGDB URLs are runtime settings now, so local.properties only needs APP_ENV.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/4fee3fa721321f65ff3750ce61b1fef89d7460bc"><code>4fee3fa</code></a> 👷 use the default semver release tag pattern</summary>
+
+  > The 0.1-0.5 tags are now 0.1.0-0.5.0.
+
+  </details>
+
+### Other changes
+
+- [`dc27c2b`](https://github.com/gamerlogue/app/commit/dc27c2b70d62e9e366126ffb47ecd94613411e1e) 🔧 skip the release commits in the changelog
+- [`b9cbded`](https://github.com/gamerlogue/app/commit/b9cbdedab98942b25f7cd783df4a7a2ccd52f149) 🔧 add google-services.json to .gitignore to prevent accidental commits
+
 <a name="0.7.0"></a>
 ## [0.7.0](https://github.com/gamerlogue/app/compare/0.6.1...0.7.0)
 
@@ -365,7 +1351,7 @@
 - [`5280819`](https://github.com/gamerlogue/app/commit/52808192f3f623a5d6a228e66089f9bc60b04cd3) 👷 fail uploads when no artifact files are found
 
 <a name="0.6.0"></a>
-## [0.6.0](https://github.com/gamerlogue/app/compare/0.5...0.6.0)
+## [0.6.0](https://github.com/gamerlogue/app/compare/0.5.0...0.6.0)
 
 > Released on October 10, 2026
 
@@ -705,8 +1691,8 @@
   </details>
 - [`766cabe`](https://github.com/gamerlogue/app/commit/766cabe8e784b381f248b2b9ce96ba0f03929adc) **schema:** 🔧 add JSON schema configuration for git-cliff
 
-<a name="0.5"></a>
-## [0.5](https://github.com/gamerlogue/app/compare/0.4...0.5)
+<a name="0.5.0"></a>
+## [0.5.0](https://github.com/gamerlogue/app/compare/0.4.0...0.5.0)
 
 > Released on October 07, 2026
 
@@ -906,8 +1892,8 @@
 
   </details>
 
-<a name="0.4"></a>
-## [0.4](https://github.com/gamerlogue/app/compare/0.3...0.4)
+<a name="0.4.0"></a>
+## [0.4.0](https://github.com/gamerlogue/app/compare/0.3.0...0.4.0)
 
 > Released on October 04, 2026
 
@@ -2130,8 +3116,8 @@
 - [`fd38918`](https://github.com/gamerlogue/app/commit/fd3891845285151cc8005a4cc218c31fdb93790e) Merge pull request #13 from gamerlogue/dependabot/github_actions/github-actions-c5f29f1f99
 - [`fcd72a5`](https://github.com/gamerlogue/app/commit/fcd72a521d6eda2bc5eef23253e8b2da27be2518) Merge pull request #14 from gamerlogue/dependabot/gradle/gradle-8740273506
 
-<a name="0.3"></a>
-## [0.3](https://github.com/gamerlogue/app/compare/0.2...0.3)
+<a name="0.3.0"></a>
+## [0.3.0](https://github.com/gamerlogue/app/compare/0.2.0...0.3.0)
 
 > Released on August 14, 2026
 
@@ -2180,8 +3166,8 @@
 
 - [`492a4a9`](https://github.com/gamerlogue/app/commit/492a4a9245d7266f1abd65e0ebda4191dc0ddb14) **config:** 🔧 update IDE inspection profile and conventional commit settings
 
-<a name="0.2"></a>
-## [0.2](https://github.com/gamerlogue/app/compare/0.1...0.2)
+<a name="0.2.0"></a>
+## [0.2.0](https://github.com/gamerlogue/app/compare/0.1.0...0.2.0)
 
 > Released on August 02, 2026
 
@@ -2892,7 +3878,7 @@
   >     - Moves platform-specific build logic from `composeApp/build.gradle.kts` to the respective new app modules (`androidApp/build.gradle.kts`, `desktopApp/build.gradle.kts`, `webApp/build.gradle.kts`).
   >     - The `composeApp` module has been completely removed.
   > - **File Relocation:** All source code, resources, and platform-specific files have been moved from `composeApp` to their corresponding new modules.
-  > - **Build Scripts:** The `README.md` and `.gitignore` files have been updated to align with the new project layout and build commands.
+  > - **Build Scripts:** The `README.MD` and `.gitignore` files have been updated to align with the new project layout and build commands.
 
   </details>
 - <details><summary><a href="https://github.com/gamerlogue/app/commit/251057204fbf6217f49169a154ecedda64b59c1b"><code>2510572</code></a> <b>auth:</b> ♻️ Refactor auth handling with Koin and a base provider</summary>
@@ -3640,8 +4626,8 @@
 
 - [`e94659d`](https://github.com/gamerlogue/app/commit/e94659df6729ab9c4edc0e6b84de462c307044b5) Revert "refactor: 🛠️ Switch to mutable UI state and in-place updates"
 
-<a name="0.1"></a>
-## 0.1
+<a name="0.1.0"></a>
+## 0.1.0
 
 > Released on January 05, 2026
 
