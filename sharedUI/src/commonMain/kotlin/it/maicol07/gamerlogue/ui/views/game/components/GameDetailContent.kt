@@ -44,7 +44,7 @@ internal fun LazyListScope.gameDetailContent(
     // how it plays, what else belongs to it, its other releases; then reference data, and similar
     // games last as the way out.
     item { GameHeader(game, onTitleVisibilityChange, onPresetClick) }
-    item { GameRatings(game, reviewStats, siteScores, isLoadingSiteScores) }
+    item { GameRatings(game, reviewStats, siteScores, isLoadingSiteScores, onAllReviewsClick) }
     item { GameReviewsSection(reviews, reviewStats, ownEntry, onReviewClick, onAllReviewsClick) }
     item { GameDescription(game) }
     item { GameMedia(game) }

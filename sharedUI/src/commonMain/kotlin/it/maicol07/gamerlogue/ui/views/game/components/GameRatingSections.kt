@@ -56,6 +56,7 @@ import gamerlogue.sharedui.generated.resources.game_time_to_beat
 import gamerlogue.sharedui.generated.resources.settings__service_metacritic
 import gamerlogue.sharedui.generated.resources.settings__service_opencritic
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.ArrowForwardW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.FamilyStarW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.InfoW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.OpenInNewW500Rounded
@@ -86,13 +87,22 @@ private const val SecondsThreshold = 300
 private const val SecondsPerHour = 3600
 private const val SecondsPerMinute = 60
 
-/** A gauge's source, score (0-100) and count; [url] opens the source's page with the reviews. */
-private data class Rating(val label: StringResource, val value: Double, val count: Int, val url: String? = null)
+/**
+ * A gauge's source, score (0-100) and count; [url] opens the source's page with the reviews, [onClick]
+ * the app's own reviews screen.
+ */
+private data class Rating(
+    val label: StringResource,
+    val value: Double,
+    val count: Int,
+    val url: String? = null,
+    val onClick: (() -> Unit)? = null,
+)
 
 /**
  * The scores in two groups: the critics' (IGDB, Metacritic, OpenCritic) and the players' (the mean of the
- * Gamerlogue reviews, IGDB, Metacritic). The review sites' gauges open their page; while their scores load,
- * each group ends with a placeholder gauge.
+ * Gamerlogue reviews, IGDB, Metacritic). Every gauge opens its reviews: the external sources' their page,
+ * Gamerlogue's [onGamerlogueClick]. While the review sites' scores load, each group ends with a placeholder.
  */
 @Composable
 internal fun GameRatings(
@@ -100,19 +110,23 @@ internal fun GameRatings(
     reviewStats: ReviewStats?,
     siteScores: ReviewSiteScores?,
     isLoadingSiteScores: Boolean,
+    onGamerlogueClick: () -> Unit,
 ) {
+    val igdbUrl = game.url.takeIf { it.isNotBlank() }
     val critics = remember(game, siteScores) {
         listOfNotNull(
-            Rating(Res.string.game__ratings_igdb_critics, game.aggregated_rating, game.aggregated_rating_count)
+            Rating(Res.string.game__ratings_igdb_critics, game.aggregated_rating, game.aggregated_rating_count, igdbUrl)
                 .takeIf { game.aggregated_rating > 0.0 },
             siteScores?.metacritic?.critics?.toRating(Res.string.settings__service_metacritic),
             siteScores?.opencritic?.critics?.toRating(Res.string.settings__service_opencritic),
         )
     }
-    val users = remember(game, reviewStats, siteScores) {
+    val users = remember(game, reviewStats, siteScores, onGamerlogueClick) {
         listOfNotNull(
-            reviewStats?.averageRating?.let { Rating(Res.string.game__ratings_gamerlogue, it, reviewStats.total) },
-            Rating(Res.string.game__ratings_igdb_user, game.rating, game.rating_count)
+            reviewStats?.averageRating?.let {
+                Rating(Res.string.game__ratings_gamerlogue, it, reviewStats.total, onClick = onGamerlogueClick)
+            },
+            Rating(Res.string.game__ratings_igdb_user, game.rating, game.rating_count, igdbUrl)
                 .takeIf { game.rating > 0.0 },
             siteScores?.metacritic?.users?.toRating(Res.string.settings__service_metacritic),
         )
@@ -162,10 +176,10 @@ private fun RatingGroup(title: String, ratings: List<Rating>, isLoading: Boolean
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RatingGauge(rating: Rating) {
-    val (labelRes, value, count, url) = rating
+    val (labelRes, value, count, url, onClick) = rating
     val label = stringResource(labelRes)
     val uriHandler = LocalUriHandler.current
-    val open = url?.let { { uriHandler.openUri(it) } }
+    val open = onClick ?: url?.let { { uriHandler.openUri(it) } }
     val scale = currentRatingScale()
     val score = scale.format(value)
     val description = stringResource(Res.string.game__rating_description, label, score, count, scale.max)
@@ -196,10 +210,15 @@ private fun RatingGauge(rating: Rating) {
             )
             Text(score, style = MaterialTheme.typography.headlineMediumEmphasized)
         }
-        // The link icon is what tells a tappable gauge apart from the others.
+        // What tells a tappable gauge apart: an arrow to the app's own reviews, the "open in new" to a site's.
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(label, style = MaterialTheme.typography.labelLarge)
-            if (url != null) Icon(Icons.OpenInNewW500Rounded, contentDescription = null, Modifier.size(LinkIconSize))
+            val linkIcon = when {
+                onClick != null -> Icons.ArrowForwardW500Rounded
+                url != null -> Icons.OpenInNewW500Rounded
+                else -> null
+            }
+            if (linkIcon != null) Icon(linkIcon, contentDescription = null, Modifier.size(LinkIconSize))
         }
         if (count > 0) {
             Text("($count)", style = MaterialTheme.typography.labelMedium)
