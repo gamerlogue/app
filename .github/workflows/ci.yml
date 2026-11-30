@@ -54,8 +54,6 @@ jobs:
       contents: write
       pull-requests: write
     with:
-      # 0.1-0.5 are x.y: they keep their CHANGELOG.md sections.
-      tag_pattern: '^[0-9]+\.[0-9]+(\.[0-9]+)?$'
       # Repo variable PRERELEASE=true: the next merged release PR is a pre-release (Play: beta).
       prerelease: ${{ vars.PRERELEASE == 'true' }}
     # No bump: the app versions come from the git tags (gitSemVer).
