@@ -965,6 +965,160 @@
   > The transitive npm dependencies of the web build (webpack's minimizer, terser) floated on each CI run.
 
   </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/b85e562aecd64a17da16aa4d4fd1214605e72e5e"><code>b85e562</code></a> <b>deps:</b> Bump the github-actions group with 4 updates</summary>
+
+  > Bumps the github-actions group with 4 updates: [maicol07/actions/.github/workflows/security.yml](https://github.com/maicol07/actions), [maicol07/actions/.github/workflows/commit-lint.yml](https://github.com/maicol07/actions), [maicol07/actions/.github/workflows/gradle.yml](https://github.com/maicol07/actions) and [maicol07/actions/.github/workflows/release.yml](https://github.com/maicol07/actions).
+  >
+  >
+  > Updates `maicol07/actions/.github/workflows/security.yml` from 1 to 2
+  > - [Release notes](https://github.com/maicol07/actions/releases)
+  > - [Commits](https://github.com/maicol07/actions/compare/v1...v2)
+  >
+  > Updates `maicol07/actions/.github/workflows/commit-lint.yml` from 1 to 2
+  > - [Release notes](https://github.com/maicol07/actions/releases)
+  > - [Commits](https://github.com/maicol07/actions/compare/v1...v2)
+  >
+  > Updates `maicol07/actions/.github/workflows/gradle.yml` from 1 to 2
+  > - [Release notes](https://github.com/maicol07/actions/releases)
+  > - [Commits](https://github.com/maicol07/actions/compare/v1...v2)
+  >
+  > Updates `maicol07/actions/.github/workflows/release.yml` from 1 to 2
+  > - [Release notes](https://github.com/maicol07/actions/releases)
+  > - [Commits](https://github.com/maicol07/actions/compare/v1...v2)
+  >
+  > ---
+  > updated-dependencies:
+  > - dependency-name: maicol07/actions/.github/workflows/security.yml
+  >   dependency-version: '2'
+  >   dependency-type: direct:production
+  >   update-type: version-update:semver-major
+  >   dependency-group: github-actions
+  > - dependency-name: maicol07/actions/.github/workflows/commit-lint.yml
+  >   dependency-version: '2'
+  >   dependency-type: direct:production
+  >   update-type: version-update:semver-major
+  >   dependency-group: github-actions
+  > - dependency-name: maicol07/actions/.github/workflows/gradle.yml
+  >   dependency-version: '2'
+  >   dependency-type: direct:production
+  >   update-type: version-update:semver-major
+  >   dependency-group: github-actions
+  > - dependency-name: maicol07/actions/.github/workflows/release.yml
+  >   dependency-version: '2'
+  >   dependency-type: direct:production
+  >   update-type: version-update:semver-major
+  >   dependency-group: github-actions
+  > ...
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/032e79f00169c5b410ef34722ba4e0565f96fbd4"><code>032e79f</code></a> <b>deps:</b> Bump the gradle group across 1 directory with 7 updates</summary>
+
+  > Bumps the gradle group with 7 updates in the / directory:
+  >
+  > | Package | From | To |
+  > | --- | --- | --- |
+  > | [gradle-wrapper](https://github.com/gradle/gradle) | `9.9.1` | `9.9.2` |
+  > | [com.github.alorma.compose-settings:ui-tiles](https://github.com/alorma/Compose-Settings) | `3.4.0` | `3.5.0` |
+  > | [com.github.alorma.compose-settings:ui-tiles-extended](https://github.com/alorma/Compose-Settings) | `3.4.0` | `3.5.0` |
+  > | [com.github.alorma.compose-settings:ui-tiles-expressive](https://github.com/alorma/Compose-Settings) | `3.4.0` | `3.5.0` |
+  > | [com.github.alorma.compose-settings:ui-tiles-extended](https://github.com/alorma/Compose-Settings) | `3.4.0` | `3.5.0` |
+  > | [com.github.alorma.compose-settings:ui-tiles-expressive](https://github.com/alorma/Compose-Settings) | `3.4.0` | `3.5.0` |
+  > | com.android.application | `9.5.2` | `9.5.3` |
+  > | com.android.kotlin.multiplatform.library | `9.5.2` | `9.5.3` |
+  > | com.android.kotlin.multiplatform.library | `9.5.2` | `9.5.3` |
+  > | [com.google.devtools.ksp](https://github.com/google/ksp) | `2.3.12` | `2.3.14` |
+  >
+  >
+  >
+  > Updates `gradle-wrapper` from 9.9.1 to 9.9.2
+  > - [Release notes](https://github.com/gradle/gradle/releases)
+  > - [Commits](https://github.com/gradle/gradle/compare/v9.9.1...v9.9.2)
+  >
+  > Updates `com.github.alorma.compose-settings:ui-tiles` from 3.4.0 to 3.5.0
+  > - [Release notes](https://github.com/alorma/Compose-Settings/releases)
+  > - [Commits](https://github.com/alorma/Compose-Settings/compare/3.4.0...3.5.0)
+  >
+  > Updates `com.github.alorma.compose-settings:ui-tiles-extended` from 3.4.0 to 3.5.0
+  > - [Release notes](https://github.com/alorma/Compose-Settings/releases)
+  > - [Commits](https://github.com/alorma/Compose-Settings/compare/3.4.0...3.5.0)
+  >
+  > Updates `com.github.alorma.compose-settings:ui-tiles-expressive` from 3.4.0 to 3.5.0
+  > - [Release notes](https://github.com/alorma/Compose-Settings/releases)
+  > - [Commits](https://github.com/alorma/Compose-Settings/compare/3.4.0...3.5.0)
+  >
+  > Updates `com.github.alorma.compose-settings:ui-tiles-extended` from 3.4.0 to 3.5.0
+  > - [Release notes](https://github.com/alorma/Compose-Settings/releases)
+  > - [Commits](https://github.com/alorma/Compose-Settings/compare/3.4.0...3.5.0)
+  >
+  > Updates `com.github.alorma.compose-settings:ui-tiles-expressive` from 3.4.0 to 3.5.0
+  > - [Release notes](https://github.com/alorma/Compose-Settings/releases)
+  > - [Commits](https://github.com/alorma/Compose-Settings/compare/3.4.0...3.5.0)
+  >
+  > Updates `com.android.application` from 9.5.2 to 9.5.3
+  >
+  > Updates `com.android.kotlin.multiplatform.library` from 9.5.2 to 9.5.3
+  >
+  > Updates `com.android.kotlin.multiplatform.library` from 9.5.2 to 9.5.3
+  >
+  > Updates `com.google.devtools.ksp` from 2.3.12 to 2.3.14
+  > - [Release notes](https://github.com/google/ksp/releases)
+  > - [Commits](https://github.com/google/ksp/compare/2.3.12...2.3.14)
+  >
+  > ---
+  > updated-dependencies:
+  > - dependency-name: gradle-wrapper
+  >   dependency-version: 9.9.2
+  >   dependency-type: direct:production
+  >   update-type: version-update:semver-patch
+  >   dependency-group: gradle
+  > - dependency-name: com.github.alorma.compose-settings:ui-tiles
+  >   dependency-version: 3.5.0
+  >   dependency-type: direct:production
+  >   update-type: version-update:semver-minor
+  >   dependency-group: gradle
+  > - dependency-name: com.github.alorma.compose-settings:ui-tiles-extended
+  >   dependency-version: 3.5.0
+  >   dependency-type: direct:production
+  >   update-type: version-update:semver-minor
+  >   dependency-group: gradle
+  > - dependency-name: com.github.alorma.compose-settings:ui-tiles-expressive
+  >   dependency-version: 3.5.0
+  >   dependency-type: direct:production
+  >   update-type: version-update:semver-minor
+  >   dependency-group: gradle
+  > - dependency-name: com.github.alorma.compose-settings:ui-tiles-extended
+  >   dependency-version: 3.5.0
+  >   dependency-type: direct:production
+  >   update-type: version-update:semver-minor
+  >   dependency-group: gradle
+  > - dependency-name: com.github.alorma.compose-settings:ui-tiles-expressive
+  >   dependency-version: 3.5.0
+  >   dependency-type: direct:production
+  >   update-type: version-update:semver-minor
+  >   dependency-group: gradle
+  > - dependency-name: com.android.application
+  >   dependency-version: 9.5.3
+  >   dependency-type: direct:production
+  >   update-type: version-update:semver-patch
+  >   dependency-group: gradle
+  > - dependency-name: com.android.kotlin.multiplatform.library
+  >   dependency-version: 9.5.3
+  >   dependency-type: direct:production
+  >   update-type: version-update:semver-patch
+  >   dependency-group: gradle
+  > - dependency-name: com.android.kotlin.multiplatform.library
+  >   dependency-version: 9.5.3
+  >   dependency-type: direct:production
+  >   update-type: version-update:semver-patch
+  >   dependency-group: gradle
+  > - dependency-name: com.google.devtools.ksp
+  >   dependency-version: 2.3.14
+  >   dependency-type: direct:production
+  >   update-type: version-update:semver-patch
+  >   dependency-group: gradle
+  > ...
+
+  </details>
 
 ### 👷 CI changes
 
@@ -985,6 +1139,11 @@
 
 - [`dc27c2b`](https://github.com/gamerlogue/app/commit/dc27c2b70d62e9e366126ffb47ecd94613411e1e) 🔧 skip the release commits in the changelog
 - [`b9cbded`](https://github.com/gamerlogue/app/commit/b9cbdedab98942b25f7cd783df4a7a2ccd52f149) 🔧 add google-services.json to .gitignore to prevent accidental commits
+
+### 🔀 Pull Requests
+
+- [`ca4307c`](https://github.com/gamerlogue/app/commit/ca4307c7cb46bafb153896b79a69b4fdcff432ea) Merge pull request #24 from gamerlogue/dependabot/github_actions/github-actions-303d391983
+- [`6b9a400`](https://github.com/gamerlogue/app/commit/6b9a4005d3eff0439da1a45816507c76da84a248) Merge pull request #25 from gamerlogue/dependabot/gradle/gradle-a2b168faad
 
 <a name="0.7.0"></a>
 ## [0.7.0](https://github.com/gamerlogue/app/compare/0.6.1...0.7.0)
