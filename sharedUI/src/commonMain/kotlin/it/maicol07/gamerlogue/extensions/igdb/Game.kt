@@ -63,10 +63,10 @@ val BUNDLE_OR_ADDON_GAME_TYPES: List<GameCategoryEnum> =
 val Game.isBaseGame: Boolean
     get() = version_parent == null && BUNDLE_OR_ADDON_GAME_TYPES.none { it.value.toLong() == game_type?.id }
 
-/** Game types that are never a library entry: a bundle stands for several games, packs and updates aren't played on
- *  their own. DLCs can be, like on a game's page. */
+/** Game types that are never a library entry: a bundle stands for several games, packs aren't played on their own.
+ *  DLCs and the [STANDALONE_CONTENT_GAME_TYPES] can be, like on a game's page. */
 val NON_LIBRARY_GAME_TYPES: List<GameCategoryEnum> =
-    listOf(GameCategoryEnum.BUNDLE, GameCategoryEnum.PACK, GameCategoryEnum.UPDATE)
+    listOf(GameCategoryEnum.BUNDLE, GameCategoryEnum.PACK)
 
 /**
  * Content tied to a base game (through `parent_game`) but played on its own. Unlike DLCs and expansions, IGDB has no

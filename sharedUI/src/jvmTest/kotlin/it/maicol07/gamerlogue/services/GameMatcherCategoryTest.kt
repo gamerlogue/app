@@ -26,6 +26,9 @@ private class CategoryFixtureIgdb : IgdbClient {
         Game(id = 5, game_type = GameType(id = 13)),
         Game(id = 6, game_type = GameType(id = 14)),
         Game(id = 7, game_type = GameType(id = 2)),
+        Game(id = 8, game_type = GameType(id = 5)),
+        Game(id = 9, game_type = GameType(id = 6)),
+        Game(id = 10, game_type = GameType(id = 7)),
     )
 
     override suspend fun <T : Any> execute(
@@ -40,21 +43,21 @@ private class CategoryFixtureIgdb : IgdbClient {
 }
 
 class GameMatcherCategoryTest : StringSpec({
-    "identity matches keep editions, DLCs and expansions but reject bundles, packs and updates" {
+    "identity matches keep editions, DLCs, expansions, updates, mods, episodes and seasons but reject bundles and packs" {
         val matcher = GameMatcher(CategoryFixtureIgdb(), ExceptionReporter(), MatchMemory(testSyncStorage()))
-        val matches = matcher.match(BackloggdConnector(), (1..7).map { ExternalGameRef(it.toString()) })
-        matches.filter { it.confident }.map { it.ref.uid } shouldBe listOf("1", "2", "3", "7")
+        val matches = matcher.match(BackloggdConnector(), (1..10).map { ExternalGameRef(it.toString()) })
+        matches.filter { it.confident }.map { it.ref.uid } shouldBe listOf("1", "2", "3", "6", "7", "8", "9", "10")
         matches.first { it.ref.uid == "2" }.game?.version_parent?.id shouldBe 1L
-        matches.filter { !it.confident }.map { it.ref.uid } shouldBe listOf("4", "5", "6")
+        matches.filter { !it.confident }.map { it.ref.uid } shouldBe listOf("4", "5")
     }
 
     "name candidates follow the same exclusions as GameList, including editions" {
         val matcher = GameMatcher(CategoryFixtureIgdb(), ExceptionReporter(), MatchMemory(testSyncStorage()))
-        matcher.searchByName("Base").map { it.id } shouldBe listOf(1L, 7L)
+        matcher.searchByName("Base").map { it.id } shouldBe listOf(1L, 7L, 8L, 9L, 10L)
     }
 
     "lookups by id keep add-ons and bundles: those ids come from the library, not from matching" {
         val matcher = GameMatcher(CategoryFixtureIgdb(), ExceptionReporter(), MatchMemory(testSyncStorage()))
-        matcher.gamesByIds(listOf(3, 4, 5, 6)).map { it.id } shouldBe (1L..7L).toList()
+        matcher.gamesByIds(listOf(3, 4, 5, 6)).map { it.id } shouldBe (1L..10L).toList()
     }
 })
