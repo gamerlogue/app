@@ -94,6 +94,10 @@
     <string name="game__stores_title">Stores</string>
     <string name="game__websites_title">Resources</string>
     <string name="game__dlcs_expansions_title">DLCs &amp; Expansions</string>
+    <string name="game__episodes_title">Episodes</string>
+    <string name="game__seasons_title">Seasons</string>
+    <string name="game__updates_title">Updates</string>
+    <string name="game__mods_title">Mods</string>
     <string name="game__details_status">Game Status</string>
     <string name="game__details_type">Game Type</string>
     <string name="game__details_languages">Language Support</string>

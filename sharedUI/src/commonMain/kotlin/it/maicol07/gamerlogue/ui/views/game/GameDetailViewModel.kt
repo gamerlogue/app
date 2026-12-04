@@ -3,6 +3,7 @@ package it.maicol07.gamerlogue.ui.views.game
 import androidx.lifecycle.viewModelScope
 import at.released.igdbclient.IgdbClient
 import at.released.igdbclient.IgdbEndpoint
+import at.released.igdbclient.apicalypse.SortOrder
 import at.released.igdbclient.dsl.field.GameFieldDsl
 import at.released.igdbclient.dsl.field.IgdbRequestField
 import at.released.igdbclient.dsl.field.field
@@ -22,11 +23,13 @@ import it.maicol07.gamerlogue.extensions.averageRating
 import it.maicol07.gamerlogue.extensions.currentUserEntryForGame
 import it.maicol07.gamerlogue.extensions.gameReviews
 import it.maicol07.gamerlogue.extensions.igdb.ARTWORKS_TYPE_FIELD
+import it.maicol07.gamerlogue.extensions.igdb.STANDALONE_CONTENT_GAME_TYPES
 import it.maicol07.gamerlogue.extensions.igdb.baseGameId
 import it.maicol07.gamerlogue.extensions.multiqueryResults
 import it.maicol07.gamerlogue.extensions.pageNumber
 import it.maicol07.gamerlogue.extensions.quickDraft
 import it.maicol07.gamerlogue.extensions.self
+import it.maicol07.gamerlogue.extensions.sort
 import it.maicol07.gamerlogue.extensions.totalItems
 import it.maicol07.gamerlogue.extensions.where
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
@@ -149,6 +152,8 @@ class GameDetailViewModel(@InjectedParam val gameId: Int) : StateViewModel<GameD
         val game: Game? = null,
         /** Other editions of [game] (IGDB versions whose `version_parent` it is). */
         val editions: List<Game> = emptyList(),
+        /** Episodes, seasons, updates and mods of [game] ([STANDALONE_CONTENT_GAME_TYPES] whose `parent_game` it is). */
+        val standaloneContent: List<Game> = emptyList(),
         val timeToBeat: GameTimeToBeat? = null,
         val libraryEntry: LibraryEntry? = null,
         /** The first page of the game's reviews by every user, the most liked first. */
@@ -177,6 +182,8 @@ class GameDetailViewModel(@InjectedParam val gameId: Int) : StateViewModel<GameD
         private const val TIME_TO_BEAT_QUERY = "ttb"
         private const val EDITIONS_QUERY = "editions"
         private const val EDITIONS_LIMIT = 50
+        private const val STANDALONE_CONTENT_QUERY = "standalone_content"
+        private const val STANDALONE_CONTENT_LIMIT = 100
     }
 
     init {
@@ -244,6 +251,16 @@ class GameDetailViewModel(@InjectedParam val gameId: Int) : StateViewModel<GameD
                     where { Game.field.version_parent equalTo gameId.toString() }
                     limit(EDITIONS_LIMIT)
                 }
+                query(IgdbEndpoint.GAME, STANDALONE_CONTENT_QUERY) {
+                    @Suppress("SpreadOperator")
+                    fields(*(Game.field.relatedGameFields() + Game.field.game_type.self).toTypedArray())
+                    where(
+                        "parent_game = $gameId & game_type = " +
+                            STANDALONE_CONTENT_GAME_TYPES.joinToString(",", "(", ")") { it.value.toString() }
+                    )
+                    sort(Game.field.first_release_date, SortOrder.ASC)
+                    limit(STANDALONE_CONTENT_LIMIT)
+                }
             }
         }
 
@@ -252,7 +269,16 @@ class GameDetailViewModel(@InjectedParam val gameId: Int) : StateViewModel<GameD
             val fetchedGame = responses.multiqueryResults<Game>(GAME_QUERY).firstOrNull()
             val fetchedTtb = responses.multiqueryResults<GameTimeToBeat>(TIME_TO_BEAT_QUERY).firstOrNull()
             val editions = responses.multiqueryResults<Game>(EDITIONS_QUERY)
-            update { copy(game = fetchedGame ?: state.game, editions = editions, timeToBeat = fetchedTtb, isLoading = false) }
+            val standaloneContent = responses.multiqueryResults<Game>(STANDALONE_CONTENT_QUERY)
+            update {
+                copy(
+                    game = fetchedGame ?: state.game,
+                    editions = editions,
+                    standaloneContent = standaloneContent,
+                    timeToBeat = fetchedTtb,
+                    isLoading = false,
+                )
+            }
         } else {
             update { copy(isLoading = false, isLoadError = true) }
         }

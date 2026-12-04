@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import at.released.igdbclient.model.Collection
 import at.released.igdbclient.model.Game
+import at.released.igdbclient.model.GameCategoryEnum
 import at.released.igdbclient.model.GameVideo
 import at.released.igdbclient.model.IgdbImageSize
 import at.released.igdbclient.model.ReleaseDate
@@ -43,8 +44,11 @@ import gamerlogue.sharedui.generated.resources.game__collections_title
 import gamerlogue.sharedui.generated.resources.game__description_title
 import gamerlogue.sharedui.generated.resources.game__dlcs_expansions_title
 import gamerlogue.sharedui.generated.resources.game__editions_title
+import gamerlogue.sharedui.generated.resources.game__episodes_title
 import gamerlogue.sharedui.generated.resources.game__expanded_games_title
+import gamerlogue.sharedui.generated.resources.game__mods_title
 import gamerlogue.sharedui.generated.resources.game__no_description
+import gamerlogue.sharedui.generated.resources.game__seasons_title
 import gamerlogue.sharedui.generated.resources.game__parent_games_title
 import gamerlogue.sharedui.generated.resources.game__ports_title
 import gamerlogue.sharedui.generated.resources.game__remakes_remasters_title
@@ -54,10 +58,13 @@ import gamerlogue.sharedui.generated.resources.game__similar_games_title
 import gamerlogue.sharedui.generated.resources.game__standalone_expansions_title
 import gamerlogue.sharedui.generated.resources.game__stores_title
 import gamerlogue.sharedui.generated.resources.game__storyline_title
+import gamerlogue.sharedui.generated.resources.game__updates_title
 import gamerlogue.sharedui.generated.resources.game__websites_title
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Book4W500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.CalendarMonthW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.CategoryW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.CodeW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.DescriptionW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.DevicesW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.ExploreW500Rounded
@@ -70,6 +77,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Pla
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.RefreshW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.StorefrontW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.StyleW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SyncW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.icons.AndroidSimpleIcons
 import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.icons.AppleSimpleIcons
 import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.icons.DiscordSimpleIcons
@@ -86,6 +94,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.icons.Wiki
 import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.icons.XSimpleIcons
 import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.icons.YoutubeSimpleIcons
 import io.github.kingsword09.symbolcraft.symbols.icons.svgl.icons.XboxSvgl
+import it.maicol07.gamerlogue.extensions.igdb.STANDALONE_CONTENT_GAME_TYPES
 import it.maicol07.gamerlogue.extensions.igdb.displayDate
 import it.maicol07.gamerlogue.extensions.igdb.isBaseGame
 import it.maicol07.gamerlogue.extensions.igdb.mediaArtworks
@@ -310,14 +319,24 @@ private fun cleanDomain(url: String): String {
     return if (domain.isNotBlank()) domain.replaceFirstChar { it.uppercase() } else "Website"
 }
 
+/** Title and icon of the carousel of each of the [STANDALONE_CONTENT_GAME_TYPES], in page order. */
+private val STANDALONE_CONTENT_CAROUSELS: Map<GameCategoryEnum, Pair<StringResource, ImageVector>> = mapOf(
+    GameCategoryEnum.EPISODE to (Res.string.game__episodes_title to Icons.PlayCircleW500Rounded),
+    GameCategoryEnum.SEASON to (Res.string.game__seasons_title to Icons.CalendarMonthW500Rounded),
+    GameCategoryEnum.UPDATE to (Res.string.game__updates_title to Icons.SyncW500Rounded),
+    GameCategoryEnum.MOD to (Res.string.game__mods_title to Icons.CodeW500Rounded),
+)
+
 /** The game's own editions and add-ons, then the series it belongs to. */
 @Composable
 internal fun GameFamily(
     game: Game,
     editions: List<Game>,
+    standaloneContent: List<Game>,
     onGameClick: (Game) -> Unit
 ) {
     val dlcsAndExpansions = remember(game) { (game.dlcs + game.expansions).distinctBy { it.id } }
+    val contentByType = remember(standaloneContent) { standaloneContent.groupBy { it.game_type?.id } }
     // The rest of each series in release order; the game itself is the page being shown, undated games go last.
     val collections = remember(game) {
         game.collections
@@ -331,6 +350,10 @@ internal fun GameFamily(
 
     RelatedGameCarousel(Res.string.game__editions_title, Icons.StyleW500Rounded, editions, onGameClick)
     RelatedGameCarousel(Res.string.game__dlcs_expansions_title, Icons.Inventory2W500Rounded, dlcsAndExpansions, onGameClick)
+    STANDALONE_CONTENT_CAROUSELS.forEach { (type, carousel) ->
+        val (titleRes, icon) = carousel
+        RelatedGameCarousel(titleRes, icon, contentByType[type.value.toLong()].orEmpty(), onGameClick)
+    }
     GameCollections(collections, onGameClick)
 }
 

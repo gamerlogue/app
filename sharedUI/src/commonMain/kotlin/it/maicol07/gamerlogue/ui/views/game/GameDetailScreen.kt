@@ -109,6 +109,7 @@ fun GameDetailView(
                     gameDetailContent(
                         game,
                         editions = uiState.editions,
+                        standaloneContent = uiState.standaloneContent,
                         timeToBeat = uiState.timeToBeat,
                         reviews = uiState.reviews,
                         reviewStats = uiState.reviewStats,

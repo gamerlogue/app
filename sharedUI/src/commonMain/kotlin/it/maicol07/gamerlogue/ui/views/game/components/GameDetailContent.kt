@@ -27,6 +27,7 @@ private val ToolbarClearance = 96.dp
 internal fun LazyListScope.gameDetailContent(
     game: Game,
     editions: List<Game>,
+    standaloneContent: List<Game>,
     timeToBeat: GameTimeToBeat?,
     reviews: List<LibraryEntry>,
     reviewStats: ReviewStats?,
@@ -51,7 +52,7 @@ internal fun LazyListScope.gameDetailContent(
     item { GameGenresAndThemes(game, onPresetClick) }
     item { GameTimeToBeatSection(timeToBeat) }
     item { GameMultiplayerDetails(game) }
-    item { GameFamily(game, editions, onGameClick) }
+    item { GameFamily(game, editions, standaloneContent, onGameClick) }
     item { GameOtherVersions(game, onGameClick) }
     item { GameDetailsList(game, onGameClick = onGameClick, onPresetClick = onPresetClick) }
     item { GameAgeRatings(game) }

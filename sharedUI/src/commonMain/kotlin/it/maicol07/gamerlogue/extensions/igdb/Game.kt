@@ -68,6 +68,13 @@ val Game.isBaseGame: Boolean
 val NON_LIBRARY_GAME_TYPES: List<GameCategoryEnum> =
     listOf(GameCategoryEnum.BUNDLE, GameCategoryEnum.PACK, GameCategoryEnum.UPDATE)
 
+/**
+ * Content tied to a base game (through `parent_game`) but played on its own. Unlike DLCs and expansions, IGDB has no
+ * field on the base game listing them, so its page queries them by type.
+ */
+val STANDALONE_CONTENT_GAME_TYPES: List<GameCategoryEnum> =
+    listOf(GameCategoryEnum.EPISODE, GameCategoryEnum.SEASON, GameCategoryEnum.UPDATE, GameCategoryEnum.MOD)
+
 /** Score (0-10) with one decimal, or null when the game has no rating. */
 fun Game.ratingScore(): String? = rating.takeIf { it > 0.0 }?.let { "%.1f".sprintf(it / 10) }
 
