@@ -48,7 +48,9 @@ jobs:
 
   release:
     needs: [security, build]
-    if: github.event_name == 'push'
+    # The checks skip the release PR merge: skipped needs must not skip the release, failed or
+    # cancelled ones must (failure() misses the cancelled ones).
+    if: github.event_name == 'push' && !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     uses: maicol07/actions/.github/workflows/release.yml@v2
     permissions:
       contents: write
@@ -61,7 +63,8 @@ jobs:
   release_build:
     name: Release build
     needs: release
-    if: needs.release.outputs.tag
+    # !cancelled(): otherwise the checks skipped on the release merge skip this job too.
+    if: ${{ !cancelled() && needs.release.outputs.tag }}
     uses: ./.github/workflows/build.yml
     with:
       ref: ${{ needs.release.outputs.tag }}
