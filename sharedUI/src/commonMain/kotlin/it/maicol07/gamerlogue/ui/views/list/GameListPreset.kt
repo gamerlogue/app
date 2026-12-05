@@ -41,6 +41,15 @@ fun GameListPreset.applyTo(filter: GameListFilterState): GameListFilterState = w
     GameListPresetType.COLLECTION -> filter.copy(collectionIds = filter.collectionIds + id)
 }
 
+/** The filter a list opened on this preset starts with; a series reads best in release order. */
+fun GameListPreset.initialFilter(): GameListFilterState = applyTo(
+    if (type == GameListPresetType.COLLECTION) {
+        GameListFilterState(sortField = SortField.RELEASE_DATE, sortDirection = SortDirection.ASC)
+    } else {
+        GameListFilterState()
+    }
+)
+
 /** True while [filter] still holds this preset, i.e. the user hasn't removed its chip; applying it again is a no-op. */
 fun GameListPreset.isAppliedTo(filter: GameListFilterState): Boolean = applyTo(filter) == filter
 

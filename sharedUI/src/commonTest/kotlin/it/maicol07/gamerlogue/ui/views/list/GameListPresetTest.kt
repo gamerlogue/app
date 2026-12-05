@@ -31,6 +31,15 @@ class GameListPresetTest {
     }
 
     @Test
+    fun collectionPresetStartsInReleaseOrder() {
+        val filter = GameListPreset(GameListPresetType.COLLECTION, 5, "Grand Theft Auto").initialFilter()
+
+        assertEquals(setOf(5), filter.collectionIds)
+        assertEquals(SortField.RELEASE_DATE, filter.sortField)
+        assertEquals(SortDirection.ASC, filter.sortDirection)
+    }
+
+    @Test
     fun presetStaysAppliedUntilItsFilterIsRemoved() {
         val preset = GameListPreset(GameListPresetType.DEVELOPER, 7, "Nintendo")
         val filter = preset.applyTo(GameListFilterState())

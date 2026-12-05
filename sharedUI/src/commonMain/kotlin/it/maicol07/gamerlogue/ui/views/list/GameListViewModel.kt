@@ -190,7 +190,7 @@ class GameListViewModel(
         companion object {
             /** Initial state, pre-filtered on [preset] when the list was opened from a game's metadata. */
             fun from(preset: GameListPreset?): UiState =
-                if (preset == null) UiState() else UiState(filterState = preset.applyTo(GameListFilterState()))
+                if (preset == null) UiState() else UiState(filterState = preset.initialFilter())
         }
     }
 
