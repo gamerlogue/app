@@ -694,6 +694,7 @@
     <string name="gamelist__filter_keywords">Keywords</string>
     <string name="gamelist__search_companies">Search a company…</string>
     <string name="gamelist__search_franchises">Search a franchise…</string>
+    <string name="gamelist__search_collections">Search a collection…</string>
     <string name="gamelist__search_engines">Search an engine…</string>
     <string name="gamelist__search_keywords">Search a keyword…</string>
     <string name="gamelist__sort_disabled_search">Sorting is unavailable while searching</string>

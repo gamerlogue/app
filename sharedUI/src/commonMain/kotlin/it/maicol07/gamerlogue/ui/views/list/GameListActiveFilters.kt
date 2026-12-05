@@ -189,21 +189,19 @@ private fun GameListFilterState.hoursLabel(): String = if (maxHoursToBeat >= Max
 
 /**
  * One chip per option picked from the sheet's fixed option sets; enums are stored by ordinal.
- * [preset] names a platform the list was opened on that is not among the popular ones, and its collection.
+ * [preset] names a platform the list was opened on that is not among the popular ones.
  */
 @Composable
 private fun fixedOptionChips(
     filter: GameListFilterState,
     preset: GameListPreset?
 ): List<ActiveFilterChip> = with(filter) {
-    fun presetName(type: GameListPresetType, id: Int) = preset?.takeIf { it.type == type && it.id == id }?.name
-
     listOfNotNull(
         ActiveFilterChip("backlog", stringResource(Res.string.calendar__backlog_only)) { copy(backlogOnly = false) }
             .takeIf { backlogOnly }
     ) + platformIds.map { id ->
         val name = PopularPlatforms.firstOrNull { it.id == id }?.name
-            ?: presetName(GameListPresetType.PLATFORM, id)
+            ?: preset?.takeIf { it.type == GameListPresetType.PLATFORM && it.id == id }?.name
             ?: id.toString()
         ActiveFilterChip("platform:$id", name) { copy(platformIds = platformIds - id) }
     } + playerPerspectiveIds.map { id ->
@@ -222,10 +220,6 @@ private fun fixedOptionChips(
         ActiveFilterChip("theme:$id", Theme(id.toLong()).localizedName) { copy(themeIds = themeIds - id) }
     } + gameModeIds.map { id ->
         ActiveFilterChip("mode:$id", GameMode(id.toLong()).localizedName) { copy(gameModeIds = gameModeIds - id) }
-    } + collectionIds.map { id ->
-        ActiveFilterChip("collection:$id", presetName(GameListPresetType.COLLECTION, id) ?: id.toString()) {
-            copy(collectionIds = collectionIds - id)
-        }
     }
 }
 
@@ -254,5 +248,9 @@ private fun searchedOptionChips(
         }
     } + keywordIds.map { id ->
         ActiveFilterChip("keyword:$id", nameOf(FilterSearchTarget.KEYWORD, id)) { copy(keywordIds = keywordIds - id) }
+    } + collectionIds.map { id ->
+        ActiveFilterChip("collection:$id", nameOf(FilterSearchTarget.COLLECTION, id)) {
+            copy(collectionIds = collectionIds - id)
+        }
     }
 }

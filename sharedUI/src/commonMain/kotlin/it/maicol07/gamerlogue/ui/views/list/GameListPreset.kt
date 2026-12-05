@@ -51,6 +51,7 @@ val GameListPreset.searchTarget: FilterSearchTarget?
         GameListPresetType.FRANCHISE -> FilterSearchTarget.FRANCHISE
         GameListPresetType.ENGINE -> FilterSearchTarget.ENGINE
         GameListPresetType.KEYWORD -> FilterSearchTarget.KEYWORD
+        GameListPresetType.COLLECTION -> FilterSearchTarget.COLLECTION
         else -> null
     }
 

@@ -63,6 +63,7 @@ import at.released.igdbclient.model.Theme
 import at.released.igdbclient.util.igdbImageUrl
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.calendar__backlog_only
+import gamerlogue.sharedui.generated.resources.game__collections_title
 import gamerlogue.sharedui.generated.resources.game__game_modes_title
 import gamerlogue.sharedui.generated.resources.game__genres_title
 import gamerlogue.sharedui.generated.resources.game__themes_title
@@ -95,6 +96,7 @@ import gamerlogue.sharedui.generated.resources.gamelist__release_status
 import gamerlogue.sharedui.generated.resources.gamelist__release_upcoming
 import gamerlogue.sharedui.generated.resources.gamelist__release_year
 import gamerlogue.sharedui.generated.resources.gamelist__reset
+import gamerlogue.sharedui.generated.resources.gamelist__search_collections
 import gamerlogue.sharedui.generated.resources.gamelist__search_companies
 import gamerlogue.sharedui.generated.resources.gamelist__search_engines
 import gamerlogue.sharedui.generated.resources.gamelist__search_franchises
@@ -124,6 +126,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Gri
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.HistoryW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.HourglassW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.InfoW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Inventory2W500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.JoystickW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.LayersW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.NewsstandW500Rounded
@@ -561,6 +564,19 @@ fun GameListFilterSheet(
                 selected = filterState.franchiseIds,
                 onFilterSearch = onFilterSearch,
                 onSelectedChange = { onFilterChange(filterState.copy(franchiseIds = it)) }
+            )
+
+            SearchableFilterSection(
+                icon = Icons.Inventory2W500Rounded,
+                title = Res.string.game__collections_title,
+                placeholder = stringResource(Res.string.gamelist__search_collections),
+                target = FilterSearchTarget.COLLECTION,
+                defaultOptions = defaultOptions[FilterSearchTarget.COLLECTION].orEmpty(),
+                searchState = filterSearches[FilterSearchTarget.COLLECTION] ?: FilterSearchState(),
+                knownOptions = knownOptions[FilterSearchTarget.COLLECTION].orEmpty(),
+                selected = filterState.collectionIds,
+                onFilterSearch = onFilterSearch,
+                onSelectedChange = { onFilterChange(filterState.copy(collectionIds = it)) }
             )
 
             SearchableFilterSection(

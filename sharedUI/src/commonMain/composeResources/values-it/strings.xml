@@ -695,6 +695,7 @@
     <string name="gamelist__filter_keywords">Parole chiave</string>
     <string name="gamelist__search_companies">Cerca un'azienda…</string>
     <string name="gamelist__search_franchises">Cerca un franchise…</string>
+    <string name="gamelist__search_collections">Cerca una collezione…</string>
     <string name="gamelist__search_engines">Cerca un motore…</string>
     <string name="gamelist__search_keywords">Cerca una parola chiave…</string>
     <string name="gamelist__sort_disabled_search">L'ordinamento non è disponibile durante la ricerca</string>

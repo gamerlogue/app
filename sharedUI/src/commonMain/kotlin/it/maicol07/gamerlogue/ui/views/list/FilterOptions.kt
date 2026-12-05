@@ -3,11 +3,13 @@ package it.maicol07.gamerlogue.ui.views.list
 import at.released.igdbclient.IgdbClient
 import at.released.igdbclient.apicalypse.SortOrder
 import at.released.igdbclient.dsl.field.field
+import at.released.igdbclient.getCollections
 import at.released.igdbclient.getCompanies
 import at.released.igdbclient.getFranchises
 import at.released.igdbclient.getGameEngines
 import at.released.igdbclient.getGames
 import at.released.igdbclient.getKeywords
+import at.released.igdbclient.model.Collection
 import at.released.igdbclient.model.Company
 import at.released.igdbclient.model.Franchise
 import at.released.igdbclient.model.Game
@@ -202,6 +204,14 @@ class FilterOptions(
                     limit(FILTER_SEARCH_LIMIT)
                 }
             }) { result -> result.keywords.map { NamedSearchResult(it.id.toInt(), it.name) } }
+
+            FilterSearchTarget.COLLECTION -> named({
+                igdb.getCollections {
+                    fields(Collection.field.name)
+                    where { Collection.field.name contains query }
+                    limit(FILTER_SEARCH_LIMIT)
+                }
+            }) { result -> result.collections.map { NamedSearchResult(it.id.toInt(), it.name) } }
         }
 
     private suspend fun <T> named(

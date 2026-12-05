@@ -101,6 +101,7 @@ enum class FilterSearchTarget {
     FRANCHISE,
     ENGINE,
     KEYWORD,
+    COLLECTION,
 }
 
 data class NamedSearchResult(
@@ -140,7 +141,6 @@ data class GameListFilterState(
     val franchiseIds: Set<Int> = emptySet(),
     val gameEngineIds: Set<Int> = emptySet(),
     val keywordIds: Set<Int> = emptySet(),
-    /** Only set by a [GameListPreset]: the filter sheet has no collection section. */
     val collectionIds: Set<Int> = emptySet(),
     val minHoursToBeat: Float = 0f,
     val maxHoursToBeat: Float = MaxHoursToBeat,
