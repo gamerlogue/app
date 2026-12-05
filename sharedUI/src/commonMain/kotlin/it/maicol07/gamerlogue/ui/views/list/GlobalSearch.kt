@@ -1,7 +1,3 @@
-// ponytail: the screen hands its ViewModel to its own private sections instead of hoisting state and
-// callbacks for each. Hoist them if these sections ever need a preview or a test of their own.
-@file:Suppress("ViewModelForwarding")
-
 package it.maicol07.gamerlogue.ui.views.list
 
 import androidx.compose.animation.AnimatedContent
@@ -73,6 +69,7 @@ internal fun GlobalSearch(viewModel: GameListViewModel) {
     val navigationState = LocalNavigationState.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val filterOptions by viewModel.filterOptions.state.collectAsStateWithLifecycle()
+    val filterActions = rememberFilterActions(viewModel)
     val userSearch = koinViewModel<UserSearchViewModel>()
     val userQuery by userSearch.query.collectAsStateWithLifecycle()
     var scope by rememberSaveable { mutableStateOf(SearchScope.GAMES) }
@@ -107,7 +104,16 @@ internal fun GlobalSearch(viewModel: GameListViewModel) {
             }
             AnimatedContent(scope, transitionSpec = { fadeIn() togetherWith fadeOut() }) { shown ->
                 when (shown) {
-                    SearchScope.GAMES -> GameListBody(uiState, filterOptions, viewModel, null, null, emptySet(), null) {
+                    SearchScope.GAMES -> GameListBody(
+                        uiState,
+                        filterOptions,
+                        filterActions,
+                        viewModel::onLoadMore,
+                        null,
+                        null,
+                        emptySet(),
+                        null,
+                    ) {
                         navigationState.backStack.add(it.detailNavKey)
                     }
                     SearchScope.USERS -> AuthenticatedContent { UserResults(userSearch, userQuery) }
@@ -115,7 +121,7 @@ internal fun GlobalSearch(viewModel: GameListViewModel) {
             }
         }
     }
-    GameListFilters(uiState, filterOptions, viewModel, FilterSheetScope.GAMES)
+    GameListFilters(uiState, filterOptions, filterActions, FilterSheetScope.GAMES)
 }
 
 @Composable

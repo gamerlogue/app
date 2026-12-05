@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -94,6 +95,7 @@ fun GameListView(
     val pickVariant = rememberVariantPick { id -> pick?.let { finishPick(it.request, listOf(id)) } }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val filterOptions by viewModel.filterOptions.state.collectAsStateWithLifecycle()
+    val filterActions = rememberFilterActions(viewModel)
     ScreenScaffold(
         topBar = {
             GameListSearchBar(
@@ -115,7 +117,16 @@ fun GameListView(
             )
         }
     ) {
-        GameListBody(uiState, filterOptions, viewModel, section, preset, selected.toSet(), pick?.hint()) { game ->
+        GameListBody(
+            uiState,
+            filterOptions,
+            filterActions,
+            viewModel::onLoadMore,
+            section,
+            preset,
+            selected.toSet(),
+            pick?.hint(),
+        ) { game ->
             when {
                 pick == null -> navigationState.backStack.add(game.detailNavKey)
                 pick.variants && !pick.multiple -> pickVariant(game)
@@ -130,8 +141,28 @@ fun GameListView(
     GameListFilters(
         uiState,
         filterOptions,
-        viewModel,
+        filterActions,
         if (libraryStatus != null) FilterSheetScope.LIBRARY else FilterSheetScope.GAMES
+    )
+}
+
+/** What the filters can do to the list, so the composables showing them don't hold the ViewModel. */
+internal class GameListFilterActions(
+    val onFilterSearch: (FilterSearchTarget, String) -> Unit,
+    val onFilterChange: (GameListFilterState) -> Unit,
+    val onReset: () -> Unit,
+    val onDismiss: () -> Unit,
+    val onColumnCountChange: (Int) -> Unit,
+)
+
+@Composable
+internal fun rememberFilterActions(viewModel: GameListViewModel) = remember(viewModel) {
+    GameListFilterActions(
+        onFilterSearch = viewModel.filterOptions::search,
+        onFilterChange = viewModel::updateFilter,
+        onReset = viewModel::resetFilter,
+        onDismiss = { viewModel.toggleFilterSheet(false) },
+        onColumnCountChange = viewModel::setColumnCount,
     )
 }
 
@@ -140,7 +171,7 @@ fun GameListView(
 internal fun GameListFilters(
     uiState: GameListViewModel.UiState,
     filterOptions: FilterOptions.State,
-    viewModel: GameListViewModel,
+    actions: GameListFilterActions,
     scope: FilterSheetScope,
 ) {
     if (uiState.showFilterSheet) {
@@ -148,12 +179,12 @@ internal fun GameListFilters(
             filterState = uiState.filterState,
             scope = scope,
             options = filterOptions,
-            onFilterSearch = viewModel.filterOptions::search,
-            onFilterChange = viewModel::updateFilter,
-            onReset = viewModel::resetFilter,
-            onDismiss = { viewModel.toggleFilterSheet(false) }
+            onFilterSearch = actions.onFilterSearch,
+            onFilterChange = actions.onFilterChange,
+            onReset = actions.onReset,
+            onDismiss = actions.onDismiss,
         ) {
-            GridColumnsSection(uiState.columnCount, viewModel::setColumnCount)
+            GridColumnsSection(uiState.columnCount, actions.onColumnCountChange)
         }
     }
 }
@@ -176,7 +207,8 @@ private fun pickGame(
 internal fun GameListBody(
     uiState: GameListViewModel.UiState,
     filterOptions: FilterOptions.State,
-    viewModel: GameListViewModel,
+    filterActions: GameListFilterActions,
+    onLoadMore: (lastVisibleIndex: Int) -> Unit,
     section: DiscoverSection?,
     preset: GameListPreset?,
     selected: Set<Int>,
@@ -188,8 +220,8 @@ internal fun GameListBody(
             filterState = uiState.filterState,
             knownOptions = filterOptions.knownOptions,
             presetPlatform = preset?.takeIf { it.type == GameListPresetType.PLATFORM },
-            onFilterChange = viewModel::updateFilter,
-            onReset = viewModel::resetFilter,
+            onFilterChange = filterActions.onFilterChange,
+            onReset = filterActions.onReset,
             modifier = Modifier.padding(top = ChipRowPadding)
         )
     }
@@ -199,7 +231,7 @@ internal fun GameListBody(
             uiState.libraryEntries[game.id]?.cardMetadata() ?: listOfNotNull(section?.cardMetadata(game))
         },
         onGameClick = onGameClick,
-        onLoadMore = viewModel::onLoadMore,
+        onLoadMore = onLoadMore,
         modifier = Modifier.weight(1f),
         selected = selected,
         // A pick never lists an event, so the two headers don't compete.

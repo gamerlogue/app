@@ -1,7 +1,3 @@
-// ponytail: the screen hands its ViewModel to its own private sections instead of hoisting state and
-// callbacks for each. Hoist them if these sections ever need a preview or a test of their own.
-@file:Suppress("ViewModelForwarding")
-
 package it.maicol07.gamerlogue.ui.views.library.components
 
 import androidx.compose.foundation.layout.Arrangement
@@ -143,17 +139,38 @@ fun GameAddEditLibrarySheet(
                     onOwnedChange = { viewModel.owned = it }
                 )
             }
-            item { EditionSection(game, viewModel) }
-            item { PlatformSection(viewModel) }
+            item {
+                EditionSection(
+                    game = game,
+                    editions = viewModel.editions,
+                    loading = viewModel.editionsLoading,
+                    selected = viewModel.selectedEditions,
+                    onToggle = viewModel::toggleEditionSelection,
+                )
+            }
+            item {
+                PlatformSection(
+                    platforms = viewModel.platforms,
+                    selected = viewModel.selectedPlatforms,
+                    owned = viewModel.ownedPlatforms,
+                    onToggle = viewModel::togglePlatformSelection,
+                )
+            }
             if (!isBacklog) {
                 item {
                     Column(modifier = Modifier.animateItem()) {
-                        DatesSection(viewModel, showEndDate = !isPlayingOrPaused)
+                        DatesSection(
+                            startDate = viewModel.startDate,
+                            endDate = viewModel.endDate,
+                            onStartDateChange = { viewModel.startDate = it },
+                            onEndDateChange = { viewModel.endDate = it },
+                            showEndDate = !isPlayingOrPaused,
+                        )
                     }
                 }
                 item {
                     Box(modifier = Modifier.animateItem()) {
-                        PlayedTimeField(viewModel)
+                        PlayedTimeField(viewModel.playedTime)
                     }
                 }
             }

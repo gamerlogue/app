@@ -1,7 +1,3 @@
-// ponytail: the screen hands its ViewModel to its own private sections instead of hoisting state and
-// callbacks for each. Hoist them if these sections ever need a preview or a test of their own.
-@file:Suppress("ViewModelForwarding")
-
 package it.maicol07.gamerlogue.ui.views.library.components
 
 import androidx.compose.animation.AnimatedVisibility
@@ -27,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -58,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import at.released.igdbclient.model.Game
 import at.released.igdbclient.model.IgdbImageSize
+import at.released.igdbclient.model.Platform
 import at.released.igdbclient.util.igdbImageUrl
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.library__dates
@@ -102,6 +100,7 @@ import it.maicol07.gamerlogue.ui.components.game.bottomScrim
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
 import it.maicol07.gamerlogue.ui.components.reviewPreview
 import it.maicol07.gamerlogue.ui.components.social.MarkdownText
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -165,22 +164,25 @@ internal fun OwnedSwitch(
 @Composable
 internal fun LazyItemScope.EditionSection(
     game: Game,
-    viewModel: AddToLibrarySheetViewModel
+    editions: List<Game>,
+    loading: Boolean,
+    selected: List<Int>,
+    onToggle: (editionId: Int) -> Unit,
 ) {
-    if (!viewModel.editionsLoading && viewModel.editions.isEmpty()) return
+    if (!loading && editions.isEmpty()) return
     // Opened from an edition's page, the standard edition is its base game.
     val baseGame = game.version_parent ?: game
     val standardLabel = stringResource(Res.string.library__standard_edition)
-    val editions = remember(baseGame, viewModel.editions, standardLabel) {
-        listOf(baseGame to standardLabel) + viewModel.editions.map { it to it.version_title.ifEmpty { it.name } }
+    val labelled = remember(baseGame, editions, standardLabel) {
+        listOf(baseGame to standardLabel) + editions.map { it to it.version_title.ifEmpty { it.name } }
     }
     var expanded by rememberSaveable { mutableStateOf(false) }
     val colors = ListItemDefaults.expressiveSegmentedColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     SegmentedListLayout(Modifier.fillMaxWidth()) {
         EditionHeader(
             expanded = expanded,
-            loading = viewModel.editionsLoading,
-            summary = editions.filter { (edition, _) -> edition.id.toInt() in viewModel.selectedEditions }
+            loading = loading,
+            summary = labelled.filter { (edition, _) -> edition.id.toInt() in selected }
                 .joinToString { it.second },
             shapes = ListItemDefaults.segmentedShapes(0, if (expanded) 2 else 1),
             colors = colors,
@@ -199,7 +201,7 @@ internal fun LazyItemScope.EditionSection(
                 shape = ListItemDefaults.segmentedShapes(1, 2).shape,
                 color = MaterialTheme.colorScheme.surfaceVariant
             ) {
-                EditionCovers(editions, viewModel)
+                EditionCovers(labelled, selected, onToggle)
             }
         }
     }
@@ -252,7 +254,7 @@ private fun EditionHeader(
 // LazyRow's own scroll/beyond-bounds machinery is the suspected cause of the earlier bug where
 // taps stopped landing once the sheet was fully expanded.
 @Composable
-private fun EditionCovers(editions: List<Pair<Game, String>>, viewModel: AddToLibrarySheetViewModel) = Row(
+private fun EditionCovers(editions: List<Pair<Game, String>>, selected: List<Int>, onToggle: (Int) -> Unit) = Row(
     modifier = Modifier.horizontalScroll(rememberScrollState()).padding(12.dp),
     horizontalArrangement = Arrangement.spacedBy(8.dp)
 ) {
@@ -261,8 +263,8 @@ private fun EditionCovers(editions: List<Pair<Game, String>>, viewModel: AddToLi
         EditionCover(
             game = edition,
             label = label,
-            selected = editionId in viewModel.selectedEditions,
-            onClick = { viewModel.toggleEditionSelection(editionId) }
+            selected = editionId in selected,
+            onClick = { onToggle(editionId) }
         )
     }
 }
@@ -323,7 +325,12 @@ private const val HALF_TURN_DEGREES = 180f
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun LazyItemScope.PlatformSection(viewModel: AddToLibrarySheetViewModel) {
+internal fun LazyItemScope.PlatformSection(
+    platforms: List<Platform>,
+    selected: List<Platform>,
+    owned: Set<Long>,
+    onToggle: (Platform) -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -347,22 +354,22 @@ internal fun LazyItemScope.PlatformSection(viewModel: AddToLibrarySheetViewModel
     }
     Spacer(modifier = Modifier.height(8.dp))
     SegmentedListLayout(Modifier.fillMaxWidth()) {
-        viewModel.platforms.forEachIndexed { index, platform ->
-            val checked = platform in viewModel.selectedPlatforms
-            val owned = platform.id in viewModel.ownedPlatforms
-            val containerColor = with(MaterialTheme.colorScheme) { if (owned) secondaryContainer else surfaceVariant }
+        platforms.forEachIndexed { index, platform ->
+            val checked = platform in selected
+            val isOwned = platform.id in owned
+            val containerColor = with(MaterialTheme.colorScheme) { if (isOwned) secondaryContainer else surfaceVariant }
             SegmentedListItem(
                 checked = checked,
-                onCheckedChange = { viewModel.togglePlatformSelection(platform) },
-                shapes = ListItemDefaults.segmentedShapes(index, viewModel.platforms.lastIndex),
+                onCheckedChange = { onToggle(platform) },
+                shapes = ListItemDefaults.segmentedShapes(index, platforms.lastIndex),
                 colors = ListItemDefaults.expressiveSegmentedColors(containerColor = containerColor),
-                supportingContent = if (owned) ({ Text(stringResource(Res.string.library__platform_owned)) }) else null,
+                supportingContent = if (isOwned) ({ Text(stringResource(Res.string.library__platform_owned)) }) else null,
                 leadingContent = {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Checkbox(checked = checked, onCheckedChange = { viewModel.togglePlatformSelection(platform) })
+                        Checkbox(checked = checked, onCheckedChange = { onToggle(platform) })
                         platform.Image(Modifier.height(24.dp))
                     }
                 },
@@ -375,8 +382,11 @@ internal fun LazyItemScope.PlatformSection(viewModel: AddToLibrarySheetViewModel
 
 @Composable
 internal fun DatesSection(
-    viewModel: AddToLibrarySheetViewModel,
-    showEndDate: Boolean
+    startDate: LocalDate?,
+    endDate: LocalDate?,
+    onStartDateChange: (LocalDate?) -> Unit,
+    onEndDateChange: (LocalDate?) -> Unit,
+    showEndDate: Boolean,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
@@ -396,15 +406,15 @@ internal fun DatesSection(
     ) {
         DatePickerFieldDialog(
             label = stringResource(Res.string.library__start_date),
-            initialDate = viewModel.startDate,
-            onDateSelect = { viewModel.startDate = it },
+            initialDate = startDate,
+            onDateSelect = onStartDateChange,
             modifier = Modifier.weight(1f),
         )
         AnimatedVisibility(visible = showEndDate, modifier = Modifier.weight(1f)) {
             DatePickerFieldDialog(
                 label = stringResource(Res.string.library__end_date),
-                initialDate = viewModel.endDate,
-                onDateSelect = { viewModel.endDate = it },
+                initialDate = endDate,
+                onDateSelect = onEndDateChange,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -412,9 +422,9 @@ internal fun DatesSection(
 }
 
 @Composable
-internal fun PlayedTimeField(viewModel: AddToLibrarySheetViewModel) {
+internal fun PlayedTimeField(state: TextFieldState) {
     NumericField(
-        state = viewModel.playedTime,
+        state = state,
         label = stringResource(Res.string.library__played_time),
         leadingIcon = Icons.HourglassW500Rounded,
         suffix = stringResource(Res.string.library__hours),
