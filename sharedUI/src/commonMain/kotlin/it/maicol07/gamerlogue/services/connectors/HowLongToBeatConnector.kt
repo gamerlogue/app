@@ -90,27 +90,12 @@ class HowLongToBeatConnector :
                 if (__glCancelled()) break;
                 __glProgress(n, changes.length);
                 let entry = me.user_id && c.uid ? entries[c.uid] : null;
-                let page = entry ? await __hlPageProps('/submit/edit/' + entry.id) : null;
-                let edit = page && page.editData, game = page && page.gameData;
-                if (!edit || !game || !flag[c.to]) continue;
-                // What the site's edit form sends: the stored entry, with only the status lists changed.
-                let body = JSON.parse(JSON.stringify(edit));
-                delete body.highText;
-                body.lists = Object.assign({}, body.lists);
-                ['playing', 'backlog', 'completed', 'retired'].forEach(function(l) { body.lists[l] = l === flag[c.to]; });
-                if (isNaN(body.userId)) body.userId = me.user_id;
-                body.adminId = me.user_rights >= 10 ? me.user_id : null;
-                body.gameId = game.game_id;
-                body.customLabels = { custom: me.set_customtab, custom2: me.set_customtab2, custom3: me.set_customtab3 };
-                body.general = Object.assign({}, body.general, { progressBefore: (edit.general || {}).progress });
-                let r = await fetch('/api/submit', {
-                    method: 'POST',
-                    credentials: 'include',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(body),
+                if (!entry || !flag[c.to]) continue;
+                let ok = await __hlSave(me, entry, function(body) {
+                    body.lists = Object.assign({}, body.lists);
+                    ['playing', 'backlog', 'completed', 'retired'].forEach(function(l) { body.lists[l] = l === flag[c.to]; });
                 });
-                let j = r.ok ? await r.json() : { error: true };
-                if (!j.error) out.push({ uid: c.uid, name: c.name, gameId: c.gameId });
+                if (ok) out.push({ uid: c.uid, name: c.name, gameId: c.gameId });
             }
                 """.trimIndent()
             )
@@ -161,7 +146,7 @@ class HowLongToBeatConnector :
         let first = {}, reviewed = {};
         let games = (await __hlList(me)).filter(function(g) {
             let key = String(g.game_id);
-            if (!reviewed[key] && (Number(g.review_score) > 0 || g.review_notes)) reviewed[key] = g;
+            if (!reviewed[key] && __hlReviewed(g)) reviewed[key] = g;
             if (first[key]) return false;
             first[key] = true;
             return true;
@@ -219,6 +204,30 @@ class HowLongToBeatConnector :
                 });
                 if (!r.ok) throw new Error('HowLongToBeat game list HTTP ' + r.status);
                 return ((await r.json()).data || {}).gamesList || [];
+            }
+            function __hlReviewed(g) { return Number(g.review_score) > 0 || !!g.review_notes; }
+            // What the site's edit form sends: the stored entry (`/submit/edit/{id}` editData) with [change] applied
+            // and the same tweaks the form makes. True when saved.
+            async function __hlSave(me, entry, change) {
+                let page = await __hlPageProps('/submit/edit/' + entry.id);
+                let edit = page && page.editData, game = page && page.gameData;
+                if (!edit || !game) return false;
+                let body = JSON.parse(JSON.stringify(edit));
+                delete body.highText;
+                change(body);
+                if (isNaN(body.userId)) body.userId = me.user_id;
+                body.adminId = me.user_rights >= 10 ? me.user_id : null;
+                body.gameId = game.game_id;
+                body.customLabels = { custom: me.set_customtab, custom2: me.set_customtab2, custom3: me.set_customtab3 };
+                body.general = Object.assign({}, body.general, { progressBefore: (edit.general || {}).progress });
+                let r = await fetch('/api/submit', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body),
+                });
+                let j = r.ok ? await r.json() : { error: true };
+                return !j.error;
             }
             // Next.js serves a page's server props as JSON at /_next/data/{buildId}{path}.json — far lighter than
             // the HTML; the HTML's __NEXT_DATA__ is the fallback when that route isn't available.
