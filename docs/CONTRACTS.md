@@ -830,7 +830,11 @@ Live changes to an IGDB event's game list, pushed while the event runs. **Pusher
 served by Laravel Reverb, **no authentication**: public channels only, same data as the `events`
 IGDB proxy endpoint.
 
-- Connect: `wss://<API host>/app/<REVERB_APP_KEY>?protocol=7&client=<name>&version=<v>`. The server
+- Key: `GET /broadcasting`, **plain JSON**, **no authentication**, same rate limit as `review_scores`:
+  `{"key": "<REVERB_APP_KEY>"}`, or `404` when the server has no Reverb configured (nothing to stream).
+  The key is public (it is in every WebSocket URL) and differs per server, so the client reads it
+  before each connection: the server can be changed in the app's settings.
+- Connect: `wss://<API host>/app/<key>?protocol=7&client=<name>&version=<v>`. The server
   answers `pusher:connection_established`; answer its `pusher:ping` with `pusher:pong`, or send
   your own ping within the activity timeout (30 s).
 - Subscribe: `{"event": "pusher:subscribe", "data": {"channel": "events.<igdbEventId>"}}`.
