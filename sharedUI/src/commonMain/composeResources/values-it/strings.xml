@@ -884,6 +884,7 @@
     <string name="profile__tab_stats">Statistiche</string>
     <string name="profile__edit">Modifica profilo</string>
     <string name="profile__save">Salva</string>
+    <string name="profile__saved">Profilo aggiornato</string>
     <string name="profile__follow">Segui</string>
     <string name="profile__unfollow">Non seguire più</string>
     <string name="profile__follows_you">Ti segue</string>

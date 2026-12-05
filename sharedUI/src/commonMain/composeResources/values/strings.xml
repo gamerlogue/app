@@ -880,6 +880,7 @@
     <string name="profile__tab_stats">Stats</string>
     <string name="profile__edit">Edit profile</string>
     <string name="profile__save">Save</string>
+    <string name="profile__saved">Profile updated</string>
     <string name="profile__follow">Follow</string>
     <string name="profile__unfollow">Unfollow</string>
     <string name="profile__follows_you">Follows you</string>

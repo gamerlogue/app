@@ -83,6 +83,7 @@ import gamerlogue.sharedui.generated.resources.profile__platforms_search
 import gamerlogue.sharedui.generated.resources.profile__private_hint_edit
 import gamerlogue.sharedui.generated.resources.profile__private_switch
 import gamerlogue.sharedui.generated.resources.profile__save
+import gamerlogue.sharedui.generated.resources.profile__saved
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.OpenInNewW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SaveW500Rounded
@@ -90,6 +91,7 @@ import it.maicol07.gamerlogue.data.UserSchema
 import it.maicol07.gamerlogue.extensions.openURL
 import it.maicol07.gamerlogue.ui.components.game.GameBannerImage
 import it.maicol07.gamerlogue.ui.components.game.Image
+import it.maicol07.gamerlogue.ui.components.layout.LocalAppSnackbar
 import it.maicol07.gamerlogue.ui.components.user.UserAvatar
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import it.maicol07.gamerlogue.ui.views.userlist.SwitchRow
@@ -116,6 +118,7 @@ internal fun EditProfileSheet(
     val sheetState =
         rememberBottomSheetState(SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
     val scope = rememberCoroutineScope()
+    val snackbar = LocalAppSnackbar.current
     LaunchedEffect(Unit) { viewModel.loadIfNeeded() }
     val close = {
         viewModel.discard()
@@ -150,6 +153,7 @@ internal fun EditProfileSheet(
                     onClick = {
                         viewModel.save(
                             onSaved = {
+                                snackbar.show(Res.string.profile__saved)
                                 onSave()
                                 scope.launch { sheetState.hide() }.invokeOnCompletion { close() }
                             }
