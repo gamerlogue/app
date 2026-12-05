@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,7 +34,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import at.released.igdbclient.model.Game
@@ -64,11 +62,11 @@ import it.maicol07.gamerlogue.auth.AuthTokenProvider
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.data.LibraryEntrySchema
 import it.maicol07.gamerlogue.ui.components.ButtonProgress
+import it.maicol07.gamerlogue.ui.components.ConfirmDialog
 import it.maicol07.gamerlogue.ui.components.SingleSelectConnectedButtonGroup
 import it.maicol07.gamerlogue.ui.components.TooltipBox
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -247,41 +245,6 @@ fun GameAddEditLibrarySheet(
         )
     }
 }
-
-@Composable
-private fun ConfirmDialog(
-    icon: ImageVector,
-    title: StringResource,
-    message: StringResource,
-    confirmLabel: StringResource,
-    destructive: Boolean,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) = AlertDialog(
-    onDismissRequest = onDismiss,
-    icon = { Icon(icon, contentDescription = null) },
-    title = { Text(stringResource(title)) },
-    text = { Text(stringResource(message)) },
-    confirmButton = {
-        TextButton(
-            onClick = {
-                onDismiss()
-                onConfirm()
-            },
-            shapes = ButtonDefaults.shapes(),
-            colors = if (destructive) {
-                ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-            } else {
-                ButtonDefaults.textButtonColors()
-            },
-        ) { Text(stringResource(confirmLabel)) }
-    },
-    dismissButton = {
-        TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
-            Text(stringResource(Res.string.library__cancel))
-        }
-    },
-)
 
 @Suppress("LongMethod") // A UI tree.
 private fun LazyListScope.statusSection(
