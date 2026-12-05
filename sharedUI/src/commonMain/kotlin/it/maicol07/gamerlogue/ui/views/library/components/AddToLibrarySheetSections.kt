@@ -1,3 +1,7 @@
+// ponytail: the screen hands its ViewModel to its own private sections instead of hoisting state and
+// callbacks for each. Hoist them if these sections ever need a preview or a test of their own.
+@file:Suppress("ViewModelForwarding")
+
 package it.maicol07.gamerlogue.ui.views.library.components
 
 import androidx.compose.animation.AnimatedVisibility
@@ -393,18 +397,16 @@ internal fun DatesSection(
         DatePickerFieldDialog(
             label = stringResource(Res.string.library__start_date),
             initialDate = viewModel.startDate,
-            modifier = Modifier.weight(1f)
-        ) {
-            viewModel.startDate = it
-        }
+            onDateSelect = { viewModel.startDate = it },
+            modifier = Modifier.weight(1f),
+        )
         AnimatedVisibility(visible = showEndDate, modifier = Modifier.weight(1f)) {
             DatePickerFieldDialog(
                 label = stringResource(Res.string.library__end_date),
                 initialDate = viewModel.endDate,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                viewModel.endDate = it
-            }
+                onDateSelect = { viewModel.endDate = it },
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

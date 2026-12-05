@@ -18,9 +18,9 @@ import androidx.compose.ui.unit.Dp
 @Composable
 fun ButtonIcon(
     bitmap: ImageBitmap,
-    contentDescription: String? = null,
     modifier: Modifier = Modifier,
     spacerModifier: Modifier = Modifier,
+    contentDescription: String? = null,
     size: Dp = ButtonDefaults.IconSize,
     spacing: Dp = ButtonDefaults.IconSpacing,
     tint: Color = LocalContentColor.current,
@@ -32,9 +32,9 @@ fun ButtonIcon(
 @Composable
 fun ButtonIcon(
     painter: Painter,
-    contentDescription: String? = null,
     modifier: Modifier = Modifier,
     spacerModifier: Modifier = Modifier,
+    contentDescription: String? = null,
     size: Dp = ButtonDefaults.IconSize,
     spacing: Dp = ButtonDefaults.IconSpacing,
     tint: Color = LocalContentColor.current,
@@ -46,9 +46,9 @@ fun ButtonIcon(
 @Composable
 fun ButtonIcon(
     imageVector: ImageVector,
-    contentDescription: String? = null,
     modifier: Modifier = Modifier,
     spacerModifier: Modifier = Modifier,
+    contentDescription: String? = null,
     size: Dp = ButtonDefaults.IconSize,
     spacing: Dp = ButtonDefaults.IconSpacing,
     tint: Color = LocalContentColor.current,
@@ -57,6 +57,8 @@ fun ButtonIcon(
     Icon(imageVector, contentDescription, modifier.size(size), tint)
 }
 
+// The only modifier here belongs to the spacer, not to a root this composable owns.
+@Suppress("ModifierNaming")
 @Composable
 fun ButtonIcon(
     spacerModifier: Modifier = Modifier,
@@ -68,4 +70,3 @@ fun ButtonIcon(
     icon()
     if (!end) Spacer(spacerModifier.size(spacing))
 }
-

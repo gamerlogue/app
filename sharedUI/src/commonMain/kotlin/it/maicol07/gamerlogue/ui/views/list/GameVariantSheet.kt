@@ -48,10 +48,10 @@ import org.koin.compose.koinInject
 /**
  * What a tap on a game does when one game is picked with its editions, DLCs and expansions in mind: the
  * [GameVariantSheet] opens right away, loading them, and asks which one is meant; a game with none is handed to
- * [onPicked] as soon as the lookup says so.
+ * [onVariantPick] as soon as the lookup says so.
  */
 @Composable
-internal fun rememberVariantPick(onPicked: (gameId: Int) -> Unit): (Game) -> Unit {
+internal fun rememberVariantPick(onVariantPick: (gameId: Int) -> Unit): (Game) -> Unit {
     val matcher = koinInject<GameMatcher>()
     val scope = rememberCoroutineScope()
     // The tapped game and its variants, null while they load.
@@ -63,7 +63,7 @@ internal fun rememberVariantPick(onPicked: (gameId: Int) -> Unit): (Game) -> Uni
             variants = variants,
             onPick = {
                 shown = null
-                onPicked(it.id.toInt())
+                onVariantPick(it.id.toInt())
             },
             onDismissRequest = {
                 lookup?.cancel()
@@ -78,7 +78,7 @@ internal fun rememberVariantPick(onPicked: (gameId: Int) -> Unit): (Game) -> Uni
             val variants = matcher.variantsOf(game.id.toInt())
             if (variants.isEmpty()) {
                 shown = null
-                onPicked(game.id.toInt())
+                onVariantPick(game.id.toInt())
             } else {
                 shown = game to variants
             }

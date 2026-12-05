@@ -138,12 +138,12 @@ fun MarkdownText(markdown: String, style: TextStyle, modifier: Modifier = Modifi
 fun SpoilerContent(key: String, spoiler: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
     var revealed by rememberSaveable(key, spoiler) { mutableStateOf(!spoiler) }
     AnimatedContent(revealed, transitionSpec = { fadeIn() togetherWith fadeOut() using SizeTransform() }) { shown ->
-        if (shown) content() else SpoilerChip(modifier) { revealed = true }
+        if (shown) content() else SpoilerChip({ revealed = true }, modifier)
     }
 }
 
 @Composable
-private fun SpoilerChip(modifier: Modifier, onReveal: () -> Unit) = Surface(
+private fun SpoilerChip(onReveal: () -> Unit, modifier: Modifier) = Surface(
     onClick = onReveal,
     color = MaterialTheme.colorScheme.surfaceContainerHighest,
     shape = MaterialTheme.shapes.small,

@@ -61,7 +61,7 @@ private const val SelectedCoverScale = 0.92f
 /**
  * The paginated cover grid of the game list destination.
  *
- * [onEndReached] receives the last visible item index whenever it changes, to prefetch the next
+ * [onLoadMore] receives the last visible item index whenever it changes, to prefetch the next
  * page. Pass [header] to prepend a full-width block that scrolls with the grid (e.g., the details
  * of the event the list is scoped to). [cardMetadata] supplies each cover's badges; the games in
  * [selected] show as picked.
@@ -72,14 +72,14 @@ fun GameListResults(
     uiState: GameListViewModel.UiState,
     cardMetadata: @Composable (Game) -> List<String>,
     onGameClick: (Game) -> Unit,
-    onEndReached: (lastVisibleIndex: Int) -> Unit,
+    onLoadMore: (lastVisibleIndex: Int) -> Unit,
     modifier: Modifier = Modifier,
     selected: Set<Int> = emptySet(),
     header: (@Composable () -> Unit)? = null,
 ) {
     val gridState = rememberLazyGridState()
     // Read in a snapshotFlow rather than as effect keys, so scrolling does not recompose the grid.
-    val currentOnEndReached by rememberUpdatedState(onEndReached)
+    val currentOnEndReached by rememberUpdatedState(onLoadMore)
     LaunchedEffect(gridState) {
         snapshotFlow { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
             .collect { currentOnEndReached(it) }

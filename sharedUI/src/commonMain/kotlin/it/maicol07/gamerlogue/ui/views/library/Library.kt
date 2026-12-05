@@ -72,9 +72,9 @@ fun Library() {
 /** One Discover-style section per status; empty statuses are hidden once loaded. */
 @Composable
 private fun LibraryContent(
-    viewModel: LibraryViewModel = koinViewModel(),
     onGameClick: (Game) -> Unit,
-    onSeeAllClick: (GameLibraryStatus) -> Unit
+    onSeeAllClick: (GameLibraryStatus) -> Unit,
+    viewModel: LibraryViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {

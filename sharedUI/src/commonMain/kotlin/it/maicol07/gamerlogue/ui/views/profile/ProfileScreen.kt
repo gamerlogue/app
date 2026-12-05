@@ -10,6 +10,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,6 +73,7 @@ fun ProfileView() {
 /** Any user's profile, opened from a feed, a comment, a follower list… */
 @Branch(RootTree::class, metadata = DetailPaneMetadata::class)
 @Composable
+@NonRestartableComposable
 fun UserProfileView(userId: String) = UserProfileScreen(userId)
 
 @Composable
@@ -110,7 +112,7 @@ private fun UserProfileScreen(userId: String) {
         EditProfileSheet(
             editViewModel,
             onDismiss = { editOpen = false },
-            onSaved = viewModels::reload,
+            onSave = viewModels::reload,
             onPickBanner = {
                 editOpen = false
                 val pick = GamePick(BannerPickRequest, multiple = false)

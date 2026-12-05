@@ -89,8 +89,8 @@ fun AppScaffold(
  */
 @Composable
 fun ScreenScaffold(
-    title: StringResource? = null,
     modifier: Modifier = Modifier,
+    title: StringResource? = null,
     actions: @Composable RowScope.() -> Unit = {},
     topBar: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit

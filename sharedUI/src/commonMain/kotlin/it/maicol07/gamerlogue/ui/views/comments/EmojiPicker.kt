@@ -141,8 +141,8 @@ internal fun EmojiPickerSheet(onPick: (String) -> Unit, onDismiss: () -> Unit) {
                 else -> loaded.groups[tab - 1].second
             }
             AnimatedContent(text.isEmpty() to tab, transitionSpec = { fadeIn() togetherWith fadeOut() }) {
-                EmojiGrid(shown, animated = text.isEmpty() && tab == 0 && playing) {
-                    onPick(it)
+                EmojiGrid(shown, animated = text.isEmpty() && tab == 0 && playing) { emoji ->
+                    onPick(emoji)
                     onDismiss()
                 }
             }

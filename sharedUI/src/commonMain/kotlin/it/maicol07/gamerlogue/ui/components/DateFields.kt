@@ -8,7 +8,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,8 +40,8 @@ import kotlin.time.Instant
 fun DatePickerFieldDialog(
     label: String,
     initialDate: LocalDate?,
+    onDateSelect: (LocalDate?) -> Unit,
     modifier: Modifier = Modifier,
-    onDateSelected: (LocalDate?) -> Unit
 ) {
     var selectedDate by remember { mutableStateOf(initialDate) }
     var showDialog by remember { mutableStateOf(false) }
@@ -81,7 +80,7 @@ fun DatePickerFieldDialog(
                     shapes = ButtonDefaults.shapes(),
                     onClick = {
                         selectedDate = state.selectedDateMillis?.let(::pickerMillisToDate)
-                        onDateSelected(selectedDate)
+                        onDateSelect(selectedDate)
                         showDialog = false
                     }
                 ) {

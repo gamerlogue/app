@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
@@ -105,7 +104,7 @@ fun SyncHistoryView() {
     var helpFor by remember { mutableStateOf<SyncRun?>(null) }
     var confirmRemoveThere by remember { mutableStateOf<Pair<SyncRun, SyncGame>?>(null) }
     helpFor?.let { RunHelpDialog(it, onDismiss = { helpFor = null }) }
-    RemoveThereDialogs(viewModel, confirmRemoveThere, onAnswered = { confirmRemoveThere = null })
+    RemoveThereDialogs(viewModel, confirmRemoveThere, onAnswer = { confirmRemoveThere = null })
     confirmDelete?.let { (run, game) ->
         DeleteDialog(
             game,
@@ -221,7 +220,14 @@ private fun HistoryList(
                     rowKey = { it.key },
                     expanded = open,
                     header = { shapes, modifier ->
-                        RunHeader(run, open, shapes, modifier, onHelp = { onHelp(run) }) { toggled[run.id] = !open }
+                        RunHeader(
+                            run,
+                            open,
+                            shapes,
+                            onHelp = { onHelp(run) },
+                            onToggle = { toggled[run.id] = !open },
+                            modifier = modifier,
+                        )
                     },
                 ) { detail, position, count ->
                     DetailItem(
@@ -246,9 +252,9 @@ private fun RunHeader(
     run: SyncRun,
     open: Boolean,
     shapes: ListItemShapes,
-    modifier: Modifier,
     onHelp: () -> Unit,
     onToggle: () -> Unit,
+    modifier: Modifier,
 ) {
     val (container, content) = run.result.colors()
     SegmentedListItem(
@@ -301,6 +307,7 @@ private fun DeleteDialog(game: SyncGame, onConfirm: () -> Unit, onDismiss: () ->
 
 /** The result as a container and content colour pair for the run's [SectionIcon]. */
 @Composable
+@ReadOnlyComposable
 private fun SyncResult.colors(): Pair<Color, Color> = with(MaterialTheme.colorScheme) {
     when (this@colors) {
         SyncResult.OK -> primaryContainer to onPrimaryContainer

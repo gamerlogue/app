@@ -35,19 +35,19 @@ class GamePicks {
 
     fun deliver(request: String, gameIds: List<Int>) = pending.update { it + (request to gameIds) }
 
-    /** Hands [request]'s games to [onPicked] once each time they are delivered. */
-    suspend fun collect(request: String, onPicked: (List<Int>) -> Unit) = pending
+    /** Hands [request]'s games to [onPick] once each time they are delivered. */
+    suspend fun collect(request: String, onPick: (List<Int>) -> Unit) = pending
         .mapNotNull { it[request] }
         .collect { ids ->
             pending.update { it - request }
-            onPicked(ids)
+            onPick(ids)
         }
 }
 
-/** Runs [onPicked] with the games picked for [request], also when they were picked while away from here. */
+/** Runs [onPick] with the games picked for [request], also when they were picked while away from here. */
 @Composable
-fun GamePickEffect(request: String, onPicked: (List<Int>) -> Unit) {
+fun GamePickEffect(request: String, onPick: (List<Int>) -> Unit) {
     val picks = koinInject<GamePicks>()
-    val currentOnPicked by rememberUpdatedState(onPicked)
-    LaunchedEffect(request) { picks.collect(request) { currentOnPicked(it) } }
+    val currentOnPick by rememberUpdatedState(onPick)
+    LaunchedEffect(request) { picks.collect(request) { currentOnPick(it) } }
 }

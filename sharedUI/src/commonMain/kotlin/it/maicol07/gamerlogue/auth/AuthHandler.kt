@@ -3,6 +3,7 @@ package it.maicol07.gamerlogue.auth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Logger
 import co.touchlab.kermit.Severity
@@ -18,7 +19,7 @@ import org.koin.compose.koinInject
 @Composable
 internal fun AuthHandler(
     authCallbackUri: String?,
-    onAuthCallbackHandled: () -> Unit = {},
+    onAuthCallbackConsume: () -> Unit = {},
 ) {
     val authProvider = koinInject<AuthTokenProvider>()
     val authHandler = koinInject<AuthenticationHandler>()
@@ -27,11 +28,12 @@ internal fun AuthHandler(
 
     // Handle the login callback here, inside the Koin composition, so the token lands on the
     // same AuthTokenProvider singleton the Ktor client reads (the Activity has its own Koin-less scope).
+    val currentOnConsume by rememberUpdatedState(onAuthCallbackConsume)
     LaunchedEffect(authCallbackUri) {
         if (authCallbackUri != null) {
             exceptionReporter.safeRequest { authHandler.handleCallback(authCallbackUri) }
             // One-shot: tells the host to drop the URI so a recomposition does not replay it.
-            onAuthCallbackHandled()
+            currentOnConsume()
         }
     }
 

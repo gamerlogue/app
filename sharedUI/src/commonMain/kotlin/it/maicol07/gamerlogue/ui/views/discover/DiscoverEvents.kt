@@ -72,7 +72,7 @@ internal fun LazyListScope.eventsSection(
                 state.upcoming.isEmpty() && state.past.isEmpty() -> SectionMessage(Res.string.events__empty)
                 else -> {
                     state.upcoming.firstOrNull()?.let {
-                        FeaturedEvent(it, Modifier.padding(horizontal = Dimens.ScreenPadding), onEventClick)
+                        FeaturedEvent(it, onEventClick, Modifier.padding(horizontal = Dimens.ScreenPadding))
                     }
                     EventBucket(Res.string.events__upcoming, state.upcoming.drop(1), onEventClick)
                     EventBucket(Res.string.events__past, state.past, onEventClick)

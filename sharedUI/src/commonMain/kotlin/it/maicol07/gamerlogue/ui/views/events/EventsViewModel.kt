@@ -23,7 +23,7 @@ import kotlin.time.Clock
  * events list.
  *
  * Upcoming events are a handful, so they are loaded in one request; previous ones number in the
- * thousands and are paginated by [onEndReached], [pageSize] at a time.
+ * thousands and are paginated by [onLoadMore], [pageSize] at a time.
  */
 @KoinViewModel
 class EventsViewModel(@InjectedParam private val pageSize: Int) : StateViewModel<EventsViewModel.UiState>(UiState()) {
@@ -91,7 +91,7 @@ class EventsViewModel(@InjectedParam private val pageSize: Int) : StateViewModel
     }
 
     /** Loads the next page of previous events once the list is scrolled near its end. */
-    fun onEndReached(lastVisibleIndex: Int) {
+    fun onLoadMore(lastVisibleIndex: Int) {
         val idle = !state.loading && !state.loadingMorePast
         // A failed page waits for its explicit retry.
         val morePastAvailable = !state.pastPageError && !state.pastEndReached

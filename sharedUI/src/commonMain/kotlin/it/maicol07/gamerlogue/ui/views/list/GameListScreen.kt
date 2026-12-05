@@ -164,9 +164,9 @@ private fun pickGame(
     pick: GamePick,
     selected: List<Int>,
     onSelect: (List<Int>) -> Unit,
-    onPicked: (List<Int>) -> Unit,
+    onPick: (List<Int>) -> Unit,
 ) = when {
-    !pick.multiple -> onPicked(listOf(gameId))
+    !pick.multiple -> onPick(listOf(gameId))
     gameId in selected -> onSelect(selected - gameId)
     else -> onSelect(selected + gameId)
 }
@@ -199,7 +199,7 @@ internal fun GameListBody(
             uiState.libraryEntries[game.id]?.cardMetadata() ?: listOfNotNull(section?.cardMetadata(game))
         },
         onGameClick = onGameClick,
-        onEndReached = viewModel::onEndReached,
+        onLoadMore = viewModel::onLoadMore,
         modifier = Modifier.weight(1f),
         selected = selected,
         // A pick never lists an event, so the two headers don't compete.

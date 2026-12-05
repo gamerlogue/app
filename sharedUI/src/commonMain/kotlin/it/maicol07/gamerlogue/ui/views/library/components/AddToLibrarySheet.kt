@@ -1,3 +1,7 @@
+// ponytail: the screen hands its ViewModel to its own private sections instead of hoisting state and
+// callbacks for each. Hoist them if these sections ever need a preview or a test of their own.
+@file:Suppress("ViewModelForwarding")
+
 package it.maicol07.gamerlogue.ui.views.library.components
 
 import androidx.compose.foundation.layout.Arrangement
@@ -85,16 +89,16 @@ private fun ownedPlatformIds(): List<Int> {
 @Composable
 fun GameAddEditLibrarySheet(
     game: Game,
-    existingData: LibraryEntry? = null,
     onDismiss: () -> Unit,
+    /** Opens the review editor on the entry with this id, saved just before. */
+    onWriteReview: (String) -> Unit,
+    onSave: (LibraryEntry) -> Unit,
+    existingData: LibraryEntry? = null,
     ownedPlatformIds: List<Int> = ownedPlatformIds(),
     viewModel: AddToLibrarySheetViewModel = koinViewModel(
         key = "${game.id}_${existingData.hashCode()}",
     ) { parametersOf(game, existingData, ownedPlatformIds) },
     onDelete: () -> Unit = {},
-    /** Opens the review editor on the entry with this id, saved just before. */
-    onWriteReview: (String) -> Unit,
-    onSave: (LibraryEntry) -> Unit
 ) {
     val status = viewModel.selectedStatus
     val isBacklog = status == GameLibraryStatus.BACKLOG
@@ -340,7 +344,7 @@ private fun LazyListScope.statusSection(
             Spacer(modifier = Modifier.height(8.dp))
             CompletionStatusChips(
                 selectedStatus = viewModel.completionStatus,
-                onStatusSelected = { viewModel.completionStatus = it },
+                onStatusSelect = { viewModel.completionStatus = it },
                 modifier = Modifier.animateItem()
             )
         }
@@ -389,13 +393,13 @@ private fun LibraryStatusSelector(
 @Composable
 private fun CompletionStatusChips(
     selectedStatus: LibraryEntrySchema.CompletionStatus?,
-    onStatusSelected: (LibraryEntrySchema.CompletionStatus?) -> Unit,
+    onStatusSelect: (LibraryEntrySchema.CompletionStatus?) -> Unit,
     modifier: Modifier = Modifier
 ) {
     SingleSelectConnectedButtonGroup(
         options = LibraryEntrySchema.CompletionStatus.entries,
         selected = selectedStatus,
-        onSelectedChange = onStatusSelected,
+        onSelectedChange = onStatusSelect,
         toggleButtonText = { stringResource(it.displayName) },
         showChecks = true,
         containerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -405,12 +409,12 @@ private fun CompletionStatusChips(
 
 @Composable
 private fun ActionsRow(
-    saveLoading: Boolean = false,
-    deleteLoading: Boolean = false,
     isEditing: Boolean,
     onDismiss: () -> Unit,
     onDelete: () -> Unit,
-    onSave: () -> Unit
+    onSave: () -> Unit,
+    saveLoading: Boolean = false,
+    deleteLoading: Boolean = false,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),

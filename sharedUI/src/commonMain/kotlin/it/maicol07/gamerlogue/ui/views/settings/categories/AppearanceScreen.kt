@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -15,7 +14,6 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,8 +28,8 @@ import com.alorma.compose.settings.ui.expressive.SettingsButtonGroup
 import com.alorma.compose.settings.ui.expressive.SettingsMenuLink
 import com.alorma.compose.settings.ui.expressive.SettingsSwitch
 import gamerlogue.sharedui.generated.resources.Res
-import gamerlogue.sharedui.generated.resources.settings__dynamic_colors
 import gamerlogue.sharedui.generated.resources.settings__appearance
+import gamerlogue.sharedui.generated.resources.settings__dynamic_colors
 import gamerlogue.sharedui.generated.resources.settings__language
 import gamerlogue.sharedui.generated.resources.settings__rating_scale
 import gamerlogue.sharedui.generated.resources.settings__review_mode
@@ -61,8 +59,8 @@ import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
 import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
 import it.maicol07.gamerlogue.ui.navigation.RootTree
-import it.maicol07.gamerlogue.ui.theme.Dimens
 import it.maicol07.gamerlogue.ui.theme.AppTheme
+import it.maicol07.gamerlogue.ui.theme.Dimens
 import it.maicol07.gamerlogue.ui.views.settings.components.SettingsGroupHeader
 import it.maicol07.gamerlogue.ui.views.settings.components.SingleChoiceAlertDialog
 import org.jetbrains.compose.resources.stringResource
@@ -99,14 +97,14 @@ fun AppearanceView() {
             SegmentedListLayout {
                 ThemeSection(
                     theme = theme,
-                    onThemeSelected = preferences::setTheme,
+                    onThemeSelect = preferences::setTheme,
                     shapes = ListItemDefaults.segmentedShapes(0, count)
                 )
 
                 if (showDynamicColors) {
                     DynamicColorsSwitch(
                         useDynamicColors = useDynamicColors,
-                        onDynamicColorsToggled = preferences::setUseDynamicColors,
+                        onDynamicColorsToggle = preferences::setUseDynamicColors,
                         shapes = ListItemDefaults.segmentedShapes(1, count)
                     )
                 }
@@ -125,15 +123,15 @@ fun AppearanceView() {
 @Composable
 private fun ReviewsSection(
     ratingScale: RatingScale,
-    onRatingScaleSelected: (RatingScale) -> Unit,
+    onRatingScaleSelect: (RatingScale) -> Unit,
     reviewMode: ReviewMode,
-    onReviewModeSelected: (ReviewMode) -> Unit
+    onReviewModeSelect: (ReviewMode) -> Unit
 ) {
     SettingsButtonGroup(
         title = { Text(stringResource(Res.string.settings__rating_scale)) },
         items = RatingScale.entries,
         selectedItem = ratingScale,
-        onItemSelected = onRatingScaleSelected,
+        onItemSelected = onRatingScaleSelect,
         icon = {
             SectionIcon(
                 Icons.StarW500Rounded,
@@ -151,7 +149,7 @@ private fun ReviewsSection(
         title = { Text(stringResource(Res.string.settings__review_mode)) },
         items = ReviewMode.entries,
         selectedItem = reviewMode,
-        onItemSelected = onReviewModeSelected,
+        onItemSelected = onReviewModeSelect,
         icon = {
             SectionIcon(
                 Icons.RateReviewW500Rounded,
@@ -168,14 +166,14 @@ private fun ReviewsSection(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ThemeSection(theme: AppTheme, onThemeSelected: (AppTheme) -> Unit, shapes: ListItemShapes) {
+private fun ThemeSection(theme: AppTheme, onThemeSelect: (AppTheme) -> Unit, shapes: ListItemShapes) {
     val themeStrings = AppTheme.entries.associateWith { stringResource(it.label) }
 
     SettingsButtonGroup(
         title = { Text(stringResource(Res.string.settings__theme)) },
         items = AppTheme.entries,
         selectedItem = theme,
-        onItemSelected = onThemeSelected,
+        onItemSelected = onThemeSelect,
         icon = {
             SectionIcon(
                 Icons.ContrastW500Rounded,
@@ -192,7 +190,7 @@ private fun ThemeSection(theme: AppTheme, onThemeSelected: (AppTheme) -> Unit, s
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun LanguageSection(selectedLanguage: String?, onLanguageSelected: (Locale?) -> Unit, shapes: ListItemShapes) {
+private fun LanguageSection(selectedLanguage: String?, onLanguageSelect: (Locale?) -> Unit, shapes: ListItemShapes) {
     var languageDialogOpen by remember { mutableStateOf(false) }
 
     val supportsSystemAppLanguage = getPlatform().supportsSystemAppLanguage()
@@ -233,7 +231,7 @@ private fun LanguageSection(selectedLanguage: String?, onLanguageSelected: (Loca
             items = BuildConfig.AVAILABLE_LANGUAGES.values.toList(),
             selectedItem = currentLanguage,
             onItemSelect = {
-                onLanguageSelected(it)
+                onLanguageSelect(it)
                 languageDialogOpen = false
             },
             itemIcon = { locale ->
@@ -254,7 +252,7 @@ private fun LanguageSection(selectedLanguage: String?, onLanguageSelected: (Loca
 @Composable
 private fun DynamicColorsSwitch(
     useDynamicColors: Boolean,
-    onDynamicColorsToggled: (Boolean) -> Unit,
+    onDynamicColorsToggle: (Boolean) -> Unit,
     shapes: ListItemShapes
 ) = SettingsSwitch(
     useDynamicColors,
@@ -267,7 +265,7 @@ private fun DynamicColorsSwitch(
             MaterialTheme.colorScheme.onSecondaryContainer
         )
     },
-    onCheckedChange = onDynamicColorsToggled,
+    onCheckedChange = onDynamicColorsToggle,
     colors = ListItemDefaults.expressiveSegmentedColors(),
     shapes = shapes
 )

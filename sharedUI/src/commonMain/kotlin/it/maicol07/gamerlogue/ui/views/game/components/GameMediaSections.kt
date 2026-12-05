@@ -49,7 +49,6 @@ import gamerlogue.sharedui.generated.resources.game__episodes_title
 import gamerlogue.sharedui.generated.resources.game__expanded_games_title
 import gamerlogue.sharedui.generated.resources.game__mods_title
 import gamerlogue.sharedui.generated.resources.game__no_description
-import gamerlogue.sharedui.generated.resources.game__seasons_title
 import gamerlogue.sharedui.generated.resources.game__parent_games_title
 import gamerlogue.sharedui.generated.resources.game__ports_title
 import gamerlogue.sharedui.generated.resources.game__remakes_remasters_title
@@ -99,8 +98,8 @@ import io.github.kingsword09.symbolcraft.symbols.icons.svgl.icons.XboxSvgl
 import it.maicol07.gamerlogue.extensions.igdb.STANDALONE_CONTENT_GAME_TYPES
 import it.maicol07.gamerlogue.extensions.igdb.displayDate
 import it.maicol07.gamerlogue.extensions.igdb.isBaseGame
-import it.maicol07.gamerlogue.extensions.igdb.mediaArtworks
 import it.maicol07.gamerlogue.extensions.igdb.localizedName
+import it.maicol07.gamerlogue.extensions.igdb.mediaArtworks
 import it.maicol07.gamerlogue.ui.components.ConnectedActionButtonGroup
 import it.maicol07.gamerlogue.ui.components.GameCoverCarousel
 import it.maicol07.gamerlogue.ui.components.RemoteImage
@@ -142,9 +141,14 @@ internal fun GameMedia(game: Game) {
             .aspectRatio(Ratio169)
 
         if (i < videos.size) {
-            VideoThumbnail(videos[i], game, itemModifier) { videoId ->
-                runCatching { uriHandler.openUri("https://www.youtube.com/watch?v=$videoId") }
-            }
+            VideoThumbnail(
+                videos[i],
+                game,
+                onPlay = { videoId ->
+                    runCatching { uriHandler.openUri("https://www.youtube.com/watch?v=$videoId") }
+                },
+                modifier = itemModifier,
+            )
         } else {
             val imageIndex = i - videos.size
             GameBannerImage(
@@ -173,8 +177,8 @@ internal fun GameMedia(game: Game) {
 private fun VideoThumbnail(
     video: GameVideo,
     game: Game,
-    modifier: Modifier,
     onPlay: (videoId: String) -> Unit,
+    modifier: Modifier,
 ) {
     val videoId = video.video_id
     Box(

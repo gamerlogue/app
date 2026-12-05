@@ -23,10 +23,10 @@ import com.github.panpf.sketch.request.LoadState
 fun RemoteImage(
     url: String,
     contentDescription: String,
-    contentScale: ContentScale = ContentScale.FillBounds,
-    alignment: Alignment = Alignment.Center,
     modifier: Modifier = Modifier,
     loadingModifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.FillBounds,
+    alignment: Alignment = Alignment.Center,
     failure: (@Composable () -> Unit)? = null,
 ) {
     RemoteImage(
@@ -50,10 +50,10 @@ fun RemoteImage(
 fun RemoteImage(
     imageRequest: ImageRequest,
     contentDescription: String,
-    contentScale: ContentScale = ContentScale.FillBounds,
-    alignment: Alignment = Alignment.Center,
     modifier: Modifier = Modifier,
     loadingModifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.FillBounds,
+    alignment: Alignment = Alignment.Center,
     failure: (@Composable () -> Unit)? = null,
 ) {
     // Compose requests take no listener: failures are read from the state, and logged with their URL.

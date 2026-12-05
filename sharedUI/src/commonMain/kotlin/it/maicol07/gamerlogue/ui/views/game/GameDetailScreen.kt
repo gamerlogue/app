@@ -149,12 +149,13 @@ fun GameDetailView(
 
     if (addToLibraryBottomSheetOpen && game != null) {
         GameAddEditLibrarySheet(
-            onDismiss = { addToLibraryBottomSheetOpen = false },
-            existingData = uiState.libraryEntry,
             game = game,
+            onDismiss = { addToLibraryBottomSheetOpen = false },
+            onWriteReview = { navigationState.backStack.add(RootNavTree.ReviewEditor(it)) },
+            onSave = { viewModel.loadLibraryEntry() },
+            existingData = uiState.libraryEntry,
             onDelete = { viewModel.loadLibraryEntry() },
-            onWriteReview = { navigationState.backStack.add(RootNavTree.ReviewEditor(it)) }
-        ) { viewModel.loadLibraryEntry() }
+        )
     }
 }
 

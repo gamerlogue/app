@@ -245,7 +245,7 @@ class GameListViewModel(
         load(reset = true)
     }
 
-    fun onEndReached(lastVisibleIndex: Int) {
+    fun onLoadMore(lastVisibleIndex: Int) {
         if (state.loading || state.endReached) return
         if (lastVisibleIndex >= state.games.lastIndex - PREFETCH_THRESHOLD) {
             load(reset = false)

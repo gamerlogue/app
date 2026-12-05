@@ -1,3 +1,7 @@
+// ponytail: the screen hands its ViewModel to its own private sections instead of hoisting state and
+// callbacks for each. Hoist them if these sections ever need a preview or a test of their own.
+@file:Suppress("ViewModelForwarding")
+
 package it.maicol07.gamerlogue.ui.views.profile
 
 import androidx.compose.animation.AnimatedContent
@@ -99,7 +103,7 @@ private val BannerPreviewHeight = 120.dp
 private const val BANNER_ASPECT = 16f / 9f
 
 /**
- * The signed-in user's profile editor; [onSaved] runs after a successful save, before the sheet
+ * The signed-in user's profile editor; [onSave] runs after a successful save, before the sheet
  * closes. [onPickBanner] closes the sheet for the game list, keeping the edits for when it reopens.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -107,7 +111,7 @@ private const val BANNER_ASPECT = 16f / 9f
 internal fun EditProfileSheet(
     viewModel: EditProfileViewModel,
     onDismiss: () -> Unit,
-    onSaved: () -> Unit,
+    onSave: () -> Unit,
     onPickBanner: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -139,7 +143,7 @@ internal fun EditProfileSheet(
                     onClick = {
                         viewModel.save(
                             onSaved = {
-                                onSaved()
+                                onSave()
                                 scope.launch { sheetState.hide() }.invokeOnCompletion { close() }
                             }
                         )
