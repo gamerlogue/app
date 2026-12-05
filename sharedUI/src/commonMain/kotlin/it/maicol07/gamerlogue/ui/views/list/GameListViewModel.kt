@@ -381,11 +381,20 @@ class GameListViewModel(
     @Suppress("ReturnCount")
     private suspend fun fetchPage(offset: Int): Page {
         val filter = state.filterState
-        val isCustomFilterActive = filter.isActive
         val gameIds = fetchSourceGameIds(filter, offset)
         val sourceFull = gameIds?.let { it.size >= PAGE_SIZE }
         if (gameIds != null && gameIds.isEmpty()) return Page(emptyList(), sourceFull = false)
+        // A failed request ends the list like an exhausted source, so the caller never retries it.
+        val games = fetchGames(filter, gameIds, offset) ?: return Page(emptyList(), sourceFull = false)
+        return Page(games, sourceFull = sourceFull ?: (games.size >= PAGE_SIZE))
+    }
 
+    /**
+     * The games matching [filter]: among [gameIds] and in their order when given, otherwise the page
+     * at [offset] of the section's or the filter's own query. Null when the request fails.
+     */
+    private suspend fun fetchGames(filter: GameListFilterState, gameIds: List<Int>?, offset: Int): List<Game>? {
+        val isCustomFilterActive = filter.isActive
         val result = safeRequest {
             igdb.getGames {
                 fields(
@@ -419,13 +428,11 @@ class GameListViewModel(
                     if (isCustomFilterActive) applySort(filter) else section?.baseQuery?.invoke(this)
                     offset(offset)
                 }
-                limit(PAGE_SIZE)
+                limit(gameIds?.size ?: PAGE_SIZE)
             }
         }
-        // A failed request ends the list like an exhausted source, so the caller never retries it.
-        if (result.isErr) return Page(emptyList(), sourceFull = false)
-        val games = result.unwrap().games
-        return Page(gameIds?.let(games::sortedByIds) ?: games, sourceFull = sourceFull ?: (games.size >= PAGE_SIZE))
+        val games = result.get()?.games ?: return null
+        return gameIds?.let(games::sortedByIds) ?: games
     }
 
     /** One page of the ids that drive pagination, or null when the games query paginates itself. */
