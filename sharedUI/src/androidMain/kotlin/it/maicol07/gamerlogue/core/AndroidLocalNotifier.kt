@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
 import androidx.core.app.NotificationChannelCompat
+import androidx.core.app.NotificationChannelGroupCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -21,6 +22,9 @@ import gamerlogue.sharedui.generated.resources.notifications__channel_following
 import gamerlogue.sharedui.generated.resources.notifications__channel_mentions
 import gamerlogue.sharedui.generated.resources.notifications__channel_releases
 import gamerlogue.sharedui.generated.resources.notifications__channel_social
+import gamerlogue.sharedui.generated.resources.notifications__group_games
+import gamerlogue.sharedui.generated.resources.notifications__group_social
+import gamerlogue.sharedui.generated.resources.notifications__group_sync
 import gamerlogue.sharedui.generated.resources.sync__notification_channel
 import gamerlogue.sharedui.generated.resources.sync__notification_channel_login
 import it.maicol07.gamerlogue.shared.R
@@ -59,20 +63,45 @@ class AndroidLocalNotifier(private val context: Context) : LocalNotifier {
     }
 }
 
+/** The headings the system settings list the channels under; without one, a channel lands under "Other". */
+private enum class ChannelGroup(val id: String, val label: StringResource) {
+    SOCIAL("social", Res.string.notifications__group_social),
+    GAMES("games", Res.string.notifications__group_games),
+    SYNC("sync", Res.string.notifications__group_sync),
+}
+
 /**
- * Creates (or renames, after a language change) every [NotificationChannel], so the system settings list them all
- * from the first start and a push naming one finds it.
+ * Creates (or renames, after a language change) every [NotificationChannel] in its [ChannelGroup], so the system
+ * settings list them all from the first start and a push naming one finds it.
  */
 suspend fun createNotificationChannels(context: Context) {
+    val manager = NotificationManagerCompat.from(context)
+    manager.createNotificationChannelGroupsCompat(
+        ChannelGroup.entries.map { NotificationChannelGroupCompat.Builder(it.id).setName(getString(it.label)).build() },
+    )
     val channels = NotificationChannel.entries.map { channel ->
         val importance = if (channel == NotificationChannel.SYNC) {
             NotificationManagerCompat.IMPORTANCE_LOW
         } else {
             NotificationManagerCompat.IMPORTANCE_DEFAULT
         }
-        NotificationChannelCompat.Builder(channel.id, importance).setName(getString(channel.label())).build()
+        NotificationChannelCompat.Builder(channel.id, importance)
+            .setName(getString(channel.label()))
+            .setGroup(channel.group().id)
+            .build()
     }
-    NotificationManagerCompat.from(context).createNotificationChannelsCompat(channels)
+    manager.createNotificationChannelsCompat(channels)
+}
+
+private fun NotificationChannel.group(): ChannelGroup = when (this) {
+    NotificationChannel.SOCIAL,
+    NotificationChannel.FOLLOWERS,
+    NotificationChannel.MENTIONS,
+    NotificationChannel.FOLLOWING,
+    NotificationChannel.BADGES,
+    -> ChannelGroup.SOCIAL
+    NotificationChannel.RELEASES, NotificationChannel.DLC, NotificationChannel.EVENTS -> ChannelGroup.GAMES
+    NotificationChannel.SYNC, NotificationChannel.SYNC_LOGIN -> ChannelGroup.SYNC
 }
 
 private fun NotificationChannel.label(): StringResource = when (this) {

@@ -1060,6 +1060,9 @@
     <string name="settings__notifications_unfollow">Stop following</string>
     <string name="notifications__channel_badges">Badges</string>
     <string name="notifications__channel_dlc">New DLCs and expansions</string>
+    <string name="notifications__group_social">Social</string>
+    <string name="notifications__group_games">Games and events</string>
+    <string name="notifications__group_sync">Linked services</string>
     <string name="notifications__badge_earned">You earned the badge %1$s</string>
     <string name="reminders__release_soon">Out on %1$s, in a week</string>
     <string name="reminders__release_delayed">Release delayed to %1$s</string>
