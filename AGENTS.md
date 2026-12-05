@@ -135,6 +135,7 @@ The review reads that need extra requests (Backloggery, Infinite Backlog, Stash,
 #### UI conventions
 - Prefer Segmented Lists to plain ones
 - Design with **Material 3 Expressive** first: emphasized type (`titleLargeEmphasized`, …), `MaterialShapes` for decorative shapes, shape-morphing controls (`ButtonDefaults.shapes()`), `LoadingIndicator`/`ContainedLoadingIndicator` over circular spinners, and `MaterialTheme.motionScheme` specs for animations (they also snap when system animations are off). Keep at most one or two highlights per screen.
+- Action results go through `LocalAppSnackbar.current.show(Res.string.…)` (one host in `AppScaffold`, shell-scoped so it outlives a closing screen; a new message replaces the shown one), only when the UI doesn't already show the outcome. User library edits are confirmed centrally from `LibraryChanges`. Floating bars/FABs at a screen's bottom take `Modifier.snackbarObstacle()` (last in the chain) so the snackbar sits above them. Destructive actions: offer Undo (`SnackbarAction`, recreating the resource with `recreated()`) when that restores everything; otherwise ask first with `ui/components/ConfirmDialog` (e.g. entries with a review, whose likes/comments a re-creation loses; disconnecting a service) — never both.
 
 # IDE
 If the AgentBridge MCP exists and is connected, you are running inside an IntelliJ IDEA plugin with IDE tools accessible via MCP. Follow the following best practices:
