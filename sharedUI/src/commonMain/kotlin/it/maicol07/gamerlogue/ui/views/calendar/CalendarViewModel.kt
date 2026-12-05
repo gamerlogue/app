@@ -96,7 +96,7 @@ class CalendarViewModel(
     }
 
     /** Loads the next page once the last day of the timeline is on screen. */
-    fun onEndReached() {
+    fun onLoadMore() {
         if (!state.loading && !state.endReached) load(reset = false)
     }
 

@@ -46,10 +46,10 @@ val EventCardHeight = 146.dp
 @Composable
 fun EventCard(
     event: Event,
+    onClick: (Event) -> Unit,
     modifier: Modifier = Modifier,
     sizeModifier: Modifier = Modifier.width(EventCardWidth).height(EventCardHeight),
     interactionSource: MutableInteractionSource? = null,
-    onClick: (Event) -> Unit
 ) {
     Box(
         modifier = modifier

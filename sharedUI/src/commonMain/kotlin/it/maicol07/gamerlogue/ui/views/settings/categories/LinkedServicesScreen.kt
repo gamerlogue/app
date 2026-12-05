@@ -1,3 +1,7 @@
+// ponytail: the screen hands its ViewModel to its own private sections instead of hoisting state and
+// callbacks for each. Hoist them if these sections ever need a preview or a test of their own.
+@file:Suppress("ViewModelForwarding")
+
 package it.maicol07.gamerlogue.ui.views.settings.categories
 
 import androidx.compose.foundation.layout.Arrangement
@@ -219,14 +223,14 @@ private fun LinkedServicesContent(
             )
         }
         val serviceItem: @Composable (ExternalService, ListItemShapes, Boolean?, () -> Unit) -> Unit =
-            { service, shapes, expanded, onToggleExpanded ->
+            { service, shapes, expanded, onToggleExpand ->
                 val state = stateOf(service)
                 ServiceItem(
                     service = service,
                     state = state,
                     shapes = shapes,
                     expanded = expanded,
-                    onToggleExpanded = onToggleExpanded,
+                    onToggleExpand = onToggleExpand,
                     onOpenProfile = state.profile?.profileUrl?.let { url -> { uriHandler.openURL(url) } },
                     onRefreshProfile = { navigateToSync(service, ServiceSyncAction.REFRESH_PROFILE) },
                     onConnect = {
@@ -335,7 +339,7 @@ private fun ServiceItem(
     state: LinkedServicesViewModel.ServiceState,
     shapes: ListItemShapes,
     expanded: Boolean?,
-    onToggleExpanded: () -> Unit,
+    onToggleExpand: () -> Unit,
     onOpenProfile: (() -> Unit)?,
     onRefreshProfile: () -> Unit,
     onConnect: () -> Unit,
@@ -349,7 +353,7 @@ private fun ServiceItem(
     SegmentedListItem(
         onClick = when {
             !connected -> onConnect
-            expanded != null -> onToggleExpanded
+            expanded != null -> onToggleExpand
             else -> onOpenProfile ?: {}
         },
         shapes = shapes,

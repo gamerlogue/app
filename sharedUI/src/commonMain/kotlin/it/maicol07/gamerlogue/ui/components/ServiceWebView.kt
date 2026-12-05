@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,7 +42,6 @@ import it.maicol07.gamerlogue.services.SkipReason
 import it.maicol07.gamerlogue.services.SkippedWrite
 import it.maicol07.gamerlogue.services.SyncScripts
 import it.maicol07.gamerlogue.services.WebStep
-import it.maicol07.gamerlogue.services.unwrapBridgeReply
 import it.maicol07.gamerlogue.services.configureServiceWebView
 import it.maicol07.gamerlogue.services.parseCredentialJson
 import it.maicol07.gamerlogue.services.parseWriteResult
@@ -209,11 +209,13 @@ fun rememberServiceWebViewHost(
 
     TrackHostActive(session)
 
+    val currentFlow by rememberUpdatedState(flow)
+    val currentOnClose by rememberUpdatedState(onClose)
     LaunchedEffect(session) {
         try {
-            flow(session)
+            currentFlow(session)
         } finally {
-            onClose()
+            currentOnClose()
         }
     }
 

@@ -130,9 +130,9 @@ private const val UNSELECTED_THUMBNAIL_ALPHA = 0.6f
 fun FullscreenImageViewer(
     imagesCount: Int,
     imageUrl: (page: Int) -> String,
-    initialPage: Int = 0,
     onDismissRequest: () -> Unit,
     imageContent: @Composable BoxScope.(page: Int, modifier: Modifier) -> Unit,
+    initialPage: Int = 0,
     thumbnailContent: @Composable (page: Int, modifier: Modifier) -> Unit = { _, modifier ->
         // Default: simple dot
         Box(modifier.size(8.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.7f)))

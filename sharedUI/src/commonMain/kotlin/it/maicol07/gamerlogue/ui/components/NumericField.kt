@@ -18,11 +18,11 @@ import androidx.compose.ui.text.input.KeyboardType
 fun NumericField(
     state: TextFieldState,
     label: String,
+    modifier: Modifier = Modifier,
     suffix: String? = null,
     leadingIcon: ImageVector? = null,
     allowDecimals: Boolean = true,
     supportingText: @Composable (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
 ) {
     TextField(
         state = state,

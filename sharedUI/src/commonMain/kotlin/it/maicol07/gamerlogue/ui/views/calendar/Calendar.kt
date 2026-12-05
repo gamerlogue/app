@@ -134,7 +134,7 @@ private fun CalendarScreen(viewModel: CalendarViewModel = koinViewModel()) {
     ScreenScaffold(
         title = Res.string.nav__calendar,
         actions = {
-            JumpToDayButton(onDaySelected = viewModel::jumpTo)
+            JumpToDayButton(onDaySelect = viewModel::jumpTo)
             FilterButton(
                 hasActiveFilters = uiState.filterState.hasActiveFilters,
                 onClick = { viewModel.toggleFilterSheet(true) }
@@ -155,7 +155,7 @@ private fun CalendarScreen(viewModel: CalendarViewModel = koinViewModel()) {
             CalendarTimeline(
                 uiState = uiState,
                 onGameClick = { navigationState.backStack.add(it.detailNavKey) },
-                onEndReached = viewModel::onEndReached,
+                onLoadMore = viewModel::onLoadMore,
                 onScrolledToTarget = viewModel::onScrolledToTarget,
                 modifier = Modifier.weight(1f)
             )
@@ -176,7 +176,7 @@ private fun CalendarScreen(viewModel: CalendarViewModel = koinViewModel()) {
 }
 
 @Composable
-private fun JumpToDayButton(onDaySelected: (LocalDate) -> Unit) {
+private fun JumpToDayButton(onDaySelect: (LocalDate) -> Unit) {
     var showPicker by rememberSaveable { mutableStateOf(false) }
     IconButton(onClick = { showPicker = true }, shapes = IconButtonDefaults.shapes()) {
         Icon(Icons.DateRangeW500Rounded, contentDescription = stringResource(Res.string.calendar__jump_to_day))
@@ -184,9 +184,9 @@ private fun JumpToDayButton(onDaySelected: (LocalDate) -> Unit) {
     if (showPicker) {
         JumpToDayDialog(
             onDismiss = { showPicker = false },
-            onDaySelected = {
+            onDaySelect = {
                 showPicker = false
-                onDaySelected(it)
+                onDaySelect(it)
             }
         )
     }
@@ -195,7 +195,7 @@ private fun JumpToDayButton(onDaySelected: (LocalDate) -> Unit) {
 /** A date picker that only offers today and later: the timeline starts today. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun JumpToDayDialog(onDismiss: () -> Unit, onDaySelected: (LocalDate) -> Unit) {
+private fun JumpToDayDialog(onDismiss: () -> Unit, onDaySelect: (LocalDate) -> Unit) {
     val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
     val state = rememberDatePickerState(
         initialSelectedDateMillis = today.toPickerMillis(),
@@ -214,7 +214,7 @@ private fun JumpToDayDialog(onDismiss: () -> Unit, onDaySelected: (LocalDate) ->
             TextButton(
                 shapes = ButtonDefaults.shapes(),
                 enabled = state.selectedDateMillis != null,
-                onClick = { state.selectedDateMillis?.let { onDaySelected(pickerMillisToDate(it)) } }
+                onClick = { state.selectedDateMillis?.let { onDaySelect(pickerMillisToDate(it)) } }
             ) { Text(stringResource(Res.string.common_ok)) }
         },
         dismissButton = {
@@ -230,7 +230,7 @@ private fun JumpToDayDialog(onDismiss: () -> Unit, onDaySelected: (LocalDate) ->
 private fun CalendarTimeline(
     uiState: CalendarViewModel.UiState,
     onGameClick: (Game) -> Unit,
-    onEndReached: () -> Unit,
+    onLoadMore: () -> Unit,
     onScrolledToTarget: () -> Unit,
     modifier: Modifier,
 ) {
@@ -241,12 +241,13 @@ private fun CalendarTimeline(
 
     // Read in a snapshotFlow rather than as effect keys, so scrolling does not recompose the list.
     // Keyed on the item count too, so a page too short to fill the screen still asks for the next.
-    val currentOnEndReached by rememberUpdatedState(onEndReached)
+    val currentOnLoadMore by rememberUpdatedState(onLoadMore)
+    val currentOnScrolledToTarget by rememberUpdatedState(onScrolledToTarget)
     LaunchedEffect(listState) {
         snapshotFlow {
             val layout = listState.layoutInfo
             layout.totalItemsCount.takeIf { (layout.visibleItemsInfo.lastOrNull()?.index ?: 0) >= it - 2 }
-        }.collect { if (it != null) currentOnEndReached() }
+        }.collect { if (it != null) currentOnLoadMore() }
     }
 
     LaunchedEffect(uiState.scrollTarget) {
@@ -260,7 +261,7 @@ private fun CalendarTimeline(
             // Any other day lands below the header pinned over the top of the list.
             else -> listState.animateScrollToItem(index, -monthHeaderHeight)
         }
-        onScrolledToTarget()
+        currentOnScrolledToTarget()
     }
 
     Box(modifier.fillMaxSize()) {

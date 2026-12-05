@@ -32,7 +32,7 @@ private val SyncPeriods = listOf(0, 3, 6, 12, 24)
 /** How often the enabled syncs run on their own, and the way to the history of every sync. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun SyncSettings(periodHours: Int, onPeriodSelected: (Int) -> Unit, onOpenHistory: () -> Unit) {
+internal fun SyncSettings(periodHours: Int, onPeriodSelect: (Int) -> Unit, onOpenHistory: () -> Unit) {
     val labels = SyncPeriods.associateWith {
         if (it == 0) stringResource(Res.string.sync__period_off) else stringResource(Res.string.sync__period_hours, it)
     }
@@ -41,7 +41,7 @@ internal fun SyncSettings(periodHours: Int, onPeriodSelected: (Int) -> Unit, onO
             title = { Text(stringResource(Res.string.sync__period)) },
             items = SyncPeriods,
             selectedItem = periodHours,
-            onItemSelected = onPeriodSelected,
+            onItemSelected = onPeriodSelect,
             icon = {
                 SectionIcon(
                     Icons.TimerW500Rounded,

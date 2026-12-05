@@ -93,7 +93,7 @@ fun EventListView(
     // recompose the screen; restarted per page so a page that still fits on screen chains the next.
     LaunchedEffect(listState, uiState.past.size) {
         snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
-            .collect { viewModel.onEndReached(it) }
+            .collect { viewModel.onLoadMore(it) }
     }
 
     ScreenScaffold(title = Res.string.nav__events) {
@@ -101,9 +101,9 @@ fun EventListView(
             uiState.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 ContainedLoadingIndicator()
             }
-            uiState.error -> EventsStatus(Res.string.events__error, Modifier.fillMaxSize()) { viewModel.load() }
+            uiState.error -> EventsStatus(Res.string.events__error, { viewModel.load() }, Modifier.fillMaxSize())
             uiState.upcoming.isEmpty() && uiState.past.isEmpty() ->
-                EventsStatus(Res.string.events__empty, Modifier.fillMaxSize(), onRetry = null)
+                EventsStatus(Res.string.events__empty, onRetry = null, modifier = Modifier.fillMaxSize())
             else -> Box {
                 LazyColumn(
                     state = listState,
@@ -122,9 +122,10 @@ fun EventListView(
                     }
                     if (uiState.pastPageError) {
                         item(key = "page-error") {
-                            PageError(Modifier.fillMaxWidth().padding(vertical = 16.dp).animateItem()) {
-                                viewModel.loadMorePast()
-                            }
+                            PageError(
+                                onRetry = { viewModel.loadMorePast() },
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp).animateItem(),
+                            )
                         }
                     }
                     navigationBarsSpacer()
@@ -149,7 +150,7 @@ private fun LazyListScope.upcomingSection(events: List<Event>, onEventClick: (Ev
         )
     }
     item(key = featured.id) {
-        FeaturedEvent(featured, Modifier.padding(bottom = Dimens.ItemGap).animateItem(), onEventClick)
+        FeaturedEvent(featured, onEventClick, Modifier.padding(bottom = Dimens.ItemGap).animateItem())
     }
     eventRows(events.drop(1), onEventClick)
 }
@@ -176,7 +177,7 @@ private fun LazyListScope.pastSection(events: List<Event>, onEventClick: (Event)
 /** One segmented list: the first and last rows get the rounded outer corners. */
 private fun LazyListScope.eventRows(events: List<Event>, onEventClick: (Event) -> Unit) =
     itemsIndexed(events, key = { _, event -> event.id }) { index, event ->
-        EventRow(event, index, events.size, Modifier.animateItem()) { onEventClick(event) }
+        EventRow(event, index, events.size, { onEventClick(event) }, Modifier.animateItem())
     }
 
 @Composable
@@ -214,7 +215,7 @@ private fun YearHeader(year: Int?) = Surface(color = MaterialTheme.colorScheme.b
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun EventRow(event: Event, indexInGroup: Int, groupCount: Int, modifier: Modifier, onClick: () -> Unit) =
+private fun EventRow(event: Event, indexInGroup: Int, groupCount: Int, onClick: () -> Unit, modifier: Modifier) =
     SegmentedListItem(
         onClick = onClick,
         shapes = ListItemDefaults.segmentedShapes(index = indexInGroup, count = groupCount),

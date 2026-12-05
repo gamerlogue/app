@@ -18,6 +18,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ClipEntry
@@ -54,6 +55,7 @@ private fun openAppLanguageSettings(context: Context) {
 }
 
 @Composable
+@ReadOnlyComposable
 actual fun appLanguageSettingsOpener(): () -> Unit {
     val context = LocalContext.current
     return {

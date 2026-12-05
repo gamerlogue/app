@@ -46,9 +46,11 @@ internal fun LazyListScope.libraryTab(counts: Map<String, Int>, userId: String, 
         return
     }
     item(key = "library") {
-        StatusRows(counts, Modifier.padding(Dimens.ScreenPadding)) { status ->
-            onNavigate(RootNavTree.GameList(null, null, null, null, status, userId, null))
-        }
+        StatusRows(
+            counts,
+            onClick = { status -> onNavigate(RootNavTree.GameList(null, null, null, null, status, userId, null)) },
+            modifier = Modifier.padding(Dimens.ScreenPadding),
+        )
     }
 }
 
@@ -93,7 +95,7 @@ internal fun PlatformChips(platforms: List<Platform>, modifier: Modifier = Modif
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun StatusRows(counts: Map<String, Int>, modifier: Modifier, onClick: (GameLibraryStatus) -> Unit) = Column(
+private fun StatusRows(counts: Map<String, Int>, onClick: (GameLibraryStatus) -> Unit, modifier: Modifier) = Column(
     modifier = modifier,
     verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
 ) {

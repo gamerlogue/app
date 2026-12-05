@@ -7,6 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
@@ -40,25 +41,26 @@ import org.koin.plugin.module.dsl.koinConfiguration
 @Composable
 fun App(
     authCallbackUri: String? = null,
-    onAuthCallbackHandled: () -> Unit = {},
+    onAuthCallbackConsume: () -> Unit = {},
     openDestination: NavKey? = null,
-    onDestinationOpened: () -> Unit = {},
+    onDestinationConsume: () -> Unit = {},
 ) {
     val navigationState = rememberAppNavigationState()
 
     KoinApplication(koinConfiguration<KoinApp>()) {
         CompositionLocalProvider(LocalNavigationState provides navigationState) {
-            AuthHandler(authCallbackUri, onAuthCallbackHandled)
+            AuthHandler(authCallbackUri, onAuthCallbackConsume)
             LocalNetworkAccess(koinInject<AppPreferences>().serverUrl.collectAsStateWithLifecycle().value)
             PushNotificationsHost()
             BackgroundSyncHost()
             ReminderHost()
             // A tapped notification. The notifications list lives under the profile, where its bell is.
+            val currentOnDestinationConsume by rememberUpdatedState(onDestinationConsume)
             LaunchedEffect(openDestination) {
                 val destination = openDestination ?: return@LaunchedEffect
                 if (destination == RootNavTree.Notifications) navigationState.selectRoot(RootNavTree.Profile)
                 navigationState.backStack.add(destination)
-                onDestinationOpened()
+                currentOnDestinationConsume()
             }
 
             // Compose resources read the platform locale during composition, so an in-app language

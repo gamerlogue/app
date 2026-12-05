@@ -28,7 +28,7 @@ private const val FEATURED_EVENT_ASPECT_RATIO = 16f / 9f
 
 /** The next event, full width under a "Next up" label; also the lead of the events list. */
 @Composable
-fun FeaturedEvent(event: Event, modifier: Modifier, onEventClick: (Event) -> Unit) {
+fun FeaturedEvent(event: Event, onEventClick: (Event) -> Unit, modifier: Modifier) {
     val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier = modifier,

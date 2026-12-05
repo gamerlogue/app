@@ -11,12 +11,10 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.carousel.CarouselItemScope
-import androidx.compose.material3.carousel.CarouselState
 import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.runtime.Composable
@@ -49,6 +47,8 @@ private val ArrowInset = 8.dp
  * The padding is on the box rather than the carousel's `contentPadding`, which MultiBrowse only
  * honours on the leading edge.
  */
+// `modifier` sizes the carousel itself; the root box only carries the app's fixed side padding.
+@Suppress("ModifierNotUsedAtRoot")
 @Composable
 fun GameCoverCarousel(
     itemCount: Int,
@@ -120,8 +120,8 @@ fun CarouselWithArrows(
 private fun CarouselArrow(
     icon: ImageVector,
     visible: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier,
-    onClick: () -> Unit
 ) = AnimatedVisibility(visible, modifier.padding(horizontal = ArrowInset), enter = fadeIn(), exit = fadeOut()) {
     FilledTonalIconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
         Icon(icon, contentDescription = null)

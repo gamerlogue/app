@@ -27,23 +27,23 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The dialogs of removing a game from the service, as the user did from Gamerlogue: confirming the one [asking], then
- * telling when the service didn't remove it. [onAnswered] closes the first.
+ * telling when the service didn't remove it. [onAnswer] closes the first.
  */
 @Composable
 internal fun RemoveThereDialogs(
     viewModel: SyncHistoryViewModel,
     asking: Pair<SyncRun, SyncGame>?,
-    onAnswered: () -> Unit,
+    onAnswer: () -> Unit,
 ) {
     asking?.let { (run, game) ->
         RemoveThereDialog(
             game,
             stringResource(run.service.labelRes()),
             onConfirm = {
-                onAnswered()
+                onAnswer()
                 viewModel.removeThere(run, game)
             },
-            onDismiss = onAnswered,
+            onDismiss = onAnswer,
         )
     }
     val failed by viewModel.removalFailed.collectAsStateWithLifecycle()

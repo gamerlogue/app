@@ -38,10 +38,10 @@ fun GameCoverCard(
     game: Game,
     metadata: List<String>,
     showTitle: Boolean,
+    onClick: (Game) -> Unit,
     modifier: Modifier = Modifier,
     sizeModifier: Modifier = Modifier.width(CoverWidth).height(CoverHeight),
     interactionSource: MutableInteractionSource? = null,
-    onClick: (Game) -> Unit
 ) {
     Box(
         modifier = modifier

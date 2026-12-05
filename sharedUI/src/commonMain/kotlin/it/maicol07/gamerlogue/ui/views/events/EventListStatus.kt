@@ -34,7 +34,7 @@ private val StatusGlyphSize = 48.dp
 /** Full-screen state for an empty list or a failed first load, the latter with its retry. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun EventsStatus(text: StringResource, modifier: Modifier, onRetry: (() -> Unit)?) = Column(
+internal fun EventsStatus(text: StringResource, onRetry: (() -> Unit)?, modifier: Modifier) = Column(
     modifier = modifier.padding(Dimens.ScreenPadding),
     verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     horizontalAlignment = Alignment.CenterHorizontally,
@@ -62,7 +62,7 @@ internal fun EventsStatus(text: StringResource, modifier: Modifier, onRetry: (()
 
 /** A failed later page, as the last row of the list. */
 @Composable
-internal fun PageError(modifier: Modifier, onRetry: () -> Unit) = Row(
+internal fun PageError(onRetry: () -> Unit, modifier: Modifier) = Row(
     modifier = modifier,
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(Dimens.SectionGap),

@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -175,6 +176,7 @@ fun GameDetailLoadingCover(gameId: Int, coverImageId: String?, contentDescriptio
 }
 
 @Composable
+@ReadOnlyComposable
 private fun Modifier.detailCover() = offset(y = CoverOverlap)
     .dropShadow(MaterialTheme.shapes.extraLarge, CoverDropShadow)
     .clip(MaterialTheme.shapes.extraLarge)
