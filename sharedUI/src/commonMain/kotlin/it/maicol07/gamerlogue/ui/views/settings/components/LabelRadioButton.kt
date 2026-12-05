@@ -1,5 +1,5 @@
-/**
- * @source https://github.com/alorma/Compose-Settings/blob/main/samples/shared/src/commonMain/kotlin/com/alorma/compose/settings/sample/shared/internal/LabelRadioButton.kt
+/*
+ * Source: https://github.com/alorma/Compose-Settings/blob/main/samples/shared/src/commonMain/kotlin/com/alorma/compose/settings/sample/shared/internal/LabelRadioButton.kt
  */
 package it.maicol07.gamerlogue.ui.views.settings.components
 
@@ -14,13 +14,13 @@ import androidx.compose.runtime.Composable
 @Composable
 internal fun <T> LabelRadioButton(
     item: T,
-    itemIcon: (@Composable () -> Unit)? = null,
-    itemTitle: (T) -> String,
-    itemDescription: (T) -> String = { "" },
+    itemTitle: @Composable (T) -> String,
     isSelected: Boolean,
     index: Int,
     count: Int,
     onClick: () -> Unit,
+    itemIcon: (@Composable () -> Unit)? = null,
+    itemDescription: (T) -> String = { "" },
 ) = SegmentedListItem(
     onClick = onClick,
     selected = isSelected,

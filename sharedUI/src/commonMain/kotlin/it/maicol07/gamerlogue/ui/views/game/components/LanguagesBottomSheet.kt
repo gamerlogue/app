@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextAlign
@@ -64,9 +65,12 @@ fun LanguagesBottomSheet(
     onDismissRequest: () -> Unit = { }
 ) = ModalBottomSheet(
     onDismissRequest = onDismissRequest,
-    sheetState = rememberBottomSheetState(SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
+    sheetState = rememberBottomSheetState(
+        SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+    )
 ) {
-    val currentLocale = remember { Locale.current }
+    val currentLocale = LocalLocale.current
 
     val rows = remember(game.language_supports, currentLocale) {
         game.language_supports

@@ -1,12 +1,13 @@
 package it.maicol07.gamerlogue.extensions.igdb
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.intl.Locale
 import at.released.igdbclient.model.Event
 import com.raedghazal.kotlinx_datetime_ext.LocalDateTimeFormatter
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 /**
@@ -14,7 +15,8 @@ import kotlin.time.Instant
  *
  * IGDB leaves `end_time` unset on a good share of events, so the end is optional.
  */
-fun Event.dateRangeLabel(locale: Locale = Locale.current): String {
+@Composable
+fun Event.dateRangeLabel(locale: Locale = LocalLocale.current): String {
     val start = start_time?.let { formatDay(it.getEpochSecond(), locale) } ?: return "TBA"
     val end = end_time?.let { formatDay(it.getEpochSecond(), locale) }
     return if (end == null || end == start) start else "$start - $end"
@@ -24,7 +26,8 @@ fun Event.dateRangeLabel(locale: Locale = Locale.current): String {
  * Like [dateRangeLabel] but with the time of day, in the device's time zone — the header shows the
  * event's own [Event.time_zone] separately.
  */
-fun Event.dateTimeRangeLabel(locale: Locale = Locale.current): String {
+@Composable
+fun Event.dateTimeRangeLabel(locale: Locale = LocalLocale.current): String {
     val start = start_time?.let { format(it.getEpochSecond(), DateTimePattern, TimeZone.currentSystemDefault(), locale) }
         ?: return "TBA"
     val end = end_time?.let { format(it.getEpochSecond(), DateTimePattern, TimeZone.currentSystemDefault(), locale) }
@@ -32,7 +35,8 @@ fun Event.dateTimeRangeLabel(locale: Locale = Locale.current): String {
 }
 
 /** A start stored as epoch seconds, like [dateTimeRangeLabel]'s start, for events kept without their [Event]. */
-fun eventStartLabel(epochSeconds: Long, locale: Locale = Locale.current): String =
+@Composable
+fun eventStartLabel(epochSeconds: Long, locale: Locale = LocalLocale.current): String =
     format(epochSeconds, DateTimePattern, TimeZone.currentSystemDefault(), locale)
 
 /** The year the event starts in, in UTC like [dateRangeLabel], or null when it has no date. */
