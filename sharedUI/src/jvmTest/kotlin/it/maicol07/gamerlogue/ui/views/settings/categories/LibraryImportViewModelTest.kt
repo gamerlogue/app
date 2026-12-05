@@ -120,7 +120,12 @@ class LibraryImportViewModelTest : StringSpec({
                 val tracker = TrackerSync(testSyncStorage(Dispatchers.Main), matcher, library)
                 ImportHandoff.put(connector.service, emptyList())
                 val viewModel = LibraryImportViewModel(
-                    connector.service, ImportMode.WISHLIST, mapOf(connector.service to connector), matcher, library, tracker,
+                    connector.service,
+                    ImportMode.WISHLIST,
+                    mapOf(connector.service to connector),
+                    matcher,
+                    library,
+                    tracker,
                 )
                 try {
                     advanceUntilIdle()
@@ -173,7 +178,12 @@ class LibraryImportViewModelTest : StringSpec({
             ),
         )
         val preview = LibraryImportViewModel(
-            connector.service, ImportMode.SYNC, mapOf(connector.service to connector), matcher, library, tracker,
+            connector.service,
+            ImportMode.SYNC,
+            mapOf(connector.service to connector),
+            matcher,
+            library,
+            tracker,
         )
         try {
             preview.uiState.first { !it.matching }

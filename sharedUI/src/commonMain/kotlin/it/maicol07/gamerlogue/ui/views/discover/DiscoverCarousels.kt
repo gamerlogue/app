@@ -49,9 +49,9 @@ import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.home__release_in_days
 import gamerlogue.sharedui.generated.resources.home__release_today
 import gamerlogue.sharedui.generated.resources.home__release_tomorrow
+import it.maicol07.gamerlogue.extensions.focusableOnlyByKeyboard
 import it.maicol07.gamerlogue.extensions.igdb.displayDate
 import it.maicol07.gamerlogue.extensions.igdb.ratingScore
-import it.maicol07.gamerlogue.extensions.focusableOnlyByKeyboard
 import it.maicol07.gamerlogue.extensions.mouseDragScrollsHorizontally
 import it.maicol07.gamerlogue.ui.components.CarouselWithArrows
 import it.maicol07.gamerlogue.ui.components.GameCoverCarousel

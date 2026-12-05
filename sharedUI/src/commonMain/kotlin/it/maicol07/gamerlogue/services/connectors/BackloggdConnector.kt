@@ -43,7 +43,11 @@ class BackloggdConnector : ServiceConnector(ExternalService.BACKLOGGD, host = "b
     override suspend fun isLoggedIn(currentUrl: String) =
         super.isLoggedIn(currentUrl) && !currentUrl.contains("sign_in")
 
-    override val profile = webProfile(WebStep(HOME, SyncScripts.wrap("""
+    override val profile = webProfile(
+        WebStep(
+            HOME,
+            SyncScripts.wrap(
+                """
         $API_JS
         let user = await __blUser();
         let doc = user ? await __glDoc('/u/' + user + '/') : null;
@@ -53,7 +57,10 @@ class BackloggdConnector : ServiceConnector(ExternalService.BACKLOGGD, host = "b
             avatarUrl: og ? og.getAttribute('content') || '' : '',
             profileUrl: user ? 'https://backloggd.com/u/' + user + '/' : '',
         };
-    """.trimIndent())))
+                """.trimIndent()
+            )
+        )
+    )
 
     // "games" lists only the played shelf: playing and backlog games have pages of their own.
     // Reviews have pages of their own too (see REVIEWS_JS).
@@ -69,7 +76,10 @@ class BackloggdConnector : ServiceConnector(ExternalService.BACKLOGGD, host = "b
     )
 
     override val wishlistWrite = WishlistWrite.ById { ids ->
-        WebStep(HOME, SyncScripts.wrap("""
+        WebStep(
+            HOME,
+            SyncScripts.wrap(
+                """
             $API_JS
             out = [];
             const ids = $ids;
@@ -78,16 +88,23 @@ class BackloggdConnector : ServiceConnector(ExternalService.BACKLOGGD, host = "b
                 __glProgress(n, ids.length);
                 if (await __blSet('wishlist', id, true)) out.push({ uid: String(id), name: '' });
             }
-        """.trimIndent()))
+                """.trimIndent()
+            )
+        )
     }
 
     // The wishlist shelf toggled off, as the add toggled it on.
     override val wishlistRemove: (ExternalGameRef) -> WebStep = { ref ->
-        WebStep(HOME, SyncScripts.wrap("""
+        WebStep(
+            HOME,
+            SyncScripts.wrap(
+                """
             $API_JS
             const id = ${listOf(ref).uidJsonArray()}[0];
             out = (await __blSet('wishlist', id, false)) ? [{ uid: id, name: '' }] : [];
-        """.trimIndent()))
+                """.trimIndent()
+            )
+        )
     }
 
     // Backloggd keeps "playing" and "backlog" as shelves and every finished state under the "played" shelf
@@ -97,7 +114,10 @@ class BackloggdConnector : ServiceConnector(ExternalService.BACKLOGGD, host = "b
     override val syncStatuses = GameLibraryStatus.entries.toSet()
 
     override val statusWrite: (List<StatusChange>) -> WebStep = { changes ->
-        WebStep(HOME, SyncScripts.wrap("""
+        WebStep(
+            HOME,
+            SyncScripts.wrap(
+                """
             $API_JS
             let played = { COMPLETED: 0, ABANDONED: 2, PAUSED: 4 };
             let shelf = function(s) { return s in played ? 'play' : (s === 'PLAYING' ? 'playing' : 'backlog'); };
@@ -118,7 +138,9 @@ class BackloggdConnector : ServiceConnector(ExternalService.BACKLOGGD, host = "b
                 }
                 if (ok) out.push({ uid: String(id), name: c.name, gameId: c.gameId });
             }
-        """.trimIndent()))
+                """.trimIndent()
+            )
+        )
     }
 
     // A game on no shelf has no log left: switching off the one it's on removes it.
@@ -168,7 +190,10 @@ class BackloggdConnector : ServiceConnector(ExternalService.BACKLOGGD, host = "b
     }
 
     override val statusRemove: (List<ExternalGameRef>) -> WebStep = { refs ->
-        WebStep(HOME, SyncScripts.wrap("""
+        WebStep(
+            HOME,
+            SyncScripts.wrap(
+                """
             $API_JS
             let shelf = function(s) {
                 return s === 'PLAYING' ? 'playing' : (s === 'BACKLOG' || !s ? 'backlog' : 'play');
@@ -180,7 +205,9 @@ class BackloggdConnector : ServiceConnector(ExternalService.BACKLOGGD, host = "b
                 __glProgress(n, refs.length);
                 if (await __blSet(shelf(r.status), r.uid, false)) out.push({ uid: String(r.uid), name: r.name, gameId: r.gameId });
             }
-        """.trimIndent()))
+                """.trimIndent()
+            )
+        )
     }
 
     // Every shelf page is the same card grid: `.card.game-cover[game_id]` with the title in the cover's alt

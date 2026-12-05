@@ -41,7 +41,12 @@ class GrouveeConnector : ServiceConnector(ExternalService.GROUVEE, host = "www.g
         if (typeof GROUVEE_USERNAME !== 'undefined' && GROUVEE_USERNAME) location.href = '/';
     """.trimIndent()
 
-    override val profile = webProfile(WebStep(HOME, SyncScripts.wrap("""
+    override val profile =
+        webProfile(
+            WebStep(
+                HOME,
+                SyncScripts.wrap(
+                    """
         $SHELVES_JS
         let u = __gvUser();
         // The avatar is only on the public profile page (`img.profile-avatar-v2`), not in the page globals.
@@ -52,7 +57,10 @@ class GrouveeConnector : ServiceConnector(ExternalService.GROUVEE, host = "www.g
             avatarUrl: img ? img.getAttribute('src') || '' : '',
             profileUrl: u.name ? 'https://www.grouvee.com' + u.base + '/' : '',
         };
-    """.trimIndent())))
+                    """.trimIndent()
+                )
+            )
+        )
 
     override val ownedGames = webRefs(WebStep(HOME, shelvesScrape(OWNED_SHELVES)))
 
@@ -60,7 +68,10 @@ class GrouveeConnector : ServiceConnector(ExternalService.GROUVEE, host = "www.g
 
     override val wishlistWrite = WishlistWrite.SearchByName { name ->
         val query = Json.encodeToString(String.serializer(), name)
-        WebStep(HOME, SyncScripts.wrap("""
+        WebStep(
+            HOME,
+            SyncScripts.wrap(
+                """
             $SHELVES_JS
             let shelf = (await __gvShelves())['$WISH_LIST'];
             let hit = await __gvFind($query);
@@ -70,7 +81,9 @@ class GrouveeConnector : ServiceConnector(ExternalService.GROUVEE, host = "www.g
                 let j = await __gvToggle(hit.id, shelf);
                 if (j.success && !j.removed) out = [{ uid: String(hit.id), name: hit.name || '' }];
             }
-        """.trimIndent()))
+                """.trimIndent()
+            )
+        )
     }
 
     // Only the three default shelves carry a status, so PAUSED/ABANDONED games aren't synced with Grouvee.
@@ -81,7 +94,10 @@ class GrouveeConnector : ServiceConnector(ExternalService.GROUVEE, host = "www.g
     // to switch it back on. `from` may be stale and there is no cheap way to read a game's shelves, so a toggle
     // that reports the old shelf wasn't set (it was just added) is undone by toggling it again.
     override val statusWrite: (List<StatusChange>) -> WebStep = { changes ->
-        WebStep(HOME, SyncScripts.wrap("""
+        WebStep(
+            HOME,
+            SyncScripts.wrap(
+                """
             $SHELVES_JS
             let shelves = await __gvShelves();
             let slug = { ${OWNED_SHELVES.entries.joinToString { (slug, status) -> "'$status': '$slug'" }} };
@@ -106,7 +122,9 @@ class GrouveeConnector : ServiceConnector(ExternalService.GROUVEE, host = "www.g
                 if (j.success && j.removed) j = await toggle(id, slug[c.to]);
                 if (j.success) out.push({ uid: id, name: c.name, gameId: c.gameId });
             }
-        """.trimIndent()))
+                """.trimIndent()
+            )
+        )
     }
 
     // A game leaves the collection with the shelf of its status toggled off. A toggle that reports it added the
@@ -157,7 +175,10 @@ class GrouveeConnector : ServiceConnector(ExternalService.GROUVEE, host = "www.g
     }
 
     override val statusRemove: (List<ExternalGameRef>) -> WebStep = { refs ->
-        WebStep(HOME, SyncScripts.wrap("""
+        WebStep(
+            HOME,
+            SyncScripts.wrap(
+                """
             $SHELVES_JS
             let shelves = await __gvShelves();
             let slug = { ${OWNED_SHELVES.entries.joinToString { (slug, status) -> "'$status': '$slug'" }} };
@@ -172,12 +193,17 @@ class GrouveeConnector : ServiceConnector(ExternalService.GROUVEE, host = "www.g
                 if (j.success && j.removed) out.push({ uid: r.uid, name: r.name, gameId: r.gameId });
                 else if (j.success) await __gvToggle(r.uid, shelf);
             }
-        """.trimIndent()))
+                """.trimIndent()
+            )
+        )
     }
 
     // The Wish List shelf toggled off; a toggle that added the game instead (it was gone already) is undone.
     override val wishlistRemove: (ExternalGameRef) -> WebStep = { ref ->
-        WebStep(HOME, SyncScripts.wrap("""
+        WebStep(
+            HOME,
+            SyncScripts.wrap(
+                """
             $SHELVES_JS
             const id = ${listOf(ref).uidJsonArray()}[0];
             let shelf = (await __gvShelves())['$WISH_LIST'];
@@ -187,12 +213,15 @@ class GrouveeConnector : ServiceConnector(ExternalService.GROUVEE, host = "www.g
                 if (j.success && j.removed) out = [{ uid: id, name: '' }];
                 else if (j.success) await __gvToggle(id, shelf);
             }
-        """.trimIndent()))
+                """.trimIndent()
+            )
+        )
     }
 
     // Reads the given shelves (slug → status, null = none) page by page; a game on several of them keeps the
     // status of the first shelf listed. Rows link the game as `/games/{id}-{slug}/`.
-    private fun shelvesScrape(statusBySlug: Map<String, String?>) = SyncScripts.wrap("""
+    private fun shelvesScrape(statusBySlug: Map<String, String?>) = SyncScripts.wrap(
+        """
         $SHELVES_JS
         let wanted = { ${statusBySlug.entries.joinToString { (slug, status) -> "'$slug': ${status?.let { "'$it'" } ?: "null"}" }} };
         let shelves = await __gvShelves();
@@ -234,7 +263,8 @@ class GrouveeConnector : ServiceConnector(ExternalService.GROUVEE, host = "www.g
             } catch (e) {}
             __glProgress(++resolved, out.length);
         });
-    """.trimIndent())
+        """.trimIndent()
+    )
 
     private companion object {
         const val HOME = "https://www.grouvee.com/"

@@ -176,7 +176,10 @@ fun FullscreenImageViewer(
                 HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
                     // One zoom state per page, so a zoomed image does not leave the next one zoomed.
                     Box(
-                        Modifier.fillMaxSize().zoom(rememberZoomableState(), onTap = { chromeVisible = !chromeVisible }),
+                        Modifier.fillMaxSize().zoom(
+                            rememberZoomableState(),
+                            onTap = { chromeVisible = !chromeVisible }
+                        ),
                         contentAlignment = Alignment.Center
                     ) {
                         imageContent(page, Modifier)

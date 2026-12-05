@@ -90,7 +90,9 @@ class WebResultTest : StringSpec({
     }
 
     "a failed write with a malformed written list keeps the error and confirms nothing" {
-        val error = shouldThrow<ScriptWriteException> { parseWriteResult("""{"error":"boom","written":[{"name":"x"}]}""") }
+        val error = shouldThrow<ScriptWriteException> {
+            parseWriteResult("""{"error":"boom","written":[{"name":"x"}]}""")
+        }
         error.message shouldBe "boom"
         error.written shouldBe emptyList()
     }

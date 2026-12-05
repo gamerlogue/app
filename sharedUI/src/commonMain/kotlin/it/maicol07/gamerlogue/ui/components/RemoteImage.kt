@@ -32,7 +32,9 @@ fun RemoteImage(
     RemoteImage(
         ComposableImageRequest(url) {
             crossfade()
-            resultCachePolicy(CachePolicy.DISABLED) // Disable to avoid nosuchmetoderror. @see https://github.com/panpf/sketch/issues/295
+            resultCachePolicy(
+                CachePolicy.DISABLED
+            ) // Disable to avoid nosuchmetoderror. @see https://github.com/panpf/sketch/issues/295
         },
         contentDescription = contentDescription,
         contentScale = contentScale,

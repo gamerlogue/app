@@ -312,9 +312,12 @@ class LibraryImportViewModel(
         matcher.memory.remember(service, picks)
         val included = state.rows.filter { it.included }
         if (mode == ImportMode.ID_SYNC) {
-            ImportHandoff.put(service, state.rows.map { row ->
-                row.ref.copy(gameId = row.game?.takeIf { row.included && row.confident }?.id?.toInt())
-            })
+            ImportHandoff.put(
+                service,
+                state.rows.map { row ->
+                    row.ref.copy(gameId = row.game?.takeIf { row.included && row.confident }?.id?.toInt())
+                }
+            )
             update { copy(importing = false, importedCount = 0, pushPending = true) }
             return
         }
@@ -401,7 +404,11 @@ class LibraryImportViewModel(
 
     /** Leave a settled (non-conflict) row out of the sync, or put it back. */
     fun togglePlanRow(index: Int) = update {
-        copy(plan = plan?.mapIndexed { i, row -> if (i == index && !row.conflict) row.copy(included = !row.included) else row })
+        copy(
+            plan = plan?.mapIndexed { i, row ->
+                if (i == index && !row.conflict) row.copy(included = !row.included) else row
+            }
+        )
     }
 
     /** Apply the reviewed plan: tracker → Gamerlogue now, Gamerlogue → tracker handed to the WebView. */
@@ -422,6 +429,8 @@ class LibraryImportViewModel(
         trackerSync.record(service, agreed)
         val outgoing = trackerSync.outgoing(rows.filter { it.choice == SyncSide.LOCAL }.map { it.change }, entries)
         trackerSync.pendingWrites[service] = outgoing
-        update { copy(importing = false, libraryFailed = false, importedCount = pulled, pushPending = outgoing.isNotEmpty()) }
+        update {
+            copy(importing = false, libraryFailed = false, importedCount = pulled, pushPending = outgoing.isNotEmpty())
+        }
     }
 }

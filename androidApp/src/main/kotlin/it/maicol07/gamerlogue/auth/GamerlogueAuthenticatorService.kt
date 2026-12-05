@@ -17,4 +17,3 @@ class GamerlogueAuthenticatorService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = authenticator.iBinder
 }
-

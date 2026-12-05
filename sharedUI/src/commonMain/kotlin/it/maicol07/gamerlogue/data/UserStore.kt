@@ -27,7 +27,6 @@ class UserStore(private val settings: ObservableSettings) {
     }
 }
 
-
 /**
  * Makes [user] the signed-in user of the current session and caches it, unless the session changed
  * meanwhile (a sign-out, another account), whose profile it is not.

@@ -53,7 +53,11 @@ class NintendoConnector(private val api: NintendoApi) :
     // Read the profile from the dashboard DOM: the api.accounts.nintendo.com/users/me endpoint is a
     // different origin and bearer-auth, so a same-origin fetch is blocked by CORS. The nickname/avatar are
     // rendered in the account header, which hydrates after load — hence the wait on a *filled* nickname.
-    override val profile = webProfile(WebStep(ACCOUNT, SyncScripts.wrap("""
+    override val profile = webProfile(
+        WebStep(
+            ACCOUNT,
+            SyncScripts.wrap(
+                """
         let nick = await __glWaitFor(function() {
             let el = document.querySelector('.c-user_nickname');
             return el && el.textContent.trim() ? el : null;
@@ -64,7 +68,10 @@ class NintendoConnector(private val api: NintendoApi) :
             avatarUrl: img ? (img.getAttribute('src') || '') : '',
             profileUrl: 'https://accounts.nintendo.com/',
         };
-    """.trimIndent())))
+                """.trimIndent()
+            )
+        )
+    )
 
     // Library (Virtual Game Cards portal) and wishlist (eShop account page) are the same shape of card grid,
     // so both use the same /titles/{id} scrape; only the URL differs. ponytail: best-effort, tuned live —
@@ -124,7 +131,8 @@ class NintendoConnector(private val api: NintendoApi) :
     // IGDB has no Nintendo source, so matching is by name only — strip the eShop platform/edition noise
     // ("Xenoblade Chronicles: Definitive Edition – Nintendo Switch 2 Edition" → "Xenoblade Chronicles:
     // Definitive Edition") that otherwise breaks the IGDB fuzzy search.
-    private fun titlesScrape() = SyncScripts.wrap("""
+    private fun titlesScrape() = SyncScripts.wrap(
+        """
         let clean = function(s) {
             return (s || '')
                 .replace(/\s*[–—-]\s*Nintendo Switch.*$/i, '')
@@ -143,17 +151,23 @@ class NintendoConnector(private val api: NintendoApi) :
             else if (!map[uid].name && name) map[uid].name = name;
         });
         out = Object.values(map);
-    """.trimIndent())
+        """.trimIndent()
+    )
 
     // The game's page is reached through its wishlist link, which carries the account's region (a region-less eShop
     // link doesn't open); none means the game isn't on the wishlist.
     override val wishlistRemovePage: (ExternalGameRef) -> WebStep = { ref ->
-        WebStep(WISHLIST, SyncScripts.wrap("""
+        WebStep(
+            WISHLIST,
+            SyncScripts.wrap(
+                """
             const id = ${listOf(ref).uidJsonArray()}[0];
             await __glWaitForAll('a[href*="/titles/"]');
             let a = document.querySelector('a[href*="/titles/' + id + '"]');
             out = a ? [{ uid: a.href, name: '' }] : [];
-        """.trimIndent()))
+                """.trimIndent()
+            )
+        )
     }
 
     // There, the wishlist button is a text-only toggle: on a wishlisted game, a click removes it. Its label changes with
@@ -161,7 +175,8 @@ class NintendoConnector(private val api: NintendoApi) :
     override val wishlistRemove: (ExternalGameRef) -> WebStep = { ref ->
         WebStep(
             WISHLIST,
-            SyncScripts.wrap("""
+            SyncScripts.wrap(
+                """
                 const id = ${listOf(ref).uidJsonArray()}[0];
                 let btn = await __glWaitForEl('.btn-wishlist');
                 let label = function() { return (document.querySelector('.btn-wishlist') || btn).textContent.trim(); };
@@ -170,7 +185,8 @@ class NintendoConnector(private val api: NintendoApi) :
                 for (let i = 0; btn && i < 10 && label() === before; i++) await __glSleep(500);
                 out = btn && label() !== before ? [{ uid: id, name: '' }] : [];
                 console.log('[GL] nintendo wishlist remove ' + id + ' ' + JSON.stringify([before, btn ? label() : '']));
-            """.trimIndent()),
+                """.trimIndent()
+            ),
         )
     }
 

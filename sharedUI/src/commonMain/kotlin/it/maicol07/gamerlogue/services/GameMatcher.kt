@@ -89,9 +89,11 @@ class GameMatcher(
         // Refs that name their game by IGDB slug (Grouvee's IGDB link) or Steam app id (HowLongToBeat's Steam
         // link) match exactly too.
         val rest = refs.filter { it.uid !in byStoreId }
-        val byUid = (byStoreId +
-            matchBySlug(rest.filter { it.igdbSlug != null }) +
-            matchBySteamAppId(rest.filter { it.steamAppId != null }))
+        val byUid = (
+            byStoreId +
+                matchBySlug(rest.filter { it.igdbSlug != null }) +
+                matchBySteamAppId(rest.filter { it.steamAppId != null })
+            )
             .filterValues { it.isMatchable }
         Logger.i(tag = TAG) { "store-id matched ${byUid.size}/${refs.size}" }
 
@@ -155,7 +157,14 @@ class GameMatcher(
                     query(IgdbEndpoint.GAME, "q$i") {
                         if (useSearch) search(q)
                         where(if (useSearch) NAME_MATCH_FILTER else "name ~ *\"$q\"* & $NAME_MATCH_FILTER")
-                        fields("id", "name", "cover.image_id", "platforms.id", "platforms.platform_family", *identityFields())
+                        fields(
+                            "id",
+                            "name",
+                            "cover.image_id",
+                            "platforms.id",
+                            "platforms.platform_family",
+                            *identityFields()
+                        )
                         limit(NAME_FALLBACK_LIMIT)
                     }
                 }
@@ -244,7 +253,15 @@ class GameMatcher(
             val quoted = chunk.joinToString(",") { "\"${it.escapeApicalypse()}\"" }
             igdbCall("games by-slug lookup failed") {
                 igdb.getGames {
-                    fields("id", "name", "slug", "cover.image_id", "platforms.id", "platforms.platform_family", *identityFields())
+                    fields(
+                        "id",
+                        "name",
+                        "slug",
+                        "cover.image_id",
+                        "platforms.id",
+                        "platforms.platform_family",
+                        *identityFields()
+                    )
                     where("slug = ($quoted)")
                     limit(chunk.size)
                 }

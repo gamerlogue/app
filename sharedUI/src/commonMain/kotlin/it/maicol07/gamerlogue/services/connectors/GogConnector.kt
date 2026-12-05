@@ -30,11 +30,17 @@ class GogConnector : ServiceConnector(ExternalService.GOG, host = "www.gog.com",
         super.isLoggedIn(currentUrl) && !currentUrl.contains("openlogin", ignoreCase = true)
 
     /** Recognise a GOG store page (returns its slug) so IGDB `websites` URLs are matched for push. */
-    override fun uidFromUrl(url: String) = Regex("gog\\.com/(?:[a-z]{2}/)?game/([^/?#]+)").find(url)?.groupValues?.get(1)
+    override fun uidFromUrl(url: String) = Regex(
+        "gog\\.com/(?:[a-z]{2}/)?game/([^/?#]+)"
+    ).find(url)?.groupValues?.get(1)
 
     // Same-origin userData.json the site uses for the header; avatar is protocol-relative, username maps
     // to the public /u/ page. ponytail: best-effort like the rest of this connector — tune if GOG changes.
-    override val profile = webProfile(WebStep(ACCOUNT, SyncScripts.wrap("""
+    override val profile = webProfile(
+        WebStep(
+            ACCOUNT,
+            SyncScripts.wrap(
+                """
         let r = await fetch('https://www.gog.com/userData.json', { credentials: 'include' });
         let j = await r.json();
         let av = j.avatar ? (j.avatar.indexOf('http') === 0 ? j.avatar : 'https:' + j.avatar) : '';
@@ -45,14 +51,20 @@ class GogConnector : ServiceConnector(ExternalService.GOG, host = "www.gog.com",
             avatarUrl: av,
             profileUrl: j.username ? 'https://www.gog.com/u/' + j.username : '',
         };
-    """.trimIndent())))
+                """.trimIndent()
+            )
+        )
+    )
 
     // A product's `rating` here is the community's (every owned game has one), so the user's own review is read per
     // product from the reviews service, as the product page does (`/products/{id}/users/{userId}/reviews`, with the
     // page's `gogAccessToken`): `review.rating.value` in stars (1–5) and `review.content` (title, description).
     // Best effort: a failure leaves the library read whole.
-    override val ownedGames = webRefs(WebStep(ACCOUNT, SyncScripts.wrap(
-        paginated("https://www.gog.com/account/getFilteredProducts?mediaType=1&page=") + """
+    override val ownedGames = webRefs(
+        WebStep(
+            ACCOUNT,
+            SyncScripts.wrap(
+                paginated("https://www.gog.com/account/getFilteredProducts?mediaType=1&page=") + """
         try {
             let token = window.gogAccessToken, user = window.gogAccessTokenUserId, done = 0;
             if (!token || !user) throw new Error('no access token on the page');
@@ -71,8 +83,10 @@ class GogConnector : ServiceConnector(ExternalService.GOG, host = "www.gog.com",
         } catch (e) {
             console.log('[GL] gog reviews failed: ' + e);
         }
-        """.trimIndent(),
-    )))
+                """.trimIndent(),
+            )
+        )
+    )
 
     override val reviewRatingStep = 20
 
@@ -112,12 +126,20 @@ class GogConnector : ServiceConnector(ExternalService.GOG, host = "www.gog.com",
         )
     }
 
-    override val wishlist = webRefs(WebStep(ACCOUNT, SyncScripts.wrap(
-        paginated("https://www.gog.com/account/wishlist/search?sortBy=date_added&page="),
-    )))
+    override val wishlist = webRefs(
+        WebStep(
+            ACCOUNT,
+            SyncScripts.wrap(
+                paginated("https://www.gog.com/account/wishlist/search?sortBy=date_added&page="),
+            )
+        )
+    )
 
     override val wishlistWrite = WishlistWrite.Batch { refs ->
-        WebStep(ACCOUNT, SyncScripts.wrap("""
+        WebStep(
+            ACCOUNT,
+            SyncScripts.wrap(
+                """
             const ids = ${refs.uidJsonArray()};
             out = [];
             for (const id of ids) {
@@ -126,7 +148,9 @@ class GogConnector : ServiceConnector(ExternalService.GOG, host = "www.gog.com",
                 let j = r.ok ? await r.json().catch(function() { return {}; }) : {};
                 if ((j.wishlist || {})[id]) out.push({ uid: id, name: '' });
             }
-        """.trimIndent()))
+                """.trimIndent()
+            )
+        )
     }
 
     // Shared by ownedGames + wishlist: same paginated products endpoint shape, only the URL differs. A script body, for
@@ -145,12 +169,17 @@ class GogConnector : ServiceConnector(ExternalService.GOG, host = "www.gog.com",
 
     // The twin of /user/wishlist/add: removed once the wishlist it answers no longer has the game.
     override val wishlistRemove: (ExternalGameRef) -> WebStep = { ref ->
-        WebStep(ACCOUNT, SyncScripts.wrap("""
+        WebStep(
+            ACCOUNT,
+            SyncScripts.wrap(
+                """
             const id = ${listOf(ref).uidJsonArray()}[0];
             let r = await fetch('https://www.gog.com/user/wishlist/remove/' + id, { credentials: 'include' });
             let j = r.ok ? await r.json().catch(function() { return null; }) : null;
             out = j && j.wishlist && !j.wishlist[id] ? [{ uid: id, name: '' }] : [];
-        """.trimIndent()))
+                """.trimIndent()
+            )
+        )
     }
 
     private companion object {

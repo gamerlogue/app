@@ -349,7 +349,12 @@ internal fun GameFamily(
     }
 
     RelatedGameCarousel(Res.string.game__editions_title, Icons.StyleW500Rounded, editions, onGameClick)
-    RelatedGameCarousel(Res.string.game__dlcs_expansions_title, Icons.Inventory2W500Rounded, dlcsAndExpansions, onGameClick)
+    RelatedGameCarousel(
+        Res.string.game__dlcs_expansions_title,
+        Icons.Inventory2W500Rounded,
+        dlcsAndExpansions,
+        onGameClick
+    )
     STANDALONE_CONTENT_CAROUSELS.forEach { (type, carousel) ->
         val (titleRes, icon) = carousel
         RelatedGameCarousel(titleRes, icon, contentByType[type.value.toLong()].orEmpty(), onGameClick)
@@ -370,9 +375,19 @@ internal fun GameOtherVersions(game: Game, onGameClick: (Game) -> Unit) {
         listOfNotNull(game.parent_game, game.version_parent).distinctBy { it.id }.takeIf { it.size > 1 }.orEmpty()
     }
 
-    RelatedGameCarousel(Res.string.game__remakes_remasters_title, Icons.RefreshW500Rounded, remakesAndRemasters, onGameClick)
+    RelatedGameCarousel(
+        Res.string.game__remakes_remasters_title,
+        Icons.RefreshW500Rounded,
+        remakesAndRemasters,
+        onGameClick
+    )
     RelatedGameCarousel(Res.string.game__ports_title, Icons.DevicesW500Rounded, ports, onGameClick)
-    RelatedGameCarousel(Res.string.game__standalone_expansions_title, Icons.LayersW500Rounded, standaloneExpansions, onGameClick)
+    RelatedGameCarousel(
+        Res.string.game__standalone_expansions_title,
+        Icons.LayersW500Rounded,
+        standaloneExpansions,
+        onGameClick
+    )
     RelatedGameCarousel(Res.string.game__expanded_games_title, Icons.CategoryW500Rounded, expandedVersions, onGameClick)
     RelatedGameCarousel(Res.string.game__bundles_title, Icons.Inventory2W500Rounded, bundles, onGameClick)
     RelatedGameCarousel(Res.string.game__parent_games_title, Icons.JoystickW500Rounded, parentGames, onGameClick)

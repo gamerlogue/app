@@ -130,7 +130,10 @@ data class BatchProgress(val index: Int, val count: Int, val completed: Int, val
 /** What the progress bars show: the games handled in the phase and, while writing in batches, the current batch. */
 data class ProgressState(val progress: StepProgress? = null, val batch: BatchProgress? = null) {
     fun begin(index: Int, count: Int, completed: Int, total: Int, size: Int) =
-        ProgressState(StepProgress(completed, total), BatchProgress(index, count, completed, total, StepProgress(0, size)))
+        ProgressState(
+            StepProgress(completed, total),
+            BatchProgress(index, count, completed, total, StepProgress(0, size))
+        )
 
     fun report(done: Int, total: Int): ProgressState =
         batch?.withDone(done)?.let { ProgressState(it.overall, it) } ?: copy(progress = StepProgress(done, total))

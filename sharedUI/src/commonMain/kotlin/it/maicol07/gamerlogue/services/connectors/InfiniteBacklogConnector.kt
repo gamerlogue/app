@@ -53,7 +53,12 @@ class InfiniteBacklogConnector :
     override suspend fun isLoggedIn(currentUrl: String) =
         currentUrl.startsWith(SILENT_SSO) && currentUrl.contains("code=")
 
-    override val profile = webProfile(WebStep(HOME, SyncScripts.wrap("""
+    override val profile =
+        webProfile(
+            WebStep(
+                HOME,
+                SyncScripts.wrap(
+                    """
         $API_JS
         let me = await __ibMe();
         let av = me.avatar ? String(me.avatar) : '';
@@ -62,11 +67,19 @@ class InfiniteBacklogConnector :
             avatarUrl: !av ? '' : /^\d+$/.test(av) ? 'https://images.infinitebacklog.net/avatars/' + av + '.png' : av,
             profileUrl: me.username ? 'https://infinitebacklog.net/users/' + encodeURIComponent(me.username) : '',
         };
-    """.trimIndent())))
+                    """.trimIndent()
+                )
+            )
+        )
 
     // `status`: noStatus | unplayed | playing | played; `completion`: notStarted | unfinished |
     // campaignCompleted | completed | continuous | dropped. Completion is the finer signal, so it wins.
-    override val ownedGames = webRefs(WebStep(HOME, SyncScripts.wrap("""
+    override val ownedGames =
+        webRefs(
+            WebStep(
+                HOME,
+                SyncScripts.wrap(
+                    """
         $API_JS
         let me = await __ibMe();
         let status = function(it) {
@@ -105,7 +118,10 @@ class InfiniteBacklogConnector :
         } catch (e) {
             console.log('[GL] infinite backlog reviews failed: ' + e);
         }
-    """.trimIndent())))
+                    """.trimIndent()
+                )
+            )
+        )
 
     // Every status of ours has a status + completion pair, the same ones the library read maps back.
     override val syncStatuses = GameLibraryStatus.entries.toSet()
@@ -115,7 +131,10 @@ class InfiniteBacklogConnector :
     // notes stay; an add posts the site's quick-add defaults, on the user's platform (skipped when unknown:
     // the site would ask for one too).
     override val statusWrite: (List<StatusChange>) -> WebStep = { changes ->
-        WebStep(HOME, SyncScripts.wrap("""
+        WebStep(
+            HOME,
+            SyncScripts.wrap(
+                """
             $API_JS
             let me = await __ibMe();
             let target = function(to, current) {
@@ -152,7 +171,9 @@ class InfiniteBacklogConnector :
                 }
                 if (ok) out.push({ uid: String(id), name: c.name, gameId: c.gameId });
             }
-        """.trimIndent()))
+                """.trimIndent()
+            )
+        )
     }
 
     // The site's own delete call, on every collection entry of the game (looked up as the edit page does); an
@@ -211,7 +232,10 @@ class InfiniteBacklogConnector :
     }
 
     override val statusRemove: (List<ExternalGameRef>) -> WebStep = { refs ->
-        WebStep(HOME, SyncScripts.wrap("""
+        WebStep(
+            HOME,
+            SyncScripts.wrap(
+                """
             $API_JS
             let me = await __ibMe();
             if (!me.id) throw new Error('Infinite Backlog session is missing');
@@ -232,21 +256,31 @@ class InfiniteBacklogConnector :
                 for (const id of ids) ok = (await __ibSend('DELETE', '/api/user_collections/' + id)) && ok;
                 if (ok) out.push({ uid: r.uid, name: r.name, gameId: r.gameId });
             }
-        """.trimIndent()))
+                """.trimIndent()
+            )
+        )
     }
 
     // The site's own "remove from wishlist" call, by game id.
     override val wishlistRemove: (ExternalGameRef) -> WebStep = { ref ->
-        WebStep(HOME, SyncScripts.wrap("""
+        WebStep(
+            HOME,
+            SyncScripts.wrap(
+                """
             $API_JS
             const id = ${listOf(ref).uidJsonArray()}[0];
             out = (await __ibSend('DELETE', '/api/user_wishlists/game/' + id)) ? [{ uid: id, name: '' }] : [];
-        """.trimIndent()))
+                """.trimIndent()
+            )
+        )
     }
 
     // The site's own "add to wishlist" call: the IGDB id is the game id.
     override val wishlistWrite = WishlistWrite.ById { ids ->
-        WebStep(HOME, SyncScripts.wrap("""
+        WebStep(
+            HOME,
+            SyncScripts.wrap(
+                """
             $API_JS
             const ids = $ids;
             out = [];
@@ -255,17 +289,27 @@ class InfiniteBacklogConnector :
                 __glProgress(n, ids.length);
                 if (await __ibSend('POST', '/api/user_wishlists', { game_id: id })) out.push({ uid: String(id), name: '' });
             }
-        """.trimIndent()))
+                """.trimIndent()
+            )
+        )
     }
 
-    override val wishlist = webRefs(WebStep(HOME, SyncScripts.wrap("""
+    override val wishlist =
+        webRefs(
+            WebStep(
+                HOME,
+                SyncScripts.wrap(
+                    """
         $API_JS
         let me = await __ibMe();
         if (!me.id) throw new Error('Infinite Backlog session is missing');
         out = (await __ibPages('/api/user_wishlists?user_id=' + me.id)).map(function(it) {
             return { uid: __ibUid(it), name: __ibName(it) };
         });
-    """.trimIndent())))
+                    """.trimIndent()
+                )
+            )
+        )
 
     private companion object {
         const val HOME = "https://infinitebacklog.net/"

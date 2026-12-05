@@ -25,7 +25,10 @@ class PlanSyncTest : StringSpec({
     "the side still equal to the last sync loses" {
         val base = mapOf(1 to SyncedGame("u", PLAYING), 2 to SyncedGame("u", PLAYING))
         val plan = planSync(mapOf(1 to COMPLETED, 2 to PLAYING), mapOf(1 to ref(PLAYING), 2 to ref(BACKLOG)), base, all)
-        plan.changes.map { it.gameId to it.winner } shouldContainExactly listOf(1 to SyncSide.LOCAL, 2 to SyncSide.REMOTE)
+        plan.changes.map { it.gameId to it.winner } shouldContainExactly listOf(
+            1 to SyncSide.LOCAL,
+            2 to SyncSide.REMOTE
+        )
     }
 
     "both sides changed, or no last sync, is a conflict" {

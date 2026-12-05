@@ -98,9 +98,11 @@ internal fun WishlistPushScreen(
         }
     }
     val resolved = if (requiresPlatform) {
-        games.map { it.copy(
-            platformIds = listOfNotNull(platforms[it.uid])
-        ) }
+        games.map {
+            it.copy(
+                platformIds = listOfNotNull(platforms[it.uid])
+            )
+        }
     } else {
         games
     }

@@ -5,7 +5,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
 
 /** Shared JSON reader for the off-WebView store API clients ([PsnApi]/[XboxApi]/[EpicApi]). */
 internal val apiJson = Json { ignoreUnknownKeys = true }

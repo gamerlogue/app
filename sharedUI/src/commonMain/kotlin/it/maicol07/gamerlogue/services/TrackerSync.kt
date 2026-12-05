@@ -234,7 +234,10 @@ class TrackerSync(
         val requested = pulled.keys.associateWith { remote[it]?.gameId ?: it }
         val gameById = matcher.gamesByIds(requested.values.toList()).associateBy { it.id.toInt() }
         val resolved = requested.mapNotNull { (key, id) -> gameById[id]?.let { key to it } }
-        val saved = librarySync.applyStatuses(resolved.map { (key, game) -> game to pulled.getValue(key).status }, snapshot)
+        val saved = librarySync.applyStatuses(
+            resolved.map { (key, game) -> game to pulled.getValue(key).status },
+            snapshot
+        )
         if (saved == resolved.size) record(service, resolved.associate { (key, _) -> key to pulled.getValue(key) })
         return saved
     }
@@ -255,8 +258,14 @@ class TrackerSync(
             val platforms = runCatching { entry?.platformsIds }.getOrNull().orEmpty()
                 .ifEmpty { listOfNotNull(game?.platforms?.singleOrNull()?.id?.toInt()) }
             StatusChange(
-                c.gameId, game?.name.orEmpty(), c.uid, c.remote, to, platforms,
-                platformNames = game?.platformNames.orEmpty(), owned = entry?.owned == true,
+                c.gameId,
+                game?.name.orEmpty(),
+                c.uid,
+                c.remote,
+                to,
+                platforms,
+                platformNames = game?.platformNames.orEmpty(),
+                owned = entry?.owned == true,
             )
         }
     }

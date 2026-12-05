@@ -42,7 +42,8 @@ class HowLongToBeatConnector :
 
     override val profile = webProfile(
         WebStep(
-            HOME, SyncScripts.wrap(
+            HOME,
+            SyncScripts.wrap(
                 """
         $API_JS
         let me = await __hlUser();
@@ -54,7 +55,7 @@ class HowLongToBeatConnector :
             avatarUrl: avatar ? 'https://howlongtobeat.com/avatars/' + encodeURIComponent(avatar) : '',
             profileUrl: path ? new URL(path, '$HOME').href : '',
         };
-    """.trimIndent()
+                """.trimIndent()
             )
         )
     )
@@ -72,7 +73,10 @@ class HowLongToBeatConnector :
     override val canAddGames = false
 
     override val statusWrite: (List<StatusChange>) -> WebStep = { changes ->
-        WebStep(HOME, SyncScripts.wrap("""
+        WebStep(
+            HOME,
+            SyncScripts.wrap(
+                """
             $API_JS
             let me = await __hlUser();
             let entries = {};
@@ -108,13 +112,18 @@ class HowLongToBeatConnector :
                 let j = r.ok ? await r.json() : { error: true };
                 if (!j.error) out.push({ uid: c.uid, name: c.name, gameId: c.gameId });
             }
-        """.trimIndent()))
+                """.trimIndent()
+            )
+        )
     }
 
     // The site's delete button: one call per entry, so a game played several times loses every playthrough. A game
     // with no entry left is already removed.
     override val statusRemove: (List<ExternalGameRef>) -> WebStep = { refs ->
-        WebStep(HOME, SyncScripts.wrap("""
+        WebStep(
+            HOME,
+            SyncScripts.wrap(
+                """
             $API_JS
             let me = await __hlUser();
             if (!me.user_id) throw new Error('HowLongToBeat session is missing');
@@ -136,11 +145,14 @@ class HowLongToBeatConnector :
                 }
                 if (ok) out.push({ uid: r.uid, name: r.name, gameId: r.gameId });
             }
-        """.trimIndent()))
+                """.trimIndent()
+            )
+        )
     }
 
     // One flag per HLTB list; a game can sit on several, so the most "advanced" one wins.
-    private fun listScrape() = SyncScripts.wrap("""
+    private fun listScrape() = SyncScripts.wrap(
+        """
         $API_JS
         let me = await __hlUser();
         if (!me.user_id) throw new Error('HowLongToBeat session is missing');
@@ -179,7 +191,8 @@ class HowLongToBeatConnector :
             if (steam > 0) ref.steamAppId = String(steam);
             __glProgress(++done, out.length);
         });
-    """.trimIndent())
+        """.trimIndent()
+    )
 
     private companion object {
         const val HOME = "https://howlongtobeat.com/"

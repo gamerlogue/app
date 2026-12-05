@@ -1,13 +1,14 @@
 package it.maicol07.gamerlogue.di
 
+import androidx.navigation3.runtime.NavKey
 import io.ktor.client.HttpClient
 import it.maicol07.gamerlogue.auth.AuthTokenProvider
 import it.maicol07.gamerlogue.auth.AuthenticationHandler
+import it.maicol07.gamerlogue.auth.WebAuthTokenProvider
+import it.maicol07.gamerlogue.auth.WebAuthenticationHandler
 import it.maicol07.gamerlogue.core.AppPreferences
 import it.maicol07.gamerlogue.core.LocalNotifier
 import it.maicol07.gamerlogue.core.NotificationChannel
-import it.maicol07.gamerlogue.auth.WebAuthTokenProvider
-import it.maicol07.gamerlogue.auth.WebAuthenticationHandler
 import it.maicol07.gamerlogue.services.BackgroundWebHost
 import it.maicol07.gamerlogue.services.InProcessReminderScheduler
 import it.maicol07.gamerlogue.services.InProcessSyncScheduler
@@ -16,7 +17,6 @@ import it.maicol07.gamerlogue.services.SyncScheduler
 import it.maicol07.gamerlogue.services.SyncStorage
 import it.maicol07.gamerlogue.services.WebSyncStorage
 import it.maicol07.gamerlogue.ui.components.WebSession
-import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.koin.core.annotation.Configuration

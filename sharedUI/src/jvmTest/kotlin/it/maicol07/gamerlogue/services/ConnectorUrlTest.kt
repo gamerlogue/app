@@ -63,8 +63,12 @@ class ConnectorUrlTest : StringSpec({
     "Infinite Backlog is signed in only once Keycloak hands a code back to the silent-SSO page" {
         val ib = InfiniteBacklogConnector()
         ib.isLoggedIn(ib.loginUrl) shouldBe false
-        ib.isLoggedIn("https://infinitebacklog.net/auth/realms/ib/login-actions/authenticate?session_code=x") shouldBe false
-        ib.isLoggedIn("https://infinitebacklog.net/silent-check-sso.html#error=login_required&state=gamerlogue") shouldBe false
+        ib.isLoggedIn(
+            "https://infinitebacklog.net/auth/realms/ib/login-actions/authenticate?session_code=x"
+        ) shouldBe false
+        ib.isLoggedIn(
+            "https://infinitebacklog.net/silent-check-sso.html#error=login_required&state=gamerlogue"
+        ) shouldBe false
         ib.isLoggedIn("https://infinitebacklog.net/silent-check-sso.html#state=gamerlogue&code=abc") shouldBe true
     }
 

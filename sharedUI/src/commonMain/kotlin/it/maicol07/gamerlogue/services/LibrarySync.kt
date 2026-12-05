@@ -156,7 +156,11 @@ class LibrarySync(
     /** Persist confirmed IGDB [games] as owned. Existing entries keep their status/ratings and only
      *  gain `owned=true`; new ones become owned backlog items. [connector] derives `platformsIds`
      *  (see [platformIdsFor]) for newly created entries. Returns how many saved successfully. */
-    suspend fun importOwned(connector: ServiceConnector, games: List<Game>, snapshot: MutableList<LibraryEntry>? = null): Int {
+    suspend fun importOwned(
+        connector: ServiceConnector,
+        games: List<Game>,
+        snapshot: MutableList<LibraryEntry>? = null
+    ): Int {
         val entries = snapshot ?: allEntries().toMutableList()
         val existing = entries.associateBy { it.gameId }
         return persistEach(games, entries) { game ->
@@ -181,8 +185,10 @@ class LibrarySync(
         val existing = entries.associateBy { it.gameId }
         val missing = games.filter { game ->
             val entry = existing[game.baseGameId]
-            entry == null || (game.version_parent != null &&
-                game.id.toInt() !in runCatching { entry.editionsIds }.getOrDefault(emptyList()))
+            entry == null || (
+                game.version_parent != null &&
+                    game.id.toInt() !in runCatching { entry.editionsIds }.getOrDefault(emptyList())
+                )
         }
         return persistEach(missing, entries) { game ->
             val entry = existing[game.baseGameId]
@@ -198,7 +204,10 @@ class LibrarySync(
 
     /** Set each game's status: existing entries are updated in place (keeping `owned`), missing ones are
      *  created as not owned. Returns how many saved successfully. */
-    suspend fun applyStatuses(games: List<Pair<Game, GameLibraryStatus>>, snapshot: MutableList<LibraryEntry>? = null): Int {
+    suspend fun applyStatuses(
+        games: List<Pair<Game, GameLibraryStatus>>,
+        snapshot: MutableList<LibraryEntry>? = null
+    ): Int {
         val entries = snapshot ?: allEntries().toMutableList()
         val existing = entries.associateBy { it.gameId }
         val statusOf = games.associate { (game, status) -> game.id to status }

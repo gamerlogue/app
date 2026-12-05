@@ -59,7 +59,8 @@ class NavBackStackSerializationTest : StringSpec({
         )
         val serializer = serializer<NavBackStack<NavKey>>()
 
-        val restored = decodeFromSavedState(serializer, encodeToSavedState(serializer, backStack, Configuration), Configuration)
+        val restored =
+            decodeFromSavedState(serializer, encodeToSavedState(serializer, backStack, Configuration), Configuration)
 
         restored.toList() shouldBe backStack.toList()
     }

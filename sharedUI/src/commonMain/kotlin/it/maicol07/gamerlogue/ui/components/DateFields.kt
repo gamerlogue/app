@@ -106,4 +106,6 @@ fun formatDate(date: LocalDate): String = "${date.month.number}/${date.day}/${da
 fun LocalDate.toPickerMillis(): Long = atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
 
 /** The calendar day a date picker selection stands for; see [toPickerMillis]. */
-fun pickerMillisToDate(millis: Long): LocalDate = Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.UTC).date
+fun pickerMillisToDate(
+    millis: Long
+): LocalDate = Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.UTC).date
