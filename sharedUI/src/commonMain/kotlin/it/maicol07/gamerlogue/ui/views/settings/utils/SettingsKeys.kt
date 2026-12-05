@@ -10,4 +10,5 @@ enum class SettingsKeys {
     RATING_SCALE,
     REVIEW_MODE,
     WISHLIST_PLATFORMS,
+    TIME_TO_BEAT_SOURCE,
 }

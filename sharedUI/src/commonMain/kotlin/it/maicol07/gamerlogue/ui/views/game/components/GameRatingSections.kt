@@ -76,6 +76,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Ope
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.StarShineW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.TimerW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.icons.IgdbSimpleIcons
+import it.maicol07.gamerlogue.core.AppPreferences
 import it.maicol07.gamerlogue.data.ReviewSiteScores
 import it.maicol07.gamerlogue.data.SiteTimesToBeat
 import it.maicol07.gamerlogue.extensions.igdb.displayTitle
@@ -90,6 +91,7 @@ import it.maicol07.gamerlogue.ui.views.settings.categories.icon
 import it.maicol07.gamerlogue.ui.views.settings.categories.logoUrl
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.Icons as SimpleIcons
 
 private const val MaxIgdbRating = 100.0
@@ -356,7 +358,10 @@ private fun TimeToBeatSourceLogo(source: TimeToBeatSource) {
     }
 }
 
-/** IGDB's and HowLongToBeat's times, with a toggle between them in the header when both have some. */
+/**
+ * IGDB's and HowLongToBeat's times, with a toggle between them in the header when both have some. The last
+ * picked source is remembered across games; a game without its times falls back to the other one.
+ */
 @Composable
 internal fun GameTimeToBeatSection(timeToBeat: GameTimeToBeat?, hltb: SiteTimesToBeat.Times?) {
     // Shortest to longest, so the connected tiles read as a progression.
@@ -383,8 +388,10 @@ internal fun GameTimeToBeatSection(timeToBeat: GameTimeToBeat?, hltb: SiteTimesT
         }
     }.filterValues { it.isNotEmpty() }
     if (sources.isEmpty()) return
-    var selected by rememberSaveable { mutableStateOf(sources.keys.first()) }
-    val entries = sources[selected] ?: sources.values.first()
+    val preferences = koinInject<AppPreferences>()
+    var preferred by rememberSaveable { mutableStateOf(preferences.timeToBeatSource) }
+    val selected = sources.keys.find { it.name == preferred } ?: sources.keys.first()
+    val entries = sources.getValue(selected)
 
     GameSection(
         stringResource(Res.string.game_time_to_beat),
@@ -395,7 +402,10 @@ internal fun GameTimeToBeatSection(timeToBeat: GameTimeToBeat?, hltb: SiteTimesT
                     options = sources.keys.toList(),
                     checked = { it == selected },
                     onCheckedChange = { source, checked ->
-                        if (checked) selected = source
+                        if (checked) {
+                            preferred = source.name
+                            preferences.timeToBeatSource = source.name
+                        }
                     },
                     toggleButtonText = { stringResource(it.label) },
                     toggleButtonLeading = { TimeToBeatSourceLogo(it) },

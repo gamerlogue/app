@@ -113,6 +113,11 @@ class AppPreferences(private val settings: ObservableSettings) {
         get() = settings.getString(SettingsKeys.WISHLIST_PLATFORMS.name, "").split(',').mapNotNull(String::toIntOrNull)
         set(value) = settings.putString(SettingsKeys.WISHLIST_PLATFORMS.name, value.joinToString(","))
 
+    /** The game page's last-picked time-to-beat source (its name), shown first whenever the game has its times. */
+    var timeToBeatSource: String?
+        get() = settings.getStringOrNull(SettingsKeys.TIME_TO_BEAT_SOURCE.name)
+        set(value) = putOrRemove(SettingsKeys.TIME_TO_BEAT_SOURCE, value)
+
     private fun putOrRemove(key: SettingsKeys, value: String?) =
         if (value == null) settings.remove(key.name) else settings.putString(key.name, value)
 
