@@ -20,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
@@ -43,6 +45,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import at.released.igdbclient.model.Game
 import at.released.igdbclient.model.GameTimeToBeat
+import com.github.panpf.sketch.SubcomposeAsyncImage
+import com.github.panpf.sketch.cache.CachePolicy
+import com.github.panpf.sketch.request.ComposableImageRequest
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.common_loading
 import gamerlogue.sharedui.generated.resources.game__age_ratings_title
@@ -58,9 +63,9 @@ import gamerlogue.sharedui.generated.resources.game__time_to_beat_completionist
 import gamerlogue.sharedui.generated.resources.game__time_to_beat_hastly
 import gamerlogue.sharedui.generated.resources.game__time_to_beat_main
 import gamerlogue.sharedui.generated.resources.game__time_to_beat_main_extra
+import gamerlogue.sharedui.generated.resources.game__time_to_beat_source_hltb
 import gamerlogue.sharedui.generated.resources.game__time_to_beat_source_igdb
 import gamerlogue.sharedui.generated.resources.game_time_to_beat
-import gamerlogue.sharedui.generated.resources.settings__service_howlongtobeat
 import gamerlogue.sharedui.generated.resources.settings__service_metacritic
 import gamerlogue.sharedui.generated.resources.settings__service_opencritic
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
@@ -70,17 +75,22 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Inf
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.OpenInNewW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.StarShineW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.TimerW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.icons.IgdbSimpleIcons
 import it.maicol07.gamerlogue.data.ReviewSiteScores
 import it.maicol07.gamerlogue.data.SiteTimesToBeat
 import it.maicol07.gamerlogue.extensions.igdb.displayTitle
 import it.maicol07.gamerlogue.extensions.igdb.formattedCoverUrl
+import it.maicol07.gamerlogue.services.ExternalService
+import it.maicol07.gamerlogue.ui.components.ConnectedButtonGroup
 import it.maicol07.gamerlogue.ui.components.RemoteImage
-import it.maicol07.gamerlogue.ui.components.SingleSelectConnectedButtonGroup
 import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import it.maicol07.gamerlogue.ui.views.game.ReviewStats
+import it.maicol07.gamerlogue.ui.views.settings.categories.icon
+import it.maicol07.gamerlogue.ui.views.settings.categories.logoUrl
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.Icons as SimpleIcons
 
 private const val MaxIgdbRating = 100.0
 private const val RatingTrackAlpha = 0.16f
@@ -315,12 +325,38 @@ internal fun GameAgeRatings(game: Game) {
     }
 }
 
-private enum class TimeToBeatSource(val label: StringResource) {
-    IGDB(Res.string.game__time_to_beat_source_igdb),
-    HLTB(Res.string.settings__service_howlongtobeat),
+private enum class TimeToBeatSource(val label: StringResource, val icon: ImageVector, val logoUrl: String?) {
+    IGDB(Res.string.game__time_to_beat_source_igdb, SimpleIcons.IgdbSimpleIcons, null),
+    HLTB(
+        Res.string.game__time_to_beat_source_hltb,
+        ExternalService.HOWLONGTOBEAT.icon(),
+        ExternalService.HOWLONGTOBEAT.logoUrl()
+    ),
 }
 
-/** IGDB's and HowLongToBeat's times, with a toggle between them when both have some. */
+/** The source's brand logo, sized as a toggle button icon; the bundled glyph stands in while a remote one loads. */
+@Composable
+private fun TimeToBeatSourceLogo(source: TimeToBeatSource) {
+    val glyph = @Composable {
+        Icon(source.icon, contentDescription = null, modifier = Modifier.size(ToggleButtonDefaults.IconSize))
+    }
+    if (source.logoUrl == null) {
+        glyph()
+    } else {
+        SubcomposeAsyncImage(
+            ComposableImageRequest(source.logoUrl) {
+                resultCachePolicy(CachePolicy.DISABLED) // Same workaround as RemoteImage (sketch issue 295)
+            },
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.size(ToggleButtonDefaults.IconSize),
+            loading = { glyph() },
+            error = { glyph() },
+        )
+    }
+}
+
+/** IGDB's and HowLongToBeat's times, with a toggle between them in the header when both have some. */
 @Composable
 internal fun GameTimeToBeatSection(timeToBeat: GameTimeToBeat?, hltb: SiteTimesToBeat.Times?) {
     // Shortest to longest, so the connected tiles read as a progression.
@@ -350,16 +386,25 @@ internal fun GameTimeToBeatSection(timeToBeat: GameTimeToBeat?, hltb: SiteTimesT
     var selected by rememberSaveable { mutableStateOf(sources.keys.first()) }
     val entries = sources[selected] ?: sources.values.first()
 
-    GameSection(stringResource(Res.string.game_time_to_beat), Icons.TimerW500Rounded) {
-        if (sources.size > 1) {
-            SingleSelectConnectedButtonGroup(
-                options = sources.keys.toList(),
-                selected = selected,
-                onSelectedChange = { if (it != null) selected = it },
-                toggleButtonText = { stringResource(it.label) },
-                deselectable = false,
-            )
-        }
+    GameSection(
+        stringResource(Res.string.game_time_to_beat),
+        Icons.TimerW500Rounded,
+        headerTrailing = if (sources.size > 1) {
+            {
+                ConnectedButtonGroup(
+                    options = sources.keys.toList(),
+                    checked = { it == selected },
+                    onCheckedChange = { source, checked ->
+                        if (checked) selected = source
+                    },
+                    toggleButtonText = { stringResource(it.label) },
+                    toggleButtonLeading = { TimeToBeatSourceLogo(it) },
+                )
+            }
+        } else {
+            null
+        },
+    ) {
         Row(
             Modifier.fillMaxWidth().height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(ConnectedTileGap)

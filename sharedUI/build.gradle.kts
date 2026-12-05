@@ -443,6 +443,7 @@ symbolCraft {
         "fandom",
         "github",
         "gogdotcom",
+        "igdb",
         "instagram",
         "ios",
         "linux",

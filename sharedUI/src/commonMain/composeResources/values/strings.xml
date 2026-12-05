@@ -87,6 +87,7 @@
     <string name="game__time_to_beat_completionist">Completionist (100%)</string>
     <string name="game__time_to_beat_hastly">Rushed</string>
     <string name="game__time_to_beat_source_igdb">IGDB</string>
+    <string name="game__time_to_beat_source_hltb">HLTB</string>
     <string name="game__details_platforms">Platforms</string>
     <string name="game__details_engines">Game Engines</string>
     <string name="game__details_franchise">Franchise</string>

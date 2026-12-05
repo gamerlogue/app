@@ -62,17 +62,33 @@ internal fun SectionHeader(title: String, icon: ImageVector, modifier: Modifier 
     Text(title, style = MaterialTheme.typography.titleLargeEmphasized)
 }
 
-/** A [SectionHeader] over [content], with the screen padding every detail section shares. */
+/**
+ * A [SectionHeader] over [content], with the screen padding every detail section shares. [headerTrailing]
+ * sits at the header's end, and wraps below the title when both don't fit on one line.
+ */
 @Composable
 internal fun GameSection(
     title: String,
     icon: ImageVector,
+    headerTrailing: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) = Column(
     Modifier.padding(start = Dimens.ScreenPadding, end = Dimens.ScreenPadding, top = SectionSpacing),
     verticalArrangement = Arrangement.spacedBy(12.dp)
 ) {
-    SectionHeader(title, icon)
+    if (headerTrailing == null) {
+        SectionHeader(title, icon)
+    } else {
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically
+        ) {
+            SectionHeader(title, icon)
+            headerTrailing()
+        }
+    }
     content()
 }
 
