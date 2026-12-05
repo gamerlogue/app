@@ -7,6 +7,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -193,7 +194,7 @@ fun rememberServiceWebViewHost(
         nativeInterfaceName = SyncScripts.BRIDGE_NATIVE,
     )
     val session = remember(controller, state, bridge) { ServiceWebViewSession(controller, state, bridge.jsScript) }
-    var progress by remember { mutableStateOf(0) }
+    var progress by remember { mutableIntStateOf(0) }
     val chromeClient = rememberWebChromeClient {
         onConsoleMessage { _, message ->
             Logger.i(tag = "ServiceWebView") { "JS: ${message.message}" }

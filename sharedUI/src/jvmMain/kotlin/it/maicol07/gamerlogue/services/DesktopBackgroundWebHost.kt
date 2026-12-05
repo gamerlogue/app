@@ -7,7 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.awt.ComposeWindow
-import androidx.compose.ui.window.Window
+import androidx.compose.ui.awt.SwingWindow
 import it.maicol07.gamerlogue.ui.components.WebSession
 import it.maicol07.gamerlogue.ui.components.rememberServiceWebViewHost
 import kotlinx.coroutines.CompletableDeferred
@@ -57,7 +57,7 @@ fun BackgroundSyncWindow() {
     val run by DesktopBackgroundWebHost.request.collectAsState()
     run?.let { block ->
         key(block) {
-            Window(
+            SwingWindow(
                 create = {
                     ComposeWindow().apply {
                         type = AwtWindow.Type.UTILITY

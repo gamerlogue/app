@@ -3,12 +3,14 @@ package it.maicol07.gamerlogue.core
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import it.maicol07.gamerlogue.extensions.ResourcePage
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 
 private const val PageSize = 30
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class PageLoaderTest : StringSpec({
     "a short page after a full one ends the list" {
         runTest {
