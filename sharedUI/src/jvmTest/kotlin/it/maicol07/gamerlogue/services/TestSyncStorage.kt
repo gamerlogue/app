@@ -3,9 +3,11 @@ package it.maicol07.gamerlogue.services
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.job
+import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.Path
 import okio.Path.Companion.toPath
@@ -33,6 +35,6 @@ suspend fun <T> withSyncStorage(fileSystem: FileSystem, directory: Path, block: 
     try {
         return block(FileSyncStorage(fileSystem, directory, scope))
     } finally {
-        scope.coroutineContext.job.cancelAndJoin()
+        withContext(NonCancellable) { scope.coroutineContext.job.cancelAndJoin() }
     }
 }

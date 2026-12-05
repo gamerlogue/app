@@ -31,6 +31,7 @@ import gamerlogue.sharedui.generated.resources.settings__service_phase_logged_in
 import gamerlogue.sharedui.generated.resources.settings__service_phase_profile
 import gamerlogue.sharedui.generated.resources.settings__service_phase_reading
 import gamerlogue.sharedui.generated.resources.settings__service_phase_writing
+import it.maicol07.gamerlogue.extensions.runCatchingCancellable
 import it.maicol07.gamerlogue.services.DataSource
 import it.maicol07.gamerlogue.services.ExternalGameRef
 import it.maicol07.gamerlogue.services.LibrarySync
@@ -457,7 +458,7 @@ class ServiceWebViewSession internal constructor(
             if (credential.isBlank()) {
                 source.default
             } else {
-                runCatching { source.fetch(credential) }
+                runCatchingCancellable { source.fetch(credential) }
                     .onFailure { Logger.w(throwable = it) { "API read failed for ${state.lastLoadedUrl}" } }
                     .getOrDefault(source.default)
             }
