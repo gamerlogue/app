@@ -42,6 +42,13 @@ import it.maicol07.gamerlogue.extensions.getDisplayLanguage
 import it.maicol07.gamerlogue.extensions.getFlag
 import org.jetbrains.compose.resources.stringResource
 
+// IGDB language support type ids.
+private const val SUBTITLES_SUPPORT_TYPE = 2
+private const val INTERFACE_SUPPORT_TYPE = 3
+
+private const val LANGUAGE_COLUMN_WEIGHT = 2.5f
+private val SupportedColor = Color(0xFF4CAF50)
+
 private data class LanguageSupportRow(
     val name: String,
     val flag: androidx.compose.ui.graphics.vector.ImageVector?,
@@ -74,14 +81,14 @@ fun LanguagesBottomSheet(
 
                 for (s in supports) {
                     val typeId = s.language_support_type?.id?.toInt()
-                    val typeName = s.language_support_type?.name?.lowercase() ?: ""
+                    val typeName = s.language_support_type?.name?.lowercase().orEmpty()
                     if (typeId == 1 || "audio" in typeName || "voice" in typeName) {
                         hasAudio = true
                     }
-                    if (typeId == 2 || "subtitle" in typeName) {
+                    if (typeId == SUBTITLES_SUPPORT_TYPE || "subtitle" in typeName) {
                         hasSubtitles = true
                     }
-                    if (typeId == 3 || "interface" in typeName) {
+                    if (typeId == INTERFACE_SUPPORT_TYPE || "interface" in typeName) {
                         hasInterface = true
                     }
                 }
@@ -126,7 +133,7 @@ fun LanguagesBottomSheet(
                     Text(
                         text = stringResource(Res.string.game__details_languages).uppercase(),
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                        modifier = Modifier.weight(2.5f)
+                        modifier = Modifier.weight(LANGUAGE_COLUMN_WEIGHT)
                     )
                     Text(
                         text = stringResource(Res.string.game__languages_audio).uppercase(),
@@ -165,7 +172,7 @@ fun LanguagesBottomSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
-                        modifier = Modifier.weight(2.5f),
+                        modifier = Modifier.weight(LANGUAGE_COLUMN_WEIGHT),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -219,7 +226,7 @@ private fun StatusIcon(enabled: Boolean, modifier: Modifier) {
             Icon(
                 imageVector = Icons.CheckW500Rounded,
                 contentDescription = null,
-                tint = Color(0xFF4CAF50), // Green check
+                tint = SupportedColor,
                 modifier = Modifier.size(20.dp)
             )
         } else {

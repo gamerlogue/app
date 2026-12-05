@@ -52,6 +52,7 @@ import gamerlogue.sharedui.generated.resources.game__seasons_title
 import gamerlogue.sharedui.generated.resources.game__parent_games_title
 import gamerlogue.sharedui.generated.resources.game__ports_title
 import gamerlogue.sharedui.generated.resources.game__remakes_remasters_title
+import gamerlogue.sharedui.generated.resources.game__seasons_title
 import gamerlogue.sharedui.generated.resources.game__show_less
 import gamerlogue.sharedui.generated.resources.game__show_more
 import gamerlogue.sharedui.generated.resources.game__similar_games_title
@@ -466,7 +467,7 @@ private fun RelatedGamesRow(gamesList: List<Game>, onGameClick: (Game) -> Unit) 
         val metadata = ReleaseDate(date = relatedGame.first_release_date).displayDate()
         GameCoverCard(
             game = relatedGame,
-            metadata = listOfNotNull(metadata),
+            metadata = listOf(metadata),
             showTitle = true,
             modifier = Modifier.maskClip(MaterialTheme.shapes.extraLarge),
             onClick = onGameClick

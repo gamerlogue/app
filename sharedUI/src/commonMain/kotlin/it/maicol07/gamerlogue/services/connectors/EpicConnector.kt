@@ -25,7 +25,7 @@ import it.maicol07.gamerlogue.services.webRefs
  * store's GraphQL POSTed same-origin from a store page, and written per-game by opening each product
  * page and clicking its bookmark button (like PSN).
  */
-class EpicConnector(private val api: EpicApi) :
+class EpicConnector(api: EpicApi) :
     ServiceConnector(ExternalService.EPIC, host = "epicgames.com", externalGameSource = 26) {
     override val loginUrl = "https://www.epicgames.com/id/login"
 

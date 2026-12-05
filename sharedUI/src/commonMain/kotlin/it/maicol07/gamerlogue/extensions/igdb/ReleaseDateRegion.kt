@@ -17,6 +17,7 @@ import gamerlogue.sharedui.generated.resources.region__worldwide
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
+@Suppress("MagicNumber") // IGDB ids.
 val ReleaseDateRegion.localizedName: String
     @Composable
     get() {

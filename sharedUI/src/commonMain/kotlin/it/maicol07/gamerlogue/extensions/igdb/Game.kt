@@ -75,8 +75,11 @@ val NON_LIBRARY_GAME_TYPES: List<GameCategoryEnum> =
 val STANDALONE_CONTENT_GAME_TYPES: List<GameCategoryEnum> =
     listOf(GameCategoryEnum.EPISODE, GameCategoryEnum.SEASON, GameCategoryEnum.UPDATE, GameCategoryEnum.MOD)
 
+/** IGDB ratings are 0-100. */
+private const val RATING_TO_SCORE = 10
+
 /** Score (0-10) with one decimal, or null when the game has no rating. */
-fun Game.ratingScore(): String? = rating.takeIf { it > 0.0 }?.let { "%.1f".sprintf(it / 10) }
+fun Game.ratingScore(): String? = rating.takeIf { it > 0.0 }?.let { "%.1f".sprintf(it / RATING_TO_SCORE) }
 
 /** Star + score (0-10), or null when the game has no rating. */
 fun Game.ratingLabel(): String? = ratingScore()?.let { "★ $it" }

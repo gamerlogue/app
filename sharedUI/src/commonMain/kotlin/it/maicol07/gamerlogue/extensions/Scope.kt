@@ -44,7 +44,7 @@ suspend fun <R : Resource> Scope<R>.forEachPage(onPage: suspend (List<R>) -> Uni
     val seen = mutableSetOf<String?>()
     var total: Int? = null
     var page = 1
-    repeat(MaxPages) {
+    repeat(MaxPages) { _ ->
         val result = pageNumber(page).all()
         total = total ?: result.totalItems
         val fresh = result.data.filter { seen.add(it.id) }

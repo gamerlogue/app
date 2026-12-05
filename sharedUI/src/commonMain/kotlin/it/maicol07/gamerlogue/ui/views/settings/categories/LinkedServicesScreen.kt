@@ -239,7 +239,9 @@ private fun LinkedServicesContent(
                     onDisconnect = { viewModel.disconnect(service) },
                     onResyncIds = if (state.connected && service == ExternalService.BACKLOGGERY) {
                         { navigateToSync(service, ServiceSyncAction.RESYNC_IDS) }
-                    } else null,
+                    } else {
+                        null
+                    },
                 )
             }
         val serviceActions: @Composable (ExternalService, Int, Modifier) -> Unit = { service, segmentOffset, modifier ->

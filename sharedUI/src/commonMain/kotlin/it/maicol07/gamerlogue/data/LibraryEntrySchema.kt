@@ -59,7 +59,7 @@ interface LibraryEntrySchema {
     val reviewSections: List<ReviewSection>
         get() = (ratingDetails as? Map<*, *>).orEmpty().mapNotNull { (key, value) ->
             if (key !is String || value !is Map<*, *>) return@mapNotNull null
-            ReviewSection(key, (value["rating"] as? Number)?.toDouble(), value["review"] as? String ?: "")
+            ReviewSection(key, (value["rating"] as? Number)?.toDouble(), (value["review"] as? String).orEmpty())
         }
 
     enum class CompletionStatus(val displayName: StringResource) {

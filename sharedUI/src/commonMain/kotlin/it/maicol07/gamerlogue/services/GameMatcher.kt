@@ -236,7 +236,6 @@ class GameMatcher(
         return byUid
     }
 
-    /** Exact match for services whose uid is an IGDB value itself ([ServiceConnector.igdbKey]). */
     /** Exact match on the Steam app id a ref carries ([ExternalGameRef.steamAppId]), by ref uid: the same
      *  `external_games` lookup a Steam import does, so the store-URL shape stays defined by [SteamConnector]. */
     private suspend fun matchBySteamAppId(refs: List<ExternalGameRef>): Map<String, Game> {
@@ -270,6 +269,7 @@ class GameMatcher(
         return byUid
     }
 
+    /** Exact match for services whose uid is an IGDB value itself ([ServiceConnector.igdbKey]). */
     private suspend fun matchByIgdbKey(key: IgdbKey, refs: List<ExternalGameRef>): Map<String, Game> = when (key) {
         IgdbKey.GAME_ID -> gamesByIds(refs.mapNotNull { it.uid.toIntOrNull() }).associateBy { it.id.toString() }
         IgdbKey.COVER_IMAGE_ID -> {

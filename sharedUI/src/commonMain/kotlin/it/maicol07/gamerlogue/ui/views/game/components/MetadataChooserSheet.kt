@@ -1,3 +1,5 @@
+@file:Suppress("MatchingDeclarationName")
+
 package it.maicol07.gamerlogue.ui.views.game.components
 
 import androidx.compose.foundation.layout.Arrangement

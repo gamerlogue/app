@@ -61,6 +61,7 @@ class WishlistSyncState(storage: SyncStorage) {
     )
 
     /** IGDB ids on both the [service] wishlist and in the library at a past wishlist sync, and still on one side. */
+    @Suppress("RedundantSuspendModifier") // False positive: detekt has no serialization plugin, `data` resolves wrong.
     suspend fun base(service: ExternalService): Set<Int> = store.data.first()[service].orEmpty()
 
     /** Record the baseline of [service] after a sync that saw [wishlist] on the store and [entries] locally. */
@@ -354,7 +355,7 @@ class LibrarySync(
             OutgoingGame(
                 id,
                 url?.let { connector.uidFromUrl(it) } ?: id.toString(),
-                game?.name ?: "",
+                game?.name.orEmpty(),
                 game?.cover?.image_id,
                 url?.let { connector.normalizePushUrl(it) },
                 onPlatform,

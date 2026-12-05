@@ -23,7 +23,7 @@ import org.koin.core.component.inject
  * profile, or with null the feed of the users the signed-in one follows.
  */
 @KoinViewModel
-class ActivityViewModel(@InjectedParam private val userId: String?) : BaseViewModel() {
+class ActivityViewModel(@InjectedParam userId: String?) : BaseViewModel() {
     private val lookup by inject<IgdbLookup>()
 
     val games: StateFlow<Map<Int, Game>>

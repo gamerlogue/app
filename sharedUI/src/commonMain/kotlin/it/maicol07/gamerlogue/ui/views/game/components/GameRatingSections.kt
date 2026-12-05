@@ -250,7 +250,7 @@ internal fun GameAgeRatings(game: Game) {
             val title = ageRating.displayTitle()
             val logoUrl = ageRating.formattedCoverUrl()
             if (title != null || logoUrl != null) {
-                ageRating to (title ?: "")
+                ageRating to title.orEmpty()
             } else {
                 null
             }

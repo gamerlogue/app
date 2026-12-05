@@ -22,7 +22,7 @@ import it.maicol07.gamerlogue.services.webRefs
  * GraphQL). All from Kotlin (no browser CORS). Matching falls back to names (`external_game_source=36`;
  * no store-URL template — npCommunicationId isn't an IGDB-indexed URL).
  */
-class PsnConnector(private val api: PsnApi) :
+class PsnConnector(api: PsnApi) :
     ServiceConnector(ExternalService.PLAYSTATION, host = "playstation.com", externalGameSource = 36) {
 
     override val platformFamily = 1 // IGDB platform_family: PlayStation

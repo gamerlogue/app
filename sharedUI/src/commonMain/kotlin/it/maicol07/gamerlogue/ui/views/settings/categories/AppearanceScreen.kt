@@ -66,6 +66,9 @@ import it.maicol07.gamerlogue.ui.views.settings.components.SingleChoiceAlertDial
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
+/** Theme, device colors and language rows. */
+private const val SEGMENTS_WITH_DEVICE_COLORS = 3
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Branch(RootTree::class, metadata = DetailPaneMetadata::class)
 @Composable
@@ -81,7 +84,7 @@ fun AppearanceView() {
 
     // The device colors row only exists on some platforms, so the segment count follows it.
     val showDynamicColors = getPlatform().supportsDeviceColors()
-    val count = if (showDynamicColors) 3 else 2
+    val count = if (showDynamicColors) SEGMENTS_WITH_DEVICE_COLORS else SEGMENTS_WITH_DEVICE_COLORS - 1
 
     ScreenScaffold(title = Res.string.settings__appearance) {
         Column(
@@ -179,7 +182,7 @@ private fun ThemeSection(theme: AppTheme, onThemeSelected: (AppTheme) -> Unit, s
                 MaterialTheme.colorScheme.onPrimaryContainer
             )
         },
-        itemTitleMap = { themeStrings[it]!! },
+        itemTitleMap = { themeStrings.getValue(it) },
         colors = ListItemDefaults.expressiveSegmentedColors(),
         shapes = shapes
     )

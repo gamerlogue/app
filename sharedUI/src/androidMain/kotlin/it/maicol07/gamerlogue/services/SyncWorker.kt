@@ -141,7 +141,7 @@ class WorkManagerSyncScheduler(context: Context) : SyncScheduler {
         workManager.getWorkInfosForUniqueWorkFlow(PUSH_WORK),
     ) { wait, push ->
         wait.firstOrNull { it.state == WorkInfo.State.ENQUEUED }?.nextScheduleTimeMillis
-            ?: 0L.takeIf { push.any { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.BLOCKED } }
+            ?: 0L.takeIf { push.any { work -> work.state == WorkInfo.State.ENQUEUED || work.state == WorkInfo.State.BLOCKED } }
     }
 
     // Long.MAX_VALUE: nothing planned (the work is running, or blocked).

@@ -76,7 +76,7 @@ fun GameListView(
 ) {
     val navigationState = LocalNavigationState.current
     val picks = koinInject<GamePicks>()
-    var selected by rememberSaveable { mutableStateOf(listOf<Int>()) }
+    var selected by rememberSaveable { mutableStateOf(emptyList<Int>()) }
 
     fun finishPick(request: String, ids: List<Int>) {
         picks.deliver(request, ids)

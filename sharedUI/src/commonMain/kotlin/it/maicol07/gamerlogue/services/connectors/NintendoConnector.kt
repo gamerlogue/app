@@ -27,7 +27,7 @@ import it.maicol07.gamerlogue.services.webRefs
  * ponytail: like PSN/Xbox/Epic, the injected JS and endpoints below are best-effort and tuned live on the
  * Android WebView; Nintendo exposes no clean same-origin JSON like GOG/Steam.
  */
-class NintendoConnector(private val api: NintendoApi) :
+class NintendoConnector(api: NintendoApi) :
     ServiceConnector(ExternalService.NINTENDO, host = "nintendo.com", externalGameSource = 0) {
     // IGDB platform_family for Nintendo (PS=1, Xbox=2). Only used to flag on-platform wishlist pushes.
     // ponytail: confirm the real id against IGDB's platform_family endpoint; wrong value only mis-flags onPlatform.

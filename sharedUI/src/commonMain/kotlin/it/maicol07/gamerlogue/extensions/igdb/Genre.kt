@@ -4,30 +4,30 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import at.released.igdbclient.model.Genre
 import gamerlogue.sharedui.generated.resources.Res
+import gamerlogue.sharedui.generated.resources.genre__adventure
+import gamerlogue.sharedui.generated.resources.genre__arcade
+import gamerlogue.sharedui.generated.resources.genre__card_board
 import gamerlogue.sharedui.generated.resources.genre__fighting
+import gamerlogue.sharedui.generated.resources.genre__hack_and_slash
+import gamerlogue.sharedui.generated.resources.genre__indie
+import gamerlogue.sharedui.generated.resources.genre__moba
 import gamerlogue.sharedui.generated.resources.genre__music
+import gamerlogue.sharedui.generated.resources.genre__pinball
 import gamerlogue.sharedui.generated.resources.genre__platform
 import gamerlogue.sharedui.generated.resources.genre__point_and_click
 import gamerlogue.sharedui.generated.resources.genre__puzzle
+import gamerlogue.sharedui.generated.resources.genre__quiz
 import gamerlogue.sharedui.generated.resources.genre__racing
 import gamerlogue.sharedui.generated.resources.genre__rpg
 import gamerlogue.sharedui.generated.resources.genre__rts
+import gamerlogue.sharedui.generated.resources.genre__shooter
 import gamerlogue.sharedui.generated.resources.genre__simulation
 import gamerlogue.sharedui.generated.resources.genre__sport
 import gamerlogue.sharedui.generated.resources.genre__strategy
-import gamerlogue.sharedui.generated.resources.genre__tbs
 import gamerlogue.sharedui.generated.resources.genre__tactical
-import gamerlogue.sharedui.generated.resources.genre__hack_and_slash
-import gamerlogue.sharedui.generated.resources.genre__quiz
-import gamerlogue.sharedui.generated.resources.genre__pinball
-import gamerlogue.sharedui.generated.resources.genre__adventure
-import gamerlogue.sharedui.generated.resources.genre__indie
-import gamerlogue.sharedui.generated.resources.genre__arcade
-import gamerlogue.sharedui.generated.resources.genre__visual_novel
-import gamerlogue.sharedui.generated.resources.genre__card_board
-import gamerlogue.sharedui.generated.resources.genre__moba
-import gamerlogue.sharedui.generated.resources.genre__shooter
+import gamerlogue.sharedui.generated.resources.genre__tbs
 import gamerlogue.sharedui.generated.resources.genre__unknown
+import gamerlogue.sharedui.generated.resources.genre__visual_novel
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Book4W500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.ConversionPathW500Rounded
@@ -54,6 +54,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Web
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
+@Suppress("MagicNumber") // IGDB ids.
 val Genre.localizedName: String
     @Composable
     get() {
@@ -113,4 +114,3 @@ val Genre.icon: ImageVector?
         36 -> Icons.StadiumW500Rounded
         else -> null
     }
-

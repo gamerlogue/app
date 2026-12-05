@@ -1,3 +1,5 @@
+@file:Suppress("MatchingDeclarationName")
+
 package it.maicol07.gamerlogue.ui.views.settings.categories
 
 import androidx.compose.foundation.lazy.LazyListScope
@@ -136,4 +138,3 @@ private fun LazyListScope.statusSections(
 
 /** Only confident matches of games not already in the library can be selected. */
 private val LibraryImportViewModel.Row.isSelectable: Boolean get() = confident && !alreadyPresent
-

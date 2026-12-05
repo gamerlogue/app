@@ -116,7 +116,13 @@ private sealed interface TimelineRow {
  */
 @Branch(RootTree::class, metadata = ListPaneMetadata::class)
 @Composable
-fun Calendar() = if (isAuthenticated()) CalendarScreen() else ScreenScaffold(title = Res.string.nav__calendar) { LoginView() }
+fun Calendar() = if (isAuthenticated()) {
+    CalendarScreen()
+} else {
+    ScreenScaffold(title = Res.string.nav__calendar) {
+        LoginView()
+    }
+}
 
 @Composable
 private fun CalendarScreen(viewModel: CalendarViewModel = koinViewModel()) {
@@ -265,7 +271,7 @@ private fun CalendarTimeline(
             rows.forEach { row ->
                 when (row) {
                     is TimelineRow.Month -> stickyHeader(key = "month-${row.firstDay.year}-${row.firstDay.month}") {
-                        MonthHeader(row.firstDay, Modifier.onSizeChanged { monthHeaderHeight = it.height })
+                        MonthHeader(row.firstDay, Modifier.onSizeChanged { size -> monthHeaderHeight = size.height })
                     }
                     is TimelineRow.Day -> item(key = row.day.toString()) {
                         TimelineDay(

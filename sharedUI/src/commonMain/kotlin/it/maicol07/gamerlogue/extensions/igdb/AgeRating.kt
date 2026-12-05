@@ -17,7 +17,11 @@ fun AgeRating.displayTitle(): String? {
 fun AgeRating.formattedCoverUrl(): String? {
     val url = rating_cover_url
     if (url.isBlank()) return igdbRatingIconUrl()
-    val fullUrl = if (url.startsWith("//")) "https:$url" else if (!url.startsWith("http")) "https://$url" else url
+    val fullUrl = when {
+        url.startsWith("//") -> "https:$url"
+        !url.startsWith("http") -> "https://$url"
+        else -> url
+    }
     return fullUrl.replace("t_thumb", "t_rating_cover").replace("t_micro", "t_rating_cover")
 }
 

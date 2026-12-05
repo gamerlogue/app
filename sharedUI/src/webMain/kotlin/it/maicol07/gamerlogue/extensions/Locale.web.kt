@@ -9,9 +9,6 @@ import kotlin.js.js
 private val langType: JsAny = js("({ type: 'language' })")
 
 @OptIn(ExperimentalWasmJsInterop::class)
-private val regionType: JsAny = js("({ type: 'region' })")
-
-@OptIn(ExperimentalWasmJsInterop::class)
 actual fun Locale.getDisplayLanguage(inLocale: Locale): String? {
     val targetLanguage = language
     val localeTag = inLocale.asLanguageTag()
@@ -40,4 +37,3 @@ private external class Intl {
         fun of(code: String): String
     }
 }
-

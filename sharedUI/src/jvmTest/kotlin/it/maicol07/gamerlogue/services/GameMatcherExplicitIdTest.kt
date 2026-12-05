@@ -65,7 +65,6 @@ class GameMatcherExplicitIdTest : StringSpec({
         runTest {
             Dispatchers.setMain(StandardTestDispatcher(testScheduler))
             val preferences = Preferences.userRoot().node("gamerlogue-tests/${UUID.randomUUID()}")
-            val settings = PreferencesSettings(preferences)
             val reporter = ExceptionReporter()
             val matcher = GameMatcher(IdFixtureIgdb(), reporter, MatchMemory(testSyncStorage(Dispatchers.Main)))
             val library = LibrarySync(
@@ -152,7 +151,12 @@ class GameMatcherExplicitIdTest : StringSpec({
                     override suspend fun run(step: WebStep): List<ExternalGameRef> {
                         writes++
                         if (excludeKnown) step.script shouldNotContain "bg-100" else step.script shouldContain "bg-100"
-                        if (confirmUnknown) step.script shouldContain "bg-unknown" else step.script shouldNotContain "bg-unknown"
+                        if (confirmUnknown) {
+                            step.script shouldContain "bg-unknown"
+                        } else {
+                            step.script shouldNotContain
+                                "bg-unknown"
+                        }
                         return listOfNotNull(
                             ExternalGameRef("bg-100", gameId = 42).takeUnless { excludeKnown },
                             ExternalGameRef("bg-unknown", gameId = 7).takeIf { confirmUnknown },

@@ -192,8 +192,11 @@ class LibraryImportViewModel(
                 }
             }
             // Games synced before keep their confirmed match instead of being matched again.
-            val known =
-                if (mode == ImportMode.SYNC || mode == ImportMode.ID_SYNC) trackerSync.knownGames(service, refs) else emptyMap()
+            val known = if (mode == ImportMode.SYNC || mode == ImportMode.ID_SYNC) {
+                trackerSync.knownGames(service, refs)
+            } else {
+                emptyMap()
+            }
             update {
                 copy(
                     processed = known.size,
@@ -273,7 +276,11 @@ class LibraryImportViewModel(
         viewModelScope.launch {
             // Same rule as the automatic matching: an edition is accepted through its base game.
             val game = matcher.gamesByIds(listOf(id)).firstOrNull { it.id.toInt() == id && it.isMatchable }
-            if (game != null) chooseMatch(index, game) else update { copy(editingIndex = editingIndex.takeUnless { it == index }) }
+            if (game != null) {
+                chooseMatch(index, game)
+            } else {
+                update { copy(editingIndex = editingIndex.takeUnless { it == index }) }
+            }
         }
     }
 
@@ -352,16 +359,20 @@ class LibraryImportViewModel(
         val games = included.mapNotNull { it.game }
         // Read now rather than at preview time, so what changed in the meantime isn't overwritten.
         val entries = loadLibrary()
-        val count = if (games.isEmpty()) 0 else when (mode) {
-            ImportMode.OWNED -> librarySync.importOwned(connector, games, entries)
-            ImportMode.WISHLIST -> librarySync.importWishlist(connector, games, entries)
-            // Only games not in the library yet are selectable, so this just creates them.
-            ImportMode.TRACKED -> librarySync.applyStatuses(
-                included.mapNotNull { row -> row.game?.let { it to (row.ref.status ?: GameLibraryStatus.BACKLOG) } },
-                entries,
-            )
+        val count = if (games.isEmpty()) {
+            0
+        } else {
+            when (mode) {
+                ImportMode.OWNED -> librarySync.importOwned(connector, games, entries)
+                ImportMode.WISHLIST -> librarySync.importWishlist(connector, games, entries)
+                // Only games not in the library yet are selectable, so this just creates them.
+                ImportMode.TRACKED -> librarySync.applyStatuses(
+                    included.mapNotNull { row -> row.game?.let { it to (row.ref.status ?: GameLibraryStatus.BACKLOG) } },
+                    entries,
+                )
 
-            ImportMode.SYNC, ImportMode.ID_SYNC -> error("sync confirmation is handled above")
+                ImportMode.SYNC, ImportMode.ID_SYNC -> error("sync confirmation is handled above")
+            }
         }
         librarySync.importReviews(matchedRefs(), entries)
         if (mode == ImportMode.WISHLIST) finishWishlist(count, entries)
@@ -425,7 +436,8 @@ class LibraryImportViewModel(
         update { copy(importing = true) }
         // Read now: the plan may have been open for a while.
         val entries = loadLibrary()
-        val pulled = trackerSync.pull(service, rows.filter { it.choice == SyncSide.REMOTE }.map { it.change }, entries, confirmedRemote())
+        val incoming = rows.filter { it.choice == SyncSide.REMOTE }.map { it.change }
+        val pulled = trackerSync.pull(service, incoming, entries, confirmedRemote())
         trackerSync.record(service, agreed)
         val outgoing = trackerSync.outgoing(rows.filter { it.choice == SyncSide.LOCAL }.map { it.change }, entries)
         trackerSync.pendingWrites[service] = outgoing

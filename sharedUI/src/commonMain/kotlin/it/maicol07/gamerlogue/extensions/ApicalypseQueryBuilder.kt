@@ -8,7 +8,6 @@ import at.released.igdbclient.dsl.field.field
 import at.released.igdbclient.model.Game
 import it.maicol07.gamerlogue.extensions.igdb.BUNDLE_OR_ADDON_GAME_TYPES
 import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 
 fun ApicalypseQueryBuilder.sort(field: IgdbRequestField<*>, order: SortOrder) {
     this.sort(field.igdbFullName, order)
@@ -41,7 +40,7 @@ class ApicalypseQueryBuilderWhereBuilder {
     fun raw(clause: String) = wheres.add(clause)
 
     /** Apicalypse rejects a bare string operand: `name ~ *foo*` is a syntax error, `name ~ *"foo"*` is not. */
-    private fun String.quoted() = "\"${replace("\"", "")}\""
+    private fun String.quoted() = """"${replace("\"", "")}""""
 
     fun or(other: ApicalypseQueryBuilderWhereBuilder.() -> Unit) {
         val otherWheres = ApicalypseQueryBuilderWhereBuilder()
@@ -97,6 +96,7 @@ class ApicalypseQueryBuilderWhereBuilder {
     fun String.isNotNull() = wheres.add("$this != null")
 
     /** The value exists within the list (AND between values). */
+    @Suppress("FunctionNaming") // Mirrors the Apicalypse `in` operator.
     infix fun String.`in`(values: Collection<String>) = wheres.add("$this = [${values.joinToString(",")}]")
 
     /** The value does not exist within the list (AND between values). */
@@ -156,6 +156,7 @@ class ApicalypseQueryBuilderWhereBuilder {
     fun IgdbRequestField<*>.isNotNull() = this.igdbFullName.isNotNull()
 
     /** @see it.maicol07.gamerlogue.extensions.ApicalypseQueryBuilderWhereBuilder.in */
+    @Suppress("FunctionNaming") // Mirrors the Apicalypse `in` operator.
     infix fun IgdbRequestField<*>.`in`(values: Collection<String>) = this.igdbFullName `in` values
 
     /** @see it.maicol07.gamerlogue.extensions.ApicalypseQueryBuilderWhereBuilder.notIn */
@@ -223,6 +224,7 @@ class ApicalypseQueryBuilderWhereBuilder {
     fun IgdbRequestFieldDsl<*, *>.isNotNull() = (this.all.parent ?: this.all).isNotNull()
 
     /** @see it.maicol07.gamerlogue.extensions.ApicalypseQueryBuilderWhereBuilder.in */
+    @Suppress("FunctionNaming") // Mirrors the Apicalypse `in` operator.
     infix fun IgdbRequestFieldDsl<*, *>.`in`(values: Collection<String>) = (this.all.parent ?: this.all) `in` values
 
     /** @see it.maicol07.gamerlogue.extensions.ApicalypseQueryBuilderWhereBuilder.notIn */
@@ -244,11 +246,11 @@ class ApicalypseQueryBuilderWhereBuilder {
 
 // Utility filters
 fun ApicalypseQueryBuilderWhereBuilder.alreadyReleased() {
-    Game.field.first_release_date lessThan (Clock.System.now().toEpochMilliseconds() / 1000)
+    Game.field.first_release_date lessThan Clock.System.now().epochSeconds
 }
 
 fun ApicalypseQueryBuilderWhereBuilder.notYetReleased() {
-    Game.field.first_release_date greaterThan (Clock.System.now().toEpochMilliseconds() / 1000)
+    Game.field.first_release_date greaterThan Clock.System.now().epochSeconds
 }
 
 /**

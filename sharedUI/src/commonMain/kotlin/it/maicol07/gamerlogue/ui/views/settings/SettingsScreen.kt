@@ -289,7 +289,9 @@ private fun SettingsEntryItem(entry: SettingsEntry, index: Int, count: Int) {
         subtitle = entry.summary?.let { { Text(stringResource(it)) } },
         onClick = entry.onClick,
         icon = { SectionIcon(entry.icon, entry.iconShape, entry.iconContainerColor, entry.iconColor) },
-        action = if (entry.destructive) null else {
+        action = if (entry.destructive) {
+            null
+        } else {
             { Icon(Icons.KeyboardArrowRightW500Rounded, null) }
         },
         shapes = ListItemDefaults.expressiveSegmentedShapes(index, count),

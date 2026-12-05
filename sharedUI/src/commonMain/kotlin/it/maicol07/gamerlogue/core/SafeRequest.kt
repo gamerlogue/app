@@ -18,8 +18,8 @@ suspend fun <T> ExceptionReporter.safeRequest(expectedErrorCodes: Set<String>, r
  */
 suspend fun <T> ExceptionReporter.safeRequest(isExpected: (String) -> Boolean, request: suspend () -> T) = runCatching {
     request()
-}.also {
-    val error = it.getError() ?: return@also
+}.also { result ->
+    val error = result.getError() ?: return@also
     // Client libraries may wrap cancellation, but it must still escape instead of being reported.
     generateSequence(error) { it.cause }
         .filterIsInstance<CancellationException>()

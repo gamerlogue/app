@@ -41,9 +41,10 @@ import io.github.kingsword09.symbolcraft.symbols.icons.svgl.Icons as SvglIcons
 /**
  * Returns the [ImageVector] for the [Platform] if available from SimpleIcons / SVGL vector icon sets.
  */
+@Suppress("CyclomaticComplexMethod") // A lookup table.
 fun Platform.vectorIcon(): ImageVector? {
     val platformName = name
-    val pSlug = slug.orEmpty()
+    val pSlug = slug
 
     return when {
         // PlayStation family

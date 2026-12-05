@@ -50,9 +50,7 @@ class GamerlogueAuthenticator(private val context: Context) : AbstractAccountAut
     override fun editProperties(
         response: AccountAuthenticatorResponse?,
         accountType: String?
-    ): Bundle {
-        return Bundle()
-    }
+    ): Bundle = Bundle()
 
     // We don't support confirming credentials
     override fun confirmCredentials(
@@ -76,4 +74,3 @@ class GamerlogueAuthenticator(private val context: Context) : AbstractAccountAut
         features: Array<out String>?
     ) = Bundle().apply { putBoolean(AccountManager.KEY_BOOLEAN_RESULT, false) }
 }
-

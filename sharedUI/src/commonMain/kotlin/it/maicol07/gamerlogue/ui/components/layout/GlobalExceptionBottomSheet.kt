@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -47,11 +46,11 @@ import androidx.compose.ui.unit.dp
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.exception__action_close
 import gamerlogue.sharedui.generated.resources.exception__action_dismiss
+import gamerlogue.sharedui.generated.resources.exception__count
 import gamerlogue.sharedui.generated.resources.exception__details_copy
 import gamerlogue.sharedui.generated.resources.exception__details_hide
 import gamerlogue.sharedui.generated.resources.exception__details_show
 import gamerlogue.sharedui.generated.resources.exception__fallback_message
-import gamerlogue.sharedui.generated.resources.exception__count
 import gamerlogue.sharedui.generated.resources.exception__generic_error
 import gamerlogue.sharedui.generated.resources.exception__hint_network
 import gamerlogue.sharedui.generated.resources.exception__title
@@ -68,6 +67,8 @@ import it.maicol07.gamerlogue.ui.components.HintCard
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+
+private const val EXPANDED_ARROW_ROTATION = 90f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -160,7 +161,7 @@ fun GlobalExceptionBottomSheet(
                             onClick = { showDetails = !showDetails }
                         ) {
                             val rotate by animateFloatAsState(
-                                if (showDetails) 90f else 0f,
+                                if (showDetails) EXPANDED_ARROW_ROTATION else 0f,
                                 label = "RotateDetailsArrow"
                             )
                             ButtonIcon(
@@ -188,7 +189,7 @@ fun GlobalExceptionBottomSheet(
                                     shapes = IconButtonDefaults.shapes(),
                                     onClick = {
                                         scope.launch {
-                                            // TODO: multiplatform clipboard — https://youtrack.jetbrains.com/issue/CMP-7624
+                                            // Platform clip entries until multiplatform clipboard support: https://youtrack.jetbrains.com/issue/CMP-7624
                                             clipboard.setClipEntry(clipEntryFor(details))
                                         }
                                     }
