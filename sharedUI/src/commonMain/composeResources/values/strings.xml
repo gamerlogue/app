@@ -1037,6 +1037,8 @@
     <string name="library__saved_as">Saved to %1$s</string>
     <string name="library__removed">Removed from your library</string>
     <string name="library__review_saved">Review saved</string>
+    <string name="events__reminder_added">We'll remind you %1$d minutes before it starts</string>
+    <string name="events__reminder_removed">Reminder removed</string>
     <string name="settings__notifications">Notifications</string>
     <string name="settings__notifications_summary">What notifies you, and the events you follow</string>
     <string name="settings__notifications_system">Notification types</string>

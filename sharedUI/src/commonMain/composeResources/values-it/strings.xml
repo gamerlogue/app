@@ -1045,6 +1045,8 @@
     <string name="library__saved_as">Salvato in %1$s</string>
     <string name="library__removed">Rimosso dalla tua libreria</string>
     <string name="library__review_saved">Recensione salvata</string>
+    <string name="events__reminder_added">Te lo ricorderemo %1$d minuti prima dell'inizio</string>
+    <string name="events__reminder_removed">Promemoria rimosso</string>
     <string name="settings__notifications">Notifiche</string>
     <string name="settings__notifications_summary">Cosa ti notifica e gli eventi che segui</string>
     <string name="settings__notifications_system">Tipi di notifica</string>
