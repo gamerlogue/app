@@ -39,6 +39,7 @@ import it.maicol07.gamerlogue.extensions.notYetReleased
 import it.maicol07.gamerlogue.extensions.sort
 import it.maicol07.gamerlogue.extensions.userEntries
 import it.maicol07.gamerlogue.extensions.where
+import it.maicol07.gamerlogue.services.EventGamesStream
 import it.maicol07.gamerlogue.ui.views.discover.DiscoverSection
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import kotlinx.coroutines.Job
@@ -208,6 +209,7 @@ class GameListViewModel(
     val filterOptions = FilterOptions(viewModelScope, preset?.knownOptions.orEmpty())
 
     private val igdb: IgdbClient by inject()
+    private val eventGamesStream: EventGamesStream by inject()
     private var offset = 0
     private var loadJob: Job? = null
     private var searchJob: Job? = null
@@ -221,6 +223,40 @@ class GameListViewModel(
     init {
         load(reset = true)
         preset?.let { viewModelScope.launch { fetchPresetDetails(it) } }
+        eventId?.let { id ->
+            viewModelScope.launch { eventGamesStream.gameIds(id).collect { onEventGamesChanged(id, it) } }
+        }
+    }
+
+    /**
+     * Merges the event's new game list into the loaded one, in place, so the grid keeps its scroll:
+     * the ids already paged in stay as many, games no longer in the event go, and only the ones new to
+     * that range are fetched; the rest pages in as usual. A null [pushed] list (the stream reconnected)
+     * is re-read from the event.
+     *
+     * It runs after any load in flight, which would otherwise page from the old list, and holds
+     * `loading` meanwhile, so scrolling cannot start another; a filter change still cancels it.
+     */
+    private fun onEventGamesChanged(eventId: Int, pushed: List<Int>?) {
+        val previous = loadJob
+        update { copy(loading = true) }
+        loadJob = viewModelScope.launch {
+            previous?.join()
+            val oldIds = eventGameIds.orEmpty()
+            val ids = pushed ?: fetchEvent(eventId)
+            if (ids == null) {
+                update { copy(loading = false) }
+                return@launch
+            }
+            eventGameIds = ids
+            // A partial last page leaves `offset` at its start: once the end is reached, all of it is loaded.
+            offset = if (state.endReached) ids.size else offset
+            val loadedIds = ids.take(offset)
+            val newIds = loadedIds - oldIds.toSet()
+            val fetched = if (newIds.isEmpty()) emptyList() else fetchGames(state.filterState, newIds, 0).orEmpty()
+            val gamesById = (state.games + fetched).associateBy { it.id.toInt() }
+            update { copy(games = loadedIds.mapNotNull(gamesById::get), loading = false, endReached = ids.size <= offset) }
+        }
     }
 
     /**
@@ -459,12 +495,12 @@ class GameListViewModel(
      * ponytail: no cap handling — if an event ever exceeds what IGDB expands, the tail is missing.
      */
     private suspend fun eventGameIdPage(eventId: Int, offset: Int): List<Int> {
-        val ids = eventGameIds ?: fetchEvent(eventId).also { eventGameIds = it }
+        val ids = eventGameIds ?: fetchEvent(eventId).orEmpty().also { eventGameIds = it }
         return ids.drop(offset).take(PAGE_SIZE)
     }
 
-    /** Loads the event, publishes it for the header and returns its game ids. */
-    private suspend fun fetchEvent(eventId: Int): List<Int> {
+    /** Loads the event, publishes it for the header and returns its game ids; null when the request fails. */
+    private suspend fun fetchEvent(eventId: Int): List<Int>? {
         val result = safeRequest {
             igdb.getEvents {
                 fields(
@@ -482,7 +518,7 @@ class GameListViewModel(
                 where { Event.field.id equalTo eventId.toString() }
             }
         }
-        val event = result.get()?.events?.firstOrNull() ?: return emptyList()
+        val event = result.get()?.events?.firstOrNull() ?: return null
         update { copy(event = event) }
         return event.games.map { it.id.toInt() }
     }
