@@ -798,6 +798,58 @@ until the matching `*-Reset`. Cached scores are served either way; the rest is `
 
 ---
 
+## Site times to beat: `GET /games/{igdbId}/time_to_beat`
+
+**Plain JSON**, **no authentication**, same rate limit and same `404` as `review_scores`.
+
+The game's average completion times on HowLongToBeat, looked up by the server from the IGDB game's
+name and first release year with `review_scores`' matching rules (fetched server-side, never taken
+from the client). No match, or a failing HLTB, is `null`; inside it, a time HLTB has no submissions
+for is `null`. Times are **seconds**.
+
+| Field | Content |
+|---|---|
+| `howlongtobeat.main` | Main Story (`comp_main`) |
+| `howlongtobeat.main_extra` | Main + Extras (`comp_plus`) |
+| `howlongtobeat.completionist` | Completionist (`comp_100`) |
+
+Source: HowLongToBeat has no public API; the site's own search (the endpoint its Next.js bundle
+calls, whose path and key change with deploys) answers games with `game_name`, `release_world`
+and the `comp_*` averages in seconds (`0` = none: `null`). Not yet verified live. Cache as
+Metacritic's: a match for 24 hours, a miss for 6; timeouts, 5xx and 429 not cached.
+
+```json
+{"howlongtobeat": {"main": 81000, "main_extra": 140400, "completionist": 343800}}
+```
+
+---
+
+## Event streaming (WebSocket)
+
+Live changes to an IGDB event's game list, pushed while the event runs. **Pusher protocol 7**
+served by Laravel Reverb, **no authentication**: public channels only, same data as the `events`
+IGDB proxy endpoint.
+
+- Connect: `wss://<API host>/app/<REVERB_APP_KEY>?protocol=7&client=<name>&version=<v>`. The server
+  answers `pusher:connection_established`; answer its `pusher:ping` with `pusher:pong`, or send
+  your own ping within the activity timeout (30 s).
+- Subscribe: `{"event": "pusher:subscribe", "data": {"channel": "events.<igdbEventId>"}}`.
+- Message: event name `games.updated`, `data` (a JSON-encoded **string**, as Pusher does):
+
+```json
+{"event_id": 42, "games": [1942, 7346]}
+```
+
+`games` is the event's **whole** game list after the change, IGDB game ids, not a diff: replace
+the list, then fetch the games that are new to you. Send it straight to `games`, not through
+`events`: the proxy serves `events` from a cache that may still hold the old list for a few seconds.
+
+Only updates are pushed. Nothing is sent on subscribe: read the current list through the proxy
+first, then rely on the channel. A dropped connection can miss a message: re-read the list after
+reconnecting.
+
+---
+
 ## Choices left to the server
 
 | Topic | Choice |
