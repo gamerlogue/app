@@ -63,7 +63,7 @@ import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
 import it.maicol07.gamerlogue.services.Reminders
 import it.maicol07.gamerlogue.ui.components.SectionIcon
-import it.maicol07.gamerlogue.ui.components.layout.LocalSnackbarHostState
+import it.maicol07.gamerlogue.ui.components.layout.LocalAppSnackbar
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
 import it.maicol07.gamerlogue.ui.components.saveFile
@@ -104,9 +104,8 @@ fun SettingsView(
     var logoutDialogOpen by remember { mutableStateOf(false) }
     var deleteDialogOpen by remember { mutableStateOf(false) }
     val isAuthenticated = isAuthenticated()
-    val snackbar = LocalSnackbarHostState.current
+    val snackbar = LocalAppSnackbar.current
     val scope = rememberCoroutineScope()
-    val exportedMessage = stringResource(Res.string.account__export_done)
     // Only where the app notifies (not the browser): the screen is about notifications.
     val notificationsSupported = koinInject<Reminders>().isSupported
     val groups = listOf(
@@ -162,7 +161,7 @@ fun SettingsView(
                 isAuthenticated,
                 onLogout = { logoutDialogOpen = true },
                 onExport = {
-                    scope.launch { if (viewModel.exportAccount(::saveFile)) snackbar.showSnackbar(exportedMessage) }
+                    scope.launch { if (viewModel.exportAccount(::saveFile)) snackbar.show(Res.string.account__export_done) }
                 },
                 onDelete = { deleteDialogOpen = true },
             )

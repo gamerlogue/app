@@ -6,7 +6,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,9 +29,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.icons.XSim
 import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.icons.YoutubeSimpleIcons
 import it.maicol07.gamerlogue.extensions.igdb.dateTimeRangeLabel
 import it.maicol07.gamerlogue.services.Reminders
-import it.maicol07.gamerlogue.ui.components.layout.LocalSnackbarHostState
-import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.getString
+import it.maicol07.gamerlogue.ui.components.layout.LocalAppSnackbar
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import kotlin.time.Clock
@@ -63,21 +60,15 @@ private fun EventReminderToggle(event: Event) {
     val startsAt = event.start_time?.getEpochSecond() ?: return
     if (!reminders.isSupported || startsAt <= Clock.System.now().epochSeconds) return
     val followed = event.id in followedEvents
-    val snackbar = LocalSnackbarHostState.current
-    val scope = rememberCoroutineScope()
+    val snackbar = LocalAppSnackbar.current
     FilledTonalIconToggleButton(
         checked = followed,
         onCheckedChange = {
             reminders.setFollowed(event, it)
-            snackbar.currentSnackbarData?.dismiss()
-            scope.launch {
-                snackbar.showSnackbar(
-                    if (it) {
-                        getString(Res.string.events__reminder_added, Reminders.EVENT_LEAD.inWholeMinutes)
-                    } else {
-                        getString(Res.string.events__reminder_removed)
-                    }
-                )
+            if (it) {
+                snackbar.show(Res.string.events__reminder_added, Reminders.EVENT_LEAD.inWholeMinutes)
+            } else {
+                snackbar.show(Res.string.events__reminder_removed)
             }
         },
         shapes = IconButtonDefaults.toggleableShapes(),

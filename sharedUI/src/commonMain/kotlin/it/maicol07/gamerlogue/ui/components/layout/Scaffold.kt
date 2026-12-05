@@ -19,7 +19,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import gamerlogue.sharedui.generated.resources.Res
@@ -33,14 +33,8 @@ import it.maicol07.gamerlogue.core.LibraryChanges
 import it.maicol07.gamerlogue.core.UnreadNotifications
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
 import it.maicol07.gamerlogue.ui.navigation.showsNavigationSuite
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.getString
 import org.koin.compose.koinInject
-
-val LocalSnackbarHostState = staticCompositionLocalOf<SnackbarHostState> {
-    error("LocalSnackbarHostState not provided")
-}
 
 /**
  * App shell: owns only the genuinely global chrome — adaptive navigation and the snackbar host.
@@ -60,7 +54,8 @@ fun AppScaffold(
     val navigationSuiteState = rememberNavigationSuiteScaffoldState(
         if (showNavigation) NavigationSuiteScaffoldValue.Visible else NavigationSuiteScaffoldValue.Hidden
     )
-    val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarScope = rememberCoroutineScope()
+    val snackbar = remember { AppSnackbar(SnackbarHostState(), snackbarScope) }
     val signedIn = koinInject<AuthTokenProvider>().session.collectAsStateWithLifecycle().value.userId != null
     val unreadNotifications = koinInject<UnreadNotifications>()
     val unreadCount by unreadNotifications.count.collectAsStateWithLifecycle()
@@ -69,16 +64,11 @@ fun AppScaffold(
     // The user's own library edits, wherever they come from, get a confirmation; a sync's writes don't.
     LaunchedEffect(libraryChanges) {
         libraryChanges.changes.collect { change ->
-            val message = when (change) {
-                is LibraryChange.Saved -> getString(Res.string.library__saved_as, getString(change.status.displayName))
-                LibraryChange.Removed -> getString(Res.string.library__removed)
-                LibraryChange.Reviewed -> getString(Res.string.library__review_saved)
-                LibraryChange.Other -> null
-            }
-            // showSnackbar suspends until dismissed: a newer change replaces the shown one instead of queueing.
-            message?.let {
-                snackbarHostState.currentSnackbarData?.dismiss()
-                launch { snackbarHostState.showSnackbar(it) }
+            when (change) {
+                is LibraryChange.Saved -> snackbar.show(Res.string.library__saved_as, change.status.displayName)
+                LibraryChange.Removed -> snackbar.show(Res.string.library__removed)
+                LibraryChange.Reviewed -> snackbar.show(Res.string.library__review_saved)
+                LibraryChange.Other -> Unit
             }
         }
     }
@@ -94,9 +84,9 @@ fun AppScaffold(
         layoutType = layoutType,
         state = navigationSuiteState,
     ) {
-        CompositionLocalProvider(LocalSnackbarHostState provides snackbarHostState) {
+        CompositionLocalProvider(LocalAppSnackbar provides snackbar) {
             Scaffold(
-                snackbarHost = { SnackbarHost(snackbarHostState) },
+                snackbarHost = { SnackbarHost(snackbar.hostState) },
                 content = content,
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
             )

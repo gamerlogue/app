@@ -137,4 +137,4 @@ Compose:
     allowedCompositionLocals:
       - 'LocalNavigationState'
       - 'LocalSharedTransitionScope'
-      - 'LocalSnackbarHostState'
+      - 'LocalAppSnackbar'
