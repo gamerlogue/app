@@ -1,6 +1,7 @@
 package it.maicol07.gamerlogue.ui.views.list
 
 import androidx.compose.runtime.Composable
+import at.released.igdbclient.model.Collection
 import at.released.igdbclient.model.Company
 import at.released.igdbclient.model.GameEngine
 import at.released.igdbclient.model.IgdbImageSize
@@ -8,6 +9,7 @@ import at.released.igdbclient.util.igdbImageUrl
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.gamelist__company_founded
 import gamerlogue.sharedui.generated.resources.gamelist__company_parent
+import it.maicol07.gamerlogue.extensions.igdb.localizedName
 import it.maicol07.gamerlogue.ui.components.HeaderLink
 import it.maicol07.gamerlogue.ui.components.ListHeader
 import it.maicol07.gamerlogue.ui.views.game.components.websiteInfo
@@ -41,5 +43,15 @@ internal fun EngineHeader(engine: GameEngine) = ListHeader(
     subtitle = engine.companies.map { it.name }.filter(String::isNotBlank).joinToString(),
     description = engine.description,
     logoUrl = engine.logo?.let { igdbImageUrl(it.image_id, IgdbImageSize.LOGO_MEDIUM) },
+    links = emptyList(),
+)
+
+/** A series' name and type; IGDB has nothing else on collections. */
+@Composable
+internal fun CollectionHeader(collection: Collection) = ListHeader(
+    title = collection.name,
+    subtitle = collection.type?.localizedName,
+    description = "",
+    logoUrl = null,
     links = emptyList(),
 )

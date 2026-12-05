@@ -8,11 +8,13 @@ import at.released.igdbclient.apicalypse.SortOrder
 import at.released.igdbclient.dsl.field.IgdbRequestField
 import at.released.igdbclient.dsl.field.IgdbRequestFieldDsl
 import at.released.igdbclient.dsl.field.field
+import at.released.igdbclient.getCollections
 import at.released.igdbclient.getCompanies
 import at.released.igdbclient.getEvents
 import at.released.igdbclient.getGameEngines
 import at.released.igdbclient.getGameTimeToBeat
 import at.released.igdbclient.getGames
+import at.released.igdbclient.model.Collection
 import at.released.igdbclient.model.Company
 import at.released.igdbclient.model.Event
 import at.released.igdbclient.model.Game
@@ -138,6 +140,8 @@ data class GameListFilterState(
     val franchiseIds: Set<Int> = emptySet(),
     val gameEngineIds: Set<Int> = emptySet(),
     val keywordIds: Set<Int> = emptySet(),
+    /** Only set by a [GameListPreset]: the filter sheet has no collection section. */
+    val collectionIds: Set<Int> = emptySet(),
     val minHoursToBeat: Float = 0f,
     val maxHoursToBeat: Float = MaxHoursToBeat,
     /** Only applies in library scope. */
@@ -172,6 +176,8 @@ class GameListViewModel(
         val company: Company? = null,
         /** The engine preset's engine, once loaded, backs the list header. */
         val engine: GameEngine? = null,
+        /** The collection preset's collection, once loaded, backs the list header. */
+        val collection: Collection? = null,
         /** In library scope, the user's entry for each listed game id, for the card badges. */
         val libraryEntries: Map<Long, LibraryEntry> = emptyMap(),
         val games: List<Game> = emptyList(),
@@ -213,7 +219,7 @@ class GameListViewModel(
         preset?.let { viewModelScope.launch { fetchPresetDetails(it) } }
     }
 
-    /** Loads what the list header shows about the preset; only companies and engines have a header. */
+    /** Loads what the list header shows about the preset; only companies, engines and collections have a header. */
     private suspend fun fetchPresetDetails(preset: GameListPreset) {
         val id = preset.id.toString()
         when (preset.type) {
@@ -242,6 +248,13 @@ class GameListViewModel(
                     where { GameEngine.field.id equalTo id }
                 }
             }.get()?.gameengines?.firstOrNull()?.let { update { copy(engine = it) } }
+
+            GameListPresetType.COLLECTION -> safeRequest {
+                igdb.getCollections {
+                    fields(Collection.field.name, Collection.field.type.name)
+                    where { Collection.field.id equalTo id }
+                }
+            }.get()?.collections?.firstOrNull()?.let { update { copy(collection = it) } }
 
             else -> {}
         }
@@ -556,6 +569,7 @@ internal fun ApicalypseQueryBuilderWhereBuilder.applyFilters(filter: GameListFil
     anyOf(Game.field.franchises, filter.franchiseIds)
     anyOf(Game.field.game_engines, filter.gameEngineIds)
     anyOf(Game.field.keywords, filter.keywordIds)
+    anyOf(Game.field.collections, filter.collectionIds)
 
     filter.companiesClause()?.let { raw(it) }
 }

@@ -15,6 +15,7 @@ enum class GameListPresetType {
     FRANCHISE,
     ENGINE,
     KEYWORD,
+    COLLECTION,
 }
 
 /**
@@ -37,6 +38,7 @@ fun GameListPreset.applyTo(filter: GameListFilterState): GameListFilterState = w
     GameListPresetType.FRANCHISE -> filter.copy(franchiseIds = filter.franchiseIds + id)
     GameListPresetType.ENGINE -> filter.copy(gameEngineIds = filter.gameEngineIds + id)
     GameListPresetType.KEYWORD -> filter.copy(keywordIds = filter.keywordIds + id)
+    GameListPresetType.COLLECTION -> filter.copy(collectionIds = filter.collectionIds + id)
 }
 
 /** True while [filter] still holds this preset, i.e. the user hasn't removed its chip; applying it again is a no-op. */

@@ -60,13 +60,13 @@ private data class ActiveFilterChip(
 fun ActiveFilterChips(
     filterState: GameListFilterState,
     knownOptions: Map<FilterSearchTarget, Map<Int, NamedSearchResult>>,
-    presetPlatform: GameListPreset?,
+    preset: GameListPreset?,
     onFilterChange: (GameListFilterState) -> Unit,
     onReset: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val chips = sortChips(filterState) + libraryChips(filterState) + rangeChips(filterState) +
-        fixedOptionChips(filterState, presetPlatform) + searchedOptionChips(filterState, knownOptions)
+        fixedOptionChips(filterState, preset) + searchedOptionChips(filterState, knownOptions)
     LazyRow(
         modifier = modifier,
         contentPadding = PaddingValues(horizontal = Dimens.ScreenPadding),
@@ -189,19 +189,21 @@ private fun GameListFilterState.hoursLabel(): String = if (maxHoursToBeat >= Max
 
 /**
  * One chip per option picked from the sheet's fixed option sets; enums are stored by ordinal.
- * [presetPlatform] names a platform the list was opened on that is not among the popular ones.
+ * [preset] names a platform the list was opened on that is not among the popular ones, and its collection.
  */
 @Composable
 private fun fixedOptionChips(
     filter: GameListFilterState,
-    presetPlatform: GameListPreset?
+    preset: GameListPreset?
 ): List<ActiveFilterChip> = with(filter) {
+    fun presetName(type: GameListPresetType, id: Int) = preset?.takeIf { it.type == type && it.id == id }?.name
+
     listOfNotNull(
         ActiveFilterChip("backlog", stringResource(Res.string.calendar__backlog_only)) { copy(backlogOnly = false) }
             .takeIf { backlogOnly }
     ) + platformIds.map { id ->
         val name = PopularPlatforms.firstOrNull { it.id == id }?.name
-            ?: presetPlatform?.takeIf { it.id == id }?.name
+            ?: presetName(GameListPresetType.PLATFORM, id)
             ?: id.toString()
         ActiveFilterChip("platform:$id", name) { copy(platformIds = platformIds - id) }
     } + playerPerspectiveIds.map { id ->
@@ -220,6 +222,10 @@ private fun fixedOptionChips(
         ActiveFilterChip("theme:$id", Theme(id.toLong()).localizedName) { copy(themeIds = themeIds - id) }
     } + gameModeIds.map { id ->
         ActiveFilterChip("mode:$id", GameMode(id.toLong()).localizedName) { copy(gameModeIds = gameModeIds - id) }
+    } + collectionIds.map { id ->
+        ActiveFilterChip("collection:$id", presetName(GameListPresetType.COLLECTION, id) ?: id.toString()) {
+            copy(collectionIds = collectionIds - id)
+        }
     }
 }
 

@@ -146,7 +146,7 @@ private fun CalendarScreen(viewModel: CalendarViewModel = koinViewModel()) {
                 ActiveFilterChips(
                     filterState = uiState.filterState,
                     knownOptions = filterOptions.knownOptions,
-                    presetPlatform = null,
+                    preset = null,
                     onFilterChange = viewModel::updateFilter,
                     onReset = viewModel::resetFilter,
                     modifier = Modifier.padding(top = 8.dp)

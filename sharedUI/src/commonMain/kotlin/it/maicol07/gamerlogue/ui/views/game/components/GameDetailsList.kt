@@ -25,7 +25,6 @@ import at.released.igdbclient.model.Game
 import at.released.igdbclient.model.ReleaseDate
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.game__alternative_names_title
-import gamerlogue.sharedui.generated.resources.game__details_collection
 import gamerlogue.sharedui.generated.resources.game__details_developers
 import gamerlogue.sharedui.generated.resources.game__details_engines
 import gamerlogue.sharedui.generated.resources.game__details_franchise
@@ -43,7 +42,6 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Cal
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.CategoryW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.CodeW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.InfoW500Rounded
-import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Inventory2W500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.JoystickW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.KeyboardArrowRightW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.LanguageW500Rounded
@@ -246,9 +244,6 @@ private fun gameRelatedEntries(
                 actions
             )
         },
-    game.collections.map { it.name }.filter { it.isNotBlank() }.takeIf { it.isNotEmpty() }?.let {
-        GameDetailEntry(Icons.Inventory2W500Rounded, Res.string.game__details_collection, it.joinToString())
-    }
 )
 
 @Composable

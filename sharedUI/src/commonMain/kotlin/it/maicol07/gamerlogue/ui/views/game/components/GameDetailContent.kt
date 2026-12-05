@@ -52,7 +52,7 @@ internal fun LazyListScope.gameDetailContent(
     item { GameGenresAndThemes(game, onPresetClick) }
     item { GameTimeToBeatSection(timeToBeat) }
     item { GameMultiplayerDetails(game) }
-    item { GameFamily(game, editions, standaloneContent, onGameClick) }
+    item { GameFamily(game, editions, standaloneContent, onGameClick, onPresetClick) }
     item { GameOtherVersions(game, onGameClick) }
     item { GameDetailsList(game, onGameClick = onGameClick, onPresetClick = onPresetClick) }
     item { GameAgeRatings(game) }

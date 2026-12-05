@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -107,6 +108,9 @@ import it.maicol07.gamerlogue.ui.components.game.GameBannerImage
 import it.maicol07.gamerlogue.ui.components.game.GameCoverCard
 import it.maicol07.gamerlogue.ui.components.imageviewer.FullscreenImageViewer
 import it.maicol07.gamerlogue.ui.theme.Dimens
+import it.maicol07.gamerlogue.ui.views.discover.SeeAllButton
+import it.maicol07.gamerlogue.ui.views.list.GameListPreset
+import it.maicol07.gamerlogue.ui.views.list.GameListPresetType
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.Icons as SimpleIconsRoot
@@ -339,7 +343,8 @@ internal fun GameFamily(
     game: Game,
     editions: List<Game>,
     standaloneContent: List<Game>,
-    onGameClick: (Game) -> Unit
+    onGameClick: (Game) -> Unit,
+    onPresetClick: (GameListPreset) -> Unit,
 ) {
     val dlcsAndExpansions = remember(game) { (game.dlcs + game.expansions).distinctBy { it.id } }
     val contentByType = remember(standaloneContent) { standaloneContent.groupBy { it.game_type?.id } }
@@ -365,7 +370,7 @@ internal fun GameFamily(
         val (titleRes, icon) = carousel
         RelatedGameCarousel(titleRes, icon, contentByType[type.value.toLong()].orEmpty(), onGameClick)
     }
-    GameCollections(collections, onGameClick)
+    GameCollections(collections, onGameClick, onPresetClick)
 }
 
 /** Other releases of the same game: remakes, ports, bigger or bundled versions, and its parents. */
@@ -424,12 +429,16 @@ private fun RelatedGameCarousel(
 }
 
 /**
- * Every series the game belongs to, each with its name, type and games, grouped in one tonal card
- * like the events block on Discover.
+ * Every series the game belongs to, each with its name, type, games and a way to list them all,
+ * grouped in one tonal card like the events block on Discover.
  */
 @Composable
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private fun GameCollections(collections: List<Pair<Collection, List<Game>>>, onGameClick: (Game) -> Unit) {
+private fun GameCollections(
+    collections: List<Pair<Collection, List<Game>>>,
+    onGameClick: (Game) -> Unit,
+    onPresetClick: (GameListPreset) -> Unit,
+) {
     if (collections.isEmpty()) return
     Surface(
         color = MaterialTheme.colorScheme.tertiaryContainer,
@@ -448,10 +457,15 @@ private fun GameCollections(collections: List<Pair<Collection, List<Game>>>, onG
             )
             for ((collection, gamesList) in collections) {
                 Column(verticalArrangement = Arrangement.spacedBy(Dimens.ItemGap)) {
-                    Column(Modifier.padding(horizontal = Dimens.ScreenPadding)) {
-                        Text(collection.name, style = MaterialTheme.typography.titleMediumEmphasized)
-                        collection.type?.localizedName?.takeIf { it.isNotBlank() }?.let {
-                            Text(it, style = MaterialTheme.typography.bodyMedium)
+                    Row(Modifier.padding(horizontal = Dimens.ScreenPadding), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(collection.name, style = MaterialTheme.typography.titleMediumEmphasized)
+                            collection.type?.localizedName?.takeIf { it.isNotBlank() }?.let {
+                                Text(it, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                        SeeAllButton {
+                            onPresetClick(GameListPreset(GameListPresetType.COLLECTION, collection.id.toInt(), collection.name))
                         }
                     }
                     RelatedGamesRow(gamesList, onGameClick)
