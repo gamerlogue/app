@@ -14,7 +14,10 @@ sealed interface LibraryChange {
     /** The user saved a review: the review syncs push it. */
     data object Reviewed : LibraryChange
 
-    /** A change the background sync pushes nothing for: a removal (never propagated), a sync's own writes. */
+    /** The user removed an entry; never propagated to the services. */
+    data object Removed : LibraryChange
+
+    /** A change the background sync pushes nothing for: a sync's own writes. */
     data object Other : LibraryChange
 }
 
