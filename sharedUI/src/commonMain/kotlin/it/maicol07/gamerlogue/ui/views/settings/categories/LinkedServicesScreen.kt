@@ -1,7 +1,3 @@
-// ponytail: the screen hands its ViewModel to its own private sections instead of hoisting state and
-// callbacks for each. Hoist them if these sections ever need a preview or a test of their own.
-@file:Suppress("ViewModelForwarding")
-
 package it.maicol07.gamerlogue.ui.views.settings.categories
 
 import androidx.compose.foundation.layout.Arrangement
@@ -132,13 +128,10 @@ private val ActionGap = 2.dp
 
 @Branch(RootTree::class, metadata = DetailPaneMetadata::class)
 @Composable
-fun LinkedServicesView(
-    viewModel: LinkedServicesViewModel = koinViewModel(),
-) {
+fun LinkedServicesView() {
     val navigationState = LocalNavigationState.current
     ScreenScaffold(title = Res.string.settings__linked_services) {
         LinkedServicesContent(
-            viewModel = viewModel,
             navigateToSync = { service, action ->
                 navigationState.backStack.add(RootNavTree.ServiceSync(service, action))
             },
@@ -150,7 +143,6 @@ fun LinkedServicesView(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LinkedServicesContent(
-    viewModel: LinkedServicesViewModel,
     navigateToSync: (ExternalService, ServiceSyncAction) -> Unit,
     navigateToHistory: () -> Unit,
 ) {
@@ -165,6 +157,7 @@ private fun LinkedServicesContent(
         return
     }
 
+    val viewModel = koinViewModel<LinkedServicesViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
 

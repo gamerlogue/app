@@ -1,7 +1,3 @@
-// ponytail: the screen hands its ViewModel to its own private sections instead of hoisting state and
-// callbacks for each. Hoist them if these sections ever need a preview or a test of their own.
-@file:Suppress("ViewModelForwarding")
-
 package it.maicol07.gamerlogue.ui.views.profile
 
 import androidx.compose.animation.AnimatedContent
@@ -27,6 +23,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -54,6 +51,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -138,7 +136,16 @@ internal fun EditProfileSheet(
                     ContainedLoadingIndicator()
                 }
             } else {
-                EditProfileForm(uiState, viewModel, onPickBanner)
+                EditProfileForm(
+                    state = uiState,
+                    fields = ProfileTextFields(viewModel.nickname, viewModel.firstName, viewModel.lastName, viewModel.bio),
+                    onPrivateChange = viewModel::setPrivate,
+                    onLoadPlatforms = { viewModel.loadPlatforms() },
+                    onTogglePlatform = viewModel::togglePlatform,
+                    onBannerChange = viewModel::setBanner,
+                    onCloseBannerImages = viewModel::closeBannerImages,
+                    onPickBanner = onPickBanner,
+                )
                 Button(
                     onClick = {
                         viewModel.save(
@@ -172,10 +179,23 @@ internal fun EditProfileSheet(
     }
 }
 
+/** The editable text of the profile, owned by [EditProfileViewModel]. */
+private class ProfileTextFields(
+    val nickname: TextFieldState,
+    val firstName: TextFieldState,
+    val lastName: TextFieldState,
+    val bio: TextFieldState,
+)
+
 @Composable
 private fun EditProfileForm(
     state: EditProfileViewModel.UiState,
-    viewModel: EditProfileViewModel,
+    fields: ProfileTextFields,
+    onPrivateChange: (Boolean) -> Unit,
+    onLoadPlatforms: () -> Unit,
+    onTogglePlatform: (Int) -> Unit,
+    onBannerChange: (BannerOption?) -> Unit,
+    onCloseBannerImages: () -> Unit,
     onPickBanner: () -> Unit,
 ) {
     var platformsOpen by remember { mutableStateOf(false) }
@@ -187,40 +207,45 @@ private fun EditProfileForm(
             style = MaterialTheme.typography.bodyMedium
         )
     }
-    EditProfileFields(state, viewModel)
+    EditProfileFields(state, fields, onPrivateChange)
     EditSection(Res.string.profile__platforms, Res.string.profile__platforms_hint) {
         PlatformChips(state.allPlatforms.filter { it.id.toInt() in state.platformIds })
-        LaunchedEffect(state.platformIds) { if (state.platformIds.isNotEmpty()) viewModel.loadPlatforms() }
+        val currentOnLoadPlatforms by rememberUpdatedState(onLoadPlatforms)
+        LaunchedEffect(state.platformIds) { if (state.platformIds.isNotEmpty()) currentOnLoadPlatforms() }
         FilledTonalButton(
             onClick = {
-                viewModel.loadPlatforms()
+                onLoadPlatforms()
                 platformsOpen = true
             },
             shapes = ButtonDefaults.shapes()
         ) { Text(stringResource(Res.string.profile__platforms_edit)) }
     }
     EditSection(Res.string.profile__banner, Res.string.profile__banner_hint) {
-        BannerEditor(state, onChoose = onPickBanner, onRemove = { viewModel.setBanner(null) })
+        BannerEditor(state, onChoose = onPickBanner, onRemove = { onBannerChange(null) })
     }
-    if (platformsOpen) PlatformsSheet(state, viewModel::togglePlatform, onDismiss = { platformsOpen = false })
+    if (platformsOpen) PlatformsSheet(state, onTogglePlatform, onDismiss = { platformsOpen = false })
     state.bannerGame?.let { game ->
         BannerImagesSheet(
             game,
             state.bannerOptions,
             onSelect = {
-                viewModel.setBanner(it)
-                viewModel.closeBannerImages()
+                onBannerChange(it)
+                onCloseBannerImages()
             },
-            onDismiss = viewModel::closeBannerImages
+            onDismiss = onCloseBannerImages
         )
     }
 }
 
 /** The plain text inputs of the form, split out to keep [EditProfileForm] readable. */
 @Composable
-private fun EditProfileFields(state: EditProfileViewModel.UiState, viewModel: EditProfileViewModel) {
+private fun EditProfileFields(
+    state: EditProfileViewModel.UiState,
+    fields: ProfileTextFields,
+    onPrivateChange: (Boolean) -> Unit,
+) {
     TextField(
-        state = viewModel.nickname,
+        state = fields.nickname,
         label = { Text(stringResource(Res.string.profile__nickname)) },
         supportingText = { Text(stringResource(Res.string.profile__nickname_rules)) },
         lineLimits = TextFieldLineLimits.SingleLine,
@@ -228,28 +253,28 @@ private fun EditProfileFields(state: EditProfileViewModel.UiState, viewModel: Ed
     )
     Row(horizontalArrangement = Arrangement.spacedBy(Dimens.ItemGap)) {
         TextField(
-            state = viewModel.firstName,
+            state = fields.firstName,
             label = { Text(stringResource(Res.string.profile__first_name)) },
             lineLimits = TextFieldLineLimits.SingleLine,
             modifier = Modifier.weight(1f)
         )
         TextField(
-            state = viewModel.lastName,
+            state = fields.lastName,
             label = { Text(stringResource(Res.string.profile__last_name)) },
             lineLimits = TextFieldLineLimits.SingleLine,
             modifier = Modifier.weight(1f)
         )
     }
     TextField(
-        state = viewModel.bio,
+        state = fields.bio,
         label = { Text(stringResource(Res.string.profile__bio)) },
-        supportingText = { Text("${viewModel.bio.text.length}/${UserSchema.MAX_BIO_LENGTH}") },
-        isError = viewModel.bio.text.length > UserSchema.MAX_BIO_LENGTH,
+        supportingText = { Text("${fields.bio.text.length}/${UserSchema.MAX_BIO_LENGTH}") },
+        isError = fields.bio.text.length > UserSchema.MAX_BIO_LENGTH,
         lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 6),
         modifier = Modifier.fillMaxWidth()
     )
     Column {
-        SwitchRow(stringResource(Res.string.profile__private_switch), state.private, viewModel::setPrivate)
+        SwitchRow(stringResource(Res.string.profile__private_switch), state.private, onPrivateChange)
         Text(
             stringResource(Res.string.profile__private_hint_edit),
             style = MaterialTheme.typography.bodySmall,

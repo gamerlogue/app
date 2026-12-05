@@ -1,7 +1,3 @@
-// ponytail: the screen hands its ViewModel to its own private sections instead of hoisting state and
-// callbacks for each. Hoist them if these sections ever need a preview or a test of their own.
-@file:Suppress("ViewModelForwarding")
-
 package it.maicol07.gamerlogue.ui.views.library
 
 import androidx.compose.animation.animateContentSize
@@ -274,7 +270,14 @@ private fun ReviewEditorContent(viewModel: ReviewEditorViewModel) {
         verticalArrangement = Arrangement.spacedBy(Dimens.SectionGap)
     ) {
         viewModel.game?.let { game -> item(key = "header") { EditorHeader(game) } }
-        item(key = "rating") { RatingCard(viewModel) }
+        item(key = "rating") {
+            RatingCard(
+                rating = viewModel.rating,
+                overallRating = viewModel.overallRating,
+                averaged = viewModel.detailedReview && viewModel.sections.isNotEmpty(),
+                onRatingChange = { viewModel.rating = it },
+            )
+        }
         if (viewModel.detailedReview) {
             item(key = "sections-title") {
                 SectionTitle(Res.string.library__review_sections, Res.string.library__review_sections_description)
@@ -291,11 +294,23 @@ private fun ReviewEditorContent(viewModel: ReviewEditorViewModel) {
                 )
             }
             item(key = "add-section") {
-                AddSectionCard(viewModel, Modifier.animateItem(placementSpec = motion.defaultSpatialSpec()))
+                AddSectionCard(
+                    missingAspects = ReviewAspect.entries.filter { aspect -> viewModel.sections.none { it.key == aspect.key } },
+                    customTitle = viewModel.customSectionTitle,
+                    onAdd = viewModel::addSection,
+                    onAddCustom = viewModel::addCustomSection,
+                    modifier = Modifier.animateItem(placementSpec = motion.defaultSpatialSpec()),
+                )
             }
         }
         item(key = "text") {
-            ReviewTextSection(viewModel, Modifier.animateItem(placementSpec = motion.defaultSpatialSpec()))
+            ReviewTextSection(
+                detailed = viewModel.detailedReview,
+                review = viewModel.review,
+                spoiler = viewModel.reviewSpoiler,
+                onSpoilerChange = { viewModel.reviewSpoiler = it },
+                modifier = Modifier.animateItem(placementSpec = motion.defaultSpatialSpec()),
+            )
         }
         navigationBarsSpacer()
     }
@@ -320,19 +335,18 @@ private fun EditorHeader(game: Game) = Row(
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun RatingCard(viewModel: ReviewEditorViewModel) = Surface(
+private fun RatingCard(rating: Float?, overallRating: Float?, averaged: Boolean, onRatingChange: (Float) -> Unit) = Surface(
     color = MaterialTheme.colorScheme.surfaceContainer,
     shape = MaterialTheme.shapes.extraLarge
 ) {
     val scale = currentRatingScale()
-    val averaged = viewModel.detailedReview && viewModel.sections.isNotEmpty()
     Row(
         Modifier.padding(Dimens.ScreenPadding),
         horizontalArrangement = Arrangement.spacedBy(Dimens.ScreenPadding),
         verticalAlignment = Alignment.CenterVertically
     ) {
         RatingBadge(
-            rating = viewModel.overallRating,
+            rating = overallRating,
             shape = MaterialShapes.Cookie9Sided,
             size = HeroBadgeSize,
             containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -354,7 +368,7 @@ private fun RatingCard(viewModel: ReviewEditorViewModel) = Surface(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (!averaged) {
-                RatingSlider(viewModel.rating ?: 0f, onValueChange = { viewModel.rating = it })
+                RatingSlider(rating ?: 0f, onValueChange = onRatingChange)
             }
         }
     }
@@ -422,7 +436,13 @@ private fun SectionCard(section: SectionDraft, onRemove: () -> Unit, modifier: M
 /** The predefined sections still missing, plus a field for a custom one. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun AddSectionCard(viewModel: ReviewEditorViewModel, modifier: Modifier) = OutlinedCard(
+private fun AddSectionCard(
+    missingAspects: List<ReviewAspect>,
+    customTitle: TextFieldState,
+    onAdd: (key: String) -> Unit,
+    onAddCustom: () -> Unit,
+    modifier: Modifier,
+) = OutlinedCard(
     modifier = modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.large
 ) {
@@ -432,21 +452,19 @@ private fun AddSectionCard(viewModel: ReviewEditorViewModel, modifier: Modifier)
             modifier = Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
             horizontalArrangement = Arrangement.spacedBy(Dimens.ItemGap)
         ) {
-            for (aspect in ReviewAspect.entries) {
-                if (viewModel.sections.none { it.key == aspect.key }) {
-                    AssistChip(
-                        onClick = { viewModel.addSection(aspect.key) },
-                        label = { Text(stringResource(aspect.label)) },
-                        leadingIcon = { Icon(Icons.AddW500Rounded, contentDescription = null) }
-                    )
-                }
+            for (aspect in missingAspects) {
+                AssistChip(
+                    onClick = { onAdd(aspect.key) },
+                    label = { Text(stringResource(aspect.label)) },
+                    leadingIcon = { Icon(Icons.AddW500Rounded, contentDescription = null) }
+                )
             }
         }
         TextField(
-            state = viewModel.customSectionTitle,
+            state = customTitle,
             label = { Text(stringResource(Res.string.library__review_custom_section)) },
             trailingIcon = {
-                IconButton(onClick = viewModel::addCustomSection, shapes = IconButtonDefaults.shapes()) {
+                IconButton(onClick = onAddCustom, shapes = IconButtonDefaults.shapes()) {
                     Icon(
                         Icons.AddW500Rounded,
                         contentDescription = stringResource(Res.string.library__review_add_section)
@@ -454,7 +472,7 @@ private fun AddSectionCard(viewModel: ReviewEditorViewModel, modifier: Modifier)
                 }
             },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            onKeyboardAction = { viewModel.addCustomSection() },
+            onKeyboardAction = { onAddCustom() },
             lineLimits = TextFieldLineLimits.SingleLine,
             modifier = Modifier.fillMaxWidth()
         )
@@ -463,18 +481,24 @@ private fun AddSectionCard(viewModel: ReviewEditorViewModel, modifier: Modifier)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ReviewTextSection(viewModel: ReviewEditorViewModel, modifier: Modifier) = Column(
+private fun ReviewTextSection(
+    detailed: Boolean,
+    review: RichTextState,
+    spoiler: Boolean,
+    onSpoilerChange: (Boolean) -> Unit,
+    modifier: Modifier,
+) = Column(
     modifier = modifier,
     verticalArrangement = Arrangement.spacedBy(Dimens.ItemGap)
 ) {
     // Next to the sections' texts, this one has to say it is about the whole game.
-    if (viewModel.detailedReview) {
+    if (detailed) {
         SectionTitle(Res.string.library__overall_review, Res.string.library__overall_review_description)
     }
     RichTextField(
-        state = viewModel.review,
+        state = review,
         label = stringResource(
-            if (viewModel.detailedReview) Res.string.library__overall_review else Res.string.library__review
+            if (detailed) Res.string.library__overall_review else Res.string.library__review
         ),
         supportingText = stringResource(Res.string.library__review_description),
         minHeight = ReviewFieldMinHeight,
@@ -482,13 +506,13 @@ private fun ReviewTextSection(viewModel: ReviewEditorViewModel, modifier: Modifi
     )
     SegmentedListLayout {
         SegmentedListItem(
-            checked = viewModel.reviewSpoiler,
-            onCheckedChange = { viewModel.reviewSpoiler = it },
+            checked = spoiler,
+            onCheckedChange = onSpoilerChange,
             shapes = ListItemDefaults.segmentedShapes(0, 1),
             colors = ListItemDefaults.expressiveSegmentedColors(),
             leadingContent = { Icon(Icons.VisibilityOffW500Rounded, contentDescription = null) },
             trailingContent = {
-                Switch(checked = viewModel.reviewSpoiler, onCheckedChange = { viewModel.reviewSpoiler = it })
+                Switch(checked = spoiler, onCheckedChange = onSpoilerChange)
             }
         ) {
             Text(stringResource(Res.string.library__review_spoiler))
