@@ -868,6 +868,7 @@
     <string name="lists__move_down">Sposta giù</string>
     <string name="lists__note">Nota</string>
     <string name="lists__remove_game">Rimuovi dalla lista</string>
+    <string name="lists__game_removed">Rimosso dalla lista</string>
     <string name="nav__notifications">Notifiche</string>
     <string name="notifications__empty">Nessuna notifica.</string>
     <string name="notifications__mark_all_read">Segna tutte come lette</string>

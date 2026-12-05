@@ -864,6 +864,7 @@
     <string name="lists__move_down">Move down</string>
     <string name="lists__note">Note</string>
     <string name="lists__remove_game">Remove from list</string>
+    <string name="lists__game_removed">Removed from the list</string>
     <string name="nav__notifications">Notifications</string>
     <string name="notifications__empty">No notifications.</string>
     <string name="notifications__mark_all_read">Mark all read</string>

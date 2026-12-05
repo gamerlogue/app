@@ -14,6 +14,7 @@ import it.maicol07.gamerlogue.data.UserList
 import it.maicol07.gamerlogue.data.UserListItem
 import it.maicol07.gamerlogue.extensions.allPages
 import it.maicol07.gamerlogue.extensions.detachedCopy
+import it.maicol07.gamerlogue.extensions.recreated
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.InjectedParam
 import org.koin.core.annotation.KoinViewModel
@@ -135,11 +136,21 @@ class UserListDetailViewModel(
         update { copy(addingGames = false) }
     }
 
-    fun remove(item: UserListItem) = viewModelScope.launch {
+    /** [onRemoved] runs only once the server deleted the item. */
+    fun remove(item: UserListItem, onRemoved: () -> Unit) = viewModelScope.launch {
         val id = item.id ?: return@launch
         update { copy(savingItems = savingItems + id) }
         val removed = safeRequest { item.destroy() }.isOk
         update { copy(savingItems = savingItems - id, items = if (removed) items - item else items) }
+        if (removed) onRemoved()
+    }
+
+    /**
+     * Adds a removed [item] back, with its position and note. Suspending, so it runs in the caller's
+     * scope: the snackbar offering it outlives this screen.
+     */
+    suspend fun restore(item: UserListItem) {
+        if (safeRequest { item.recreated(::UserListItem, ServerManagedItemAttributes).save() }.isOk) load()
     }
 
     fun editNote(item: UserListItem, note: String) = viewModelScope.launch {
@@ -159,3 +170,6 @@ class UserListDetailViewModel(
         }
     }
 }
+
+/** Attributes the server fills in on a list item, left out when it is created again. */
+private val ServerManagedItemAttributes = setOf("created_at", "updated_at")
