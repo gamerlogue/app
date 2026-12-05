@@ -46,16 +46,19 @@ import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -527,17 +530,21 @@ private fun BoxScope.EditorToolbar(
     }
 }
 
-// The SliderState overload owns the value, so a controlled slider has to write it back during
-// composition; left on the value overload until that is reworked.
-@Suppress("DEPRECATION")
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RatingSlider(value: Float, onValueChange: (Float) -> Unit) = Slider(
-    value = value,
-    onValueChange = onValueChange,
-    valueRange = 0f..MAX_RATING.toFloat(),
-    steps = MAX_RATING - 1,
-    modifier = Modifier.fillMaxWidth()
-)
+private fun RatingSlider(value: Float, onValueChange: (Float) -> Unit) {
+    val state = remember { SliderState(value, steps = MAX_RATING - 1, trackRange = 0f..MAX_RATING.toFloat()) }
+    // Follows external changes too, e.g. the entry's rating arriving after the editor opened.
+    LaunchedEffect(value) { state.value = value }
+    Slider(
+        state = state,
+        onValueChange = {
+            state.value = it
+            onValueChange(it)
+        },
+        modifier = Modifier.fillMaxWidth()
+    )
+}
 
 private val HeaderCoverWidth = 64.dp
 private val HeaderCoverHeight = 85.dp
