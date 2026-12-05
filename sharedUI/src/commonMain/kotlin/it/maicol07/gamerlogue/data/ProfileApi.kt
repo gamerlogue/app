@@ -64,6 +64,14 @@ class ProfileApi : KoinComponent {
         null
     }
 
+    /** HowLongToBeat times of the IGDB game [gameId], looked up by the server; null on a 404, as [reviewSiteScores]. */
+    suspend fun siteTimesToBeat(gameId: Int): SiteTimesToBeat? = try {
+        json.decodeFromString(getJson("games/$gameId/time_to_beat", emptyMap()))
+    } catch (e: JsonApiException) {
+        if (e.statusCode != HttpStatusCode.NotFound.value) throw e
+        null
+    }
+
     suspend fun follow(userId: String) = Follow().apply { followableId = userId }.save()
 
     /** Always allowed, even once the profile turned private or a block came in between. */

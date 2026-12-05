@@ -10,6 +10,7 @@ import at.released.igdbclient.model.Game
 import at.released.igdbclient.model.GameTimeToBeat
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.data.ReviewSiteScores
+import it.maicol07.gamerlogue.data.SiteTimesToBeat
 import it.maicol07.gamerlogue.ui.views.game.ReviewStats
 import it.maicol07.gamerlogue.ui.views.list.GameListPreset
 
@@ -29,6 +30,7 @@ internal fun LazyListScope.gameDetailContent(
     editions: List<Game>,
     standaloneContent: List<Game>,
     timeToBeat: GameTimeToBeat?,
+    hltbTimes: SiteTimesToBeat.Times?,
     reviews: List<LibraryEntry>,
     reviewStats: ReviewStats?,
     siteScores: ReviewSiteScores?,
@@ -50,7 +52,7 @@ internal fun LazyListScope.gameDetailContent(
     item { GameDescription(game) }
     item { GameMedia(game) }
     item { GameGenresAndThemes(game, onPresetClick) }
-    item { GameTimeToBeatSection(timeToBeat) }
+    item { GameTimeToBeatSection(timeToBeat, hltbTimes) }
     item { GameMultiplayerDetails(game) }
     item { GameFamily(game, editions, standaloneContent, onGameClick, onPresetClick) }
     item { GameOtherVersions(game, onGameClick) }

@@ -19,6 +19,7 @@ import it.maicol07.gamerlogue.core.StateViewModel
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.data.ProfileApi
 import it.maicol07.gamerlogue.data.ReviewSiteScores
+import it.maicol07.gamerlogue.data.SiteTimesToBeat
 import it.maicol07.gamerlogue.extensions.averageRating
 import it.maicol07.gamerlogue.extensions.currentUserEntryForGame
 import it.maicol07.gamerlogue.extensions.gameReviews
@@ -155,6 +156,8 @@ class GameDetailViewModel(@InjectedParam val gameId: Int) : StateViewModel<GameD
         /** Episodes, seasons, updates and mods of [game] ([STANDALONE_CONTENT_GAME_TYPES] whose `parent_game` it is). */
         val standaloneContent: List<Game> = emptyList(),
         val timeToBeat: GameTimeToBeat? = null,
+        /** HowLongToBeat's times, from the server; null until fetched or when HLTB doesn't have the game. */
+        val hltbTimes: SiteTimesToBeat.Times? = null,
         val libraryEntry: LibraryEntry? = null,
         /** The first page of the game's reviews by every user, the most liked first. */
         val reviews: List<LibraryEntry> = emptyList(),
@@ -194,6 +197,11 @@ class GameDetailViewModel(@InjectedParam val gameId: Int) : StateViewModel<GameD
             val baseGameId = state.game?.baseGameId ?: gameId
             val result = safeRequest { profileApi.reviewSiteScores(baseGameId) }
             update { copy(siteScores = result.get(), isLoadingSiteScores = false) }
+        }
+        // Per game, like IGDB's times: editions can take longer than the base game.
+        viewModelScope.launch {
+            val result = safeRequest { profileApi.siteTimesToBeat(gameId) }
+            update { copy(hltbTimes = result.get()?.howlongtobeat) }
         }
         viewModelScope.launch {
             authProvider.session.map { it.isAuthenticated }.distinctUntilChanged().collect { authenticated ->

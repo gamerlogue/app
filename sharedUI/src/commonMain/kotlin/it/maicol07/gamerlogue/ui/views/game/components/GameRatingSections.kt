@@ -21,7 +21,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,7 +57,10 @@ import gamerlogue.sharedui.generated.resources.game__ratings_users
 import gamerlogue.sharedui.generated.resources.game__time_to_beat_completionist
 import gamerlogue.sharedui.generated.resources.game__time_to_beat_hastly
 import gamerlogue.sharedui.generated.resources.game__time_to_beat_main
+import gamerlogue.sharedui.generated.resources.game__time_to_beat_main_extra
+import gamerlogue.sharedui.generated.resources.game__time_to_beat_source_igdb
 import gamerlogue.sharedui.generated.resources.game_time_to_beat
+import gamerlogue.sharedui.generated.resources.settings__service_howlongtobeat
 import gamerlogue.sharedui.generated.resources.settings__service_metacritic
 import gamerlogue.sharedui.generated.resources.settings__service_opencritic
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
@@ -64,9 +71,11 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Ope
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.StarShineW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.TimerW500Rounded
 import it.maicol07.gamerlogue.data.ReviewSiteScores
+import it.maicol07.gamerlogue.data.SiteTimesToBeat
 import it.maicol07.gamerlogue.extensions.igdb.displayTitle
 import it.maicol07.gamerlogue.extensions.igdb.formattedCoverUrl
 import it.maicol07.gamerlogue.ui.components.RemoteImage
+import it.maicol07.gamerlogue.ui.components.SingleSelectConnectedButtonGroup
 import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import it.maicol07.gamerlogue.ui.views.game.ReviewStats
@@ -306,18 +315,51 @@ internal fun GameAgeRatings(game: Game) {
     }
 }
 
+private enum class TimeToBeatSource(val label: StringResource) {
+    IGDB(Res.string.game__time_to_beat_source_igdb),
+    HLTB(Res.string.settings__service_howlongtobeat),
+}
+
+/** IGDB's and HowLongToBeat's times, with a toggle between them when both have some. */
 @Composable
-internal fun GameTimeToBeatSection(timeToBeat: GameTimeToBeat?) {
-    if (timeToBeat == null) return
+internal fun GameTimeToBeatSection(timeToBeat: GameTimeToBeat?, hltb: SiteTimesToBeat.Times?) {
     // Shortest to longest, so the connected tiles read as a progression.
-    val entries = listOfNotNull(
-        formatTimeToBeat(timeToBeat.hastily)?.let { Res.string.game__time_to_beat_hastly to it },
-        formatTimeToBeat(timeToBeat.normally)?.let { Res.string.game__time_to_beat_main to it },
-        formatTimeToBeat(timeToBeat.completely)?.let { Res.string.game__time_to_beat_completionist to it },
-    )
-    if (entries.isEmpty()) return
+    val sources = buildMap {
+        timeToBeat?.let {
+            put(
+                TimeToBeatSource.IGDB,
+                timeTiles(
+                    Res.string.game__time_to_beat_hastly to it.hastily,
+                    Res.string.game__time_to_beat_main to it.normally,
+                    Res.string.game__time_to_beat_completionist to it.completely,
+                )
+            )
+        }
+        hltb?.let {
+            put(
+                TimeToBeatSource.HLTB,
+                timeTiles(
+                    Res.string.game__time_to_beat_main to it.main,
+                    Res.string.game__time_to_beat_main_extra to it.mainExtra,
+                    Res.string.game__time_to_beat_completionist to it.completionist,
+                )
+            )
+        }
+    }.filterValues { it.isNotEmpty() }
+    if (sources.isEmpty()) return
+    var selected by rememberSaveable { mutableStateOf(sources.keys.first()) }
+    val entries = sources[selected] ?: sources.values.first()
 
     GameSection(stringResource(Res.string.game_time_to_beat), Icons.TimerW500Rounded) {
+        if (sources.size > 1) {
+            SingleSelectConnectedButtonGroup(
+                options = sources.keys.toList(),
+                selected = selected,
+                onSelectedChange = { if (it != null) selected = it },
+                toggleButtonText = { stringResource(it.label) },
+                deselectable = false,
+            )
+        }
         Row(
             Modifier.fillMaxWidth().height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(ConnectedTileGap)
@@ -354,6 +396,9 @@ private fun TimeToBeatTile(label: String, value: String, shape: Shape, modifier:
         Text(label, style = MaterialTheme.typography.labelMedium)
     }
 }
+
+private fun timeTiles(vararg times: Pair<StringResource, Int?>) =
+    times.mapNotNull { (label, seconds) -> formatTimeToBeat(seconds)?.let { label to it } }
 
 private fun formatTimeToBeat(valNum: Int?): String? {
     if (valNum == null || valNum <= 0) return null

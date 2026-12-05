@@ -86,6 +86,7 @@
     <string name="game__time_to_beat_main_extra">Principale + Extra</string>
     <string name="game__time_to_beat_completionist">Completista (100%)</string>
     <string name="game__time_to_beat_hastly">Veloce / Speedrun</string>
+    <string name="game__time_to_beat_source_igdb">IGDB</string>
     <string name="game__details_platforms">Piattaforme</string>
     <string name="game__details_engines">Motori grafici</string>
     <string name="game__details_franchise">Franchise</string>
