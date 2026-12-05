@@ -9,6 +9,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import co.touchlab.kermit.Logger
+import it.maicol07.gamerlogue.extensions.runCatchingCancellable
 import it.maicol07.gamerlogue.ui.components.SyncPhase
 import it.maicol07.gamerlogue.ui.components.WebSession
 import kotlinx.coroutines.CompletableDeferred
@@ -102,7 +103,7 @@ class HeadlessWebSession(context: Context) : WebSession {
             if (credential.isBlank()) {
                 source.default
             } else {
-                runCatching { source.fetch(credential) }
+                runCatchingCancellable { source.fetch(credential) }
                     .onFailure { Logger.w(tag = TAG, throwable = it) { "API read failed for $currentUrl" } }
                     .getOrDefault(source.default)
             }

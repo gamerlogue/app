@@ -10,6 +10,7 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.parameters
+import it.maicol07.gamerlogue.extensions.runCatchingCancellable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -33,7 +34,7 @@ internal class SanctumTokenClient(private val httpClient: HttpClient, private va
             throw TokenEndpointException(response.status, response.bodyAsText())
         }
 
-        val error = runCatching { response.body<TokenErrorResponse>().error }.getOrNull()
+        val error = runCatchingCancellable { response.body<TokenErrorResponse>().error }.getOrNull()
         throw AuthenticationLostException(error, response.status)
     }
 

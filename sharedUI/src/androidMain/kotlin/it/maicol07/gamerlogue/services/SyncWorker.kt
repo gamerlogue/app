@@ -55,6 +55,8 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     override suspend fun getForegroundInfo(): ForegroundInfo = foregroundInfo(notifications.starting())
 
     /** Becomes a foreground service, allowed only while the app is on screen; else stays a job, notified as usual. */
+    // CancellationException is not an IllegalStateException, so no cancellation is swallowed here.
+    @Suppress("SuspendFunSwallowedCancellation")
     private suspend fun keepAlive(notification: android.app.Notification) {
         try {
             setForeground(foregroundInfo(notification))

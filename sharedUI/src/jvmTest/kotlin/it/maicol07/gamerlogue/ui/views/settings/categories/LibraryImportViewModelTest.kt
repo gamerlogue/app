@@ -37,6 +37,7 @@ import it.maicol07.gamerlogue.services.testSyncStorage
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -45,6 +46,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
 import okio.Buffer
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
@@ -150,8 +152,12 @@ class LibraryImportViewModelTest : StringSpec({
     }
 
     // Game 1 differs between the sides (a conflict); game 2 is BACKLOG on both (agreed). Both are on the tracker.
-    suspend fun TestScope.syncPreview(deselectSecond: Boolean, block: suspend (LibraryImportViewModel, TrackerSync) -> Unit) {
-        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+    suspend fun syncPreview(
+        scope: TestScope,
+        deselectSecond: Boolean,
+        block: suspend (LibraryImportViewModel, TrackerSync) -> Unit
+    ) {
+        Dispatchers.setMain(StandardTestDispatcher(scope.testScheduler))
         val client = libraryClient(
             entryJson(1, GameLibraryStatus.COMPLETED, owned = false),
             entryJson(2, GameLibraryStatus.BACKLOG, owned = true),
@@ -191,17 +197,19 @@ class LibraryImportViewModelTest : StringSpec({
             preview.confirm().join()
             block(preview, tracker)
         } finally {
-            tracker.forget(connector.service)
-            ImportHandoff.take(connector.service)
-            preview.viewModelScope.cancel()
-            client.close()
-            stopKoin()
+            withContext(NonCancellable) {
+                tracker.forget(connector.service)
+                ImportHandoff.take(connector.service)
+                preview.viewModelScope.cancel()
+                client.close()
+                stopKoin()
+            }
         }
     }
 
     "a sync records its agreed games only when the reviewed plan is applied" {
         runTest {
-            syncPreview(deselectSecond = false) { preview, tracker ->
+            syncPreview(this, deselectSecond = false) { preview, tracker ->
                 preview.uiState.value.plan.orEmpty().map { it.change.gameId } shouldBe listOf(1)
                 tracker.base(ExternalService.BACKLOGGD).isEmpty() shouldBe true
                 preview.applySync().join()
@@ -212,7 +220,7 @@ class LibraryImportViewModelTest : StringSpec({
 
     "a tracker row left out of the sync is not planned as an addition to the tracker" {
         runTest {
-            syncPreview(deselectSecond = true) { preview, _ ->
+            syncPreview(this, deselectSecond = true) { preview, _ ->
                 preview.uiState.value.plan.orEmpty().map { it.change.gameId } shouldBe listOf(1)
             }
         }

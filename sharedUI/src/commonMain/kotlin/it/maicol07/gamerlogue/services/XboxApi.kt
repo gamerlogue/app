@@ -14,6 +14,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import it.maicol07.gamerlogue.extensions.runCatchingCancellable
 import it.maicol07.gamerlogue.services.connectors.XboxConnector
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -49,7 +50,7 @@ class XboxApi(private val http: HttpClient) {
         val userToken = userToken(accessToken)
         val (uhs, xsts, xuid) = xstsToken(userToken, XBOX_LIVE)
         val titles = titleHistory(uhs, xsts, xuid)
-        val reviews = runCatching { reviews(userToken, titles.mapNotNull { it.productId }) }
+        val reviews = runCatchingCancellable { reviews(userToken, titles.mapNotNull { it.productId }) }
             .onFailure { Logger.w(it) { "Xbox reviews read failed" } }
             .getOrDefault(emptyMap())
         return titles.map { title ->
@@ -78,7 +79,7 @@ class XboxApi(private val http: HttpClient) {
                 put("rating", stars)
                 put("reviewText", text)
             }
-            val ok = runCatching {
+            val ok = runCatchingCancellable {
                 http.put("$REVIEWS/submitreview/$product") {
                     parameter("locale", LOCALE)
                     parameter("deviceFamily", DEVICE_FAMILY)
@@ -99,7 +100,7 @@ class XboxApi(private val http: HttpClient) {
             products.distinct().map { product ->
                 async {
                     inFlight.withPermit {
-                        runCatching {
+                        runCatchingCancellable {
                             val resp = http.get("$REVIEWS/userreview/$product") {
                                 parameter("locale", LOCALE)
                                 storeHeaders(uhs, store)

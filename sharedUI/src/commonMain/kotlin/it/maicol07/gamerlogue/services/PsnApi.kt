@@ -11,6 +11,7 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.Parameters
+import it.maicol07.gamerlogue.extensions.runCatchingCancellable
 import it.maicol07.gamerlogue.services.connectors.PsnConnector
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -112,7 +113,7 @@ class PsnApi(private val http: HttpClient) {
 
     /** The [refs] with the user's PlayStation Store reviews, matched by name (best effort: none on a failure). */
     private suspend fun withReviews(token: String, refs: List<ExternalGameRef>): List<ExternalGameRef> {
-        val reviews = runCatching { reviews(token) }
+        val reviews = runCatchingCancellable { reviews(token) }
             .onFailure { Logger.w(it) { "PSN reviews read failed" } }
             .getOrDefault(emptyMap())
         return refs.map { ref -> reviews[nameKey(ref.name)]?.let { ref.copy(rating = it.rating, review = it.text) } ?: ref }
@@ -138,7 +139,7 @@ class PsnApi(private val http: HttpClient) {
                 val name = title.string("name") ?: return@mapNotNull null
                 val concept = title["concept"]?.jsonObject?.get("id")?.jsonPrimitive?.content ?: return@mapNotNull null
                 async {
-                    val review = inFlight.withPermit { runCatching { review(token, concept) }.getOrNull() }
+                    val review = inFlight.withPermit { runCatchingCancellable { review(token, concept) }.getOrNull() }
                     review?.let { nameKey(name) to it }
                 }
             }.awaitAll().filterNotNull().toMap()

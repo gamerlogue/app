@@ -11,6 +11,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
+import it.maicol07.gamerlogue.extensions.runCatchingCancellable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -60,7 +61,7 @@ class UbisoftApi(private val http: HttpClient) {
     private suspend fun renewSession(session: Session): Session? {
         // The only call here allowed to fail softly: the caller falls back to the captured session,
         // which is often still valid. Everything after it propagates instead.
-        val obj = runCatching {
+        val obj = runCatchingCancellable {
             val resp = http.put(SESSIONS) {
                 contentType(ContentType.Application.Json)
                 header(HttpHeaders.Authorization, "Ubi_v1 t=${session.ticket}")

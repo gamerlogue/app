@@ -94,6 +94,9 @@ class SyncCoordinator(
         manualJobs.value.filterValues { it == service }.keys.forEach { it.cancel(UserCancellation()) }
 
     /** Runs [block] so that [cancelManual] on [service] stops it: it returns null then. */
+    // The cancellation is handled below, not swallowed: ensureActive() rethrows it when this
+    // coroutine is cancelled too.
+    @Suppress("SuspendFunSwallowedCancellation")
     private suspend fun <T : Any> cancellableBy(service: ExternalService, block: suspend () -> T?): T? =
         coroutineScope {
             val job = async { block() }
@@ -251,6 +254,9 @@ class SyncCoordinator(
         queue.updateAndGet { state -> if (sync in state.waiting) state.next(sync) else state }.current == sync
 
     /** Runs [sync] so that [cancelCurrent] stops it alone: null then, and the caller goes on with the next one. */
+    // The cancellation is handled below, not swallowed: ensureActive() rethrows it when this
+    // coroutine is cancelled too.
+    @Suppress("SuspendFunSwallowedCancellation")
     private suspend fun runCancellable(sync: DueSync, trigger: SyncTrigger, session: WebSession): SyncRun? =
         coroutineScope {
             val job = async {

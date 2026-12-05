@@ -97,13 +97,13 @@ class ServerSettingsViewModel(
         }
         if (isValidUrl(server)) {
             viewModelScope.launch {
-                val result = probe { probeClient.isGamerlogue(server) }
+                val result = probe { isGamerlogue(probeClient, server) }
                 update { copy(serverCheck = result) }
             }
         }
         if (isValidUrl(igdb)) {
             viewModelScope.launch {
-                val result = probe { probeClient.isIgdb(igdb) }
+                val result = probe { isIgdb(probeClient, igdb) }
                 update { copy(igdbCheck = result) }
             }
         }
@@ -148,16 +148,16 @@ class ServerSettingsViewModel(
 }
 
 /** Gamerlogue publishes its OpenAPI document, whose title tells it apart from any other web server. */
-private suspend fun HttpClient.isGamerlogue(server: String): Boolean {
-    val response = get("$server/api/docs.jsonopenapi")
+private suspend fun isGamerlogue(client: HttpClient, server: String): Boolean {
+    val response = client.get("$server/api/docs.jsonopenapi")
     return response.isOk() &&
         probeJson.parseToJsonElement(response.bodyAsText()).jsonObject["info"]?.jsonObject?.get("title")
             ?.jsonPrimitive?.content == GAMERLOGUE_API_TITLE
 }
 
 /** The smallest real IGDB query: any working endpoint answers it with a JSON array. */
-private suspend fun HttpClient.isIgdb(igdb: String): Boolean {
-    val response = post("$igdb/games") { setBody("fields id; limit 1;") }
+private suspend fun isIgdb(client: HttpClient, igdb: String): Boolean {
+    val response = client.post("$igdb/games") { setBody("fields id; limit 1;") }
     return response.isOk() && probeJson.parseToJsonElement(response.bodyAsText()) is JsonArray
 }
 

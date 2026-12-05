@@ -5,6 +5,7 @@ import co.touchlab.kermit.Logger
 import com.parkwoocheol.composewebview.PlatformCookieManager
 import com.russhwolf.settings.ObservableSettings
 import it.maicol07.gamerlogue.core.StateViewModel
+import it.maicol07.gamerlogue.extensions.runCatchingCancellable
 import it.maicol07.gamerlogue.services.ExternalGameRef
 import it.maicol07.gamerlogue.services.ExternalService
 import it.maicol07.gamerlogue.services.IgdbUnavailableException
@@ -168,7 +169,7 @@ class LinkedServicesViewModel(
      */
     private fun clearSession(service: ExternalService) = viewModelScope.launch {
         connector(service).sessionUrls.forEach { url ->
-            runCatching { PlatformCookieManager.removeCookies(url) }
+            runCatchingCancellable { PlatformCookieManager.removeCookies(url) }
                 .onFailure { Logger.w(throwable = it) { "Cookie clear failed for service=$service url=$url" } }
         }
     }
