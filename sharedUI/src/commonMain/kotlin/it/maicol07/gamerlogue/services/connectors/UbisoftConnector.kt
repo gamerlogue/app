@@ -35,7 +35,7 @@ import kotlinx.serialization.json.jsonPrimitive
  * ponytail: the wishlist has no known API (GOG Galaxy's integration doesn't implement it either), so
  * it's a best-effort DOM scrape/click on the Ubisoft Store, tuned live like Epic/PSN/Nintendo's.
  */
-class UbisoftConnector(private val api: UbisoftApi) :
+class UbisoftConnector(api: UbisoftApi) :
     ServiceConnector(ExternalService.UBISOFT, host = "ubisoft.com", externalGameSource = 0) {
     override val loginUrl =
         "https://connect.ubisoft.com/login?appId=$AppId&genomeId=$GenomeId&lang=en-US" +
@@ -59,7 +59,7 @@ class UbisoftConnector(private val api: UbisoftApi) :
     // another publisher entirely) would otherwise be just as "pushable" as an actual Ubisoft title. Only
     // allow the search-by-name push for games IGDB actually credits to Ubisoft.
     override fun matchesPublisher(game: Game) =
-        game.involved_companies.orEmpty().any { it.company?.name?.contains("ubisoft", ignoreCase = true) == true }
+        game.involved_companies.any { it.company?.name?.contains("ubisoft", ignoreCase = true) == true }
 
     // Read the session the Connect login already stored in localStorage (ticket/sessionId) and hand it
     // on as a JSON-encoded credential string.

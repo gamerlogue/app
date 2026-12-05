@@ -148,8 +148,8 @@ class PsnApi(private val http: HttpClient) {
     private suspend fun review(token: String, concept: String): ReviewValue? {
         val body = http.get(STORE_GRAPHQL) {
             parameter("operationName", "wcaProductUserReviewRetrieveByConceptId")
-            parameter("variables", "{\"conceptId\":\"$concept\"}")
-            parameter("extensions", "{\"persistedQuery\":{\"version\":1,\"sha256Hash\":\"$USER_REVIEW_HASH\"}}")
+            parameter("variables", """{"conceptId":"$concept"}""")
+            parameter("extensions", """{"persistedQuery":{"version":1,"sha256Hash":"$USER_REVIEW_HASH"}}""")
             header(HttpHeaders.Authorization, "Bearer $token")
             header(HttpHeaders.ContentType, "application/json")
         }.bodyAsText()

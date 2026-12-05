@@ -50,11 +50,12 @@ class ProfileApi : KoinComponent {
         return json.decodeFromString(getJson("users/$userId/stats", params))
     }
 
-    // ponytail: lives here for getJson; move to its own class if more game endpoints appear.
     /**
      * Metacritic and OpenCritic averages of the IGDB game [gameId], looked up by the server; null on a 404:
      * a game IGDB doesn't know, or a server older than the endpoint (Laravel's plain "route not found",
      * with no JSON:API code to tell it by).
+     *
+     * ponytail: lives here for getJson; move to its own class if more game endpoints appear.
      */
     suspend fun reviewSiteScores(gameId: Int): ReviewSiteScores? = try {
         json.decodeFromString(getJson("games/$gameId/review_scores", emptyMap()))

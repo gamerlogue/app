@@ -145,7 +145,9 @@ fun LibraryImportPreviewView(service: ExternalService, mode: ImportMode) {
                 service = service,
                 matchedTitle = if (mode == ImportMode.ID_SYNC) {
                     Res.string.settings__id_sync_matches
-                } else Res.string.settings__import_group_to_import,
+                } else {
+                    Res.string.settings__import_group_to_import
+                },
                 confirmLabel = if (viewModel.hasNextStep) {
                     Res.string.settings__library_sync_continue
                 } else {
@@ -224,8 +226,11 @@ private fun LibraryImportPreviewContent(
             ) {
                 Text(
                     stringResource(
-                        if (allSelected) Res.string.settings__import_deselect_all
-                        else Res.string.settings__import_select_all
+                        if (allSelected) {
+                            Res.string.settings__import_deselect_all
+                        } else {
+                            Res.string.settings__import_select_all
+                        }
                     )
                 )
             }
@@ -274,7 +279,6 @@ private fun LibraryImportPreviewContent(
             Text(stringResource(confirmLabel))
         }
     }
-
 }
 
 /**

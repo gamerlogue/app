@@ -27,7 +27,7 @@ import it.maicol07.gamerlogue.services.webRefs
  * ponytail: the Microsoft Store is React/SSR and changes often — the wishlist read/push selectors and the
  * OAuth client/redirect need live tuning (see PSN for the same pattern that was tuned against the site).
  */
-class XboxConnector(private val api: XboxApi) :
+class XboxConnector(api: XboxApi) :
     ServiceConnector(ExternalService.XBOX, host = "xbox.com", externalGameSource = 11) {
 
     override val platformFamily = 2 // IGDB platform_family: Xbox

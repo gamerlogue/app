@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.update
  * `_state.update { it.copy(loading = true) }`. The backing [MutableStateFlow] stays private, so
  * state can only change through [update].
  */
+@Suppress("AbstractClassCanBeConcreteClass") // A base class only.
 abstract class StateViewModel<S>(initialState: S) : BaseViewModel() {
     val uiState: StateFlow<S>
         field = MutableStateFlow(initialState)

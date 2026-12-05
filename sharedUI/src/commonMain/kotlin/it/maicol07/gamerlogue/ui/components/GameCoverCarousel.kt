@@ -102,13 +102,15 @@ fun CarouselWithArrows(
             CarouselArrow(
                 icon = Icons.ArrowBackW500Rounded,
                 visible = hovered && state.canScrollBackward,
+                onClick = { scope.launch { onBack() } },
                 modifier = Modifier.align(Alignment.CenterStart)
-            ) { scope.launch { onBack() } }
+            )
             CarouselArrow(
                 icon = Icons.ArrowForwardW500Rounded,
                 visible = hovered && state.canScrollForward,
+                onClick = { scope.launch { onForward() } },
                 modifier = Modifier.align(Alignment.CenterEnd)
-            ) { scope.launch { onForward() } }
+            )
         }
     }
 }

@@ -17,7 +17,7 @@ import org.koin.core.annotation.KoinViewModel
 
 /** Every user's reviews of [gameId] (the base game), the most liked first. */
 @KoinViewModel
-class GameReviewsViewModel(@InjectedParam private val gameId: Int) : BaseViewModel() {
+class GameReviewsViewModel(@InjectedParam gameId: Int) : BaseViewModel() {
     /** Read off the first page: the server computes it over every page. */
     val stats: StateFlow<ReviewStats?>
         field = MutableStateFlow(null)

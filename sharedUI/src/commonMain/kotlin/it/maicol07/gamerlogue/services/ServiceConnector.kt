@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions")
+
 package it.maicol07.gamerlogue.services
 
 import at.released.igdbclient.model.Game
@@ -100,6 +102,7 @@ sealed interface DataSource<T> {
 sealed interface WishlistWrite {
     data class Batch(val step: (refs: List<ExternalGameRef>) -> WebStep) : WishlistWrite
     data class PerGame(val step: (storeUrl: String) -> WebStep?) : WishlistWrite
+
     /** Finds each game's store page from its name ([resolve], null when the store has none), off-WebView or through
      *  the [run] steps it's given, then writes there ([step]): for a store whose pages IGDB can't link to (Nintendo:
      *  its ids are per region). [account] runs once first and delivers, as its first ref's uid, what [resolve] needs
@@ -326,7 +329,7 @@ fun ServiceConnector.platformIdsFor(game: Game): List<Int> {
 
 /** JSON array literal of the refs' uids, e.g. `["12","34"]`, for embedding in an injected script. */
 internal fun List<ExternalGameRef>.uidJsonArray(): String =
-    joinToString(prefix = "[", postfix = "]") { "\"${it.uid.replace("\"", "")}\"" }
+    joinToString(prefix = "[", postfix = "]") { """"${it.uid.replace("\"", "")}"""" }
 
 private val resultJson = Json {
     ignoreUnknownKeys = true
@@ -638,6 +641,7 @@ object SyncScripts {
      * run the (possibly async) body, then push `out` to Kotlin. Always sends something (empty on error)
      * so the Kotlin side never waits forever. [HELPERS] are in scope for the body.
      */
+    @Suppress("LongMethod") // A JS template.
     fun wrap(body: String): String = """
         (function() {
             $HELPERS

@@ -147,7 +147,7 @@ private fun reviewDecision(
 ): ReviewDecision {
     val lChanged = synced == null || !sameReview(l, synced.local, step)
     // Unknown since a push: whatever the service shows now is how it stored that push.
-    val rChanged = synced == null || synced.remote != null && !sameReview(r, synced.remote, step)
+    val rChanged = synced == null || (synced.remote != null && !sameReview(r, synced.remote, step))
     val unknown = synced?.remote == null
     return when {
         l.isEmpty && r.isEmpty -> ReviewDecision.Keep
@@ -189,6 +189,7 @@ class ReviewSyncState(storage: SyncStorage) {
         default = emptyMap(),
     )
 
+    @Suppress("RedundantSuspendModifier") // False positive: detekt has no serialization plugin, `data` resolves wrong.
     suspend fun base(service: ExternalService): Map<Int, SyncedReview> = store.data.first()[service].orEmpty()
 
     /** Merge [reviews] into the baseline of [service]. */

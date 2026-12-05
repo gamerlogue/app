@@ -43,6 +43,7 @@ import it.maicol07.gamerlogue.services.unwrapBridgeReply
 import it.maicol07.gamerlogue.services.configureServiceWebView
 import it.maicol07.gamerlogue.services.parseCredentialJson
 import it.maicol07.gamerlogue.services.parseWriteResult
+import it.maicol07.gamerlogue.services.unwrapBridgeReply
 import it.maicol07.gamerlogue.services.webViewNestedScrollModifier
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
@@ -273,6 +274,7 @@ private fun WebViewJsBridge.registerSession(session: ServiceWebViewSession) {
  * Backs [rememberServiceWebViewHost]: the [WebSession] implementation whose observable flags
  * ([loginRequired], [pendingConfirm], [log]) drive the hosting screen.
  */
+@Suppress("TooManyFunctions")
 class ServiceWebViewSession internal constructor(
     private val controller: WebViewController,
     private val state: WebViewState,

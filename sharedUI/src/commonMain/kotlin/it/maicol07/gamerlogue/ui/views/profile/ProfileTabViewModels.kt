@@ -26,7 +26,7 @@ import org.koin.core.component.inject
 
 /** The profile's reviews tab: the user's reviewed entries, newest review first, with their games. */
 @KoinViewModel
-class ProfileReviewsViewModel(@InjectedParam private val userId: String) : BaseViewModel() {
+class ProfileReviewsViewModel(@InjectedParam userId: String) : BaseViewModel() {
     private val lookup by inject<IgdbLookup>()
 
     val games: StateFlow<Map<Int, Game>>
@@ -44,7 +44,7 @@ class ProfileReviewsViewModel(@InjectedParam private val userId: String) : BaseV
 
 /** The profile's lists tab. */
 @KoinViewModel
-class ProfileListsViewModel(@InjectedParam private val userId: String) : BaseViewModel() {
+class ProfileListsViewModel(@InjectedParam userId: String) : BaseViewModel() {
     val lists = PageLoader(viewModelScope) { page ->
         safeRequest(ApiErrorCodes.HIDDEN_CONTENT) { UserList.where("user", userId).fetchPage(page) }.get()
     }

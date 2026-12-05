@@ -161,7 +161,7 @@ fun SyncHistoryView() {
 /** Something to look at, open by default: a run that didn't end well, or the [latest] one with games to settle. */
 private fun SyncRun.needsLook(latest: Boolean): Boolean =
     result != SyncResult.OK ||
-        latest && (removedOnService.isNotEmpty() || removedHere.isNotEmpty() || toConfirm.isNotEmpty())
+        (latest && (removedOnService.isNotEmpty() || removedHere.isNotEmpty() || toConfirm.isNotEmpty()))
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

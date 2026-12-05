@@ -8,7 +8,7 @@ import gamerlogue.sharedui.generated.resources.nav__detail_placeholder
 import io.github.fopwoc.nav3ksp.annotation.BranchEntryMetadata
 import org.jetbrains.compose.resources.stringResource
 
-/**
+/*
  * Shared scene metadata for feature destinations. nav3ksp resolves `@Branch(metadata = …)` by
  * type, so each of these has to be a top-level object; they are shared across branches rather than
  * written one per destination.

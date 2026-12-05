@@ -48,7 +48,7 @@ fun DatePickerFieldDialog(
     var showDialog by remember { mutableStateOf(false) }
 
     TextField(
-        value = selectedDate?.let(::formatDate) ?: "",
+        value = selectedDate?.let(::formatDate).orEmpty(),
         onValueChange = { },
         label = { Text(label) },
         placeholder = { Text(stringResource(Res.string.date__input_placeholder)) },

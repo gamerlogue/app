@@ -119,6 +119,13 @@ private const val TopScrimAlpha = 0.5f
 /** Height of the thumbnail strip (16:9 thumbnails at 125dp wide plus their bottom padding), with a margin. */
 private val ThumbnailStripClearance = 104.dp
 
+private const val CHROME_ANIMATION_MILLIS = 200
+private const val THUMBNAIL_ANIMATION_MILLIS = 250
+private const val THUMBNAIL_SCRIM_MID_ALPHA = 0.4f
+private const val GRADIENT_MID_STOP = 0.5f
+private const val UNSELECTED_THUMBNAIL_SCALE = 0.85f
+private const val UNSELECTED_THUMBNAIL_ALPHA = 0.6f
+
 @Composable
 fun FullscreenImageViewer(
     imagesCount: Int,
@@ -188,8 +195,8 @@ fun FullscreenImageViewer(
 
                 AnimatedVisibility(
                     visible = chromeVisible,
-                    enter = slideInVertically(tween(200)),
-                    exit = slideOutVertically(tween(200)),
+                    enter = slideInVertically(tween(CHROME_ANIMATION_MILLIS)),
+                    exit = slideOutVertically(tween(CHROME_ANIMATION_MILLIS)),
                     modifier = Modifier.align(Alignment.TopCenter)
                 ) {
                     TopOverlay(
@@ -214,8 +221,8 @@ fun FullscreenImageViewer(
                 // Bottom carousel thumbnails
                 AnimatedVisibility(
                     visible = showThumbnails && chromeVisible,
-                    enter = slideInVertically(tween(200)),
-                    exit = slideOutVertically(tween(200)),
+                    enter = slideInVertically(tween(CHROME_ANIMATION_MILLIS)),
+                    exit = slideOutVertically(tween(CHROME_ANIMATION_MILLIS)),
                     modifier = Modifier.align(Alignment.BottomCenter)
                 ) {
                     val carouselState = rememberCarouselState { imagesCount }
@@ -248,7 +255,7 @@ fun FullscreenImageViewer(
                                 drawRect(
                                     Brush.verticalGradient(
                                         0f to Color.Transparent,
-                                        0.5f to Color.Black.copy(alpha = bottomScrimMaxAlpha * 0.4f),
+                                        GRADIENT_MID_STOP to Color.Black.copy(alpha = bottomScrimMaxAlpha * THUMBNAIL_SCRIM_MID_ALPHA),
                                         1f to Color.Black.copy(alpha = bottomScrimMaxAlpha)
                                     )
                                 )
@@ -258,14 +265,14 @@ fun FullscreenImageViewer(
                         contentPadding = PaddingValues(horizontal = 8.dp)
                     ) { i ->
                         val selected = carouselState.currentItem == i
-                        val targetScale = if (selected) 1f else 0.85f
+                        val targetScale = if (selected) 1f else UNSELECTED_THUMBNAIL_SCALE
                         val scale by animateFloatAsState(
                             targetValue = targetScale,
-                            animationSpec = tween(250, easing = FastOutSlowInEasing)
+                            animationSpec = tween(THUMBNAIL_ANIMATION_MILLIS, easing = FastOutSlowInEasing)
                         )
                         val alpha by animateFloatAsState(
-                            targetValue = if (selected) 1f else 0.6f,
-                            animationSpec = tween(250)
+                            targetValue = if (selected) 1f else UNSELECTED_THUMBNAIL_ALPHA,
+                            animationSpec = tween(THUMBNAIL_ANIMATION_MILLIS)
                         )
                         thumbnailContent(
                             i,

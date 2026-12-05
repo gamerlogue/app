@@ -170,9 +170,8 @@ object HttpModule {
                 val belongsToCurrentSession = bearerMatches ||
                     (current.isAuthenticated && current.accessToken == null)
                 val refreshAlreadyTried = response.call.request.attributes.contains(AuthCircuitBreaker)
-                if (response.status == HttpStatusCode.Unauthorized && belongsToCurrentSession &&
-                    (current.refreshToken == null || refreshAlreadyTried)
-                ) {
+                val noRefreshLeft = current.refreshToken == null || refreshAlreadyTried
+                if (response.status == HttpStatusCode.Unauthorized && belongsToCurrentSession && noRefreshLeft) {
                     authTokenProvider.clearSession()
                 }
             }

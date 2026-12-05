@@ -31,8 +31,8 @@ enum class ConnectionsKind {
 /** A user's followers or followed users. */
 @KoinViewModel
 class ConnectionsViewModel(
-    @InjectedParam private val userId: String,
-    @InjectedParam private val kind: ConnectionsKind,
+    @InjectedParam userId: String,
+    @InjectedParam kind: ConnectionsKind,
 ) : BaseViewModel() {
     private val api by inject<ProfileApi>()
 

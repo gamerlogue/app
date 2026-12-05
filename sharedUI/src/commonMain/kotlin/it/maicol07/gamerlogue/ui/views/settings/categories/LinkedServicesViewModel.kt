@@ -69,7 +69,7 @@ enum class ServiceSyncAction {
  * WebView cookies); [refreshAll] re-reads them when the list returns to the foreground.
  */
 // Each one is a store the list's flows read or clear on disconnect.
-@Suppress("LongParameterList")
+@Suppress("LongParameterList", "TooManyFunctions")
 @KoinViewModel
 class LinkedServicesViewModel(
     private val connectors: Map<ExternalService, ServiceConnector>,
@@ -80,7 +80,6 @@ class LinkedServicesViewModel(
     private val coordinator: SyncCoordinator,
     private val reviewState: ReviewSyncState,
 ) : StateViewModel<LinkedServicesViewModel.UiState>(UiState()) {
-
 
     data class ServiceState(
         val connected: Boolean = false,
@@ -160,7 +159,6 @@ class LinkedServicesViewModel(
         clearSession(service)
     }
 
-
     /**
      * Clear the store's WebView cookies so the next connect starts logged out.
      *
@@ -174,7 +172,6 @@ class LinkedServicesViewModel(
                 .onFailure { Logger.w(throwable = it) { "Cookie clear failed for service=$service url=$url" } }
         }
     }
-
 
     // --- WebView flows (called by the ServiceSyncView's WebView) ---
 
@@ -362,4 +359,3 @@ class LinkedServicesViewModel(
 
     private fun key(service: ExternalService, suffix: String) = service.settingsKey(suffix)
 }
-

@@ -49,12 +49,13 @@ class AddToLibrarySheetViewModel(
     var selectedStatus by mutableStateOf(existingEntry?.status ?: GameLibraryStatus.BACKLOG.takeUnless { released })
     var completionStatus by mutableStateOf(existingEntry?.completionStatus)
     var owned by mutableStateOf(existingEntry?.owned ?: false)
+
     // editionsIds/platformsIds throw NoSuchElementException on a never-set attribute (older entries
     // predating this feature) rather than defaulting to an empty list, so guard the read. A brand-new
     // entry defaults to the game the sheet was opened from preselected: the standard edition (the base
     // game itself), or the edition whose page it is, since the entry is the base game's either way.
     val selectedEditions = mutableStateListOf<Int>().apply {
-        val existingIds = runCatching { existingEntry?.editionsIds }.getOrNull() ?: emptyList()
+        val existingIds = runCatching { existingEntry?.editionsIds }.getOrNull().orEmpty()
         addAll(if (existingEntry == null) listOf(game.id.toInt()) else existingIds)
     }
     var editions by mutableStateOf<List<Game>>(emptyList())
@@ -71,13 +72,13 @@ class AddToLibrarySheetViewModel(
             addAll(
                 runCatching { existingEntry.platformsIds }.getOrNull()?.mapNotNull { platformId ->
                     game.platforms.find { it.id.toInt() == platformId }
-                } ?: emptyList()
+                }.orEmpty()
             )
         }
     }
     var startDate by mutableStateOf(existingEntry?.startLocalDate)
     var endDate by mutableStateOf(existingEntry?.endLocalDate)
-    var playedTime = TextFieldState(existingEntry?.playedTime?.toString() ?: "")
+    var playedTime = TextFieldState(existingEntry?.playedTime?.toString().orEmpty())
     var rating by mutableStateOf(existingEntry?.rating?.toFloat())
 
     /**
@@ -173,7 +174,7 @@ class AddToLibrarySheetViewModel(
         val entry = existingEntry ?: LibraryEntry()
 
         entry.gameId = game.baseGameId
-        entry.status = selectedStatus!!
+        entry.status = checkNotNull(selectedStatus)
         entry.completionStatus = completionStatus
         entry.owned = owned
         entry.editionsIds = selectedEditions.toList()

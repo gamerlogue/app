@@ -21,6 +21,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Web
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
+@Suppress("MagicNumber") // IGDB ids.
 val GameMode.localizedName: String
     @Composable
     get() {

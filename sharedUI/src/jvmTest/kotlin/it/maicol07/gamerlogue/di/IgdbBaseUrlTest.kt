@@ -16,7 +16,11 @@ class IgdbBaseUrlTest : StringSpec({
         @Suppress("CanBeVal")
         var baseUrl = "http://10.0.2.2/api/igdb"
         val sent = mutableListOf<String>()
-        val client = HttpClient(MockEngine { request -> sent += request.url.toString(); respondOk() }) {
+        val engine = MockEngine { request ->
+            sent += request.url.toString()
+            respondOk()
+        }
+        val client = HttpClient(engine) {
             install(igdbBaseUrl { baseUrl })
         }
 

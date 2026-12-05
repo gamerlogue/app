@@ -53,7 +53,7 @@ internal fun AuthHandler(
         // The token itself is never logged: this runs in release builds too.
         Logger.d("AuthState changed: authenticated=${session.isAuthenticated}, userId=${session.userId}")
         if (session.isAuthenticated && session.user == null) {
-            val result = exceptionReporter.safeRequest { User.find(session.userId!!).data }
+            val result = exceptionReporter.safeRequest { User.find(checkNotNull(session.userId)).data }
             if (result.isOk) {
                 val user = result.unwrap()
                 authProvider.updateUser(user, session)

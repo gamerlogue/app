@@ -57,7 +57,7 @@ fun GameTopBar(
         title = {
             AnimatedVisibility(!isOverlayMode) {
                 Text(
-                    text = gameName ?: "",
+                    text = gameName.orEmpty(),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

@@ -33,7 +33,6 @@ import it.maicol07.gamerlogue.ui.components.game.Image
 import it.maicol07.gamerlogue.ui.views.list.GameListPreset
 import it.maicol07.gamerlogue.ui.views.list.GameListPresetType
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,7 +72,7 @@ fun ReleaseDatesBottomSheet(
                     Column {
                         for (date in dateInstant) {
                             val prepend = date.status?.name ?: "•"
-                            val append = date.release_region?.let { " (${it.localizedName})" } ?: ""
+                            val append = date.release_region?.let { " (${it.localizedName})" }.orEmpty()
                             Text(
                                 text = "$prepend ${date.displayDate()}$append",
                                 modifier = Modifier.padding(top = if (date == dateInstant.first()) 0.dp else 4.dp)

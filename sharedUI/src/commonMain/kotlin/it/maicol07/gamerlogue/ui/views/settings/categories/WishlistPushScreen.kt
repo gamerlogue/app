@@ -153,8 +153,8 @@ internal fun WishlistPushScreen(
         }
         BulkPlatformButton(
             bySection[PushSection.CHOOSE_PLATFORM].orEmpty().filter { it.platformIds.isEmpty() },
-        ) { id, games ->
-            games.forEach {
+        ) { id, chosen ->
+            chosen.forEach {
                 platforms[it.uid] = id
                 selected[it.uid] = true
             }
@@ -360,7 +360,7 @@ private fun PushRow(
                             DropdownMenuItem(
                                 text = { Text(names.first()) },
                                 onClick = {
-                                    onSelectPlatform(id);
+                                    onSelectPlatform(id)
                                     platformMenu = false
                                 },
                             )

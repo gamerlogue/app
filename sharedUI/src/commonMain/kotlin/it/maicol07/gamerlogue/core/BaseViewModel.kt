@@ -14,6 +14,7 @@ import org.koin.core.component.inject
  * ViewModels expose their state as an immutable `StateFlow<XxxUiState>` and receive
  * navigation as callbacks from the screen, so they hold no navigation dependency.
  */
+@Suppress("AbstractClassCanBeConcreteClass") // A base class only.
 abstract class BaseViewModel : ViewModel(), KoinComponent {
     private val exceptionReporter: ExceptionReporter by inject()
 

@@ -49,7 +49,7 @@ internal fun parseTitleId(body: String, name: String): String? {
  *  typo away ([isNearTitle]); null for none, or for several near ones, so a guess never picks between games. */
 internal fun <T> List<Pair<String, T>>.byTitle(name: String): T? =
     firstOrNull { titleKey(it.first) == titleKey(name) }?.second
-        ?: filter { isNearTitle(it.first, name) }.singleOrNull()?.second
+        ?: singleOrNull { isNearTitle(it.first, name) }?.second
 
 /** A title as only its letters and digits, lowercased: "Core Keeper™" and "core keeper" are the same game. */
 internal fun titleKey(title: String): String = title.filter(Char::isLetterOrDigit).lowercase()

@@ -19,6 +19,7 @@ class MatchMemory(storage: SyncStorage) {
     )
 
     /** IGDB id by uid of the games picked for [service]. */
+    @Suppress("RedundantSuspendModifier") // False positive: detekt has no serialization plugin, `data` resolves wrong.
     suspend fun picks(service: ExternalService): Map<String, Int> = store.data.first()[service].orEmpty()
 
     /** Merge [picks] (IGDB id by uid) into those stored for [service]; a newer pick replaces an older one. */

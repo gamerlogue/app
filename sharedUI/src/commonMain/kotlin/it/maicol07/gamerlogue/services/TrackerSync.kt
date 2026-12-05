@@ -150,6 +150,7 @@ class TrackerSync(
     )
 
     /** The state of the last sync with [service], by IGDB id; empty before the first one. */
+    @Suppress("RedundantSuspendModifier") // False positive: detekt has no serialization plugin, `data` resolves wrong.
     suspend fun base(service: ExternalService): Map<Int, SyncedGame> = store.data.first()[service].orEmpty()
 
     /** Merge [games] into the stored state of [service]. */
@@ -186,8 +187,8 @@ class TrackerSync(
         val matches = matcher.match(connector, refs.filter { it.uid !in known })
         val matched = matches.filter { it.confident }
             .mapNotNull { m -> m.game?.let { it.baseGameId to m.ref.copy(gameId = it.id.toInt()) } }
-        val remote = (refs.mapNotNull { ref -> known[ref.uid]?.let { it.baseGameId to ref.copy(gameId = it.id.toInt()) } } + matched)
-            .onePerGame()
+        val knownRemote = refs.mapNotNull { ref -> known[ref.uid]?.let { it.baseGameId to ref.copy(gameId = it.id.toInt()) } }
+        val remote = (knownRemote + matched).onePerGame()
         val onTracker = remote.keys + matches.mapNotNull { it.game?.baseGameId }
         return ResolvedRefs(remote, onTracker, matches.filterNot { it.confident })
     }

@@ -57,7 +57,9 @@ import org.jetbrains.compose.resources.stringResource
 internal fun LazyListScope.activityTab(state: PagedState<Activity>, games: Map<Int, Game>, onNavigate: (NavKey) -> Unit) {
     edgeSpace("activity-top")
     activityItems(state, games, onNavigate)
-    if (state.isEmptyOfKnownVerbs) item { ProfileMessage(Icons.HistoryW500Rounded, Res.string.profile__activity_empty, null) }
+    if (state.isEmptyOfKnownVerbs) {
+        item { ProfileMessage(Icons.HistoryW500Rounded, Res.string.profile__activity_empty, null) }
+    }
     edgeSpace("activity-bottom")
 }
 

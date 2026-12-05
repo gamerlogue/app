@@ -10,6 +10,7 @@ import io.github.vinceglb.filekit.download
 private fun hasWebShare(): Boolean = js("typeof navigator.share === 'function'")
 
 // A rejected share (the user closed the sheet) is not an error worth surfacing.
+@Suppress("UnusedParameter") // Read by the JS body.
 private fun webShare(url: String): Unit = js("navigator.share({ url: url }).catch(function () {})")
 
 /** The Web Share API exists mostly on mobile browsers; elsewhere the viewer keeps "copy link" only. */

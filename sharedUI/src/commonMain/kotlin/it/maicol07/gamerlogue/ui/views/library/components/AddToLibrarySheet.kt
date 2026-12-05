@@ -174,10 +174,10 @@ fun GameAddEditLibrarySheet(
                 }
             }
 
-            if (viewModel.error != null) {
+            viewModel.error?.let { error ->
                 item {
                     Text(
-                        text = stringResource(viewModel.error!!),
+                        text = stringResource(error),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.fillMaxWidth().animateItem()
@@ -262,6 +262,7 @@ private fun ConfirmDialog(
     },
 )
 
+@Suppress("LongMethod") // A UI tree.
 private fun LazyListScope.statusSection(
     gameName: String,
     viewModel: AddToLibrarySheetViewModel,

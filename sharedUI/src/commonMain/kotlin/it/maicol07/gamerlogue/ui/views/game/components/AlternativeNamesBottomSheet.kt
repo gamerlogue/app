@@ -52,7 +52,7 @@ fun AlternativeNamesBottomSheet(
                 leadingContent = {
                     Icon(Icons.Book4W500Rounded, contentDescription = null)
                 },
-                supportingContent = alt.comment.takeIf { !it.isNullOrBlank() }?.let { { Text(it) } },
+                supportingContent = alt.comment.takeIf { it.isNotBlank() }?.let { { Text(it) } },
                 colors = ListItemDefaults.expressiveSegmentedColors(),
                 shapes = ListItemDefaults.expressiveSegmentedShapes(index, game.alternative_names.size),
             ) { Text(alt.name) }
