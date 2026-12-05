@@ -38,7 +38,12 @@ class SteamConnector : ServiceConnector(
     // and fetching the community XML fails (the /my redirect goes cross-origin). Instead, navigate top-level
     // to the community profile page (/my resolves to the logged-in profile) and read the data Steam puts
     // inline: g_rgProfileData (persona name + profile URL) and the avatar <img> in the profile header.
-    override val profile = webProfile(WebStep("https://steamcommunity.com/my/", SyncScripts.wrap("""
+    override val profile =
+        webProfile(
+            WebStep(
+                "https://steamcommunity.com/my/",
+                SyncScripts.wrap(
+                    """
         let d = window.g_rgProfileData || {};
         let img = document.querySelector('.playerAvatarAutoSizeInner img, .playerAvatar img, .profile_header .playerAvatar img');
         out = {
@@ -47,9 +52,17 @@ class SteamConnector : ServiceConnector(
             profileUrl: d.url || (d.steamid ? 'https://steamcommunity.com/profiles/' + d.steamid : ''),
         };
         console.log('[GL] steam profile user=' + out.username + ' at ' + location.href);
-    """.trimIndent())))
+                    """.trimIndent()
+                )
+            )
+        )
 
-    override val ownedGames = webRefs(WebStep(HOME, SyncScripts.wrap("""
+    override val ownedGames =
+        webRefs(
+            WebStep(
+                HOME,
+                SyncScripts.wrap(
+                    """
         console.log('[GL] steam readOwned at ' + location.href);
         $TOKEN_PREAMBLE
         if (token && steamid) {
@@ -86,9 +99,17 @@ class SteamConnector : ServiceConnector(
                 }
             } catch (e) { console.log('[GL] reviews err ' + e); }
         }
-    """.trimIndent())))
+                    """.trimIndent()
+                )
+            )
+        )
 
-    override val wishlist = webRefs(WebStep(HOME, SyncScripts.wrap("""
+    override val wishlist =
+        webRefs(
+            WebStep(
+                HOME,
+                SyncScripts.wrap(
+                    """
         console.log('[GL] steam readWishlist at ' + location.href);
         // Wishlist moved off dynamicstore, so read it from the current WebAPI: GetWishlist gives the
         // appids, GetItems resolves names in bulk. Both use the store WebAPI token (as readOwned) and
@@ -122,7 +143,10 @@ class SteamConnector : ServiceConnector(
         }
         console.log('[GL] wishlist names=' + Object.keys(names).length);
         out = ids.map(id => ({ uid: id, name: names[id] || '' }));
-    """.trimIndent())))
+                    """.trimIndent()
+                )
+            )
+        )
 
     // No score, only a thumbs up or down: the sync sends it as `ReviewChange.recommended`, from the user's threshold.
     override val reviewRatingStep: Int? = null
@@ -189,7 +213,10 @@ class SteamConnector : ServiceConnector(
     }
 
     override val wishlistWrite = WishlistWrite.Batch { refs ->
-        WebStep(HOME, SyncScripts.wrap("""
+        WebStep(
+            HOME,
+            SyncScripts.wrap(
+                """
             const ids = ${refs.uidJsonArray()};
             for (const id of ids) {
                 const body = new URLSearchParams({ sessionid: window.g_sessionID || '', appid: id });
@@ -197,19 +224,26 @@ class SteamConnector : ServiceConnector(
                     { method: 'POST', body, credentials: 'include' });
             }
             out = ids.map(id => ({ uid: id, name: '' }));
-        """.trimIndent()))
+                """.trimIndent()
+            )
+        )
     }
 
     // The store's own remove call, the twin of addtowishlist; it answers { success: true }.
     override val wishlistRemove: (ExternalGameRef) -> WebStep = { ref ->
-        WebStep(HOME, SyncScripts.wrap("""
+        WebStep(
+            HOME,
+            SyncScripts.wrap(
+                """
             const id = ${listOf(ref).uidJsonArray()}[0];
             const body = new URLSearchParams({ sessionid: window.g_sessionID || '', appid: id });
             let r = await fetch('https://store.steampowered.com/api/removefromwishlist',
                 { method: 'POST', body, credentials: 'include' });
             let j = r.ok ? await r.json().catch(function() { return {}; }) : {};
             out = j.success ? [{ uid: id, name: '' }] : [];
-        """.trimIndent()))
+                """.trimIndent()
+            )
+        )
     }
 
     private companion object {

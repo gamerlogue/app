@@ -51,7 +51,11 @@ class StashConnector(private val settings: ObservableSettings) :
     // The header shows the display name (`h1.profile__name`), the `@handle` and the avatar; the page also
     // carries them server-side in its og: meta. When the loaded document isn't the profile yet (e.g.
     // Cloudflare's "Just a moment" check, which reloads by itself), the page is fetched and parsed instead.
-    override val profile get() = webProfile(WebStep(profileUrl, SyncScripts.wrap("""
+    override val profile get() = webProfile(
+        WebStep(
+            profileUrl,
+            SyncScripts.wrap(
+                """
         let doc = document;
         if (!await __glWaitFor(function() { return doc.querySelector('.profile-header__handle'); }, 20)) {
             doc = (await __glDoc($profileUrlJs)) || doc;
@@ -65,14 +69,18 @@ class StashConnector(private val settings: ObservableSettings) :
             avatarUrl: (img && img.getAttribute('src')) || (ogImage && ogImage.getAttribute('content')) || '',
             profileUrl: $profileUrlJs,
         };
-    """.trimIndent())))
+                """.trimIndent()
+            )
+        )
+    )
 
     override val ownedGames get() = webRefs(WebStep(profileUrl, gamesScrape()))
 
     // Cards: `a.games-list__item-link[href="/games/{slug}"][data-text=title]`, the status in its
     // `<use href="#want|#playing|#beaten|#archived">` icon (aria-label "View game: Title — Want" as fallback).
     // 24 per page; stops on a page with no new card, in case past-the-end pages repeat the last one.
-    private fun gamesScrape() = SyncScripts.wrap("""
+    private fun gamesScrape() = SyncScripts.wrap(
+        """
         let statuses = { want: 'BACKLOG', playing: 'PLAYING', beaten: 'COMPLETED', archived: 'ABANDONED' };
         let seen = {}, bySlug = {};
         out = [];
@@ -125,7 +133,8 @@ class StashConnector(private val settings: ObservableSettings) :
         } catch (e) {
             console.log('[GL] stash reviews failed: ' + e);
         }
-    """.trimIndent())
+        """.trimIndent()
+    )
 
     private companion object {
         const val HOME = "https://stash.games/"

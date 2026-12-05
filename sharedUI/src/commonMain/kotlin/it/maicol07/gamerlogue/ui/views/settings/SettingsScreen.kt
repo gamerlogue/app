@@ -114,18 +114,30 @@ fun SettingsView(
             Res.string.settings__group_app,
             listOfNotNull(
                 SettingsEntry(
-                    Res.string.settings__appearance, Res.string.settings__appearance_summary,
-                    Icons.PaletteW500Rounded, MaterialShapes.Cookie6Sided, colors.primaryContainer, colors.onPrimaryContainer,
+                    Res.string.settings__appearance,
+                    Res.string.settings__appearance_summary,
+                    Icons.PaletteW500Rounded,
+                    MaterialShapes.Cookie6Sided,
+                    colors.primaryContainer,
+                    colors.onPrimaryContainer,
                     { backStack.add(RootNavTree.Appearance) },
                 ),
                 SettingsEntry(
-                    Res.string.settings__notifications, Res.string.settings__notifications_summary,
-                    Icons.NotificationsW500Rounded, MaterialShapes.Sunny, colors.secondaryContainer, colors.onSecondaryContainer,
+                    Res.string.settings__notifications,
+                    Res.string.settings__notifications_summary,
+                    Icons.NotificationsW500Rounded,
+                    MaterialShapes.Sunny,
+                    colors.secondaryContainer,
+                    colors.onSecondaryContainer,
                     { backStack.add(RootNavTree.NotificationSettings) },
                 ).takeIf { notificationsSupported },
                 SettingsEntry(
-                    Res.string.settings__linked_services, Res.string.settings__linked_services_summary,
-                    Icons.LinkedServicesW500Rounded, MaterialShapes.Clover4Leaf, colors.tertiaryContainer, colors.onTertiaryContainer,
+                    Res.string.settings__linked_services,
+                    Res.string.settings__linked_services_summary,
+                    Icons.LinkedServicesW500Rounded,
+                    MaterialShapes.Clover4Leaf,
+                    colors.tertiaryContainer,
+                    colors.onTertiaryContainer,
                     { backStack.add(RootNavTree.LinkedServices) },
                 ),
             )
@@ -134,8 +146,12 @@ fun SettingsView(
             Res.string.settings__group_advanced,
             listOf(
                 SettingsEntry(
-                    Res.string.settings__server, Res.string.settings__server_summary,
-                    Icons.DnsW500Rounded, MaterialShapes.Pill, colors.secondaryContainer, colors.onSecondaryContainer,
+                    Res.string.settings__server,
+                    Res.string.settings__server_summary,
+                    Icons.DnsW500Rounded,
+                    MaterialShapes.Pill,
+                    colors.secondaryContainer,
+                    colors.onSecondaryContainer,
                     { backStack.add(RootNavTree.ServerSettings) },
                 ),
             )

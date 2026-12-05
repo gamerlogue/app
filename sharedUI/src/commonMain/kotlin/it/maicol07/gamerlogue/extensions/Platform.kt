@@ -6,6 +6,7 @@ import io.github.kdroidfilter.platformtools.Platform
  * Android 12
  */
 private const val AndroidMonetApiLevel = 31
+
 /**
  * Android 13
  */

@@ -125,7 +125,10 @@ fun GameListResults(
             } else if (uiState.games.isEmpty()) {
                 item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { NoResults() }
             }
-            item(key = "navigation-bars", span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.navigationBarsPadding()) }
+            item(
+                key = "navigation-bars",
+                span = { GridItemSpan(maxLineSpan) }
+            ) { Spacer(Modifier.navigationBarsPadding()) }
         }
         AppVerticalScrollbar(gridState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
     }

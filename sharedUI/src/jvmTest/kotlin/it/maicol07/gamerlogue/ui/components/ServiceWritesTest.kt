@@ -96,7 +96,10 @@ class ServiceWritesTest : StringSpec({
         done.state.progress shouldBe StepProgress(23, 23)
         val failed = BulkWriteSession(5)
         shouldThrow<ScriptWriteException> {
-            failed.writeBatches((1..23).toList(), { WebStep("https://example.invalid", it.joinToString(",")) }) { _, _ -> }
+            failed.writeBatches(
+                (1..23).toList(),
+                { WebStep("https://example.invalid", it.joinToString(",")) }
+            ) { _, _ -> }
         }
         failed.state.batch shouldBe null
     }

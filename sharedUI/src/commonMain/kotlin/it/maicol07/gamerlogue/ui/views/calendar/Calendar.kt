@@ -318,7 +318,10 @@ private fun LazyListScope.loadingOrEmpty(uiState: CalendarViewModel.UiState) {
 
 /** Opaque, so the days scrolling under it stay hidden. */
 @Composable
-private fun MonthHeader(day: LocalDate, modifier: Modifier) = Surface(color = MaterialTheme.colorScheme.background, modifier = modifier) {
+private fun MonthHeader(day: LocalDate, modifier: Modifier) = Surface(
+    color = MaterialTheme.colorScheme.background,
+    modifier = modifier
+) {
     Text(
         text = day.format("MMMM yyyy").replaceFirstChar(Char::uppercaseChar),
         style = MaterialTheme.typography.titleLargeEmphasized,

@@ -1,6 +1,5 @@
 package it.maicol07.gamerlogue.ui.components.game
 
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable

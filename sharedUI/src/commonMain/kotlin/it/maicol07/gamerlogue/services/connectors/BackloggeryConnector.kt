@@ -73,20 +73,22 @@ class BackloggeryConnector :
     /** All existing entries, including wishlist entries, for metadata-only maintenance. */
     val gamesForIdSync = DataSource.Web(
         WebStep(
-            HOME, SyncScripts.wrap(
+            HOME,
+            SyncScripts.wrap(
                 """
             $API_JS
             out = Object.values(await __bgIdRows()).map(function(g) {
                 return { uid: String(g.game_inst_id), name: g.title || '', gameId: __bgIgdbId(g.notes) };
             });
-        """.trimIndent()
+                """.trimIndent()
             )
         ),
         ::parseWriteResult,
     )
 
     fun resyncIds(games: List<ExternalGameRef>) = WebStep(
-        HOME, SyncScripts.wrap(
+        HOME,
+        SyncScripts.wrap(
             """
         $API_JS
         const games = ${Json.encodeToString(games)};
@@ -109,8 +111,9 @@ class BackloggeryConnector :
             row.notes = body.notes;
             out.push(ref);
         }
-    """.trimIndent()
-        ), reload = false
+            """.trimIndent()
+        ),
+        reload = false
     )
 
     override val wishlistWrite = WishlistWrite.ByGame { games ->
@@ -555,6 +558,4 @@ class BackloggeryConnector :
             }
         """.trimIndent()
     }
-
 }
-

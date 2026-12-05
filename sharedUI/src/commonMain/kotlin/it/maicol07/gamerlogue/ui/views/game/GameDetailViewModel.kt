@@ -298,7 +298,11 @@ class GameDetailViewModel(@InjectedParam val gameId: Int) : StateViewModel<GameD
     }
 
     fun loadLibraryEntry(): Job = viewModelScope.launch {
-        val result = safeRequest { LibraryEntry.currentUserEntryForGame(state.game?.baseGameId ?: gameId).firstOrNull().data }
+        val result = safeRequest {
+            LibraryEntry.currentUserEntryForGame(
+                state.game?.baseGameId ?: gameId
+            ).firstOrNull().data
+        }
         // A failed reload keeps the known entry: clearing it would offer "add" and invite a duplicate.
         if (result.isOk) update { copy(libraryEntry = result.unwrap()) }
     }

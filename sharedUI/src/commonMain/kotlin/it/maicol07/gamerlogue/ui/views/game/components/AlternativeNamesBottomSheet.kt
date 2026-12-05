@@ -33,7 +33,10 @@ fun AlternativeNamesBottomSheet(
     onDismissRequest: () -> Unit = { }
 ) = ModalBottomSheet(
     onDismissRequest = onDismissRequest,
-    sheetState = rememberBottomSheetState(SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
+    sheetState = rememberBottomSheetState(
+        SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+    )
 ) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = PaddingValues(16.dp)) {
         item {

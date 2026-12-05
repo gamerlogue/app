@@ -5,7 +5,11 @@ import io.kotest.matchers.shouldBe
 
 class WishlistPlatformTest : StringSpec({
     val game = LibrarySync.OutgoingGame(
-        42, "42", "Test game", null, null,
+        42,
+        "42",
+        "Test game",
+        null,
+        null,
         platformNames = mapOf(6 to listOf("PC", "PC"), 167 to listOf("PlayStation 5", "PS5")),
     )
 

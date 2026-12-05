@@ -378,7 +378,14 @@ internal fun parseRefsJson(raw: String?): List<ExternalGameRef> {
 
 /** Why a write left a selected game out: reported by its script (`__glSkip`) or, for [UNCONFIRMED], inferred. */
 enum class SkipReason {
-    ALREADY_PRESENT, NO_PLATFORM, PLATFORM_REJECTED, REJECTED, NOTES_TOO_LONG, UNREADABLE, NOT_FOUND, UNCONFIRMED,
+    ALREADY_PRESENT,
+    NO_PLATFORM,
+    PLATFORM_REJECTED,
+    REJECTED,
+    NOTES_TOO_LONG,
+    UNREADABLE,
+    NOT_FOUND,
+    UNCONFIRMED,
     UNSUPPORTED_ACCOUNT,
 
     /** The review text is too short for the service: only the rating went. */

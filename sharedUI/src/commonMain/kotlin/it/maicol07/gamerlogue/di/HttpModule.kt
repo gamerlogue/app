@@ -127,9 +127,11 @@ object HttpModule {
                 // After igdbBaseUrl, so it sees the real endpoint rather than the placeholder host.
                 install(platformSession { preferences.serverUrl.value })
                 // Only appends to igdbclient's protobuf Accept, so error bodies come back as JSON.
-                install(createClientPlugin("IgdbJsonErrors") {
-                    onRequest { request, _ -> request.accept(ContentType.Application.Json) }
-                })
+                install(
+                    createClientPlugin("IgdbJsonErrors") {
+                        onRequest { request, _ -> request.accept(ContentType.Application.Json) }
+                    }
+                )
                 ktorHttpClientConfig()
                 // Safe here, unlike on the user-scoped clients: IGDB responses are the same for every
                 // user, so a URL-keyed cache cannot leak one user's data to another.

@@ -208,7 +208,12 @@ private fun LibraryImportPreviewContent(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                pluralStringResource(Res.plurals.settings__import_selected, selectedCount, selectedCount, uiState.rows.size),
+                pluralStringResource(
+                    Res.plurals.settings__import_selected,
+                    selectedCount,
+                    selectedCount,
+                    uiState.rows.size
+                ),
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f),
             )
@@ -296,16 +301,25 @@ internal fun ImportRow(
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (row.sourceUrl != null) {
                 IconButton(onClick = { onOpenStore(row.sourceUrl) }, shapes = IconButtonDefaults.shapes()) {
-                    Icon(Icons.OpenInNewW500Rounded, contentDescription = stringResource(Res.string.settings__open_store))
+                    Icon(
+                        Icons.OpenInNewW500Rounded,
+                        contentDescription = stringResource(Res.string.settings__open_store)
+                    )
                 }
             }
             if (row.game != null && !row.confident && !row.searching) {
                 IconButton(onClick = onConfirm, shapes = IconButtonDefaults.shapes()) {
-                    Icon(Icons.CheckW500Rounded, contentDescription = stringResource(Res.string.settings__import_accept_match))
+                    Icon(
+                        Icons.CheckW500Rounded,
+                        contentDescription = stringResource(Res.string.settings__import_accept_match)
+                    )
                 }
             }
             IconButton(onClick = onEdit, shapes = IconButtonDefaults.shapes()) {
-                Icon(Icons.EditW500Rounded, contentDescription = stringResource(Res.string.settings__import_change_match))
+                Icon(
+                    Icons.EditW500Rounded,
+                    contentDescription = stringResource(Res.string.settings__import_change_match)
+                )
             }
         }
     }

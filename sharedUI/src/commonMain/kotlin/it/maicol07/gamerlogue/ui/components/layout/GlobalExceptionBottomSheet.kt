@@ -193,7 +193,10 @@ fun GlobalExceptionBottomSheet(
                                         }
                                     }
                                 ) {
-                                    Icon(Icons.ContentCopyW500Rounded, stringResource(Res.string.exception__details_copy))
+                                    Icon(
+                                        Icons.ContentCopyW500Rounded,
+                                        stringResource(Res.string.exception__details_copy)
+                                    )
                                 }
                             }
                         }
