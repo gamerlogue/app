@@ -229,6 +229,7 @@ class GameListViewModel(
                         Company.field.name,
                         Company.field.description,
                         Company.field.start_date,
+                        Company.field.country,
                         Company.field.logo.image_id,
                         Company.field.parent.name,
                         Company.field.websites.url,

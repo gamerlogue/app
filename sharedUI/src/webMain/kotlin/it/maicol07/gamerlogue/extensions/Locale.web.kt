@@ -17,6 +17,13 @@ actual fun Locale.getDisplayLanguage(inLocale: Locale): String? {
         .takeIf { it.isNotBlank() } ?: targetLanguage
 }
 
+@OptIn(ExperimentalWasmJsInterop::class)
+private val regionType: JsAny = js("({ type: 'region' })")
+
+@OptIn(ExperimentalWasmJsInterop::class)
+actual fun countryName(alpha2: String, inLocale: Locale): String? =
+    Intl.DisplayNames(inLocale.asLanguageTag(), regionType).of(alpha2).takeIf { it.isNotBlank() && it != alpha2 }
+
 @Suppress("unused")
 private external class Intl {
     @Suppress("unused")

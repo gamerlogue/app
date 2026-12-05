@@ -9,6 +9,7 @@ import at.released.igdbclient.util.igdbImageUrl
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.gamelist__company_founded
 import gamerlogue.sharedui.generated.resources.gamelist__company_parent
+import it.maicol07.gamerlogue.extensions.countryNameOf
 import it.maicol07.gamerlogue.extensions.igdb.localizedName
 import it.maicol07.gamerlogue.ui.components.HeaderLink
 import it.maicol07.gamerlogue.ui.components.ListHeader
@@ -18,7 +19,7 @@ import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
 
-/** A developer's or publisher's logo, founding year, parent company, description and websites. */
+/** A developer's or publisher's logo, founding year, country, parent company, description and websites. */
 @Composable
 internal fun CompanyHeader(company: Company) = ListHeader(
     title = company.name,
@@ -27,6 +28,7 @@ internal fun CompanyHeader(company: Company) = ListHeader(
             val year = Instant.fromEpochSeconds(it.getEpochSecond()).toLocalDateTime(TimeZone.UTC).year
             stringResource(Res.string.gamelist__company_founded, year)
         },
+        countryNameOf(company.country),
         company.parent?.name?.takeIf(String::isNotBlank)?.let { stringResource(Res.string.gamelist__company_parent, it) },
     ).joinToString(" · "),
     description = company.description,
