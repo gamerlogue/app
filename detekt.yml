@@ -1,36 +1,140 @@
 config:
   validation: true
   warningsAsErrors: false
-  excludes: ''
 
 naming:
+  MatchingDeclarationName:
+    multiplatformTargets: ['ios', 'android', 'js', 'jvm', 'native', 'web', 'wasmJs']
   FunctionNaming:
     functionPattern: '[a-zA-Z][a-zA-Z0-9]*'
   TopLevelPropertyNaming:
     constantPattern: '[A-Z][A-Z0-9_]*|[A-Z][A-Za-z0-9]*'
 complexity:
   LongParameterList:
-    functionThreshold: 20
+    allowedFunctionParameters: 19
     ignoreDefaultParameters: true
   TooManyFunctions:
-    ignoreAnnotated:
+    ignorePrivate: true
+    ignoreAnnotatedFunctions:
       - 'Preview'
+  # Compose UI: layout trees and `when`-based lookups are long by nature, splitting them adds noise.
+  LongMethod:
+    ignoreAnnotated:
+      - 'Composable'
+  CyclomaticComplexMethod:
+    ignoreSimpleWhenEntries: true
+    ignoreAnnotated:
+      - 'Composable'
+performance:
+  SpreadOperator:
+    active: false
+coroutines:
+  # The hardcoded dispatchers left are in the DI module and in app-lifetime singletons, where
+  # choosing one is the composition root's job, plus CPU work on Default.
+  InjectDispatcher:
+    active: false
+  # Opt-in (inactive by default) rules that catch real bugs rather than style.
+  SuspendFunInFinallySection:
+    active: true
+  SuspendFunSwallowedCancellation:
+    active: true
+  SuspendFunWithCoroutineScopeReceiver:
+    active: true
 style:
+  ReturnCount:
+    max: 3
+    excludeGuardClauses: true
   DestructuringDeclarationWithTooManyEntries:
     maxDestructuringEntries: 5
   MaxLineLength:
-    maxLineLength: 150
+    maxLineLength: &maxLineLength 150
   MagicNumber:
     ignoreEnums: true
     ignorePropertyDeclaration: true
-  UnusedPrivateMember:
+  UnusedPrivateFunction:
     ignoreAnnotated:
       - 'Preview'
 
-formatting:
+ktlint:
+  code_style: 'intellij_idea'
   MaximumLineLength:
-    maxLineLength: 150
+    maxLineLength: *maxLineLength
+  # The wrapping rules default to 120 instead of following MaximumLineLength.
+  ArgumentListWrapping:
+    maxLineLength: *maxLineLength
+  BinaryExpressionWrapping:
+    maxLineLength: *maxLineLength
+  ContextParameterListWrapping:
+    maxLineLength: *maxLineLength
+  ContextReceiverMapping:
+    maxLineLength: *maxLineLength
+  FunctionExpressionBody:
+    maxLineLength: *maxLineLength
+  FunctionLiteral:
+    maxLineLength: *maxLineLength
+  FunctionReturnTypeSpacing:
+    maxLineLength: *maxLineLength
+  ParameterListSpacing:
+    maxLineLength: *maxLineLength
+  ParameterListWrapping:
+    maxLineLength: *maxLineLength
+  ParameterWrapping:
+    maxLineLength: *maxLineLength
+  PropertyWrapping:
+    maxLineLength: *maxLineLength
+  Wrapping:
+    maxLineLength: *maxLineLength
+  # spraypaintkt schemas keep their attributes compact. Not via ignoreAnnotated: in full analysis it crashes
+  # detekt (2.0.0-alpha.7, `findFirCompiledSymbol`) on the @Attr/@Relation files.
   SpacingBetweenDeclarationsWithAnnotations:
-    ignoreAnnotated:
-      - Attr
-      - Relation
+    active: false
+  # Duplicates of detekt rules (naming.*, style.UnusedImport)
+  FunctionName:
+    active: false
+  NoUnusedImports:
+    active: false
+  PropertyName:
+    active: false
+  # ktlint_official-only rules: the project follows `kotlin.code.style=official` (IntelliJ formatter).
+  BlankLineBetweenWhenConditions:
+    active: false
+  ChainMethodContinuation:
+    active: false
+  ClassSignature:
+    active: false
+  FunctionSignature:
+    active: false
+  MultilineExpressionWrapping:
+    active: false
+  MultilineRawStringIndentation:
+    active: false
+  StringTemplateIndent:
+    active: false
+  TrailingCommaOnCallSite:
+    active: false
+  TrailingCommaOnDeclarationSite:
+    active: false
+  WhenEntryBracing:
+    active: false
+
+Compose:
+  active: true
+  # The "every public composable exposes a modifier" convention: the app's composables are screen-internal
+  # and their callers don't decorate them.
+  ModifierMissing:
+    active: false
+  ModifierWithoutDefault:
+    active: false
+  # `LaunchedEffect(Unit) { requestFocus() }`, `{ viewModel.load() }` and animation triggers are the
+  # documented idiom; DisposableEffect with an empty onDispose only adds noise.
+  UnnecessaryLaunchedEffect:
+    active: false
+  # Section composables emit into the Column of the screen that calls them, so the screen's
+  # verticalArrangement spaces their siblings; wrapping each in its own Column would change that.
+  MultipleEmitters:
+    active: false
+  CompositionLocalAllowlist:
+    allowedCompositionLocals:
+      - 'LocalNavigationState'
+      - 'LocalSharedTransitionScope'
+      - 'LocalSnackbarHostState'

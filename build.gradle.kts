@@ -11,4 +11,63 @@ plugins {
     alias(libs.plugins.google.services) apply false
     alias(libs.plugins.git.semantic.versioning) apply false
     alias(libs.plugins.git.semantic.versioning.base) apply false
+    alias(libs.plugins.detekt) apply false
+}
+
+// Single SARIF for GitHub code scanning
+val detektReportMerge = tasks.register<dev.detekt.gradle.report.ReportMergeTask>("detektReportMerge") {
+    output = layout.buildDirectory.file("reports/detekt/merge.sarif")
+}
+
+subprojects {
+    apply(plugin = rootProject.libs.plugins.detekt.get().pluginId)
+
+    extensions.configure<dev.detekt.gradle.extensions.DetektExtension> {
+        config.setFrom(rootProject.file("detekt.yml"))
+        buildUponDefaultConfig = true
+        allRules = false
+        basePath = rootProject.layout.projectDirectory
+    }
+
+    dependencies {
+        "detektPlugins"(rootProject.libs.detekt.ktlintWrapper)
+        "detektPlugins"(rootProject.libs.detekt.composeRules)
+        "detektPlugins"(rootProject.libs.detekt.compilerRules)
+    }
+
+    // KSP, BuildConfig and Compose resources output
+    val generatedDir = layout.buildDirectory.get().asFile
+    tasks.withType<dev.detekt.gradle.Detekt>().configureEach {
+        exclude { it.file.startsWith(generatedDir) }
+        reports {
+            sarif.required = true
+            html.required = true
+        }
+        finalizedBy(detektReportMerge)
+    }
+}
+
+// Type-resolved (full) tasks where the target supports it (JVM/Android); web source sets get light analysis.
+val detektTargets = listOf(
+    ":sharedUI" to "MainJvm",
+    ":sharedUI" to "TestJvm",
+    ":sharedUI" to "MainAndroid",
+    ":sharedUI" to "WebMainSourceSet",
+    ":androidApp" to "BetaDebug",
+    ":desktopApp" to "Main",
+    ":webApp" to "CommonMainSourceSet",
+)
+
+// Plain paths (no task dependency), so merging does not pull in every variant task
+detektReportMerge.configure {
+    input.from(
+        detektTargets.map { (project, target) ->
+            project(project).layout.buildDirectory.file("reports/detekt/${target.replaceFirstChar(Char::lowercase)}.sarif")
+        },
+    )
+}
+
+tasks.register("detektAll") {
+    group = "verification"
+    dependsOn(detektTargets.map { (project, target) -> "$project:detekt$target" })
 }

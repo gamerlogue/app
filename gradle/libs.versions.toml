@@ -54,6 +54,9 @@ spraypaintkt = "3.0.0-rc3"
 symbolCraft = "0.5.0"
 systemUIBarsTweaker = "1.2.4"
 desugarJdkLibs = "2.1.5"
+detekt = "2.0.0-alpha.7"
+detektComposeRules = "0.6.10"
+detektCompilerRules = "0.1.1"
 zoomimageCompose = "1.7.0"
 filekit = "0.17.1"
 googleServices = "4.6.0"
@@ -142,6 +145,9 @@ spraypaintkt-ktor = { module = "it.maicol07.spraypaintkt:ktor-integration", vers
 spraypaintkt-processor = { module = "it.maicol07.spraypaintkt:processor", version.ref = "spraypaintkt" }
 systemUIBarsTweaker = { group = "com.github.stoyan-vuchev", name = "system-ui-bars-tweaker", version.ref = "systemUIBarsTweaker" }
 desugarJdkLibs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugarJdkLibs" }
+detekt-compilerRules = { module = "com.braisgabin.detekt:kotlin-compiler-wrapper", version.ref = "detektCompilerRules" }
+detekt-composeRules = { module = "io.nlopez.compose.rules:detekt", version.ref = "detektComposeRules" }
+detekt-ktlintWrapper = { module = "dev.detekt:detekt-rules-ktlint-wrapper", version.ref = "detekt" }
 zoomimage-compose = { module = "io.github.panpf.zoomimage:zoomimage-compose", version.ref = "zoomimageCompose" }
 filekit-core = { module = "io.github.vinceglb:filekit-core", version.ref = "filekit" }
 filekit-dialogs = { module = "io.github.vinceglb:filekit-dialogs", version.ref = "filekit" }
@@ -150,6 +156,7 @@ filekit-dialogs = { module = "io.github.vinceglb:filekit-dialogs", version.ref =
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-kmp-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 buildConfig = { id = "com.github.gmazzo.buildconfig", version.ref = "buildConfig" }
+detekt = { id = "dev.detekt", version.ref = "detekt" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
 compose-hot-reload = { id = "org.jetbrains.compose.hot-reload", version.ref = "compose-hot-reload" }
