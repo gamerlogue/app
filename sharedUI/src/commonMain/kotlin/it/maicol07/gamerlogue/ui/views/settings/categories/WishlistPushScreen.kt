@@ -24,6 +24,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -359,9 +360,10 @@ private fun PushRow(
                     }
                     GroupedMenu(expanded = platformMenu, onDismissRequest = { platformMenu = false }) {
                         platformOptions.entries.forEachIndexed { optionIndex, (id, names) ->
-                            DropdownMenuItem(
+                            SelectableDropdownMenuItem(
+                                selected = id == game.platformIds.firstOrNull(),
                                 text = { Text(names.first()) },
-                                shape = MenuDefaults.itemShape(optionIndex, platformOptions.size).shape,
+                                shapes = MenuDefaults.itemShape(optionIndex, platformOptions.size),
                                 onClick = {
                                     onSelectPlatform(id)
                                     platformMenu = false
