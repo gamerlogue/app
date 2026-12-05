@@ -1,5 +1,382 @@
 # Changelog
 
+<a name="0.9.0"></a>
+## [0.9.0](https://github.com/gamerlogue/app/compare/0.8.0...0.9.0)
+
+> Released on December 05, 2026
+
+### ✨ Features
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/81e1872ae8b7670537779ec1b18ee09f6c5dfd1f"><code>81e1872</code></a> <b>game:</b> ✨ show episodes, seasons, updates and mods on the game page</summary>
+
+  > IGDB lists these only through their own parent_game, with no field on the base game, so the detail multiquery fetches
+  > them by type and the page shows a carousel for each.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/64b08f31cc1713f4dddf0b6db8b19cf21e6321d5"><code>64b08f3</code></a> <b>sync:</b> ✨ accept updates as library matches</summary>
+
+  > Updates, like episodes, seasons and mods, can be played on their own and trackers such as Backloggd list them, so the
+  > sync now matches them too. Bundles and packs stay excluded.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/76ca38e2a5b339f9a31e2e967c16a7f49994712a"><code>76ca38e</code></a> <b>sync:</b> ✨ sync reviews with HowLongToBeat</summary>
+
+  > HowLongToBeat was the only tracker with a sign-in whose reviews could only be
+  > imported. The review write saves the edit form's review (score 0–100, notes)
+  > through /api/submit on the entry the read takes the review from, else the
+  > game's first one; notes go as BBCode and are read back as Markdown, and texts
+  > over the form's 5000 characters are skipped. The payload comes from the site's
+  > bundle and is not yet tried live.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/057724549ada873389f8d8865c48b755313ec357"><code>0577245</code></a> <b>sync:</b> ✨ pull reviews from Stash and PlayStation</summary>
+
+  > Their reads carry the user's reviews but nothing can write them, so they had
+  > only the library import, which fills entries with no review and never updates
+  > them. ServiceConnector.readsReviews gives them the review sync row and the
+  > background sync, planned with canWrite = false: a review changed there is
+  > pulled, one changed here is left alone, and a conflict settled for Gamerlogue
+  > is recorded in the baseline instead of pushed, so it isn't asked again.
+  > PlayStation's five stars compare at a step of 20.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/25eb5f93760da5db9a27d4b07d25e2146934cb7f"><code>25eb5f9</code></a> <b>ui:</b> ✨ use the M3 Expressive grouped menu</summary>
+
+  > Replace every DropdownMenu with a single-group DropdownMenuPopup
+  > (GroupedMenu) whose items take their position-based shape.
+
+  </details>
+- [`cf11cd6`](https://github.com/gamerlogue/app/commit/cf11cd63c75e7b76508aa3d17b931eea90f5705b) **sync:** ✨ highlight the chosen platform in the wishlist push menu
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/63e68fbc99fc24bea3dc245d8393779d358c8821"><code>63e68fb</code></a> <b>list:</b> ✨ show company and engine headers on preset lists</summary>
+
+  > A list opened on a developer, publisher or engine shows its logo, name,
+  > description and (for companies) founding year, parent and websites, like
+  > the event header. The header goes away once the preset's chip is removed.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/d69a19b8876e36444c1f7deb21d2cf73ef80ad9e"><code>d69a19b</code></a> <b>game:</b> ✨ list a collection&#x27;s games from its card</summary>
+
+  > Each series in the game's collections card gets a "See all" button that
+  > opens the game list on a new collection preset, filtered on
+  > games.collections, with the series' name and type as header and a
+  > removable chip. The collection row of the details list goes: it repeated
+  > the card.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/b03bd7c550fb173f0c6c29115c4c3dbf324680bf"><code>b03bd7c</code></a> <b>list:</b> ✨ filter the game list by collection</summary>
+
+  > The filter sheet gets a searchable Collections section, and the
+  > collection chip takes its name from the known options like the other
+  > searchable filters.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/235cdd48d6d93c5a9ba4147411f563aa73a88983"><code>235cdd4</code></a> <b>list:</b> ✨ open collection lists in release order</summary>
+
+  > A series reads best from its first game, so a list opened on a
+  > collection starts sorted by release date, ascending. Only the initial
+  > state: changing the sort keeps the preset, and its header, applied.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/d7dd0dfced85e7b2f08ee9644597983df62d24fe"><code>d7dd0df</code></a> <b>list:</b> ✨ show the company&#x27;s country in its header</summary>
+
+  > IGDB stores it as the ISO 3166-1 numeric code: a table maps it to the
+  > alpha-2 code, and the platform (java.util.Locale, Intl.DisplayNames)
+  > names the country in the app's language.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/04637fee1ff84d06bd41e9d309223873113dbf06"><code>04637fe</code></a> <b>list:</b> ✨ show a platform header on platform lists</summary>
+
+  > A list opened on a platform shows its logo, abbreviation, family,
+  > generation, summary and websites, like the company header, whose website
+  > links it now shares.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/de976d16869861c95934b08bc765c83f0a22f4a1"><code>de976d1</code></a> <b>library:</b> ✨ confirm library changes with a snackbar</summary>
+
+  > The app shell listens to LibraryChanges and confirms the user's own
+  > edits: a saved entry with its status, a removed entry, a saved review.
+  > Removals get their own LibraryChange.Removed, which the background sync
+  > ignores like Other; a sync's own writes stay silent. A newer message
+  > replaces the one on screen instead of queueing behind it.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/c07600a2f56a22bce10237ae47aa95f7568ff932"><code>c07600a</code></a> <b>events:</b> ✨ confirm event reminders with a snackbar</summary>
+
+  > Turning an event's reminder on says how long before the start it comes;
+  > turning it off says it was removed.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/919bf8f2333eb3b0e857a26f501e7dce53e2faa3"><code>919bf8f</code></a> <b>ui:</b> ✨ keep the snackbar above floating toolbars and buttons</summary>
+
+  > The shell's snackbar sat at the very bottom, over the game toolbar whose
+  > buttons it answers and over the screens' floating buttons. Those now
+  > carry snackbarObstacle(), and the host lifts the snackbar above the
+  > highest one on screen; with none, it stays above the system navigation
+  > bar instead of behind it.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/96476bb613a1090f7382173b323c72444c6f1bbb"><code>96476bb</code></a> <b>lists:</b> ✨ confirm a deleted list with a snackbar</summary>
+
+  > Deleting a list goes back to the previous screen, where nothing showed
+  > that it happened.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/a94ba9c6ea3202d106d4f413860a32f65c098f32"><code>a94ba9c</code></a> <b>profile:</b> ✨ confirm a saved profile with a snackbar</summary>
+
+  > The edit sheet closes on save, so a snackbar says the profile was
+  > updated.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/bde34cbe1925e7f178f9d4a19cd9b643750d0371"><code>bde34cb</code></a> <b>library:</b> ✨ undo a library removal from its snackbar</summary>
+
+  > LibraryChange.Removed carries the removed entry, and the confirmation
+  > offers Undo, which creates it again from its attributes (recreated()
+  > leaves out the ones the server fills in). Only for entries without a
+  > review: one with a review would come back without its comments and
+  > likes, so it gets no Undo. Removals from the sync history were already
+  > confirmed there and carry no entry.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/01bfba37dd9d984da1630e2e14fde7846e7ecc08"><code>01bfba3</code></a> <b>lists:</b> ✨ undo removing a game from a list</summary>
+
+  > Removing a game from a list says so in a snackbar with Undo, which adds
+  > the item back with its position and note.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/2f960b62a18cd0e5dcde97049c53c4874d6478ff"><code>2f960b6</code></a> <b>library:</b> ✨ confirm removing an entry with a review</summary>
+
+  > Toggling the current status off on the game page, or deleting from the
+  > library sheet, asks first when the entry has a review: its rating,
+  > review, likes and comments go with it, and Undo can't bring them back.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/62d5e63dfccadf1420a31b0a3b18572f1b329999"><code>62d5e63</code></a> <b>settings:</b> ✨ confirm disconnecting a linked service</summary>
+
+  > Disconnecting signs out of the service and forgets its sync baselines,
+  > so the next sync starts over from the preview: it now asks first.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/33ef286582f3f3cb8f43268d9112ca4ab836fede"><code>33ef286</code></a> <b>game:</b> ✨ show HowLongToBeat times on the game page</summary>
+
+  > The time to beat section toggles between IGDB's and HowLongToBeat's
+  > times, the latter from the server's games/{id}/time_to_beat. A source
+  > with no times is left out, and the toggle shows only when both have some.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/1fabf80af6bea97582c6ff48a2793bfef623262d"><code>1fabf80</code></a> <b>notifications:</b> 🏷️ group the Android notification channels</summary>
+
+  > Channels without a group are listed under "Other" in the system settings:
+  > put them under Social, Games and events, and Linked services.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/e3df925f3d1d68671d6837d09022ba93e4d32b91"><code>e3df925</code></a> <b>notifications:</b> ✨ optionally remind of every upcoming event</summary>
+
+  > An opt-in switch in the notification settings reminds of every upcoming
+  > IGDB event, not only the followed ones. Each reminder check refreshes
+  > the events; on Android the worker plans them even with the app closed.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/0a253a079c2362984e89b6a260725b0e131410c7"><code>0a253a0</code></a> <b>events:</b> ✨ stream event game list changes</summary>
+
+  > Closes gamerlogue/web#57 on the client.
+  >
+  > EventGamesStream reads the Reverb key from the server, subscribes to
+  > events.{id} over the Pusher protocol and emits each pushed game list,
+  > reconnecting with a backoff that restarts after a successful subscription.
+  > The game list merges a pushed list into the games already paged in, so the
+  > grid keeps its scroll; after a reconnection the event is re-read.
+
+  </details>
+
+### 🐛 Bug Fixes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/f0ac44818e70e1e7ff3bd31714c12363c409018c"><code>f0ac448</code></a> 🐛 let coroutine cancellation through</summary>
+
+  > runCatching around a suspend call turned a cancelled sync into a failed request
+  > (PSN, Xbox, Ubisoft and Sanctum reads, API sources of the web sessions, cookie
+  > clearing). runCatchingCancellable rethrows the CancellationException instead.
+  >
+  > Test cleanups in finally run under NonCancellable, and the suspend helpers no longer
+  > take a CoroutineScope (HttpClient, TestScope) as receiver.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/e0721d5aa787f29f98c9bf6bc1f2879c048d2696"><code>e0721d5</code></a> 🐛 follow in-app language changes in localized dates</summary>
+
+  > Locale.current is deprecated and not snapshot-backed: dates, event ranges and
+  > language names formatted with it did not update when the app language changed.
+  > The formatting helpers are now @Composable and read LocalLocale; their callers
+  > moved into composable scope (the game header meta, the sync history grouping,
+  > the language picker titles). Release reminders, formatted outside any composition,
+  > pass the locale explicitly.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/6d3a9a9a99fde2221f38fdc9db62646cb9f84463"><code>6d3a9a9</code></a> <b>game:</b> 🐛 stop stretching the age rating logos</summary>
+
+  > Fit the logos in a square box instead of filling bounds with only a
+  > fixed height.
+
+  </details>
+
+### 💄 UI & Style
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/a8548eac4f83feb7390f17dee3260ab241e124dc"><code>a8548ea</code></a> 🎨 apply the ktlint formatting detekt asks for</summary>
+
+  > Argument and parameter list wrapping, blank lines, import order and similar
+  > whitespace-only changes, so the following commits carry only behaviour.
+
+  </details>
+
+### ♻️ Code Refactoring
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/52e399592126b4298e674cc5aa18995ef2d7f244"><code>52e3995</code></a> ♻️ address detekt findings</summary>
+
+  > - Named constants for magic numbers; IGDB id tables and other lookups suppressed with the reason.
+  > - orEmpty(), getValue(), checkNotNull() and error() instead of elvis defaults, !! and throws.
+  > - Unused imports, variables and constructor-only properties removed; shadowed lambda
+  >   parameters named.
+  > - Dangling KDoc, multi-line if/else, mixed && / ||, enum entries and escaped strings fixed.
+  > - @Suppress with the reason where a rule does not fit (FunctionNaming for the
+  >   Apicalypse `in`, base view models, false RedundantSuspendModifier on DataStore reads).
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/652f6123b78171313cb437895f762dc58f63f995"><code>652f612</code></a> ♻️ replace deprecated APIs and clear compiler warnings</summary>
+
+  > - composed {} dropped: focusableOnlyByKeyboard is a @Composable factory, isVisible
+  >   chains onGloballyPositioned directly.
+  > - SwingWindow for the background sync window, mutableIntStateOf for Int state.
+  > - Redundant cast removed, ExperimentalCoroutinesApi opt-in in PageLoaderTest.
+  > - The value Slider overload is kept for now behind a suppression.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/e812ddc8bbf6cb1ef193011b48dc5fa21b5ce10a"><code>e812ddc</code></a> ♻️ follow the Compose API guidelines</summary>
+
+  > - Lambda parameters in the present tense (onItemSelect, onLoadMore, onPick…).
+  > - Required parameters first, then the modifier, then the optional ones; a required
+  >   event lambda is no longer the trailing parameter, so `Foo(x) { }` never hides an onClick.
+  > - Lambdas read in restartable effects go through rememberUpdatedState.
+  > - @ReadOnlyComposable and @NonRestartableComposable where they apply.
+  > - Suppressed with the reason: ButtonIcon's spacer-only modifier, the carousel sizing
+  >   its inner list, and the screens that hand their ViewModel to their own sections.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/a73fadfb648e311f0be37d3900934f0ac1c681de"><code>a73fadf</code></a> ♻️ move the review rating slider to SliderState</summary>
+
+  > The value overload of Slider is deprecated. The review editor's slider now
+  > follows the pattern of the grid columns filter: a remembered SliderState,
+  > synced from the value when it changes from outside.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/4239d6bfd586f785b1280dc04b4a0a491f62832d"><code>4239d6b</code></a> ♻️ hoist the screens&#x27; state instead of forwarding their ViewModels</summary>
+
+  > The sections of the review editor, the add-to-library sheet and the profile
+  > editor take the values and callbacks they use rather than the screen's
+  > ViewModel; the game list filters take a GameListFilterActions holder created
+  > once per ViewModel; the linked services content gets its ViewModel itself, as
+  > the @Branch screen should only carry navigation arguments. The
+  > ViewModelForwarding suppressions are gone.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/13a1ae10beecd04c508feff3574f96815c41e3f5"><code>13a1ae1</code></a> <b>sync:</b> ♻️ share HowLongToBeat&#x27;s entry save and review check</summary>
+
+  > The /api/submit payload built from the entry's editData moves from the status
+  > write to __hlSave, and the "entry has a review" test of the library read to
+  > __hlReviewed, so the review write can reuse both.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/3d61dda79858df1fc82c4cc48712304d21242613"><code>3d61dda</code></a> <b>events:</b> ♻️ extract the list header layout from EventHeader</summary>
+
+  > ListHeader holds the logo, title, subtitle, collapsible description and
+  > links, so other list scopes can show the same header.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/97ae05000cfe183a254fec290fda09b38226c23e"><code>97ae050</code></a> <b>list:</b> ♻️ move the list headers next to the game list</summary>
+
+  > EventHeader and the shared layout, renamed GameListHeader (a private
+  > ListHeader already exists in the user list screen), are only used by the
+  > game list, so they move to its package and become internal.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/b2aa56a37511b855d8761785c4c31c693b5a5114"><code>b2aa56a</code></a> <b>ui:</b> ♻️ share one app snackbar that replaces its message</summary>
+
+  > AppSnackbar (LocalAppSnackbar, replacing LocalSnackbarHostState) shows a
+  > message in the shell's scope, so a screen that closes right after an
+  > action still gets its confirmation shown, and a newer message cancels
+  > the one on screen instead of queueing behind it. The library listener,
+  > the event reminder toggle and the account export use it.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/6b8afcb2a080ff530db99b8f9a72a998e47ebb8f"><code>6b8afcb</code></a> <b>ui:</b> ♻️ share the library sheet&#x27;s confirm dialog</summary>
+
+  > ConfirmDialog moves to ui/components, unchanged but for the generic
+  > Cancel label, so the game page and the linked services can ask before a
+  > destructive action too.
+
+  </details>
+- [`0ee099f`](https://github.com/gamerlogue/app/commit/0ee099f8df48ab1745462168848ab92b7fd2780d) **list:** ♻️ extract the games query from fetchPage
+
+### 📝 Docs changes
+
+- [`2a0756c`](https://github.com/gamerlogue/app/commit/2a0756c4158df81076c6a4126358fc0db7fe8279) 📝 note the snackbar, undo and confirmation conventions
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/c192aaba0452305dee566f085b4e1a675bb73c71"><code>c192aab</code></a> <b>contracts:</b> 📝 add the games&#x2F;{id}&#x2F;time_to_beat contract</summary>
+
+  > HowLongToBeat's Main Story, Main + Extras and Completionist averages, in
+  > seconds, looked up by the server like review_scores. The HLTB search
+  > endpoint is not yet verified live.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/5d29d9b3678189965bd5b03775d9347f494e9e48"><code>5d29d9b</code></a> <b>contracts:</b> 📝 serve the Reverb key from GET &#x2F;broadcasting</summary>
+
+  > The key differs per server and the server is a runtime setting, so the
+  > client reads it before each WebSocket connection instead of building it in.
+
+  </details>
+
+### 👷 Building scripts changes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/26f5c394506d86b4fb2209cb8e81c55598bec93e"><code>26f5c39</code></a> 👷 run detekt 2 through Gradle</summary>
+
+  > detekt 2.0.0-alpha.7 with the ktlint wrapper, compose-rules and compiler-rules,
+  > the setup parked in the stash migrated to the 2.x plugin and config keys.
+  > `detektAll` runs the type-resolved task of each JVM/Android compilation and light
+  > analysis for the web source sets, and merges their SARIF for code scanning.
+  >
+  > detekt.yml keeps the default rule set (allRules is opt-in for real in 2.x),
+  > adds the coroutine cancellation rules, sets 150 columns for the ktlint wrapping
+  > rules and turns off, with the reason, the Compose and ktlint rules that do not
+  > fit app-internal composables or the IntelliJ code style.
+  >
+  > CI runs it in its own job: the type-resolved tasks need the GitHub Packages
+  > credentials, and the SARIF upload needs security-events.
+
+  </details>
+
+### 👷 CI changes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/c67334317e3aa8e879c6383ea4183f9ec17b9547"><code>c673343</code></a> 🐛 run the release when the v2 checks skip the release merge</summary>
+
+  > maicol07/actions v2 skips security on the release PR merge, so the
+  > implicit success() of release and release_build skipped them and 0.8.0
+  > was never tagged.
+
+  </details>
+
+### Other changes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/7e7200b735213fa9b063b1220e0bd84a514dd8e3"><code>7e7200b</code></a> <b>deps:</b> ⬆️ update Gradle and library dependencies</summary>
+
+  > - Upgraded Gradle from 9.9.2 to 9.9.3 for improved performance and features.
+  > - Updated androidx-uiTest to version 1.13.1 for bug fixes.
+  > - Updated git-semantic-versioning to 5.1.2 and base to 7.3.7 for better versioning support.
+  > - Upgraded ktor from 3.6.1 to 3.6.2 for enhancements and fixes.
+
+  </details>
+- [`30b7d1e`](https://github.com/gamerlogue/app/commit/30b7d1eafeb0355618ce9175f3b8bb1a436cc1ff) **ide:** 🔧 add the shared Detekt IDE settings
+
+### 🔀 Pull Requests
+
+- [`f6c0867`](https://github.com/gamerlogue/app/commit/f6c0867b7d96c861a5d1564b52981c07798a01a0) Merge pull request #26 from gamerlogue/release/next
+- [`bd31176`](https://github.com/gamerlogue/app/commit/bd31176792b1518f801157b717b5d53cf7503ded) Merge pull request #27 from gamerlogue/release/next
+
 <a name="0.8.0"></a>
 ## [0.8.0](https://github.com/gamerlogue/app/compare/0.7.0...0.8.0)
 
