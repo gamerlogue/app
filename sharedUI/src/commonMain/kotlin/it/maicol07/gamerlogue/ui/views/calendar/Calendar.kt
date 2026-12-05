@@ -38,6 +38,7 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -52,7 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import at.released.igdbclient.model.Game
@@ -405,7 +406,8 @@ private fun DayBadge(day: LocalDate, isToday: Boolean) {
 
 /** [pattern] in the current locale, for the day and month names. */
 @Composable
+@ReadOnlyComposable
 private fun LocalDate.format(pattern: String): String = LocalDateTimeFormatter.ofPattern(
     pattern,
-    com.raedghazal.kotlinx_datetime_ext.Locale.forLanguageTag(Locale.current.toLanguageTag())
+    com.raedghazal.kotlinx_datetime_ext.Locale.forLanguageTag(LocalLocale.current.toLanguageTag())
 ).format(atTime(0, 0))

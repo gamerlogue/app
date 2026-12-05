@@ -1,5 +1,5 @@
-/**
- * @source https://github.com/alorma/Compose-Settings/blob/main/samples/shared/src/commonMain/kotlin/com/alorma/compose/settings/sample/shared/internal/SingleChoiceAlertDialog.kt
+/*
+ * Source: https://github.com/alorma/Compose-Settings/blob/main/samples/shared/src/commonMain/kotlin/com/alorma/compose/settings/sample/shared/internal/SingleChoiceAlertDialog.kt
  */
 
 package it.maicol07.gamerlogue.ui.views.settings.components
@@ -18,7 +18,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.unit.dp
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.common_cancel
 import gamerlogue.sharedui.generated.resources.common_clear
@@ -30,16 +29,16 @@ import org.jetbrains.compose.resources.stringResource
 internal fun <T> SingleChoiceAlertDialog(
     dialogTitle: String,
     selectedItem: T?,
-    onItemSelected: (T?) -> Unit,
+    onItemSelect: (T?) -> Unit,
     items: List<T>,
+    itemTitle: @Composable (T) -> String,
     itemIcon: (@Composable (T) -> Unit)? = null,
-    itemTitle: (T) -> String,
     itemDescription: (T) -> String = { "" },
 ) {
     var userSelectedItem by remember { mutableStateOf(selectedItem) }
 
     AlertDialog(
-        onDismissRequest = { onItemSelected(selectedItem) },
+        onDismissRequest = { onItemSelect(selectedItem) },
         title = { Text(text = dialogTitle) },
         text = {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
@@ -62,7 +61,7 @@ internal fun <T> SingleChoiceAlertDialog(
             {
                 TextButton(
                     shapes = ButtonDefaults.shapes(),
-                    onClick = { onItemSelected(null) }
+                    onClick = { onItemSelect(null) }
                 ) {
                     Text(text = stringResource(Res.string.common_cancel))
                 }
@@ -71,7 +70,7 @@ internal fun <T> SingleChoiceAlertDialog(
             {
                 TextButton(
                     shapes = ButtonDefaults.shapes(),
-                    onClick = { onItemSelected(userSelectedItem) }
+                    onClick = { onItemSelect(userSelectedItem) }
                 ) {
                     Text(text = stringResource(Res.string.common_select))
                 }
@@ -83,7 +82,7 @@ internal fun <T> SingleChoiceAlertDialog(
             {
                 TextButton(
                     shapes = ButtonDefaults.shapes(),
-                    onClick = { onItemSelected(null) }
+                    onClick = { onItemSelect(null) }
                 ) {
                     Text(text = stringResource(Res.string.common_clear))
                 }

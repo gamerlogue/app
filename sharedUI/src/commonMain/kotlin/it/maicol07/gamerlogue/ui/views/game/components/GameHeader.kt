@@ -107,9 +107,10 @@ fun LazyItemScope.GameHeader(
             .padding(horizontal = 24.dp)
             .isVisible(TITLE_VISIBILITY_THRESHOLD, onTitleVisibilityChange)
     )
-    val meta = remember(game) {
+    val releaseDate = ReleaseDate(date = game.first_release_date).displayDate()
+    val meta = remember(game, releaseDate) {
         listOfNotNull(
-            ReleaseDate(date = game.first_release_date).displayDate(),
+            releaseDate,
             game.involved_companies.firstOrNull { it.developer }?.company?.name?.takeIf { it.isNotBlank() }
         ).joinToString(" · ")
     }

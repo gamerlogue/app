@@ -1,5 +1,6 @@
 package it.maicol07.gamerlogue.services
 
+import androidx.compose.ui.text.intl.Locale
 import at.released.igdbclient.IgdbClient
 import at.released.igdbclient.dsl.field.field
 import at.released.igdbclient.error.IgdbException
@@ -106,17 +107,22 @@ class ReleaseReminders(
         return fetched != null
     }
 
+    // A notification is formatted once and read outside any composition, so the locale
+    // cannot be observed through LocalLocale here.
+    @Suppress("DEPRECATION")
+    private val locale get() = Locale.current
+
     private suspend fun tell(news: ReleaseNews, dlcs: List<Game>) {
         val out = getString(Res.string.reminders__release)
         news.released.forEach { notify(NotificationChannel.RELEASES, "release", it, out) }
         news.soon.forEach { game ->
-            val day = releaseDayLabel(game.first_release_date?.getEpochSecond() ?: return@forEach)
+            val day = releaseDayLabel(game.first_release_date?.getEpochSecond() ?: return@forEach, locale)
             notify(NotificationChannel.RELEASES, "soon", game, getString(Res.string.reminders__release_soon, day))
         }
         news.moved.forEach { (game, before) ->
             val at = game.first_release_date?.getEpochSecond() ?: return@forEach
             val text = if (at > before) Res.string.reminders__release_delayed else Res.string.reminders__release_earlier
-            notify(NotificationChannel.RELEASES, "moved", game, getString(text, releaseDayLabel(at)))
+            notify(NotificationChannel.RELEASES, "moved", game, getString(text, releaseDayLabel(at, locale)))
         }
         dlcs.forEach { dlc ->
             val text = getString(Res.string.reminders__dlc, dlc.parent_game?.name.orEmpty())

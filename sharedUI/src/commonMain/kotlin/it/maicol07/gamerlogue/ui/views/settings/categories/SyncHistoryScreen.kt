@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -34,7 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.raedghazal.kotlinx_datetime_ext.LocalDateTimeFormatter
@@ -181,6 +182,8 @@ private fun HistoryList(
     // A failed, cancelled or interrupted run reports no games, so it leaves the choices to the run before it.
     val latestOf = runs.filter { it.result == SyncResult.OK || it.result == SyncResult.PARTIAL }
         .groupBy { it.service to it.kind }.mapValues { (_, serviceRuns) -> serviceRuns.first() }
+    // Grouped here: the day label is localized, which the list's scope cannot read.
+    val byDay = runs.groupBy { it.startedAt.format(DAY) }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
@@ -199,7 +202,7 @@ private fun HistoryList(
                 onSkip = viewModel::skip,
             )
         }
-        runs.groupBy { it.startedAt.format(DAY) }.forEach { (day, dayRuns) ->
+        byDay.forEach { (day, dayRuns) ->
             item(key = "day-$day") {
                 Text(
                     day,
@@ -335,9 +338,11 @@ private const val DAY = "dd/MM/yyyy"
 private const val TIME = "HH:mm"
 
 /** This epoch-milliseconds instant in the device's time zone, as [pattern]. */
+@Composable
+@ReadOnlyComposable
 private fun Long.format(pattern: String): String = LocalDateTimeFormatter.ofPattern(
     pattern,
-    com.raedghazal.kotlinx_datetime_ext.Locale.forLanguageTag(Locale.current.toLanguageTag()),
+    com.raedghazal.kotlinx_datetime_ext.Locale.forLanguageTag(LocalLocale.current.toLanguageTag()),
 ).format(Instant.fromEpochMilliseconds(this).toLocalDateTime(TimeZone.currentSystemDefault()))
 
 /** What [SyncHistoryViewModel] says goes on, waits or is planned, as [syncActivities] lists it. */

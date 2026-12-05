@@ -22,8 +22,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.capitalize
 import androidx.compose.ui.text.intl.Locale
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alorma.compose.settings.ui.expressive.SettingsButtonGroup
 import com.alorma.compose.settings.ui.expressive.SettingsMenuLink
 import com.alorma.compose.settings.ui.expressive.SettingsSwitch
@@ -199,7 +201,7 @@ private fun LanguageSection(selectedLanguage: String?, onLanguageSelected: (Loca
 
     // The stored override wins; with none, whatever the platform resolved is what is shown.
     val currentLanguage = BuildConfig.AVAILABLE_LANGUAGES.getOrElse(
-        selectedLanguage ?: Locale.current.language
+        selectedLanguage ?: LocalLocale.current.language
     ) { BuildConfig.AVAILABLE_LANGUAGES["en"] }
 
     SettingsMenuLink(
@@ -230,7 +232,7 @@ private fun LanguageSection(selectedLanguage: String?, onLanguageSelected: (Loca
             dialogTitle = stringResource(Res.string.settings__language),
             items = BuildConfig.AVAILABLE_LANGUAGES.values.toList(),
             selectedItem = currentLanguage,
-            onItemSelected = {
+            onItemSelect = {
                 onLanguageSelected(it)
                 languageDialogOpen = false
             },
@@ -270,4 +272,8 @@ private fun DynamicColorsSwitch(
     shapes = shapes
 )
 
-private fun Locale.displayName(): String = getDisplayLanguage(Locale.current)?.capitalize(Locale.current) ?: ""
+@Composable
+private fun Locale.displayName(): String {
+    val current = LocalLocale.current
+    return getDisplayLanguage(current)?.capitalize(current).orEmpty()
+}

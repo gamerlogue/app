@@ -1,5 +1,6 @@
 package it.maicol07.gamerlogue.ui.views.discover
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import at.released.igdbclient.apicalypse.ApicalypseQueryBuilder
 import at.released.igdbclient.apicalypse.SortOrder
@@ -86,6 +87,7 @@ enum class DiscoverSection(
 }
 
 /** Per-section metadata badge shown on a cover card. */
+@Composable
 internal fun DiscoverSection.cardMetadata(game: Game): String? = when (this) {
     DiscoverSection.MOST_LOVED -> game.ratingLabel()
     DiscoverSection.RECENTLY_RELEASED, DiscoverSection.UPCOMING ->
