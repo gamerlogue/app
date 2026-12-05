@@ -2,12 +2,14 @@ package it.maicol07.gamerlogue.services.connectors
 
 import it.maicol07.gamerlogue.services.ExternalGameRef
 import it.maicol07.gamerlogue.services.ExternalService
+import it.maicol07.gamerlogue.services.ReviewChange
 import it.maicol07.gamerlogue.services.ServiceConnector
 import it.maicol07.gamerlogue.services.StatusChange
 import it.maicol07.gamerlogue.services.SyncScripts
 import it.maicol07.gamerlogue.services.WebStep
 import it.maicol07.gamerlogue.services.jsonArray
 import it.maicol07.gamerlogue.services.refsJson
+import it.maicol07.gamerlogue.services.reviewsJson
 import it.maicol07.gamerlogue.services.webProfile
 import it.maicol07.gamerlogue.services.webRefs
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
@@ -102,6 +104,42 @@ class HowLongToBeatConnector :
         )
     }
 
+    // The edit form's Review tab: `review.score` (0–100, 0 = unrated) and `review.notes` (BBCode, up to 5000
+    // characters), saved on the entry the read takes the review from, else the game's first one.
+    override val reviewWrite: (List<ReviewChange>) -> WebStep = { changes ->
+        WebStep(
+            HOME,
+            SyncScripts.wrap(
+                """
+            $API_JS
+            let me = await __hlUser();
+            if (!me.user_id) throw new Error('HowLongToBeat session is missing');
+            let entries = {};
+            (await __hlList(me)).forEach(function(g) {
+                let key = String(g.game_id);
+                if (!entries[key] || (!__hlReviewed(entries[key]) && __hlReviewed(g))) entries[key] = g;
+            });
+            const changes = ${changes.reviewsJson()};
+            out = [];
+            for (const [n, c] of changes.entries()) {
+                if (__glCancelled()) break;
+                __glProgress(n, changes.length);
+                let entry = entries[c.uid];
+                if (!entry) { __glSkip(c.name, 'NOT_FOUND'); continue; }
+                // HLTB formats with BBCode: bold and italics carried over.
+                let notes = (c.text || '').replace(/\*\*([^*]+)\*\*/g, '[b]${'$'}1[/b]').replace(/\*([^*]+)\*/g, '[i]${'$'}1[/i]');
+                if (notes.length > 5000) { __glSkip(c.name, 'NOTES_TOO_LONG'); continue; }
+                let ok = await __hlSave(me, entry, function(body) {
+                    body.review = Object.assign({}, body.review, { score: c.rating || 0, notes: notes });
+                });
+                if (ok) out.push({ uid: c.uid, name: c.name, gameId: c.gameId });
+                else __glSkip(c.name, 'REJECTED');
+            }
+                """.trimIndent()
+            )
+        )
+    }
+
     // The site's delete button: one call per entry, so a game played several times loses every playthrough. A game
     // with no entry left is already removed.
     override val statusRemove: (List<ExternalGameRef>) -> WebStep = { refs ->
@@ -161,10 +199,13 @@ class HowLongToBeatConnector :
         out = games.map(function(g) {
             let ref = { uid: String(g.game_id), name: g.custom_title || g.game_name || '', status: status(g) };
             if (Number(g.profile_steam) > 0) ref.steamAppId = String(g.profile_steam);
-            // The review: a 0–100 score (0 = unrated) and its notes.
+            // The review: a 0–100 score (0 = unrated) and its notes, BBCode bold and italics as Markdown.
             let rv = reviewed[String(g.game_id)];
             if (rv && Number(rv.review_score) > 0) ref.rating = Math.min(Math.round(Number(rv.review_score)), 100);
-            if (rv && rv.review_notes) ref.review = String(rv.review_notes);
+            if (rv && rv.review_notes) {
+                ref.review = String(rv.review_notes).replace(/\[b\]([\s\S]*?)\[\/b\]/gi, '**${'$'}1**')
+                    .replace(/\[i\]([\s\S]*?)\[\/i\]/gi, '*${'$'}1*');
+            }
             return ref;
         });
         // A game's Steam app id (`profile_steam`, its "Steam" link) makes the match exact instead of by name. The
