@@ -234,10 +234,18 @@ internal fun GameListBody(
         onLoadMore = onLoadMore,
         modifier = Modifier.weight(1f),
         selected = selected,
-        // A pick never lists an event, so the two headers don't compete.
+        // A pick never lists an event or a preset, so the headers don't compete.
         header = uiState.event?.let { event -> { EventHeader(event) } }
+            ?: presetHeader(uiState, preset)
             ?: hint?.let { res -> { HintCard(stringResource(res)) } }
     )
+}
+
+/** The header of the preset's company or engine, while its filter is still applied. */
+private fun presetHeader(uiState: GameListViewModel.UiState, preset: GameListPreset?): (@Composable () -> Unit)? {
+    if (preset?.isAppliedTo(uiState.filterState) != true) return null
+    return uiState.company?.let { { CompanyHeader(it) } }
+        ?: uiState.engine?.let { { EngineHeader(it) } }
 }
 
 /** What to do on the list for this pick; null when tapping a game is self-explanatory. */

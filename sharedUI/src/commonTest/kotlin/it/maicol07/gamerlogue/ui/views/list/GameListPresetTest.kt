@@ -2,6 +2,7 @@ package it.maicol07.gamerlogue.ui.views.list
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class GameListPresetTest {
@@ -27,5 +28,14 @@ class GameListPresetTest {
 
         assertTrue(GameListViewModel.UiState.from(preset).filterState.hasActiveFilters)
         assertEquals("Unreal Engine", preset.knownOptions[FilterSearchTarget.ENGINE]?.get(3)?.name)
+    }
+
+    @Test
+    fun presetStaysAppliedUntilItsFilterIsRemoved() {
+        val preset = GameListPreset(GameListPresetType.DEVELOPER, 7, "Nintendo")
+        val filter = preset.applyTo(GameListFilterState())
+
+        assertTrue(preset.isAppliedTo(filter.copy(sortField = SortField.NAME)))
+        assertFalse(preset.isAppliedTo(filter.copy(companyIds = emptySet(), companyRoles = emptyMap())))
     }
 }

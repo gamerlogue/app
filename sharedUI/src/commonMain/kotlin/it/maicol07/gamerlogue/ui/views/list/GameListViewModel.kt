@@ -8,11 +8,15 @@ import at.released.igdbclient.apicalypse.SortOrder
 import at.released.igdbclient.dsl.field.IgdbRequestField
 import at.released.igdbclient.dsl.field.IgdbRequestFieldDsl
 import at.released.igdbclient.dsl.field.field
+import at.released.igdbclient.getCompanies
 import at.released.igdbclient.getEvents
+import at.released.igdbclient.getGameEngines
 import at.released.igdbclient.getGameTimeToBeat
 import at.released.igdbclient.getGames
+import at.released.igdbclient.model.Company
 import at.released.igdbclient.model.Event
 import at.released.igdbclient.model.Game
+import at.released.igdbclient.model.GameEngine
 import at.released.igdbclient.model.GameTimeToBeat
 import at.released.igdbclient.model.PopularityPrimitive
 import at.released.igdbclient.multiquery
@@ -164,6 +168,10 @@ class GameListViewModel(
     data class UiState(
         /** The scoped event with its full details, once loaded, backs the list header. */
         val event: Event? = null,
+        /** The developer or publisher preset's company, once loaded, backs the list header. */
+        val company: Company? = null,
+        /** The engine preset's engine, once loaded, backs the list header. */
+        val engine: GameEngine? = null,
         /** In library scope, the user's entry for each listed game id, for the card badges. */
         val libraryEntries: Map<Long, LibraryEntry> = emptyMap(),
         val games: List<Game> = emptyList(),
@@ -202,6 +210,41 @@ class GameListViewModel(
 
     init {
         load(reset = true)
+        preset?.let { viewModelScope.launch { fetchPresetDetails(it) } }
+    }
+
+    /** Loads what the list header shows about the preset; only companies and engines have a header. */
+    private suspend fun fetchPresetDetails(preset: GameListPreset) {
+        val id = preset.id.toString()
+        when (preset.type) {
+            GameListPresetType.DEVELOPER, GameListPresetType.PUBLISHER -> safeRequest {
+                igdb.getCompanies {
+                    fields(
+                        Company.field.name,
+                        Company.field.description,
+                        Company.field.start_date,
+                        Company.field.logo.image_id,
+                        Company.field.parent.name,
+                        Company.field.websites.url,
+                    )
+                    where { Company.field.id equalTo id }
+                }
+            }.get()?.companies?.firstOrNull()?.let { update { copy(company = it) } }
+
+            GameListPresetType.ENGINE -> safeRequest {
+                igdb.getGameEngines {
+                    fields(
+                        GameEngine.field.name,
+                        GameEngine.field.description,
+                        GameEngine.field.logo.image_id,
+                        GameEngine.field.companies.name,
+                    )
+                    where { GameEngine.field.id equalTo id }
+                }
+            }.get()?.gameengines?.firstOrNull()?.let { update { copy(engine = it) } }
+
+            else -> {}
+        }
     }
 
     fun setColumnCount(count: Int) {
