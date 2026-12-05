@@ -39,7 +39,7 @@ private const val DescriptionCollapsedLines = 4
 internal data class HeaderLink(val url: String, val label: String, val icon: ImageVector)
 
 /**
- * What the game list is scoped to (an event, a company, an engine, a collection), above its
+ * What the game list is scoped to (an event, a company, an engine, a collection, a platform), above its
  * [GameListResults]: logo, name, [subtitle], a collapsible description and the links, each only when there
  * is one. [trailing] sits beside the name.
  */

@@ -14,12 +14,14 @@ import at.released.igdbclient.getEvents
 import at.released.igdbclient.getGameEngines
 import at.released.igdbclient.getGameTimeToBeat
 import at.released.igdbclient.getGames
+import at.released.igdbclient.getPlatforms
 import at.released.igdbclient.model.Collection
 import at.released.igdbclient.model.Company
 import at.released.igdbclient.model.Event
 import at.released.igdbclient.model.Game
 import at.released.igdbclient.model.GameEngine
 import at.released.igdbclient.model.GameTimeToBeat
+import at.released.igdbclient.model.Platform
 import at.released.igdbclient.model.PopularityPrimitive
 import at.released.igdbclient.multiquery
 import com.github.michaelbull.result.get
@@ -178,6 +180,8 @@ class GameListViewModel(
         val engine: GameEngine? = null,
         /** The collection preset's collection, once loaded, backs the list header. */
         val collection: Collection? = null,
+        /** The platform preset's platform, once loaded, backs the list header. */
+        val platform: Platform? = null,
         /** In library scope, the user's entry for each listed game id, for the card badges. */
         val libraryEntries: Map<Long, LibraryEntry> = emptyMap(),
         val games: List<Game> = emptyList(),
@@ -219,7 +223,10 @@ class GameListViewModel(
         preset?.let { viewModelScope.launch { fetchPresetDetails(it) } }
     }
 
-    /** Loads what the list header shows about the preset; only companies, engines and collections have a header. */
+    /**
+     * Loads what the list header shows about the preset; only companies, engines, collections and
+     * platforms have a header.
+     */
     private suspend fun fetchPresetDetails(preset: GameListPreset) {
         val id = preset.id.toString()
         when (preset.type) {
@@ -256,6 +263,21 @@ class GameListViewModel(
                     where { Collection.field.id equalTo id }
                 }
             }.get()?.collections?.firstOrNull()?.let { update { copy(collection = it) } }
+
+            GameListPresetType.PLATFORM -> safeRequest {
+                igdb.getPlatforms {
+                    fields(
+                        Platform.field.name,
+                        Platform.field.abbreviation,
+                        Platform.field.generation,
+                        Platform.field.summary,
+                        Platform.field.platform_logo.image_id,
+                        Platform.field.platform_family.name,
+                        Platform.field.websites.url,
+                    )
+                    where { Platform.field.id equalTo id }
+                }
+            }.get()?.platforms?.firstOrNull()?.let { update { copy(platform = it) } }
 
             else -> {}
         }

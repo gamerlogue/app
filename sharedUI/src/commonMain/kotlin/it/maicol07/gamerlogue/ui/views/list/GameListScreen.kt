@@ -240,12 +240,13 @@ internal fun GameListBody(
     )
 }
 
-/** The header of the preset's company, engine or collection, while its filter is still applied. */
+/** The header of the preset's company, engine, collection or platform, while its filter is still applied. */
 private fun presetHeader(uiState: GameListViewModel.UiState, preset: GameListPreset?): (@Composable () -> Unit)? {
     if (preset?.isAppliedTo(uiState.filterState) != true) return null
     return uiState.company?.let { { CompanyHeader(it) } }
         ?: uiState.engine?.let { { EngineHeader(it) } }
         ?: uiState.collection?.let { { CollectionHeader(it) } }
+        ?: uiState.platform?.let { { PlatformHeader(it) } }
 }
 
 /** What to do on the list for this pick; null when tapping a game is self-explanatory. */

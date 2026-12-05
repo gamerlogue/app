@@ -680,6 +680,7 @@
     <string name="gamelist__reset">Reset</string>
     <string name="gamelist__company_founded">Founded in %1$s</string>
     <string name="gamelist__company_parent">Part of %1$s</string>
+    <string name="gamelist__platform_generation">Generation %1$s</string>
     <string name="search__global_hint">Search any game…</string>
     <string name="search__scope_games">Games</string>
     <string name="search__scope_users">Users</string>

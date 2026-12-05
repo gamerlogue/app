@@ -681,6 +681,7 @@
     <string name="gamelist__reset">Ripristina</string>
     <string name="gamelist__company_founded">Fondata nel %1$s</string>
     <string name="gamelist__company_parent">Parte di %1$s</string>
+    <string name="gamelist__platform_generation">%1$sª generazione</string>
     <string name="search__global_hint">Cerca un gioco…</string>
     <string name="search__scope_games">Giochi</string>
     <string name="search__scope_users">Utenti</string>

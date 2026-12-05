@@ -5,10 +5,12 @@ import at.released.igdbclient.model.Collection
 import at.released.igdbclient.model.Company
 import at.released.igdbclient.model.GameEngine
 import at.released.igdbclient.model.IgdbImageSize
+import at.released.igdbclient.model.Platform
 import at.released.igdbclient.util.igdbImageUrl
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.gamelist__company_founded
 import gamerlogue.sharedui.generated.resources.gamelist__company_parent
+import gamerlogue.sharedui.generated.resources.gamelist__platform_generation
 import it.maicol07.gamerlogue.extensions.countryNameOf
 import it.maicol07.gamerlogue.extensions.igdb.localizedName
 import it.maicol07.gamerlogue.ui.views.game.components.websiteInfo
@@ -31,9 +33,7 @@ internal fun CompanyHeader(company: Company) = GameListHeader(
     ).joinToString(" · "),
     description = company.description,
     logoUrl = company.logo?.let { igdbImageUrl(it.image_id, IgdbImageSize.LOGO_MEDIUM) },
-    links = company.websites.map { it.url }.filter(String::isNotBlank).map { url ->
-        websiteInfo(url).let { HeaderLink(url, it.label, it.icon) }
-    },
+    links = websiteLinks(company.websites.map { it.url }),
 )
 
 /** A game engine's logo, the companies behind it and its description. */
@@ -45,6 +45,25 @@ internal fun EngineHeader(engine: GameEngine) = GameListHeader(
     logoUrl = engine.logo?.let { igdbImageUrl(it.image_id, IgdbImageSize.LOGO_MEDIUM) },
     links = emptyList(),
 )
+
+/** A platform's logo, abbreviation, family, generation, summary and websites. */
+@Composable
+internal fun PlatformHeader(platform: Platform) = GameListHeader(
+    title = platform.name,
+    subtitle = listOfNotNull(
+        platform.abbreviation.takeIf { it.isNotBlank() && it != platform.name },
+        platform.platform_family?.name?.takeIf(String::isNotBlank),
+        platform.generation.takeIf { it > 0 }?.let { stringResource(Res.string.gamelist__platform_generation, it) },
+    ).joinToString(" · "),
+    description = platform.summary,
+    logoUrl = platform.platform_logo?.let { igdbImageUrl(it.image_id, IgdbImageSize.LOGO_MEDIUM) },
+    links = websiteLinks(platform.websites.map { it.url }),
+)
+
+/** One link per non-blank URL, labelled and iconed like the game page's websites. */
+private fun websiteLinks(urls: List<String>): List<HeaderLink> = urls.filter(String::isNotBlank).map { url ->
+    websiteInfo(url).let { HeaderLink(url, it.label, it.icon) }
+}
 
 /** A series' name and type; IGDB has nothing else on collections. */
 @Composable
