@@ -3,11 +3,11 @@ package it.maicol07.gamerlogue.ui.views.profile
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,6 +30,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.EditW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.MoreVertW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SettingsW500Rounded
+import it.maicol07.gamerlogue.ui.components.GroupedMenu
 import it.maicol07.gamerlogue.ui.components.layout.NotificationsAction
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
@@ -82,10 +83,11 @@ private fun OverflowMenu(entries: List<Pair<StringResource, () -> Unit>>) {
         IconButton(onClick = { menuOpen = true }, shapes = IconButtonDefaults.shapes()) {
             Icon(Icons.MoreVertW500Rounded, contentDescription = stringResource(Res.string.common__more_options))
         }
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            entries.forEach { (label, action) ->
+        GroupedMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            entries.forEachIndexed { index, (label, action) ->
                 DropdownMenuItem(
                     text = { Text(stringResource(label)) },
+                    shape = MenuDefaults.itemShape(index, entries.size).shape,
                     onClick = {
                         menuOpen = false
                         action()

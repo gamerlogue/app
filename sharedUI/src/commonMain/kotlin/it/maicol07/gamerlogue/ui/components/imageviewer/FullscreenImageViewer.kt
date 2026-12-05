@@ -27,12 +27,12 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -93,6 +93,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Sha
 import it.maicol07.gamerlogue.SystemBarsVisible
 import it.maicol07.gamerlogue.clipEntryFor
 import it.maicol07.gamerlogue.extensions.openURL
+import it.maicol07.gamerlogue.ui.components.GroupedMenu
 import it.maicol07.gamerlogue.ui.views.game.components.Ratio169
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -360,12 +361,13 @@ private fun ImageMenu(imageUrl: String, snackbarHostState: SnackbarHostState) = 
     FilledTonalIconButton(onClick = { expanded = true }, shapes = IconButtonDefaults.shapes()) {
         Icon(Icons.MoreVertW500Rounded, contentDescription = stringResource(Res.string.common__more_options))
     }
-    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-        MenuItem(Res.string.viewer__open_external, Icons.OpenInNewW500Rounded) {
+    val count = if (isShareSupported) 4 else 3
+    GroupedMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        MenuItem(Res.string.viewer__open_external, Icons.OpenInNewW500Rounded, index = 0, count = count) {
             expanded = false
             uriHandler.openURL(imageUrl)
         }
-        MenuItem(Res.string.viewer__copy_link, Icons.LinkW500Rounded) {
+        MenuItem(Res.string.viewer__copy_link, Icons.LinkW500Rounded, index = 1, count = count) {
             expanded = false
             scope.launch {
                 clipboard.setClipEntry(clipEntryFor(imageUrl))
@@ -373,12 +375,12 @@ private fun ImageMenu(imageUrl: String, snackbarHostState: SnackbarHostState) = 
             }
         }
         if (isShareSupported) {
-            MenuItem(Res.string.viewer__share, Icons.ShareW500Rounded) {
+            MenuItem(Res.string.viewer__share, Icons.ShareW500Rounded, index = 2, count = count) {
                 expanded = false
                 share(imageUrl)
             }
         }
-        MenuItem(Res.string.viewer__save, Icons.DownloadW500Rounded) {
+        MenuItem(Res.string.viewer__save, Icons.DownloadW500Rounded, index = count - 1, count = count) {
             expanded = false
             scope.launch {
                 // UI boundary: any failure (network, storage, browser) ends in the same message.
@@ -397,8 +399,10 @@ private fun ImageMenu(imageUrl: String, snackbarHostState: SnackbarHostState) = 
 }
 
 @Composable
-private fun MenuItem(text: StringResource, icon: ImageVector, onClick: () -> Unit) = DropdownMenuItem(
-    text = { Text(stringResource(text)) },
-    leadingIcon = { Icon(icon, contentDescription = null) },
-    onClick = onClick
-)
+private fun MenuItem(text: StringResource, icon: ImageVector, index: Int, count: Int, onClick: () -> Unit) =
+    DropdownMenuItem(
+        text = { Text(stringResource(text)) },
+        shape = MenuDefaults.itemShape(index, count).shape,
+        leadingIcon = { Icon(icon, contentDescription = null) },
+        onClick = onClick
+    )

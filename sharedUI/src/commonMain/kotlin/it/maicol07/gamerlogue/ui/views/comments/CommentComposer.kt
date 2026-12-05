@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
@@ -33,6 +32,7 @@ import androidx.compose.material3.InputChip
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -77,6 +77,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Rep
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SendW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.VisibilityOffW500Rounded
 import it.maicol07.gamerlogue.data.CommentSchema
+import it.maicol07.gamerlogue.ui.components.GroupedMenu
 import it.maicol07.gamerlogue.ui.components.RichTextFormatToolbar
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import org.jetbrains.compose.resources.StringResource
@@ -255,20 +256,13 @@ private fun ComposerMenu(draft: ComposerDraft) = Box {
     IconButton(onClick = { open = true }, shapes = IconButtonDefaults.shapes()) {
         Icon(Icons.MoreVertW500Rounded, contentDescription = stringResource(Res.string.common__more_options))
     }
-    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+    GroupedMenu(expanded = open, onDismissRequest = { open = false }) {
         DropdownMenuItem(
-            text = {
-                Column {
-                    Text(stringResource(Res.string.comments__spoiler))
-                    Text(
-                        stringResource(Res.string.comments__spoiler_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            },
+            text = { Text(stringResource(Res.string.comments__spoiler)) },
+            shape = MenuDefaults.itemShape(index = 0, count = 1).shape,
+            supportingText = { Text(stringResource(Res.string.comments__spoiler_hint)) },
             leadingIcon = { Icon(Icons.VisibilityOffW500Rounded, contentDescription = null) },
-            trailingIcon = { Switch(checked = draft.spoiler, onCheckedChange = null) },
+            trailingContent = { Switch(checked = draft.spoiler, onCheckedChange = null) },
             onClick = { draft.spoiler = !draft.spoiler },
         )
     }

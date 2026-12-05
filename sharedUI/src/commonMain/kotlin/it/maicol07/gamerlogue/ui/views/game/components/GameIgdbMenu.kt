@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -20,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -48,6 +48,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Mor
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.OpenInNewW500Rounded
 import it.maicol07.gamerlogue.extensions.openURL
 import it.maicol07.gamerlogue.ui.components.ButtonIcon
+import it.maicol07.gamerlogue.ui.components.GroupedMenu
 import org.jetbrains.compose.resources.stringResource
 
 private val InfoIconContainerSize = 72.dp
@@ -68,9 +69,10 @@ fun GameIgdbMenu(igdbUrl: String) = Box {
     FilledTonalIconButton(onClick = { expanded = true }, shapes = IconButtonDefaults.shapes()) {
         Icon(Icons.MoreVertW500Rounded, contentDescription = stringResource(Res.string.common__more_options))
     }
-    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+    GroupedMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
         DropdownMenuItem(
             text = { Text(stringResource(Res.string.game__igdb_open)) },
+            shape = MenuDefaults.itemShape(index = 0, count = 3).shape,
             leadingIcon = { Icon(Icons.OpenInNewW500Rounded, contentDescription = null) },
             onClick = {
                 expanded = false
@@ -79,6 +81,7 @@ fun GameIgdbMenu(igdbUrl: String) = Box {
         )
         DropdownMenuItem(
             text = { Text(stringResource(Res.string.game__igdb_edit)) },
+            shape = MenuDefaults.itemShape(index = 1, count = 3).shape,
             leadingIcon = { Icon(Icons.EditW500Rounded, contentDescription = null) },
             onClick = {
                 expanded = false
@@ -87,6 +90,7 @@ fun GameIgdbMenu(igdbUrl: String) = Box {
         )
         DropdownMenuItem(
             text = { Text(stringResource(Res.string.game__igdb_about)) },
+            shape = MenuDefaults.itemShape(index = 2, count = 3).shape,
             leadingIcon = { Icon(Icons.InfoW500Rounded, contentDescription = null) },
             onClick = {
                 expanded = false

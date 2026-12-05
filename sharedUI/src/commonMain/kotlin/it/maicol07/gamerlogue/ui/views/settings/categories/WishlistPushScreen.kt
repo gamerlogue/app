@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -23,6 +22,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -66,6 +66,7 @@ import it.maicol07.gamerlogue.core.AppPreferences
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.openURL
 import it.maicol07.gamerlogue.services.LibrarySync
+import it.maicol07.gamerlogue.ui.components.GroupedMenu
 import it.maicol07.gamerlogue.ui.components.HintCard
 import it.maicol07.gamerlogue.ui.components.RemoteImage
 import it.maicol07.gamerlogue.ui.components.layout.CollapsibleSectionHeader
@@ -271,11 +272,12 @@ private fun BulkPlatformButton(
             shapes = ButtonDefaults.shapes(),
             modifier = Modifier.fillMaxWidth(),
         ) { Text(stringResource(Res.string.settings__wishlist_platform_for_all)) }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            options.forEach { (id, names) ->
+        GroupedMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            options.forEachIndexed { index, (id, names) ->
                 DropdownMenuItem(
                     text = { Text(names.first()) },
-                    trailingIcon = { Text(names.size.toString()) },
+                    shape = MenuDefaults.itemShape(index, options.size).shape,
+                    trailingContent = { Text(names.size.toString()) },
                     onClick = {
                         onPick(id, unresolved.filter { it.platformNames[id].orEmpty().isNotEmpty() })
                         menu = false
@@ -355,10 +357,11 @@ private fun PushRow(
                                 ?: stringResource(Res.string.settings__wishlist_choose_platform)
                         )
                     }
-                    DropdownMenu(expanded = platformMenu, onDismissRequest = { platformMenu = false }) {
-                        platformOptions.forEach { (id, names) ->
+                    GroupedMenu(expanded = platformMenu, onDismissRequest = { platformMenu = false }) {
+                        platformOptions.entries.forEachIndexed { optionIndex, (id, names) ->
                             DropdownMenuItem(
                                 text = { Text(names.first()) },
+                                shape = MenuDefaults.itemShape(optionIndex, platformOptions.size).shape,
                                 onClick = {
                                     onSelectPlatform(id)
                                     platformMenu = false
