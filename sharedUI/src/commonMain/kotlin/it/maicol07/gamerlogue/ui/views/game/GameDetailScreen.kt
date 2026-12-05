@@ -52,6 +52,7 @@ import it.maicol07.gamerlogue.ui.views.game.components.GameToolbar
 import it.maicol07.gamerlogue.ui.views.game.components.gameDetailContent
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import it.maicol07.gamerlogue.ui.views.library.components.GameAddEditLibrarySheet
+import it.maicol07.gamerlogue.ui.views.library.components.RemoveReviewedEntryDialog
 import it.maicol07.gamerlogue.ui.views.userlist.AddToListSheet
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -72,6 +73,12 @@ fun GameDetailView(
 
     var addToLibraryBottomSheetOpen by remember { mutableStateOf(false) }
     var addToListSheetOpen by remember { mutableStateOf(false) }
+    var confirmRemoval by remember { mutableStateOf<GameLibraryStatus?>(null) }
+    // Toggling the current status off deletes the entry: one with a review asks first.
+    val toggleStatus = { status: GameLibraryStatus ->
+        val entry = uiState.libraryEntry
+        if (entry?.status == status && entry.hasReview) confirmRemoval = status else viewModel.toggleStatus(status)
+    }
     // Signing out drops the library entry the sheet edits, so the sheet goes with it.
     LaunchedEffect(uiState.isAuthenticated) {
         if (!uiState.isAuthenticated) {
@@ -133,8 +140,8 @@ fun GameDetailView(
                     currentGameStatus = uiState.libraryEntry?.status,
                     released = game.isReleased(),
                     pendingStatus = uiState.pendingStatus,
-                    onBacklogClick = requiringLogin { viewModel.toggleStatus(GameLibraryStatus.BACKLOG) },
-                    onPlayingClick = requiringLogin { viewModel.toggleStatus(GameLibraryStatus.PLAYING) },
+                    onBacklogClick = requiringLogin { toggleStatus(GameLibraryStatus.BACKLOG) },
+                    onPlayingClick = requiringLogin { toggleStatus(GameLibraryStatus.PLAYING) },
                     onAddClick = requiringLogin { addToLibraryBottomSheetOpen = true },
                     onAddToListClick = requiringLogin { addToListSheetOpen = true },
                 )
@@ -146,6 +153,10 @@ fun GameDetailView(
     }
 
     if (addToListSheetOpen) AddToListSheet(gameId, onDismiss = { addToListSheetOpen = false })
+
+    confirmRemoval?.let { status ->
+        RemoveReviewedEntryDialog(onConfirm = { viewModel.toggleStatus(status) }, onDismiss = { confirmRemoval = null })
+    }
 
     if (addToLibraryBottomSheetOpen && game != null) {
         GameAddEditLibrarySheet(

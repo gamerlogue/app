@@ -47,6 +47,9 @@ import gamerlogue.sharedui.generated.resources.library__completion_status
 import gamerlogue.sharedui.generated.resources.library__completion_status_description
 import gamerlogue.sharedui.generated.resources.library__delete
 import gamerlogue.sharedui.generated.resources.library__edit_entry
+import gamerlogue.sharedui.generated.resources.library__remove_reviewed_confirm
+import gamerlogue.sharedui.generated.resources.library__remove_reviewed_message
+import gamerlogue.sharedui.generated.resources.library__remove_reviewed_title
 import gamerlogue.sharedui.generated.resources.library__save
 import gamerlogue.sharedui.generated.resources.library__save_and_continue
 import gamerlogue.sharedui.generated.resources.library__save_before_review_message
@@ -107,6 +110,13 @@ fun GameAddEditLibrarySheet(
         scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
     }
     var confirmClearReview by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    val delete: () -> Unit = {
+        viewModel.deleteEntry {
+            onDelete()
+            dismiss()
+        }
+    }
     var confirmSaveForReview by remember { mutableStateOf(false) }
     val openReview: (String) -> Unit = {
         onWriteReview(it)
@@ -210,18 +220,14 @@ fun GameAddEditLibrarySheet(
                     deleteLoading = viewModel.deleteLoading,
                     isEditing = isEditing,
                     onDismiss = dismiss,
-                    onDelete = {
-                        viewModel.deleteEntry {
-                            onDelete()
-                            dismiss()
-                        }
-                    },
+                    onDelete = { if (existingData?.hasReview == true) confirmDelete = true else delete() },
                     onSave = { if (viewModel.clearsReview) confirmClearReview = true else save() }
                 )
             }
         }
         Spacer(modifier = Modifier.height(16.dp))
     }
+    if (confirmDelete) RemoveReviewedEntryDialog(onConfirm = delete, onDismiss = { confirmDelete = false })
     if (confirmClearReview) {
         ConfirmDialog(
             icon = Icons.DeleteW500Rounded,
@@ -245,6 +251,21 @@ fun GameAddEditLibrarySheet(
         )
     }
 }
+
+/**
+ * Asks before deleting an entry with a review: unlike the others, its removal can't be undone,
+ * since the review's likes and comments wouldn't come back.
+ */
+@Composable
+fun RemoveReviewedEntryDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) = ConfirmDialog(
+    icon = Icons.DeleteW500Rounded,
+    title = Res.string.library__remove_reviewed_title,
+    message = Res.string.library__remove_reviewed_message,
+    confirmLabel = Res.string.library__remove_reviewed_confirm,
+    destructive = true,
+    onConfirm = onConfirm,
+    onDismiss = onDismiss,
+)
 
 @Suppress("LongMethod") // A UI tree.
 private fun LazyListScope.statusSection(

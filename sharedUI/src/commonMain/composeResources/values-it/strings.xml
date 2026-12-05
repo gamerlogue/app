@@ -823,6 +823,9 @@
         e commenti.
     </string>
     <string name="library__clear_review_confirm">Elimina e salva</string>
+    <string name="library__remove_reviewed_title">Rimuovere il gioco e la sua recensione?</string>
+    <string name="library__remove_reviewed_message">Il voto e la recensione vengono eliminati, insieme ai loro like e commenti. Non si può annullare.</string>
+    <string name="library__remove_reviewed_confirm">Rimuovi</string>
     <string name="library__overall_rating">Voto complessivo</string>
     <string name="library__rating_average_description">La media delle sezioni della recensione.</string>
     <string name="library__review_sections">Recensione dettagliata</string>

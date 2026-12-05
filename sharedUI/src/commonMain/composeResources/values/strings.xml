@@ -820,6 +820,9 @@
         and comments.
     </string>
     <string name="library__clear_review_confirm">Delete and save</string>
+    <string name="library__remove_reviewed_title">Remove the game and its review?</string>
+    <string name="library__remove_reviewed_message">The rating and the review are deleted, along with their likes and comments. This can't be undone.</string>
+    <string name="library__remove_reviewed_confirm">Remove</string>
     <string name="library__overall_rating">Overall rating</string>
     <string name="library__rating_average_description">The average of the sections of the review.</string>
     <string name="library__review_sections">Detailed review</string>
