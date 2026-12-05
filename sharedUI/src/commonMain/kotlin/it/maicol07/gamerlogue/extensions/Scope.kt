@@ -121,3 +121,11 @@ fun <R : Resource> R.detachedCopy(factory: () -> R): R = factory().also { copy -
     copy.attributes.clearChanges()
     copy.relationships.clearChanges()
 }
+
+/**
+ * A new, unsaved resource with this one's attributes, but for the [serverManaged] ones, to create it
+ * again after a deletion. Its id, and whatever the server tied to it, are gone for good.
+ */
+fun <R : Resource> R.recreated(factory: () -> R, serverManaged: Set<String>): R = factory().also { copy ->
+    copy.attributes.putAll(attributes.filterKeys { it !in serverManaged })
+}

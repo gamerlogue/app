@@ -22,14 +22,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import gamerlogue.sharedui.generated.resources.Res
+import gamerlogue.sharedui.generated.resources.common_undo
 import gamerlogue.sharedui.generated.resources.library__removed
 import gamerlogue.sharedui.generated.resources.library__review_saved
 import gamerlogue.sharedui.generated.resources.library__saved_as
 import it.maicol07.gamerlogue.NavigationBarContrastEnforced
 import it.maicol07.gamerlogue.auth.AuthTokenProvider
+import it.maicol07.gamerlogue.core.ExceptionReporter
 import it.maicol07.gamerlogue.core.LibraryChange
 import it.maicol07.gamerlogue.core.LibraryChanges
 import it.maicol07.gamerlogue.core.UnreadNotifications
+import it.maicol07.gamerlogue.core.safeRequest
+import it.maicol07.gamerlogue.extensions.recreated
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
 import it.maicol07.gamerlogue.ui.navigation.showsNavigationSuite
 import org.jetbrains.compose.resources.StringResource
@@ -59,13 +63,25 @@ fun AppScaffold(
     val unreadNotifications = koinInject<UnreadNotifications>()
     val unreadCount by unreadNotifications.count.collectAsStateWithLifecycle()
     val libraryChanges = koinInject<LibraryChanges>()
+    val reporter = koinInject<ExceptionReporter>()
     NavigationBarContrastEnforced(!showNavigation)
     // The user's own library edits, wherever they come from, get a confirmation; a sync's writes don't.
     LaunchedEffect(libraryChanges) {
         libraryChanges.changes.collect { change ->
             when (change) {
                 is LibraryChange.Saved -> snackbar.show(Res.string.library__saved_as, change.status.displayName)
-                LibraryChange.Removed -> snackbar.show(Res.string.library__removed)
+                is LibraryChange.Removed -> snackbar.show(
+                    Res.string.library__removed,
+                    // An entry with a review was confirmed: its comments and likes wouldn't come back.
+                    action = change.restorable?.takeUnless { it.hasReview }?.let { entry ->
+                        SnackbarAction(Res.string.common_undo) {
+                            val restored = entry.recreated()
+                            if (reporter.safeRequest { restored.save() }.isOk) {
+                                libraryChanges.notifyChanged(LibraryChange.Saved(restored.status))
+                            }
+                        }
+                    },
+                )
                 LibraryChange.Reviewed -> snackbar.show(Res.string.library__review_saved)
                 LibraryChange.Other -> Unit
             }

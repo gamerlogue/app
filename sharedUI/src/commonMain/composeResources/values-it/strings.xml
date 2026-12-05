@@ -624,6 +624,7 @@
     <string name="common_loading">Caricamento…</string>
     <string name="common_close">Chiudi</string>
     <string name="common_ok">OK</string>
+    <string name="common_undo">Annulla</string>
     <string name="common_select_date">Seleziona data</string>
     <string name="date__input_placeholder">GG/MM/AAAA</string>
     <string name="nav__detail_placeholder">Seleziona un elemento dalla lista</string>

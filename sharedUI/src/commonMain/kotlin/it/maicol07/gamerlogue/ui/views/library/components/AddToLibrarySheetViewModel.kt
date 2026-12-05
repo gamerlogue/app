@@ -136,7 +136,7 @@ class AddToLibrarySheetViewModel(
         deleteLoading = true
         error = null
         if (existingEntry != null) {
-            if (safeRequest { existingEntry.destroy() }.isOk) libraryChanges.notifyChanged(LibraryChange.Removed)
+            if (safeRequest { existingEntry.destroy() }.isOk) libraryChanges.notifyChanged(LibraryChange.Removed(existingEntry))
             onDelete()
         }
         deleteLoading = false

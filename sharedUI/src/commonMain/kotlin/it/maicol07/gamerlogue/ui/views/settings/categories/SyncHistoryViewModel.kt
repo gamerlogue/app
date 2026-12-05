@@ -107,7 +107,7 @@ class SyncHistoryViewModel(
         }
         if (safeRequest { entry.destroy() }.isOk) {
             history.settleRemoved(run.service, run.kind, game.gameId, keep = false)
-            libraryChanges.notifyChanged(LibraryChange.Removed)
+            libraryChanges.notifyChanged(LibraryChange.Removed(restorable = null))
         }
     }
 

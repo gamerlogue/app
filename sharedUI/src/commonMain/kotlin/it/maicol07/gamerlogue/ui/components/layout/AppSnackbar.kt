@@ -4,8 +4,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -28,6 +30,9 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 
+/** A snackbar's button, as Undo: [onAction] runs in the shell's scope once tapped. */
+class SnackbarAction(val label: StringResource, val onAction: suspend () -> Unit)
+
 val LocalAppSnackbar = staticCompositionLocalOf<AppSnackbar> { error("LocalAppSnackbar not provided") }
 
 /**
@@ -43,15 +48,24 @@ class AppSnackbar(val hostState: SnackbarHostState, private val scope: Coroutine
     /** Tops, in root coordinates, of the floating bars on screen ([snackbarObstacle]). */
     internal val obstacleTops = mutableStateMapOf<Modifier.Node, Float>()
 
-    /** Shows [message] formatted with [args]; a [StringResource] among them is resolved first. */
-    fun show(message: StringResource, vararg args: Any) {
+    /**
+     * Shows [message] formatted with [args]; a [StringResource] among them is resolved first. With an
+     * [action] the snackbar stays longer, to leave time to reach its button.
+     */
+    fun show(message: StringResource, vararg args: Any, action: SnackbarAction? = null) {
         // Cancelling showSnackbar dismisses its snackbar.
         current?.cancel()
         current = scope.launch {
             val resolved = args.map { if (it is StringResource) getString(it) else it }
             // getString takes only varargs; a message has one or two arguments.
             @Suppress("SpreadOperator")
-            hostState.showSnackbar(getString(message, *resolved.toTypedArray()))
+            val result = hostState.showSnackbar(
+                getString(message, *resolved.toTypedArray()),
+                actionLabel = action?.let { getString(it.label) },
+                duration = if (action != null) SnackbarDuration.Long else SnackbarDuration.Short,
+            )
+            // Its own job: the message the action leads to would otherwise cancel it halfway.
+            if (result == SnackbarResult.ActionPerformed) action?.let { scope.launch { it.onAction() } }
         }
     }
 

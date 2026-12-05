@@ -346,7 +346,7 @@ class GameDetailViewModel(@InjectedParam val gameId: Int) : StateViewModel<GameD
         val result = safeRequest { current.destroy() }
         if (result.isOk) {
             update { copy(libraryEntry = null) }
-            libraryChanges.notifyChanged(LibraryChange.Removed)
+            libraryChanges.notifyChanged(LibraryChange.Removed(current))
         }
     }
 }

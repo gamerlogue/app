@@ -95,3 +95,17 @@ fun LibraryEntry.Companion.quickDraft(
         this.platformsIds = platformsIds
     }
 }
+
+/** Attributes the server fills in on a library entry, left out when it is created again. */
+private val ServerManagedEntryAttributes = setOf(
+    "user_id",
+    "likes_count",
+    "comments_count",
+    "liked_by_me",
+    "created_at",
+    "updated_at",
+    "review_updated_at",
+)
+
+/** The entry to save again when the user takes its removal back. */
+fun LibraryEntry.recreated(): LibraryEntry = recreated(::LibraryEntry, ServerManagedEntryAttributes)

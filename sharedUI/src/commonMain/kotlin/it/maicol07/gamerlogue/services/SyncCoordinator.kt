@@ -162,7 +162,7 @@ class SyncCoordinator(
                         is LibraryChange.Saved ->
                             schedulePush(scheduler, wishlist = change.status == GameLibraryStatus.BACKLOG)
                         LibraryChange.Reviewed -> schedulePush(scheduler, wishlist = false)
-                        LibraryChange.Removed, LibraryChange.Other -> Unit
+                        is LibraryChange.Removed, LibraryChange.Other -> Unit
                     }
                 }
             }

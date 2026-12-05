@@ -1,5 +1,6 @@
 package it.maicol07.gamerlogue.core
 
+import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -14,8 +15,11 @@ sealed interface LibraryChange {
     /** The user saved a review: the review syncs push it. */
     data object Reviewed : LibraryChange
 
-    /** The user removed an entry; never propagated to the services. */
-    data object Removed : LibraryChange
+    /**
+     * The user removed an entry; never propagated to the services. [restorable] is the entry when
+     * the user may take the removal back, null when they already confirmed it elsewhere.
+     */
+    data class Removed(val restorable: LibraryEntry?) : LibraryChange
 
     /** A change the background sync pushes nothing for: a sync's own writes. */
     data object Other : LibraryChange
