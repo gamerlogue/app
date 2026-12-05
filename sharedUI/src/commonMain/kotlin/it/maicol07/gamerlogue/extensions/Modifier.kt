@@ -5,12 +5,11 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -18,6 +17,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalInputModeManager
 
 /**
  * Makes a *horizontal* [state] draggable with the left mouse button: a horizontal scrollable only
@@ -54,10 +54,13 @@ fun Modifier.mouseDragScrollsHorizontally(state: ScrollableState) =
  * the focal keyline (`CarouselBringIntoViewSpec`): the card moves away under the pointer and the
  * click is cancelled. A button press switches the input mode to [InputMode.Touch] before dispatch.
  */
-fun Modifier.focusableOnlyByKeyboard() = composed {
+@Composable
+fun Modifier.focusableOnlyByKeyboard(): Modifier {
     val inputModeManager = LocalInputModeManager.current
-    Modifier.focusProperties { canFocus = inputModeManager.inputMode == InputMode.Keyboard }
+    return focusProperties { canFocus = inputModeManager.inputMode == InputMode.Keyboard }
 }
+
+private const val PERCENT = 100
 
 // Source - https://stackoverflow.com/a/77222327
 // Posted by Thracian, modified by community. See post 'Timeline' for change history
@@ -65,29 +68,27 @@ fun Modifier.focusableOnlyByKeyboard() = composed {
 fun Modifier.isVisible(
     threshold: Int,
     onVisibilityChange: (Boolean) -> Unit
-) = composed {
-    Modifier.onGloballyPositioned { layoutCoordinates: LayoutCoordinates ->
-        val layoutHeight = layoutCoordinates.size.height
-        val thresholdHeight = layoutHeight * threshold / 100
-        val layoutTop = layoutCoordinates.positionInRoot().y
-        val layoutBottom = layoutTop + layoutHeight
+) = onGloballyPositioned { layoutCoordinates: LayoutCoordinates ->
+    val layoutHeight = layoutCoordinates.size.height
+    val thresholdHeight = layoutHeight * threshold / PERCENT
+    val layoutTop = layoutCoordinates.positionInRoot().y
+    val layoutBottom = layoutTop + layoutHeight
 
-        // This should be parentLayoutCoordinates not parentCoordinates
-        val parent =
-            layoutCoordinates.parentLayoutCoordinates
+    // This should be parentLayoutCoordinates not parentCoordinates
+    val parent =
+        layoutCoordinates.parentLayoutCoordinates
 
-        parent?.boundsInRoot()?.let { rect: Rect ->
-            val parentTop = rect.top
-            val parentBottom = rect.bottom
+    parent?.boundsInRoot()?.let { rect: Rect ->
+        val parentTop = rect.top
+        val parentBottom = rect.bottom
 
-            if (
-                parentBottom - layoutTop > thresholdHeight &&
-                (parentTop < layoutBottom - thresholdHeight)
-            ) {
-                onVisibilityChange(true)
-            } else {
-                onVisibilityChange(false)
-            }
+        if (
+            parentBottom - layoutTop > thresholdHeight &&
+            (parentTop < layoutBottom - thresholdHeight)
+        ) {
+            onVisibilityChange(true)
+        } else {
+            onVisibilityChange(false)
         }
     }
 }

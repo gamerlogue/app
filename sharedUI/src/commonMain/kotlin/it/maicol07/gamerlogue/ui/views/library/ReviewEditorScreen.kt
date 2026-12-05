@@ -523,6 +523,9 @@ private fun BoxScope.EditorToolbar(
     }
 }
 
+// The SliderState overload owns the value, so a controlled slider has to write it back during
+// composition; left on the value overload until that is reworked.
+@Suppress("DEPRECATION")
 @Composable
 private fun RatingSlider(value: Float, onValueChange: (Float) -> Unit) = Slider(
     value = value,

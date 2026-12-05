@@ -57,7 +57,7 @@ class BlockedUsersViewModel : BaseViewModel() {
     val users = PageLoader(viewModelScope) { page ->
         safeRequest { api.blocks(page) }.get()?.let { result ->
             result.items.forEach { block -> blocks[block.blockedId] = block }
-            ResourcePage(result.items.mapNotNull { it.blocked as? User }, result.total)
+            ResourcePage(result.items.mapNotNull { it.blocked }, result.total)
         }
     }
 
