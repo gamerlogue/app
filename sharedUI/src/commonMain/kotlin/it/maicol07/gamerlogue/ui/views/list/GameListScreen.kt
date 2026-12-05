@@ -42,7 +42,6 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Che
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.TuneW500Rounded
 import it.maicol07.gamerlogue.extensions.igdb.detailNavKey
 import it.maicol07.gamerlogue.ui.components.HintCard
-import it.maicol07.gamerlogue.ui.components.event.EventHeader
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.search.GameListSearchBar
 import it.maicol07.gamerlogue.ui.navigation.ListPaneMetadata

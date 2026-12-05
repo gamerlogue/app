@@ -1,4 +1,4 @@
-package it.maicol07.gamerlogue.ui.components.event
+package it.maicol07.gamerlogue.ui.views.list
 
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconToggleButton
@@ -27,8 +27,6 @@ import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.icons.XSim
 import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.icons.YoutubeSimpleIcons
 import it.maicol07.gamerlogue.extensions.igdb.dateTimeRangeLabel
 import it.maicol07.gamerlogue.services.Reminders
-import it.maicol07.gamerlogue.ui.components.HeaderLink
-import it.maicol07.gamerlogue.ui.components.ListHeader
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import kotlin.time.Clock
@@ -36,11 +34,11 @@ import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.Icons as S
 
 /**
  * Everything IGDB exposes about an event: logo, name, span, description and its links (live stream,
- * socials). Used as the [it.maicol07.gamerlogue.ui.views.list.GameListResults] header when the list
+ * socials). Used as the [GameListResults] header when the list
  * is scoped to an event.
  */
 @Composable
-fun EventHeader(event: Event, modifier: Modifier = Modifier) = ListHeader(
+internal fun EventHeader(event: Event, modifier: Modifier = Modifier) = GameListHeader(
     title = event.name,
     // IGDB's own time zone label, next to the span rendered in the device's zone.
     subtitle = listOfNotNull(event.dateTimeRangeLabel(), event.time_zone.takeIf(String::isNotBlank)).joinToString(" · "),

@@ -11,8 +11,6 @@ import gamerlogue.sharedui.generated.resources.gamelist__company_founded
 import gamerlogue.sharedui.generated.resources.gamelist__company_parent
 import it.maicol07.gamerlogue.extensions.countryNameOf
 import it.maicol07.gamerlogue.extensions.igdb.localizedName
-import it.maicol07.gamerlogue.ui.components.HeaderLink
-import it.maicol07.gamerlogue.ui.components.ListHeader
 import it.maicol07.gamerlogue.ui.views.game.components.websiteInfo
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -21,7 +19,7 @@ import kotlin.time.Instant
 
 /** A developer's or publisher's logo, founding year, country, parent company, description and websites. */
 @Composable
-internal fun CompanyHeader(company: Company) = ListHeader(
+internal fun CompanyHeader(company: Company) = GameListHeader(
     title = company.name,
     subtitle = listOfNotNull(
         company.start_date?.let {
@@ -40,7 +38,7 @@ internal fun CompanyHeader(company: Company) = ListHeader(
 
 /** A game engine's logo, the companies behind it and its description. */
 @Composable
-internal fun EngineHeader(engine: GameEngine) = ListHeader(
+internal fun EngineHeader(engine: GameEngine) = GameListHeader(
     title = engine.name,
     subtitle = engine.companies.map { it.name }.filter(String::isNotBlank).joinToString(),
     description = engine.description,
@@ -50,7 +48,7 @@ internal fun EngineHeader(engine: GameEngine) = ListHeader(
 
 /** A series' name and type; IGDB has nothing else on collections. */
 @Composable
-internal fun CollectionHeader(collection: Collection) = ListHeader(
+internal fun CollectionHeader(collection: Collection) = GameListHeader(
     title = collection.name,
     subtitle = collection.type?.localizedName,
     description = "",

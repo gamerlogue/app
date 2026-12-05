@@ -1,4 +1,4 @@
-package it.maicol07.gamerlogue.ui.components
+package it.maicol07.gamerlogue.ui.views.list
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
@@ -24,6 +24,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.events__logo
 import it.maicol07.gamerlogue.extensions.openURL
+import it.maicol07.gamerlogue.ui.components.ConnectedButtonGroup
+import it.maicol07.gamerlogue.ui.components.RemoteImage
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import org.jetbrains.compose.resources.stringResource
 
@@ -33,16 +35,16 @@ private const val LogoAspectRatio = 16f / 9f
 /** Collapsed description length; IGDB descriptions run to several paragraphs. */
 private const val DescriptionCollapsedLines = 4
 
-/** One tappable link of a [ListHeader]. */
-data class HeaderLink(val url: String, val label: String, val icon: ImageVector)
+/** One tappable link of a [GameListHeader]. */
+internal data class HeaderLink(val url: String, val label: String, val icon: ImageVector)
 
 /**
  * What the game list is scoped to (an event, a company, an engine, a collection), above its
- * [it.maicol07.gamerlogue.ui.views.list.GameListResults]: logo, name, [subtitle], a collapsible
- * description and the links, each only when there is one. [trailing] sits beside the name.
+ * [GameListResults]: logo, name, [subtitle], a collapsible description and the links, each only when there
+ * is one. [trailing] sits beside the name.
  */
 @Composable
-fun ListHeader(
+internal fun GameListHeader(
     title: String,
     subtitle: String?,
     description: String,
