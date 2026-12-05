@@ -1,12 +1,20 @@
 package it.maicol07.gamerlogue.services
 
+import at.released.igdbclient.IgdbClient
+import at.released.igdbclient.apicalypse.SortOrder
+import at.released.igdbclient.dsl.field.field
+import at.released.igdbclient.error.IgdbException
+import at.released.igdbclient.getEvents
 import at.released.igdbclient.model.Event
+import co.touchlab.kermit.Logger
 import com.russhwolf.settings.ObservableSettings
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.reminders__event_started
 import gamerlogue.sharedui.generated.resources.reminders__event_starts
 import it.maicol07.gamerlogue.core.LocalNotifier
 import it.maicol07.gamerlogue.core.NotificationChannel
+import it.maicol07.gamerlogue.extensions.sort
+import it.maicol07.gamerlogue.extensions.where
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -15,10 +23,12 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.io.IOException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.jetbrains.compose.resources.getString
@@ -52,23 +62,41 @@ interface ReminderScheduler {
 }
 
 /**
- * The reminders the app gives on its own, without the backend: the IGDB events the user follows on this device,
- * [EVENT_LEAD] before they start, and the [releases] of the user's games, once a day.
+ * The reminders the app gives on its own, without the backend: the IGDB events the user follows on this device (or
+ * every upcoming one, with [allEvents]), [EVENT_LEAD] before they start, and the [releases] of the user's games, once
+ * a day.
  */
 @Single
 class Reminders(
     private val settings: ObservableSettings,
     private val releases: ReleaseReminders,
     private val notifier: LocalNotifier,
+    private val igdb: IgdbClient,
 ) {
     val isSupported: Boolean get() = notifier.isSupported
 
     // ponytail: the start is the one IGDB had when followed; following again picks up a moved one.
     val followedEvents: StateFlow<Map<Long, FollowedEvent>>
-        field = MutableStateFlow(
-            settings.getStringOrNull(EVENTS_KEY)?.let { json.decodeFromString<List<FollowedEvent>>(it) }.orEmpty()
-                .associateBy { it.id },
-        )
+        field = MutableStateFlow(loadEvents(EVENTS_KEY))
+
+    /** Whether every upcoming IGDB event is reminded of, not only the followed ones. */
+    val allEvents: StateFlow<Boolean>
+        field = MutableStateFlow(settings.getBoolean(ALL_EVENTS_KEY, false))
+
+    /** The upcoming IGDB events, while [allEvents]: refreshed by each [check], each dropped once reminded. */
+    private val upcomingEvents = MutableStateFlow(loadEvents(UPCOMING_KEY))
+
+    /** On, fetches the upcoming events at once, so they're planned without waiting for the next [check]. */
+    suspend fun setAllEvents(enabled: Boolean) {
+        allEvents.value = enabled
+        settings.putBoolean(ALL_EVENTS_KEY, enabled)
+        if (enabled) refreshUpcoming() else saveUpcoming(emptyMap())
+    }
+
+    /** When the reminders of the events still to tell are due (epoch seconds), for a [ReminderScheduler]. */
+    fun eventChecks(): List<Long> = (followedEvents.value.values + upcomingEvents.value.values)
+        .map { it.startsAt - EVENT_LEAD.inWholeSeconds }
+        .distinct()
 
     fun setFollowed(event: Event, followed: Boolean) {
         val startsAt = event.start_time?.getEpochSecond()
@@ -86,24 +114,26 @@ class Reminders(
     /** Keeps the [scheduler] on the followed events, for as long as it's collected. */
     suspend fun watch(scheduler: ReminderScheduler) {
         if (!isSupported) return
-        followedEvents.collect { events ->
-            scheduler.schedule(events.values.map { it.startsAt - EVENT_LEAD.inWholeSeconds })
-        }
+        combine(followedEvents, upcomingEvents) { _, _ -> eventChecks() }.collect(scheduler::schedule)
     }
 
     /**
-     * Notifies what is due. False when the releases couldn't be checked (offline, a server down), so the caller tries
-     * again later; the events need no request.
+     * Notifies what is due, then refreshes the upcoming events if [allEvents]. False when the releases or the upcoming
+     * events couldn't be fetched (offline, a server down), so the caller tries again later.
      */
     suspend fun check(): Boolean {
+        // First: the refresh brings only events not due yet, so one due now must be told before it's replaced.
         checkEvents()
-        return releases.check()
+        val refreshed = !allEvents.value || refreshUpcoming()
+        val released = releases.check()
+        return refreshed && released
     }
 
     /** Due events are told, and forgotten: one that already started a while ago (the app wasn't running) silently. */
     private suspend fun checkEvents() {
         val now = Clock.System.now().epochSeconds
-        val due = followedEvents.value.values.filter { it.startsAt - EVENT_LEAD.inWholeSeconds <= now + EARLY_SLACK }
+        val events = upcomingEvents.value + followedEvents.value
+        val due = events.values.filter { it.startsAt - EVENT_LEAD.inWholeSeconds <= now + EARLY_SLACK }
         if (due.isEmpty()) return
         for (event in due.filter { now < it.startsAt + LATE_LIMIT.inWholeSeconds }) {
             val local = Instant.fromEpochSeconds(event.startsAt).toLocalDateTime(TimeZone.currentSystemDefault())
@@ -117,12 +147,51 @@ class Reminders(
                 target = event.gamesNavKey,
             )
         }
-        saveEvents(followedEvents.value - due.map { it.id }.toSet())
+        val told = due.map { it.id }.toSet()
+        saveEvents(followedEvents.value - told)
+        saveUpcoming(upcomingEvents.value - told)
     }
+
+    /** The upcoming events not due yet: one due now is [checkEvents]'s. False when IGDB didn't answer. */
+    private suspend fun refreshUpcoming(): Boolean {
+        val after = Clock.System.now().epochSeconds + EVENT_LEAD.inWholeSeconds + EARLY_SLACK
+        val events = try {
+            igdb.getEvents {
+                fields(Event.field.name, Event.field.start_time)
+                where { Event.field.start_time greaterThan after }
+                sort(Event.field.start_time, SortOrder.ASC)
+                limit(UPCOMING_LIMIT)
+            }.events
+        } catch (error: IgdbException) {
+            Logger.w(error) { "Upcoming events not fetched" }
+            return false
+        } catch (error: IOException) {
+            Logger.w(error) { "Upcoming events not fetched" }
+            return false
+        }
+        // Turned off while fetching: the list stays empty.
+        if (allEvents.value) {
+            saveUpcoming(
+                events.mapNotNull { event ->
+                    event.start_time?.let { FollowedEvent(event.id, event.name, it.getEpochSecond()) }
+                }.associateBy { it.id },
+            )
+        }
+        return true
+    }
+
+    private fun loadEvents(key: String): Map<Long, FollowedEvent> =
+        settings.getStringOrNull(key)?.let { json.decodeFromString<List<FollowedEvent>>(it) }.orEmpty()
+            .associateBy { it.id }
 
     private fun saveEvents(events: Map<Long, FollowedEvent>) {
         followedEvents.value = events
         settings.putString(EVENTS_KEY, json.encodeToString(events.values.toList()))
+    }
+
+    private fun saveUpcoming(events: Map<Long, FollowedEvent>) {
+        upcomingEvents.value = events
+        settings.putString(UPCOMING_KEY, json.encodeToString(events.values.toList()))
     }
 
     companion object {
@@ -135,7 +204,12 @@ class Reminders(
         /** A planned check may run a little early: an event due within it is told then, or never. */
         private val EARLY_SLACK = 5.minutes.inWholeSeconds
 
+        /** Upcoming IGDB events are a handful a month: this covers months ahead. */
+        private const val UPCOMING_LIMIT = 50
+
         private const val EVENTS_KEY = "reminders.events"
+        private const val UPCOMING_KEY = "reminders.events.upcoming"
+        private const val ALL_EVENTS_KEY = "reminders.events.all"
         private val json = Json { ignoreUnknownKeys = true }
     }
 }

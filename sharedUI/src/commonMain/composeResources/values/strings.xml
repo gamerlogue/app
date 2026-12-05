@@ -1056,6 +1056,8 @@
     <string name="settings__notifications_following">People you follow</string>
     <string name="settings__notifications_following_summary">Their activity notifies you</string>
     <string name="settings__notifications_events">Followed events</string>
+    <string name="settings__notifications_all_events">All events</string>
+    <string name="settings__notifications_all_events_summary">A reminder before every upcoming event, not only the followed ones</string>
     <string name="settings__notifications_events_empty">No followed events. Use “Remind me” on an upcoming event’s page.</string>
     <string name="settings__notifications_unfollow">Stop following</string>
     <string name="notifications__channel_badges">Badges</string>

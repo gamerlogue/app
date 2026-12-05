@@ -19,7 +19,11 @@ import kotlin.time.Clock
 class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         startKoinIfNeeded(applicationContext)
-        return if (KoinPlatform.getKoin().get<Reminders>().check()) Result.success() else Result.retry()
+        val reminders = KoinPlatform.getKoin().get<Reminders>()
+        val checked = reminders.check()
+        // With the app closed nothing watches the reminders: plan the upcoming events the check may have fetched.
+        KoinPlatform.getKoin().get<ReminderScheduler>().schedule(reminders.eventChecks())
+        return if (checked) Result.success() else Result.retry()
     }
 }
 

@@ -15,12 +15,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import com.alorma.compose.settings.ui.expressive.SettingsMenuLink
+import com.alorma.compose.settings.ui.expressive.SettingsSwitch
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.settings__notifications
+import gamerlogue.sharedui.generated.resources.settings__notifications_all_events
+import gamerlogue.sharedui.generated.resources.settings__notifications_all_events_summary
 import gamerlogue.sharedui.generated.resources.settings__notifications_events
 import gamerlogue.sharedui.generated.resources.settings__notifications_events_empty
 import gamerlogue.sharedui.generated.resources.settings__notifications_following
@@ -54,6 +58,7 @@ import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import it.maicol07.gamerlogue.ui.views.settings.components.SettingsGroupHeader
 import it.maicol07.gamerlogue.ui.views.social.ConnectionsKind
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -72,6 +77,8 @@ fun NotificationSettingsView() {
     val openSystemSettings = koinInject<LocalNotifier>().openSystemSettings
     val userId = koinInject<AuthTokenProvider>().session.collectAsStateWithLifecycle().value.userId
     val events by reminders.followedEvents.collectAsStateWithLifecycle()
+    val allEvents by reminders.allEvents.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
     val backStack = LocalNavigationState.current.backStack
     val links = notificationLinks(openSystemSettings, userId) { backStack.add(it) }
 
@@ -83,10 +90,10 @@ fun NotificationSettingsView() {
                 .navigationBarsPadding()
                 .padding(bottom = Dimens.ScreenPadding)
         ) {
-            if (links.isNotEmpty()) {
-                SegmentedListLayout {
-                    links.forEachIndexed { index, link -> LinkItem(link, index, links.size) }
-                }
+            // The switch ends the group, so the group is never empty.
+            SegmentedListLayout {
+                links.forEachIndexed { index, link -> LinkItem(link, index, links.size + 1) }
+                AllEventsSwitch(allEvents, links.size, links.size + 1) { scope.launch { reminders.setAllEvents(it) } }
             }
             SettingsGroupHeader(stringResource(Res.string.settings__notifications_events))
             FollowedEvents(
@@ -162,6 +169,26 @@ private fun LinkItem(link: LinkRow, index: Int, count: Int) = SettingsMenuLink(
     onClick = link.onClick,
     shapes = ListItemDefaults.expressiveSegmentedShapes(index, count),
     colors = ListItemDefaults.expressiveSegmentedColors(),
+)
+
+/** Reminders of every upcoming event, not only the followed ones. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AllEventsSwitch(checked: Boolean, index: Int, count: Int, onChange: (Boolean) -> Unit) = SettingsSwitch(
+    checked,
+    title = { Text(stringResource(Res.string.settings__notifications_all_events)) },
+    subtitle = { Text(stringResource(Res.string.settings__notifications_all_events_summary)) },
+    icon = {
+        SectionIcon(
+            Icons.CelebrationW500Rounded,
+            MaterialShapes.Flower,
+            MaterialTheme.colorScheme.secondaryContainer,
+            MaterialTheme.colorScheme.onSecondaryContainer,
+        )
+    },
+    onCheckedChange = onChange,
+    colors = ListItemDefaults.expressiveSegmentedColors(),
+    shapes = ListItemDefaults.expressiveSegmentedShapes(index, count),
 )
 
 /** The events followed on this device, soonest first; a hint on how to follow one when there are none. */
