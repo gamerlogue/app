@@ -45,6 +45,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Pla
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PlayCircleW500RoundedFill
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PlaylistAddW500Rounded
 import it.maicol07.gamerlogue.ui.components.TooltipBox
+import it.maicol07.gamerlogue.ui.components.layout.snackbarObstacle
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -65,7 +66,7 @@ fun BoxScope.GameToolbar(
     onAddClick: () -> Unit,
     onAddToListClick: () -> Unit,
 ) = HorizontalFloatingToolbar(
-    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().offset(y = -ScreenOffset),
+    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().offset(y = -ScreenOffset).snackbarObstacle(),
     expanded = expanded,
     leadingContent = {
         GameToolbarToggleIconButton(

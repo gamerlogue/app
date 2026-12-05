@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
@@ -86,7 +85,7 @@ fun AppScaffold(
     ) {
         CompositionLocalProvider(LocalAppSnackbar provides snackbar) {
             Scaffold(
-                snackbarHost = { SnackbarHost(snackbar.hostState) },
+                snackbarHost = { snackbar.Host() },
                 content = content,
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
             )

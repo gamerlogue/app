@@ -87,6 +87,7 @@ import it.maicol07.gamerlogue.ui.components.EmptyState
 import it.maicol07.gamerlogue.ui.components.layout.AppTopBar
 import it.maicol07.gamerlogue.ui.components.layout.LoadMoreEffect
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
+import it.maicol07.gamerlogue.ui.components.layout.snackbarObstacle
 import it.maicol07.gamerlogue.ui.components.social.LikeButton
 import it.maicol07.gamerlogue.ui.components.social.ReportDialog
 import it.maicol07.gamerlogue.ui.components.user.UserAvatar
@@ -232,7 +233,7 @@ private fun ListContent(
         !commentsState.composing,
         enter = scaleIn() + fadeIn(),
         exit = scaleOut() + fadeOut(),
-        modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding(),
+        modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().snackbarObstacle(),
     ) {
         ListFab(
             isOwner = state.isOwner,

@@ -111,6 +111,7 @@ import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.components.game.CoverImage
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
+import it.maicol07.gamerlogue.ui.components.layout.snackbarObstacle
 import it.maicol07.gamerlogue.ui.components.reviewSectionTitle
 import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
@@ -546,6 +547,7 @@ private fun BoxScope.EditorToolbar(
         .navigationBarsPadding()
         .imePadding()
         .offset(x = -FloatingToolbarDefaults.ScreenOffset, y = -FloatingToolbarDefaults.ScreenOffset)
+        .snackbarObstacle()
 ) {
     TooltipBox(tooltip = { PlainTooltip { Text(stringResource(Res.string.library__open_review)) } }) {
         IconButton(onClick = onOpenReview, enabled = canOpenReview, shapes = IconButtonDefaults.shapes()) {

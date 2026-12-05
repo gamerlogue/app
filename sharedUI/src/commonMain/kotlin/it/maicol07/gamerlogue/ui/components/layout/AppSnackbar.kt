@@ -1,7 +1,27 @@
 package it.maicol07.gamerlogue.ui.components.layout
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
+import androidx.compose.ui.node.GlobalPositionAwareModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.currentValueOf
+import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -20,6 +40,9 @@ val LocalAppSnackbar = staticCompositionLocalOf<AppSnackbar> { error("LocalAppSn
 class AppSnackbar(val hostState: SnackbarHostState, private val scope: CoroutineScope) {
     private var current: Job? = null
 
+    /** Tops, in root coordinates, of the floating bars on screen ([snackbarObstacle]). */
+    internal val obstacleTops = mutableStateMapOf<Modifier.Node, Float>()
+
     /** Shows [message] formatted with [args]; a [StringResource] among them is resolved first. */
     fun show(message: StringResource, vararg args: Any) {
         // Cancelling showSnackbar dismisses its snackbar.
@@ -31,4 +54,57 @@ class AppSnackbar(val hostState: SnackbarHostState, private val scope: Coroutine
             hostState.showSnackbar(getString(message, *resolved.toTypedArray()))
         }
     }
+
+    /**
+     * The host: above the highest floating bar on screen, so neither covers the other, or else
+     * above the system navigation bar.
+     */
+    @Composable
+    fun Host() {
+        var hostBottom by remember { mutableFloatStateOf(0f) }
+        val density = LocalDensity.current
+        val lift = obstacleTops.values.minOrNull()?.let { with(density) { (hostBottom - it).coerceAtLeast(0f).toDp() } }
+        SnackbarHost(
+            hostState,
+            // Measured outside the padding: the scaffold anchors that bottom edge, so lifting doesn't move it.
+            Modifier
+                .onGloballyPositioned { hostBottom = it.boundsInRoot().bottom }
+                .then(
+                    if (lift != null) {
+                        Modifier.padding(bottom = lift)
+                    } else {
+                        Modifier.windowInsetsPadding(WindowInsets.navigationBars)
+                    }
+                ),
+        )
+    }
+}
+
+/**
+ * Marks a floating bar at the bottom of a screen (toolbar, FAB) to keep the [AppSnackbar] above it.
+ * Put it last in the chain, after any offset, so the bar's final position counts.
+ */
+fun Modifier.snackbarObstacle(): Modifier = this then ObstacleElement
+
+private class ObstacleNode : Modifier.Node(), GlobalPositionAwareModifierNode, CompositionLocalConsumerModifierNode {
+    private lateinit var snackbar: AppSnackbar
+
+    override fun onAttach() {
+        snackbar = currentValueOf(LocalAppSnackbar)
+    }
+
+    override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
+        val top = coordinates.boundsInRoot().top
+        if (snackbar.obstacleTops[this] != top) snackbar.obstacleTops[this] = top
+    }
+
+    override fun onDetach() {
+        snackbar.obstacleTops.remove(this)
+    }
+}
+
+private data object ObstacleElement : ModifierNodeElement<ObstacleNode>() {
+    override fun create() = ObstacleNode()
+
+    override fun update(node: ObstacleNode) = Unit
 }
