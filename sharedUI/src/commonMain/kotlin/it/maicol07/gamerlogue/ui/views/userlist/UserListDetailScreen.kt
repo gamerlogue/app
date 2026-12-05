@@ -60,6 +60,7 @@ import gamerlogue.sharedui.generated.resources.lists__actions
 import gamerlogue.sharedui.generated.resources.lists__add_comment
 import gamerlogue.sharedui.generated.resources.lists__add_games
 import gamerlogue.sharedui.generated.resources.lists__count_games
+import gamerlogue.sharedui.generated.resources.lists__deleted
 import gamerlogue.sharedui.generated.resources.lists__edit
 import gamerlogue.sharedui.generated.resources.lists__move_down
 import gamerlogue.sharedui.generated.resources.lists__move_up
@@ -86,6 +87,7 @@ import it.maicol07.gamerlogue.extensions.navigationBarsSpacer
 import it.maicol07.gamerlogue.ui.components.EmptyState
 import it.maicol07.gamerlogue.ui.components.layout.AppTopBar
 import it.maicol07.gamerlogue.ui.components.layout.LoadMoreEffect
+import it.maicol07.gamerlogue.ui.components.layout.LocalAppSnackbar
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.snackbarObstacle
 import it.maicol07.gamerlogue.ui.components.social.LikeButton
@@ -123,6 +125,7 @@ private const val ItemKeyPrefix = "item-"
 @Composable
 fun UserListDetailView(listId: String) {
     val navigationState = LocalNavigationState.current
+    val snackbar = LocalAppSnackbar.current
     val viewModel = koinViewModel<UserListDetailViewModel> { parametersOf(listId) }
     val commentsViewModel = koinViewModel<CommentsViewModel> { parametersOf(InteractionTarget.LIST, listId) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -145,7 +148,14 @@ fun UserListDetailView(listId: String) {
                             isOwner = uiState.isOwner,
                             busy = uiState.savingList || uiState.deletingList,
                             onEdit = viewModel::edit,
-                            onDelete = { viewModel.delete(onDeleted = navigationState::navigateBack) },
+                            onDelete = {
+                                viewModel.delete(
+                                    onDeleted = {
+                                        snackbar.show(Res.string.lists__deleted)
+                                        navigationState.navigateBack()
+                                    }
+                                )
+                            },
                         )
                     }
                 }

@@ -843,6 +843,7 @@
     <string name="lists__new">New list</string>
     <string name="lists__edit">Edit list</string>
     <string name="lists__delete">Delete list</string>
+    <string name="lists__deleted">List deleted</string>
     <string name="lists__delete_confirm">The list, its comments and likes will be deleted. The games stay in your library.
     </string>
     <string name="lists__name">Name</string>

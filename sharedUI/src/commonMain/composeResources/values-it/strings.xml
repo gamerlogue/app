@@ -846,6 +846,7 @@
     <string name="lists__new">Nuova lista</string>
     <string name="lists__edit">Modifica lista</string>
     <string name="lists__delete">Elimina lista</string>
+    <string name="lists__deleted">Lista eliminata</string>
     <string name="lists__delete_confirm">La lista, i suoi commenti e i mi piace verranno eliminati. I giochi restano nella tua
         libreria.
     </string>
