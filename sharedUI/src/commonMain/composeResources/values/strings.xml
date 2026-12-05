@@ -534,6 +534,8 @@
     <string name="settings__service_technical_details">Technical details</string>
     <string name="settings__service_connect">Connect</string>
     <string name="settings__service_disconnect">Disconnect</string>
+    <string name="settings__service_disconnect_title">Disconnect the service?</string>
+    <string name="settings__service_disconnect_message">Gamerlogue signs out of it and forgets where its syncs left off: the next one starts again from the preview. The games in your library stay.</string>
     <string name="settings__service_refresh_profile">Refresh profile</string>
     <string name="settings__service_open_profile">Open profile</string>
     <string name="settings__service_sync_wishlist">Sync wishlist</string>

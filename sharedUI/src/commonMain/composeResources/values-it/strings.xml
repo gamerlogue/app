@@ -532,6 +532,8 @@
     <string name="settings__service_technical_details">Dettagli tecnici</string>
     <string name="settings__service_connect">Collega</string>
     <string name="settings__service_disconnect">Scollega</string>
+    <string name="settings__service_disconnect_title">Scollegare il servizio?</string>
+    <string name="settings__service_disconnect_message">Gamerlogue esce dall'account e dimentica a che punto erano le sincronizzazioni: la prossima ripartirà dall'anteprima. I giochi nella tua libreria restano.</string>
     <string name="settings__service_refresh_profile">Aggiorna profilo</string>
     <string name="settings__service_open_profile">Apri profilo</string>
     <string name="settings__service_sync_wishlist">Sincronizza wishlist</string>

@@ -57,6 +57,8 @@ import gamerlogue.sharedui.generated.resources.settings__service_category_review
 import gamerlogue.sharedui.generated.resources.settings__service_category_tracker
 import gamerlogue.sharedui.generated.resources.settings__service_connect
 import gamerlogue.sharedui.generated.resources.settings__service_disconnect
+import gamerlogue.sharedui.generated.resources.settings__service_disconnect_message
+import gamerlogue.sharedui.generated.resources.settings__service_disconnect_title
 import gamerlogue.sharedui.generated.resources.settings__service_epic
 import gamerlogue.sharedui.generated.resources.settings__service_gog
 import gamerlogue.sharedui.generated.resources.settings__service_grouvee
@@ -104,6 +106,7 @@ import it.maicol07.gamerlogue.extensions.openURL
 import it.maicol07.gamerlogue.services.ExternalService
 import it.maicol07.gamerlogue.services.ServiceCategory
 import it.maicol07.gamerlogue.services.isServiceSyncSupported
+import it.maicol07.gamerlogue.ui.components.ConfirmDialog
 import it.maicol07.gamerlogue.ui.components.HintCard
 import it.maicol07.gamerlogue.ui.components.SectionIcon
 import it.maicol07.gamerlogue.ui.components.TooltipBox
@@ -205,6 +208,18 @@ private fun LinkedServicesContent(
         val uriHandler = LocalUriHandler.current
         // A service with no sign-in asks for the user's public handle before its connect flow.
         var askHandleFor by remember { mutableStateOf<ExternalService?>(null) }
+        var confirmDisconnect by remember { mutableStateOf<ExternalService?>(null) }
+        confirmDisconnect?.let { service ->
+            ConfirmDialog(
+                icon = MaterialSymbols.LinkOffW500Rounded,
+                title = Res.string.settings__service_disconnect_title,
+                message = Res.string.settings__service_disconnect_message,
+                confirmLabel = Res.string.settings__service_disconnect,
+                destructive = true,
+                onConfirm = { viewModel.disconnect(service) },
+                onDismiss = { confirmDisconnect = null },
+            )
+        }
         askHandleFor?.let { service ->
             HandleDialog(
                 onConfirm = { handle ->
@@ -233,7 +248,7 @@ private fun LinkedServicesContent(
                             navigateToSync(service, ServiceSyncAction.CONNECT)
                         }
                     },
-                    onDisconnect = { viewModel.disconnect(service) },
+                    onDisconnect = { confirmDisconnect = service },
                     onResyncIds = if (state.connected && service == ExternalService.BACKLOGGERY) {
                         { navigateToSync(service, ServiceSyncAction.RESYNC_IDS) }
                     } else {
