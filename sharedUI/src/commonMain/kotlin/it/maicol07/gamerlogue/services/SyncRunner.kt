@@ -39,7 +39,7 @@ class SyncRunner(
             SyncKind.WISHLIST -> connector.wishlist != null
             SyncKind.LIBRARY -> connector.statusWrite != null && trackerSync.base(service).isNotEmpty()
             // A first sync can't overwrite anything unattended: with no baseline, two different reviews conflict.
-            SyncKind.REVIEWS -> connector.writesReviews
+            SyncKind.REVIEWS -> connector.readsReviews
         }
     }
 
@@ -47,11 +47,11 @@ class SyncRunner(
      * Review sync: reads the service's games (their refs carry the reviews), plans against the baseline, lets the
      * session settle the plan ([WebSession.confirmReviews]: unattended, the conflicts wait), then pulls and pushes what
      * was kept and records it. Name guesses are left out, as in [syncLibrary]. Null for a service whose reviews can only
-     * be imported.
+     * be imported; a service that can't write them is only pulled from.
      */
     suspend fun syncReviews(service: ExternalService, session: WebSession): SyncOutcome.ReviewsSynced? {
         val connector = connectors.getValue(service)
-        if (!connector.writesReviews) return null
+        if (!connector.readsReviews) return null
         session.awaitLogin(connector)
         val refs = session.read(connector.ownedGames, SyncPhase.READING)
         val entries = librarySync.allEntries().toMutableList()
@@ -59,14 +59,17 @@ class SyncRunner(
         val step = connector.reviewRatingStep
         val local = entries.associate { it.gameId to localReview(it) }
         val canAdd = connector.canAddReviews
-        val plan = planReviewSync(local, remote, reviewState.base(service), step, canWrite = true, canAdd = canAdd)
+        val plan = planReviewSync(local, remote, reviewState.base(service), step, connector.writesReviews, canAdd)
         reviewState.record(service, plan.agreed)
         // Named and shown as IGDB knows the game, like the history.
         val games = gamesById(plan.changes.map { it.gameId })
         val chosen = session.confirmReviews(
             plan.changes.map { c -> games[c.gameId]?.let { c.copy(name = it.name, coverImageId = it.cover?.image_id) } ?: c },
         )
-        val (pulls, pushes) = chosen.partition { it.winner == SyncSide.REMOTE }
+        val (pulls, kept) = chosen.partition { it.winner == SyncSide.REMOTE }
+        // A service only pulled from: keeping Gamerlogue's review settles the conflict, so later runs don't ask again.
+        val (pushes, held) = if (connector.writesReviews) kept to emptyList() else emptyList<ReviewSyncChange>() to kept
+        reviewState.record(service, held.associate { it.gameId to SyncedReview(it.uid, it.local, it.remote) })
         val pulled = librarySync.applyReviews(pulls.associate { it.gameId to it.remote }, entries)
         reviewState.record(
             service,

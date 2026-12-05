@@ -282,6 +282,10 @@ abstract class ServiceConnector(
     /** Whether the service's reviews can be written, so synced and not just imported. */
     val writesReviews: Boolean get() = reviewWrite != null || reviewApiWrite != null
 
+    /** Whether the service's read carries the user's reviews, so they can be synced: only pulled without
+     *  [writesReviews]. */
+    open val readsReviews: Boolean get() = writesReviews
+
     /** Whether the review write can add a review of a game the service's read doesn't list, finding it by name (a
      *  [ReviewChange] with a blank uid): for review-only services, whose read holds only the games reviewed there. */
     open val canAddReviews: Boolean = false

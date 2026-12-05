@@ -77,6 +77,10 @@ class PlanReviewSyncTest : StringSpec({
 
     "an import-only service is only pulled from, and one with no rating compares the text alone" {
         plan(local(70, "fine"), ref(), canWrite = false).changes.shouldBeEmpty()
+        val base = SyncedReview("u", ReviewValue(70, "fine"), ReviewValue(70, "fine"))
+        plan(local(90, "great"), ref(70, "fine"), base, canWrite = false).changes.shouldBeEmpty()
+        plan(local(70, "fine"), ref(50, "meh"), base, canWrite = false).winners() shouldBe listOf(SyncSide.REMOTE)
+        plan(local(), ref(80, "good"), canWrite = false).winners() shouldBe listOf(SyncSide.REMOTE)
         plan(local(90, "same"), ref(text = "same"), step = null).changes.shouldBeEmpty()
     }
 

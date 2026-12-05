@@ -31,6 +31,8 @@ class StashConnector(private val settings: ObservableSettings) :
 
     override val igdbKey = IgdbKey.COVER_IMAGE_ID
 
+    override val readsReviews = true
+
     private val handle: String?
         get() = settings.getStringOrNull(service.settingsKey(HANDLE_KEY))?.takeIf { it.isNotBlank() }
 

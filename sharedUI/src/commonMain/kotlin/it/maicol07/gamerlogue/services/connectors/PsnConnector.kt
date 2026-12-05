@@ -27,6 +27,10 @@ class PsnConnector(api: PsnApi) :
 
     override val platformFamily = 1 // IGDB platform_family: PlayStation
 
+    // The store's own review, five stars ([PsnApi]); no write.
+    override val readsReviews = true
+    override val reviewRatingStep = 20
+
     // Land on the public home and drive its header sign-in button (see [loginTriggerScript]) instead of
     // opening library.playstation.com directly: hitting the library first goes straight to the Sony
     // OAuth page, whose cross-origin token XHR fails in the WebView. Starting from the home first sets

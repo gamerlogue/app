@@ -110,7 +110,7 @@ internal fun CollapsibleServices(
  * Second-level list with a connected service's actions. The wishlist row is shown only for services with a
  * wishlist ([wishlistSync] non-null: its auto-sync flag). The library row syncs when the service can be
  * written to ([librarySync] non-null: the auto-sync flag), and is a plain import otherwise ([onImport] null: none, for
- * a review-only service). The review row is shown for services whose reviews can be written ([reviewSync] non-null:
+ * a review-only service). The review row is shown for services whose reads carry reviews ([reviewSync] non-null:
  * its auto-sync flag). The rows are shaped
  * as segments after [segmentOffset] leading ones (e.g. a header segment above them in the same group).
  */
