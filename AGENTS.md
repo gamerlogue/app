@@ -13,7 +13,12 @@ Gamerlogue is a Kotlin Multiplatform + Compose Multiplatform game-library tracke
 - Android APK: `./gradlew :androidApp:assembleBetaDebug` → `androidApp/build/outputs/apk/beta/debug/` (flavors `beta`/`alpha` differ only in the launcher icon)
 - Desktop: `./gradlew :desktopApp:run` — hot reload: `./gradlew :desktopApp:hotRun --auto`
 - Web: `./gradlew :webApp:wasmJsBrowserDevelopmentRun` (or `jsBrowserDevelopmentRun`); the deployed bundle is `:webApp:composeCompatibilityBrowserDistribution` (`webApp/build/dist/composeWebCompatibility/productionExecutable/`), which loads Wasm where the browser supports it and JS elsewhere
-- Lint: detekt runs through the IDE plugin against `detekt.yml`; there is no Gradle detekt task. So a green Gradle build does not mean a clean file: when AgentBridge is connected, run `get_problems` on every file you touched (it reports detekt plus the IDE inspections) and fix warnings and weak warnings before finishing. Information-level hints (smart casts, etc.) can stay.
+- Lint: `./gradlew detektAll` (detekt `2.0.0-alpha.7` + ktlint wrapper + compose-rules + compiler-rules, config `detekt.yml` on the default one, no baselines). It runs the type-resolved task of each JVM/Android compilation and light analysis for the web source sets (`detektTargets` in the root `build.gradle.kts`); CI uploads `build/reports/detekt/merge.sarif` to code scanning. Ktlint fixes: run a single task with `--auto-correct` (e.g. `:sharedUI:detektMainJvm --auto-correct`), never on `detektAll`.
+  - The IDE plugin is the `daetekt` fork (detekt 2 alpha.6): it reads the same `detekt.yml`, but needs the compose-rules jar added by hand to report those rules.
+  - detekt runs no compiler plugins: kotlinx.serialization and KMP expect/actual show up as "compiler errors" in its log, and the type-resolved rules can misfire around them (`RedundantSuspendModifier` on DataStore reads). Suppress those per site with the reason.
+  - `ignoreAnnotated` crashes the type-resolved tasks (`findFirCompiledSymbol`) on the spraypaintkt `@Attr`/`@Relation` files: don't add it to a rule that fires there.
+  - compiler-rules reports the compiler's own warnings, so deprecations fail the check too.
+  - When AgentBridge is connected, `get_problems` on touched files still catches the IDE inspections detekt doesn't run.
 - All tests: `./gradlew :sharedUI:jvmTest`
 - Single test class: `./gradlew :sharedUI:jvmTest --tests "it.maicol07.gamerlogue.services.WebResultTest"`
 
@@ -36,7 +41,7 @@ Releases are cut by CI (`ci.yml`, on the reusable workflows of `maicol07/actions
 
 ## Conventions (enforced)
 
-- **detekt**: new constants use Kotlin's `UPPER_SNAKE_CASE`; `constantPattern` still accepts legacy PascalCase constants until they are migrated. Max line length 150. Comments in English only.
+- **detekt**: new constants use Kotlin's `UPPER_SNAKE_CASE`; `constantPattern` still accepts legacy PascalCase constants until they are migrated. Max line length 150 (also for the ktlint wrapping rules, through the YAML anchor in `detekt.yml`). The ktlint rules exclusive to `ktlint_official` are off: the project uses the IntelliJ formatter. Compose lambda parameters are in the present tense (`onSelect`, not `onSelected`), and a required event lambda is never the trailing parameter. A `runCatching` around a suspend call is `runCatchingCancellable`. Comments in English only.
 - **Kotlin 2.4**: use the current language features where they simplify the code — explicit backing fields (`val x: StateFlow<S> field = MutableStateFlow(…)`), guard conditions in `when`, `kotlin.time` `Clock`/`Instant` — rather than their older workarounds. Don't reach for them where they add nothing.
 - **Single-expression functions** whenever the body is one expression, composables included (`@Composable fun Label(…) = Text(…)`). Keep a block body when the expression would not be `Unit` — e.g. a `when` with a `?.let { … }` branch returns `Unit?`, and a composable with a return value loses restart/skipping.
 - Backend list endpoints are **page-based** (reject `page[offset]`): the page number goes in a plain `page=N` (spraypaintkt's `page()` sends `page[number]`, silently ignored — use `pageNumber`/`fetchPage`/`forEachPage`/`allPages` in `extensions/Scope.kt`, or `core/PageLoader` for infinite lists), the size is fixed at 30 (`page[size]` is ignored) and `meta.totalItems` is always present. JSON:API queries scoped to the user pass a `current_user=true`-style param via the `currentUserEntries()` extension.
