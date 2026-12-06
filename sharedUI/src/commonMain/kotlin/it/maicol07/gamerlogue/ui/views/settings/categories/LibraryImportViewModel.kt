@@ -12,6 +12,7 @@ import it.maicol07.gamerlogue.services.GameMatcher
 import it.maicol07.gamerlogue.services.IgdbUnavailableException
 import it.maicol07.gamerlogue.services.LibraryLoadException
 import it.maicol07.gamerlogue.services.LibrarySync
+import it.maicol07.gamerlogue.services.SaveProgress
 import it.maicol07.gamerlogue.services.ServiceConnector
 import it.maicol07.gamerlogue.services.SyncChange
 import it.maicol07.gamerlogue.services.SyncSide
@@ -123,6 +124,9 @@ class LibraryImportViewModel(
         val total: Int = 0,
         val rows: List<Row> = emptyList(),
         val importing: Boolean = false,
+        /** While [importing]: the saves done and planned so far, over every save phase of the run. */
+        val saved: Int = 0,
+        val toSave: Int = 0,
         val importedCount: Int? = null,
         val editingIndex: Int? = null,
         /** The library could not be loaded; nothing was written, and confirming again retries the load. */
@@ -313,8 +317,14 @@ class LibraryImportViewModel(
         }
     }
 
+    /** The progress of a save phase starting now, counted after the phases before it. */
+    private fun savePhase(): SaveProgress {
+        val before = state.saved
+        return { done, total -> update { copy(saved = before + done, toSave = before + total) } }
+    }
+
     private suspend fun doConfirm() {
-        update { copy(importing = true) }
+        update { copy(importing = true, saved = 0, toSave = 0) }
         // Every pick is remembered, selected or not: it says what the game is, not whether to import it.
         matcher.memory.remember(service, picks)
         val included = state.rows.filter { it.included }
@@ -335,7 +345,7 @@ class LibraryImportViewModel(
             val entries = loadLibrary()
             val plan = trackerSync.plan(connector, confirmedRemote(), entries, onTracker)
             // Reviews are only imported, so they need no plan.
-            librarySync.importReviews(matchedRefs(), entries)
+            librarySync.importReviews(matchedRefs(), entries, savePhase())
             // Agreed games are recorded (with their confirmed matches) once the plan is applied: recording them now
             // would make this look like a synced library, and the next unattended run would apply unreviewed changes.
             // With nothing to apply there is nothing to approve, so they are recorded right away.
@@ -363,18 +373,19 @@ class LibraryImportViewModel(
             0
         } else {
             when (mode) {
-                ImportMode.OWNED -> librarySync.importOwned(connector, games, entries)
-                ImportMode.WISHLIST -> librarySync.importWishlist(connector, games, entries)
+                ImportMode.OWNED -> librarySync.importOwned(connector, games, entries, savePhase())
+                ImportMode.WISHLIST -> librarySync.importWishlist(connector, games, entries, savePhase())
                 // Only games not in the library yet are selectable, so this just creates them.
                 ImportMode.TRACKED -> librarySync.applyStatuses(
                     included.mapNotNull { row -> row.game?.let { it to (row.ref.status ?: GameLibraryStatus.BACKLOG) } },
                     entries,
+                    savePhase(),
                 )
 
                 ImportMode.SYNC, ImportMode.ID_SYNC -> error("sync confirmation is handled above")
             }
         }
-        librarySync.importReviews(matchedRefs(), entries)
+        librarySync.importReviews(matchedRefs(), entries, savePhase())
         if (mode == ImportMode.WISHLIST) finishWishlist(count, entries)
         update { copy(importing = false, libraryFailed = false, importedCount = count, pushPending = canPushWishlist) }
     }
@@ -433,11 +444,11 @@ class LibraryImportViewModel(
 
     private suspend fun doApplySync() {
         val rows = state.plan?.filter { it.included } ?: return
-        update { copy(importing = true) }
+        update { copy(importing = true, saved = 0, toSave = 0) }
         // Read now: the plan may have been open for a while.
         val entries = loadLibrary()
         val incoming = rows.filter { it.choice == SyncSide.REMOTE }.map { it.change }
-        val pulled = trackerSync.pull(service, incoming, entries, confirmedRemote())
+        val pulled = trackerSync.pull(service, incoming, entries, confirmedRemote(), savePhase())
         trackerSync.record(service, agreed)
         val outgoing = trackerSync.outgoing(rows.filter { it.choice == SyncSide.LOCAL }.map { it.change }, entries)
         trackerSync.pendingWrites[service] = outgoing

@@ -543,6 +543,9 @@
     <string name="settings__service_open_profile">Apri profilo</string>
     <string name="settings__service_sync_wishlist">Sincronizza wishlist</string>
     <string name="settings__service_import_library">Importa libreria</string>
+    <string name="settings__import_saving">Salvataggio…</string>
+    <string name="settings__import_saving_count">Salvati %1$d di %2$d</string>
+    <string name="settings__import_saving_hint">Può richiedere qualche minuto. Lo schermo resta acceso: tieni Gamerlogue aperta finché non ha finito.</string>
     <string name="settings__service_sync_summary">Wishlist sincronizzata</string>
     <string name="settings__service_sync_added">Aggiunti alla libreria</string>
     <string name="settings__service_sync_pushed">Inviati allo store</string>

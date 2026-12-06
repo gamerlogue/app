@@ -32,13 +32,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import at.released.igdbclient.model.Game
@@ -59,6 +63,9 @@ import gamerlogue.sharedui.generated.resources.settings__import_hint
 import gamerlogue.sharedui.generated.resources.settings__import_library_title
 import gamerlogue.sharedui.generated.resources.settings__import_no_match
 import gamerlogue.sharedui.generated.resources.settings__import_removed_locally
+import gamerlogue.sharedui.generated.resources.settings__import_saving
+import gamerlogue.sharedui.generated.resources.settings__import_saving_count
+import gamerlogue.sharedui.generated.resources.settings__import_saving_hint
 import gamerlogue.sharedui.generated.resources.settings__import_search_failed
 import gamerlogue.sharedui.generated.resources.settings__import_searching
 import gamerlogue.sharedui.generated.resources.settings__import_select_all
@@ -82,6 +89,7 @@ import it.maicol07.gamerlogue.services.ExternalService
 import it.maicol07.gamerlogue.ui.components.HintCard
 import it.maicol07.gamerlogue.ui.components.RemoteImage
 import it.maicol07.gamerlogue.ui.components.StatusMessage
+import it.maicol07.gamerlogue.ui.components.layout.AppTopBar
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
@@ -117,8 +125,20 @@ fun LibraryImportPreviewView(service: ExternalService, mode: ImportMode) {
         navigationState.backStack.add(RootNavTree.GameList(null, null, null, null, null, null, pick))
     }
     val plan = uiState.plan
-    ScreenScaffold(title = title) {
+    // Leaving while saving stops the remaining saves: ask first, from the top bar too.
+    var askInterrupt by remember { mutableStateOf(false) }
+    SyncInterruptGuard(
+        running = uiState.importing,
+        asking = askInterrupt,
+        onAsk = { askInterrupt = true },
+        onDismiss = { askInterrupt = false },
+        onConfirm = onDone,
+    )
+    val onBack = { if (uiState.importing) askInterrupt = true else onDone() }
+    ScreenScaffold(topBar = { AppTopBar(title, onBack = onBack) }) {
         when {
+            uiState.importing -> SaveProgressContent(uiState.saved, uiState.toSave)
+
             // Outgoing writes are reviewed in the WebView after the incoming selection, even when empty.
             uiState.pushPending -> LaunchedEffect(Unit) {
                 navigationState.backStack.removeLastOrNull()
@@ -159,6 +179,35 @@ fun LibraryImportPreviewView(service: ExternalService, mode: ImportMode) {
             )
         }
     }
+}
+
+/** The saves of a confirmed import or sync, [saved] of [toSave] (0: not counted yet). Keeps the screen on meanwhile. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SaveProgressContent(saved: Int, toSave: Int) = Column(
+    Modifier.fillMaxSize().keepScreenOn().padding(24.dp),
+    verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+    horizontalAlignment = Alignment.CenterHorizontally,
+) {
+    ContainedLoadingIndicator()
+    if (toSave > 0) {
+        val progress by animateFloatAsState(
+            saved.toFloat() / toSave,
+            MaterialTheme.motionScheme.defaultEffectsSpec(),
+        )
+        LinearWavyProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+        Text(
+            stringResource(Res.string.settings__import_saving_count, saved, toSave),
+            style = MaterialTheme.typography.titleMedium,
+        )
+    } else {
+        Text(stringResource(Res.string.settings__import_saving), style = MaterialTheme.typography.titleMedium)
+    }
+    Text(
+        stringResource(Res.string.settings__import_saving_hint),
+        style = MaterialTheme.typography.bodyMedium,
+        textAlign = TextAlign.Center,
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

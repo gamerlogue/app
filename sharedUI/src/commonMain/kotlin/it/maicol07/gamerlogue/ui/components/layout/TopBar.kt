@@ -64,8 +64,9 @@ fun AppTopBar(
     title: StringResource?,
     modifier: Modifier = Modifier,
     navigationState: AppNavigationState = LocalNavigationState.current,
+    onBack: () -> Unit = navigationState::navigateBack,
     actions: @Composable RowScope.() -> Unit = {}
-) = AppTopBar(title?.let { stringResource(it) }, modifier, navigationState, subtitle = null, actions = actions)
+) = AppTopBar(title?.let { stringResource(it) }, modifier, navigationState, subtitle = null, onBack = onBack, actions = actions)
 
 /** [AppTopBar] with a runtime title, e.g. another user's nickname, and an optional [subtitle] under it. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -75,6 +76,7 @@ fun AppTopBar(
     modifier: Modifier = Modifier,
     navigationState: AppNavigationState = LocalNavigationState.current,
     subtitle: String? = null,
+    onBack: () -> Unit = navigationState::navigateBack,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     TopAppBar(
@@ -84,7 +86,7 @@ fun AppTopBar(
         navigationIcon = {
             if (navigationState.backStack.size > 1) {
                 IconButton(
-                    onClick = navigationState::navigateBack,
+                    onClick = onBack,
                     shapes = IconButtonDefaults.shapes()
                 ) {
                     Icon(Icons.ArrowBackW500Rounded, stringResource(Res.string.common__back))

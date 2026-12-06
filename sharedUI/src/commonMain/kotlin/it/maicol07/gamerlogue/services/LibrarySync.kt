@@ -29,6 +29,12 @@ import kotlinx.serialization.builtins.serializer
 import org.koin.core.annotation.Single
 import kotlin.uuid.Uuid
 
+/** Called after each save of a batch with how many are done of the batch's total (failed saves count as done). */
+typealias SaveProgress = (done: Int, total: Int) -> Unit
+
+/** A [SaveProgress] nobody follows: the unattended flows. */
+val NO_PROGRESS: SaveProgress = { _, _ -> }
+
 /** The user's library could not be loaded. Never read it as an empty library: writing against one duplicates entries. */
 class LibraryLoadException(message: String) : IllegalStateException(message)
 
@@ -160,11 +166,12 @@ class LibrarySync(
     suspend fun importOwned(
         connector: ServiceConnector,
         games: List<Game>,
-        snapshot: MutableList<LibraryEntry>? = null
+        snapshot: MutableList<LibraryEntry>? = null,
+        onSaved: SaveProgress = NO_PROGRESS,
     ): Int {
         val entries = snapshot ?: allEntries().toMutableList()
         val existing = entries.associateBy { it.gameId }
-        return persistEach(games, entries) { game ->
+        return persistEach(games, entries, onSaved) { game ->
             LibraryEntry.quickDraft(
                 game,
                 existing[game.baseGameId]?.status ?: GameLibraryStatus.BACKLOG,
@@ -181,6 +188,7 @@ class LibrarySync(
         connector: ServiceConnector,
         games: List<Game>,
         snapshot: MutableList<LibraryEntry>? = null,
+        onSaved: SaveProgress = NO_PROGRESS,
     ): Int {
         val entries = snapshot ?: allEntries().toMutableList()
         val existing = entries.associateBy { it.gameId }
@@ -191,7 +199,7 @@ class LibrarySync(
                     game.id.toInt() !in runCatching { entry.editionsIds }.getOrDefault(emptyList())
                 )
         }
-        return persistEach(missing, entries) { game ->
+        return persistEach(missing, entries, onSaved) { game ->
             val entry = existing[game.baseGameId]
             val owned = entry?.owned ?: false
             LibraryEntry.quickDraft(
@@ -207,12 +215,13 @@ class LibrarySync(
      *  created as not owned. Returns how many saved successfully. */
     suspend fun applyStatuses(
         games: List<Pair<Game, GameLibraryStatus>>,
-        snapshot: MutableList<LibraryEntry>? = null
+        snapshot: MutableList<LibraryEntry>? = null,
+        onSaved: SaveProgress = NO_PROGRESS,
     ): Int {
         val entries = snapshot ?: allEntries().toMutableList()
         val existing = entries.associateBy { it.gameId }
         val statusOf = games.associate { (game, status) -> game.id to status }
-        return persistEach(games.map { it.first }, entries) { game ->
+        return persistEach(games.map { it.first }, entries, onSaved) { game ->
             val entry = existing[game.baseGameId]
             val owned = entry?.owned ?: false
             LibraryEntry.quickDraft(game, statusOf.getValue(game.id), existing = entry?.detachedCopy(::LibraryEntry))
@@ -222,8 +231,12 @@ class LibrarySync(
 
     /** Give the [entries] with no review the rating and text of their game's service ref in [refs] (by IGDB id; see
      *  [reviewImports]). Returns how many saved successfully. */
-    suspend fun importReviews(refs: Map<Int, ExternalGameRef>, entries: MutableList<LibraryEntry>): Int =
-        saveReviews(entries, reviewImports(entries, refs).associate { (entry, ref) -> entry.gameId to ref }) { ref ->
+    suspend fun importReviews(
+        refs: Map<Int, ExternalGameRef>,
+        entries: MutableList<LibraryEntry>,
+        onSaved: SaveProgress = NO_PROGRESS,
+    ): Int =
+        saveReviews(entries, reviewImports(entries, refs).associate { (entry, ref) -> entry.gameId to ref }, onSaved) { ref ->
             ref.rating?.takeIf { it in 0..MAX_RATING }?.let { rating = it }
             ref.review?.takeIf { it.isNotBlank() }?.let { review = it }
         }.size
@@ -231,7 +244,7 @@ class LibrarySync(
     /** Replace the reviews of the [entries] named in [reviews] (by IGDB id) with those, sections included: a pulled
      *  review is a plain one. Returns the ids saved. */
     suspend fun applyReviews(reviews: Map<Int, ReviewValue>, entries: MutableList<LibraryEntry>): Set<Int> =
-        saveReviews(entries, reviews) { value ->
+        saveReviews(entries, reviews, NO_PROGRESS) { value ->
             rating = value.rating
             review = value.text
             ratingDetails = null
@@ -241,18 +254,20 @@ class LibrarySync(
     private suspend fun <T> saveReviews(
         entries: MutableList<LibraryEntry>,
         changes: Map<Int, T>,
+        onSaved: SaveProgress,
         apply: LibraryEntry.(T) -> Unit,
     ): Set<Int> {
         val batch = Uuid.random().toString()
+        val targets = entries.filter { it.gameId in changes }
         // ponytail: one save at a time; reviews are few next to a library import, reuse persistEach's pool if not.
-        val saved = entries.filter { it.gameId in changes }.mapNotNull { entry ->
+        val saved = targets.mapIndexedNotNull { i, entry ->
             exceptionReporter.safeRequest {
                 entry.detachedCopy(::LibraryEntry).apply {
                     apply(changes.getValue(entry.gameId))
                     profileApi.saveImported(this, batch)
                     gameId = entry.gameId
                 }
-            }.get()
+            }.get().also { onSaved(i + 1, targets.size) }
         }
         val ids = saved.mapTo(mutableSetOf()) { it.gameId }
         entries.removeAll { it.gameId in ids }
@@ -265,6 +280,7 @@ class LibrarySync(
     private suspend fun persistEach(
         games: List<Game>,
         entries: MutableList<LibraryEntry>,
+        onSaved: SaveProgress,
         draft: (Game) -> LibraryEntry,
     ): List<LibraryEntry> = coroutineScope {
         // One import batch per sync: the server sums its new entries into one `library_imported` activity.
@@ -300,7 +316,8 @@ class LibrarySync(
                 }
                 saved
             }
-        }.mapNotNull { it.await() }.also { saved ->
+            // Awaited in order, so the count only grows from one place (a slow early save holds it back a little).
+        }.mapIndexedNotNull { i, save -> save.await().also { onSaved(i + 1, distinct.size) } }.also { saved ->
             if (saved.size < distinct.size) {
                 // A failed save may still have reached the server (a timeout, an unreadable response): reload, so the
                 // next write of this flow doesn't create a duplicate of it.

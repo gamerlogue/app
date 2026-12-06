@@ -229,6 +229,7 @@ class TrackerSync(
         changes: List<SyncChange>,
         snapshot: MutableList<LibraryEntry>? = null,
         remote: Map<Int, ExternalGameRef> = emptyMap(),
+        onSaved: SaveProgress = NO_PROGRESS,
     ): Int {
         val pulled = changes.mapNotNull { c -> c.remote?.let { r -> c.uid?.let { c.gameId to SyncedGame(it, r) } } }.toMap()
         // The game to fetch for a change: the edition the tracker row was matched to, else the base game itself.
@@ -237,7 +238,8 @@ class TrackerSync(
         val resolved = requested.mapNotNull { (key, id) -> gameById[id]?.let { key to it } }
         val saved = librarySync.applyStatuses(
             resolved.map { (key, game) -> game to pulled.getValue(key).status },
-            snapshot
+            snapshot,
+            onSaved,
         )
         if (saved == resolved.size) record(service, resolved.associate { (key, _) -> key to pulled.getValue(key) })
         return saved
