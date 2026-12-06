@@ -24,7 +24,13 @@ external object DateFnsLocaleEn : JsAny
 @JsModule("date-fns/locale/it")
 external object DateFnsLocaleIt : JsAny
 
+// ponytail: the library's `external class DateFnsLocale` has no @JsModule, so Wasm casts compile to
+// `instanceof DateFnsLocale` against a global that doesn't exist. date-fns locales are plain objects,
+// so aliasing the global to Object makes the check pass. Drop once the library binds the class properly.
+private fun defineDateFnsLocaleGlobal(): Unit = js("globalThis.DateFnsLocale = Object")
+
 fun webAppInit() {
+    defineDateFnsLocaleGlobal()
     Locale.initPlatformLocales(DateFnsLocaleEn, DateFnsLocaleIt)
 }
 
