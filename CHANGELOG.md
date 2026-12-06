@@ -1,5 +1,107 @@
 # Changelog
 
+<a name="0.10.0"></a>
+## [0.10.0](https://github.com/gamerlogue/app/compare/0.9.0...0.10.0)
+
+> Released on December 06, 2026
+
+### ✨ Features
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/659f24f209f8cefb5e47edf8f05459dea69ab1df"><code>659f24f</code></a> <b>game:</b> 💄 put the time-to-beat source toggle in the header, with logos</summary>
+
+  > The IGDB/HowLongToBeat toggle sat on its own row and read as a page filter:
+  > it now trails the section title, wrapping below it when both don't fit,
+  > and each button shows its source's logo. HowLongToBeat is shortened to
+  > HLTB so the toggle fits next to the title on a phone.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/ddfcbf0ac1c387c13adbd4308650cdef3258f7c7"><code>ddfcbf0</code></a> <b>game:</b> ✨ remember the chosen time-to-beat source</summary>
+
+  > The toggle reset to IGDB on every game page; the last pick is now stored
+  > and shown first, falling back to the other source when a game lacks its
+  > times without changing the stored choice.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/53759653463aaf55eee578b6299f6d989e4e54da"><code>5375965</code></a> <b>import:</b> ✨ show save progress and keep the screen on while importing</summary>
+
+  > Confirming an import saved hundreds of games behind a spinner in the button,
+  > with the screen free to turn off and back navigation silently cancelling it.
+  > The save loops now report progress, shown as "Saved N of M" over a full-screen
+  > indicator that keeps the screen on, and leaving mid-save asks first, from the
+  > top bar too.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/8e8113991e3fbd9c7bc0a4c6e76433e9a8bcfc19"><code>8e81139</code></a> <b>sync:</b> ✨ import the Stash library in the background</summary>
+
+  > Stash has no write surface, so its library could only be imported by hand.
+  > A tracker without a status write now syncs its library one way: the row
+  > becomes an "Import library" toggle, the first run is the reviewed preview,
+  > and later runs pull only what changed on the tracker. Changes made in
+  > Gamerlogue stay put; keeping Gamerlogue's side of a conflict records it so
+  > it isn't asked again. Paused games are left alone, as Stash has no such
+  > status.
+
+  </details>
+
+### 🐛 Bug Fixes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/535510975f8d86abeb210572c840d621eea8c78e"><code>5355109</code></a> <b>i18n:</b> ✏️ title the Italian time-to-beat section &quot;Longevità&quot;</summary>
+
+  > "Tempo di gioco" already names the user's own played hours in the library
+  > and the stats, so the estimates to finish a game got the same label.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/881c1b758175921e70474e10fc6ca987aadaac57"><code>881c1b7</code></a> <b>ci:</b> 💚 name the Pages artifact per run attempt</summary>
+
+  > A re-run keeps the earlier attempts' artifacts, so deploy-pages found
+  > several "github-pages" artifacts and refused to deploy.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/71fb889990ab4e33c2bf20c54d2135e018fda062"><code>71fb889</code></a> <b>web:</b> 🐛 define the DateFnsLocale global the Wasm casts check against</summary>
+
+  > kotlinx_datetime_ext declares `external class DateFnsLocale` without @JsModule, so Kotlin/Wasm turns
+  > casts to it into `instanceof DateFnsLocale` against a global that doesn't exist, crashing composition
+  > with a ReferenceError. date-fns locales are plain objects, so the global is aliased to Object.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/94a5d3ac4269e46384e5acc30f06e9ae2e8119d8"><code>94a5d3a</code></a> <b>web:</b> 🐛 fetch the CSRF cookie before the first write to the backend</summary>
+
+  > On a cold start the IGDB proxy requests went out before any XSRF-TOKEN cookie existed and answered
+  > 419; each one then refreshed the cookie on its own before the retry succeeded. A write now fetches
+  > the cookie first when it is missing, behind a shared mutex so concurrent requests wait for one fetch.
+
+  </details>
+- [`64098da`](https://github.com/gamerlogue/app/commit/64098da9d7afd746b3d62738d34b41e78abed4c6) **ui:** 🐛 show cover ratings on the rating scale picked in the settings
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/c589aac1f66147618097aa85e372346c3cb95d5a"><code>c589aac</code></a> <b>settings:</b> 🐛 label the review sync of read-only services as an import</summary>
+
+  > Stash and PSN reviews are only pulled, but the row read "Sync reviews and
+  > ratings". It now reads "Import reviews and ratings" with a read-only note,
+  > as does the library import row, and the run screen is titled accordingly.
+
+  </details>
+
+### 👷 CI changes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/d104f838215ab728337c47ede5a9c2b6e6e3efd8"><code>d104f83</code></a> <b>android:</b> 👷 install the NDK so release bundles carry native debug symbols</summary>
+
+  > Without the NDK AGP defaults to, ndk.debugSymbolLevel silently skips the
+  > native symbols and Play warns that the bundle has none.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/bcc7ec9ad2ddcbdfe12e51b9300ce653224d67b1"><code>bcc7ec9</code></a> <b>android:</b> 🚀 publish release bundles to the Play Store</summary>
+
+  > The track comes from the repo variable PLAY_STORE_TRACK (default beta on a
+  > pre-release, else production) and the release status from PLAY_STORE_STATUS
+  > (default completed, draft while the Play app is a draft). Fixes the package
+  > name and the per-flavor bundle path; the alpha track gets the alpha bundle,
+  > every other track the beta one.
+
+  </details>
+
+### 🔀 Pull Requests
+
+- [`d809767`](https://github.com/gamerlogue/app/commit/d809767671511f9a27504e076a4f476e6f6535b4) Merge pull request #35 from gamerlogue/release/next
+
 <a name="0.9.0"></a>
 ## [0.9.0](https://github.com/gamerlogue/app/compare/0.8.0...0.9.0)
 
