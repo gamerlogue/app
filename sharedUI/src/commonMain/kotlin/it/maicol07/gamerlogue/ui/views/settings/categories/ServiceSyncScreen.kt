@@ -105,6 +105,7 @@ import gamerlogue.sharedui.generated.resources.settings__service_working
 import gamerlogue.sharedui.generated.resources.settings__sync_removed_one_side
 import gamerlogue.sharedui.generated.resources.settings__sync_title_connect
 import gamerlogue.sharedui.generated.resources.settings__sync_title_import_library
+import gamerlogue.sharedui.generated.resources.settings__sync_title_import_reviews
 import gamerlogue.sharedui.generated.resources.settings__sync_title_refresh_profile
 import gamerlogue.sharedui.generated.resources.settings__sync_title_sync_library
 import gamerlogue.sharedui.generated.resources.settings__sync_title_sync_reviews
@@ -250,7 +251,11 @@ fun ServiceSyncView(
         ServiceSyncAction.PREVIEW_LIBRARY_SYNC,
         ServiceSyncAction.APPLY_LIBRARY_SYNC -> Res.string.settings__sync_title_sync_library
 
-        ServiceSyncAction.SYNC_REVIEWS -> Res.string.settings__sync_title_sync_reviews
+        ServiceSyncAction.SYNC_REVIEWS -> if (connector.writesReviews) {
+            Res.string.settings__sync_title_sync_reviews
+        } else {
+            Res.string.settings__sync_title_import_reviews
+        }
     }
 
     // Closing a running flow interrupts it (writes already sent stay sent): ask first. Signing in or

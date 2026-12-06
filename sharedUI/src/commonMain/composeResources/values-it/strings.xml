@@ -488,7 +488,10 @@
     <string name="settings__sync_title_sync_library">Sincronizzazione libreria</string>
     <string name="settings__service_sync_library">Sincronizza libreria</string>
     <string name="settings__sync_title_sync_reviews">Sincronizzazione recensioni</string>
+    <string name="settings__sync_title_import_reviews">Importazione recensioni</string>
     <string name="settings__service_sync_reviews">Sincronizza recensioni e voti</string>
+    <string name="settings__service_import_reviews">Importa recensioni e voti</string>
+    <string name="settings__service_read_only">Sola lettura: nulla viene inviato al servizio</string>
     <string name="settings__service_thumbs_up_from">Pollice su da</string>
     <string name="settings__library_sync_summary">Libreria sincronizzata</string>
     <string name="settings__library_sync_pulled">Aggiornati dal tracker</string>

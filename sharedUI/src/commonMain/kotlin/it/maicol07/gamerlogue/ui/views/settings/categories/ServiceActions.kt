@@ -36,6 +36,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.settings__service_import_library
+import gamerlogue.sharedui.generated.resources.settings__service_import_reviews
+import gamerlogue.sharedui.generated.resources.settings__service_read_only
 import gamerlogue.sharedui.generated.resources.settings__service_sync_library
 import gamerlogue.sharedui.generated.resources.settings__service_sync_now
 import gamerlogue.sharedui.generated.resources.settings__service_sync_now_tooltip
@@ -111,7 +113,7 @@ internal fun CollapsibleServices(
  * wishlist ([wishlistSync] non-null: its auto-sync flag). The library row syncs when the service can be
  * written to ([librarySync] non-null: the auto-sync flag), and is a plain import otherwise ([onImport] null: none, for
  * a review-only service). The review row is shown for services whose reads carry reviews ([reviewSync] non-null:
- * its auto-sync flag). The rows are shaped
+ * its auto-sync flag), as an import when they can't be written ([writesReviews] false). The rows are shaped
  * as segments after [segmentOffset] leading ones (e.g. a header segment above them in the same group).
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -124,6 +126,7 @@ internal fun ServiceActions(
     onToggleLibrarySync: (Boolean) -> Unit,
     onLibrarySyncNow: () -> Unit,
     reviewSync: Boolean?,
+    writesReviews: Boolean,
     onToggleReviewSync: (Boolean) -> Unit,
     onReviewSyncNow: () -> Unit,
     thumbsUpFrom: Int?,
@@ -145,6 +148,7 @@ internal fun ServiceActions(
             onSyncNow = onWishlistSyncNow,
             icon = Icons.BookmarkW500Rounded,
             label = Res.string.settings__service_sync_wishlist,
+            supporting = null,
             shapes = ListItemDefaults.segmentedShapes(segmentOffset, count),
         )
     }
@@ -155,6 +159,7 @@ internal fun ServiceActions(
             onSyncNow = onLibrarySyncNow,
             icon = Icons.SyncW500Rounded,
             label = Res.string.settings__service_sync_library,
+            supporting = null,
             shapes = ListItemDefaults.segmentedShapes(libraryIndex, count),
         )
     } else if (onImport != null) {
@@ -164,6 +169,7 @@ internal fun ServiceActions(
             colors = ListItemDefaults.expressiveSegmentedColors(),
             leadingContent = { Icon(Icons.DownloadW500Rounded, contentDescription = null) },
             trailingContent = { Icon(Icons.KeyboardArrowRightW500Rounded, contentDescription = null) },
+            supportingContent = { Text(stringResource(Res.string.settings__service_read_only)) },
         ) { Text(stringResource(Res.string.settings__service_import_library)) }
     }
     if (reviewSync != null) {
@@ -172,7 +178,12 @@ internal fun ServiceActions(
             onToggle = onToggleReviewSync,
             onSyncNow = onReviewSyncNow,
             icon = Icons.RateReviewW500Rounded,
-            label = Res.string.settings__service_sync_reviews,
+            label = if (writesReviews) {
+                Res.string.settings__service_sync_reviews
+            } else {
+                Res.string.settings__service_import_reviews
+            },
+            supporting = Res.string.settings__service_read_only.takeUnless { writesReviews },
             shapes = ListItemDefaults.segmentedShapes(count - after, count),
         )
     }
@@ -215,6 +226,7 @@ private fun SyncToggleItem(
     onSyncNow: () -> Unit,
     icon: ImageVector,
     label: StringResource,
+    supporting: StringResource?,
     shapes: ListItemShapes,
 ) = SegmentedListItem(
     checked = enabled,
@@ -222,6 +234,7 @@ private fun SyncToggleItem(
     shapes = shapes,
     colors = ListItemDefaults.expressiveSegmentedColors(),
     leadingContent = { Icon(icon, contentDescription = null) },
+    supportingContent = supporting?.let { { Text(stringResource(it)) } },
     trailingContent = {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TooltipBox(
