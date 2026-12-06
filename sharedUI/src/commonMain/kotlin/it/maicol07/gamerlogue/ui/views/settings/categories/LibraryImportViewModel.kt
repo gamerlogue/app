@@ -74,6 +74,9 @@ class LibraryImportViewModel(
     val canPushWishlist: Boolean get() = mode == ImportMode.WISHLIST && connector.wishlistWrite != null
     val hasNextStep: Boolean get() = mode == ImportMode.SYNC || mode == ImportMode.ID_SYNC || canPushWishlist
 
+    /** Whether [ImportMode.SYNC] writes the tracker too, or only pulls from it. */
+    val writesLibrary: Boolean get() = connector.statusWrite != null
+
     /** IGDB game ids already in the user's library/backlog — those rows don't need importing. */
     private var existingIds: Set<Int> = emptySet()
     private var existingEditions: Map<Int, List<Int>> = emptyMap()
@@ -450,7 +453,15 @@ class LibraryImportViewModel(
         val incoming = rows.filter { it.choice == SyncSide.REMOTE }.map { it.change }
         val pulled = trackerSync.pull(service, incoming, entries, confirmedRemote(), savePhase())
         trackerSync.record(service, agreed)
-        val outgoing = trackerSync.outgoing(rows.filter { it.choice == SyncSide.LOCAL }.map { it.change }, entries)
+        val kept = rows.filter { it.choice == SyncSide.LOCAL }.map { it.change }
+        if (!writesLibrary) {
+            // Only pulled from: keeping Gamerlogue's status settles the conflict, so later runs don't ask again.
+            trackerSync.record(
+                service,
+                kept.mapNotNull { c -> c.uid?.let { uid -> c.remote?.let { c.gameId to SyncedGame(uid, it) } } }.toMap(),
+            )
+        }
+        val outgoing = if (writesLibrary) trackerSync.outgoing(kept, entries) else emptyList()
         trackerSync.pendingWrites[service] = outgoing
         update {
             copy(importing = false, libraryFailed = false, importedCount = pulled, pushPending = outgoing.isNotEmpty())

@@ -265,7 +265,8 @@ private fun LinkedServicesContent(
                     if (enabled) navigateToSync(service, ServiceSyncAction.SYNC_WISHLIST)
                 },
                 onWishlistSyncNow = { navigateToSync(service, ServiceSyncAction.PREVIEW_WISHLIST) },
-                librarySync = state.librarySync.takeIf { viewModel.connector(service).statusWrite != null },
+                librarySync = state.librarySync.takeIf { viewModel.connector(service).syncsLibrary },
+                writesLibrary = viewModel.connector(service).statusWrite != null,
                 onToggleLibrarySync = { enabled ->
                     viewModel.toggleLibrarySync(service, enabled)
                     // The first sync is always reviewed: nothing is written unattended before it.

@@ -214,7 +214,11 @@ class TrackerSync(
         // A change with no remote status is an addition to the tracker. A tracker that can't add games only gets
         // status updates for the ones it already has.
         return plan.copy(
-            changes = plan.changes.filter { it.remote != null || (connector.canAddGames && it.gameId !in onTracker) },
+            changes = plan.changes.filter {
+                // A tracker only pulled from takes nothing: what changed here stays here.
+                (it.winner != SyncSide.LOCAL || connector.statusWrite != null) &&
+                    (it.remote != null || (connector.canAddGames && it.gameId !in onTracker))
+            },
             forgotten = plan.forgotten - onTracker,
             // A game on the tracker under an unconfirmed row isn't removed from it.
             removedOnOneSide = plan.removedOnOneSide - (onTracker - remote.keys),

@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.app_name
 import gamerlogue.sharedui.generated.resources.common_close
-import gamerlogue.sharedui.generated.resources.settings__library_sync_apply
 import gamerlogue.sharedui.generated.resources.settings__library_sync_group_conflicts
 import gamerlogue.sharedui.generated.resources.settings__library_sync_group_from
 import gamerlogue.sharedui.generated.resources.settings__library_sync_group_to
@@ -49,6 +48,7 @@ import it.maicol07.gamerlogue.ui.components.HintCard
 import it.maicol07.gamerlogue.ui.components.StatusMessage
 import it.maicol07.gamerlogue.ui.components.layout.CollapsibleSectionHeader
 import it.maicol07.gamerlogue.ui.components.layout.collapsibleSection
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -65,6 +65,7 @@ internal fun SyncPlanContent(
     rows: List<LibraryImportViewModel.PlanRow>,
     removedOnOneSide: Int,
     applying: Boolean,
+    applyLabel: StringResource,
     onChoose: (Int, SyncSide) -> Unit,
     onToggle: (Int) -> Unit,
     onApply: () -> Unit,
@@ -108,7 +109,7 @@ internal fun SyncPlanContent(
             modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
         ) {
             if (applying) CircularProgressIndicator(Modifier.padding(end = 8.dp).size(20.dp))
-            Text(stringResource(Res.string.settings__library_sync_apply))
+            Text(stringResource(applyLabel))
         }
     }
 }

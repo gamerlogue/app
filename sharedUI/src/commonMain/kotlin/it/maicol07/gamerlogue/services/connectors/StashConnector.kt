@@ -10,6 +10,7 @@ import it.maicol07.gamerlogue.services.WebStep
 import it.maicol07.gamerlogue.services.settingsKey
 import it.maicol07.gamerlogue.services.webProfile
 import it.maicol07.gamerlogue.services.webRefs
+import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
@@ -32,6 +33,14 @@ class StashConnector(private val settings: ObservableSettings) :
     override val igdbKey = IgdbKey.COVER_IMAGE_ID
 
     override val readsReviews = true
+
+    // The four statuses its read maps; a paused game isn't synced. Pulled only: there is no statusWrite.
+    override val syncStatuses = setOf(
+        GameLibraryStatus.BACKLOG,
+        GameLibraryStatus.PLAYING,
+        GameLibraryStatus.COMPLETED,
+        GameLibraryStatus.ABANDONED,
+    )
 
     private val handle: String?
         get() = settings.getStringOrNull(service.settingsKey(HANDLE_KEY))?.takeIf { it.isNotBlank() }

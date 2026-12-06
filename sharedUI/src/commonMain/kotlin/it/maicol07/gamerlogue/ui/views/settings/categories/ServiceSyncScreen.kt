@@ -249,7 +249,11 @@ fun ServiceSyncView(
         ServiceSyncAction.IMPORT_LIBRARY -> Res.string.settings__sync_title_import_library
         ServiceSyncAction.SYNC_LIBRARY,
         ServiceSyncAction.PREVIEW_LIBRARY_SYNC,
-        ServiceSyncAction.APPLY_LIBRARY_SYNC -> Res.string.settings__sync_title_sync_library
+        ServiceSyncAction.APPLY_LIBRARY_SYNC -> if (connector.statusWrite != null) {
+            Res.string.settings__sync_title_sync_library
+        } else {
+            Res.string.settings__sync_title_import_library
+        }
 
         ServiceSyncAction.SYNC_REVIEWS -> if (connector.writesReviews) {
             Res.string.settings__sync_title_sync_reviews

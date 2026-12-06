@@ -18,6 +18,7 @@ import it.maicol07.gamerlogue.core.LibraryChanges
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.data.ProfileApi
 import it.maicol07.gamerlogue.services.connectors.BackloggdConnector
+import it.maicol07.gamerlogue.services.connectors.StashConnector
 import it.maicol07.gamerlogue.ui.components.SyncPhase
 import it.maicol07.gamerlogue.ui.components.WebSession
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
@@ -79,6 +80,29 @@ class TrackerSyncTest : StringSpec({
             val connector = BackloggdConnector()
             tracker.plan(connector, emptyMap(), listOf(entry)).changes.map { it.gameId } shouldBe listOf(1)
             tracker.plan(connector, emptyMap(), listOf(entry), onTracker = setOf(1)).changes.shouldBeEmpty()
+        }
+    }
+
+    "a tracker with no status write is only pulled from" {
+        runTest {
+            val tracker = trackerSync()
+            val entry = LibraryEntry().apply {
+                id = "1"
+                isPersisted = true
+                gameId = 1
+                status = GameLibraryStatus.PLAYING
+                owned = true
+            }
+            val node = Preferences.userRoot().node("gamerlogue-tests/${UUID.randomUUID()}")
+            try {
+                val stash = StashConnector(PreferencesSettings(node))
+                stash.syncsLibrary shouldBe true
+                val remote = mapOf(2 to ExternalGameRef("u2", status = GameLibraryStatus.COMPLETED, gameId = 2))
+                tracker.plan(stash, remote, listOf(entry)).changes.map { it.gameId to it.winner } shouldBe
+                    listOf(2 to SyncSide.REMOTE)
+            } finally {
+                node.removeNode()
+            }
         }
     }
 

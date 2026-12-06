@@ -71,6 +71,8 @@ import gamerlogue.sharedui.generated.resources.settings__import_searching
 import gamerlogue.sharedui.generated.resources.settings__import_select_all
 import gamerlogue.sharedui.generated.resources.settings__import_selected
 import gamerlogue.sharedui.generated.resources.settings__import_source
+import gamerlogue.sharedui.generated.resources.settings__library_import_apply
+import gamerlogue.sharedui.generated.resources.settings__library_sync_apply
 import gamerlogue.sharedui.generated.resources.settings__library_sync_continue
 import gamerlogue.sharedui.generated.resources.settings__open_store
 import gamerlogue.sharedui.generated.resources.settings__service_resync_ids
@@ -114,6 +116,8 @@ fun LibraryImportPreviewView(service: ExternalService, mode: ImportMode) {
         ImportMode.ID_SYNC -> Res.string.settings__service_resync_ids
     }
     val viewModel: LibraryImportViewModel = koinViewModel(parameters = { parametersOf(service, mode) })
+    // A tracker only pulled from imports its library rather than syncing it.
+    val pullOnly = mode == ImportMode.SYNC && !viewModel.writesLibrary
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val onDone: () -> Unit = { navigationState.backStack.removeLastOrNull() }
     val pickRequest = "sync-match-${service.name}-${mode.name}"
@@ -135,7 +139,7 @@ fun LibraryImportPreviewView(service: ExternalService, mode: ImportMode) {
         onConfirm = onDone,
     )
     val onBack = { if (uiState.importing) askInterrupt = true else onDone() }
-    ScreenScaffold(topBar = { AppTopBar(title, onBack = onBack) }) {
+    ScreenScaffold(topBar = { AppTopBar(if (pullOnly) Res.string.settings__import_library_title else title, onBack = onBack) }) {
         when {
             uiState.importing -> SaveProgressContent(uiState.saved, uiState.toSave)
 
@@ -155,6 +159,7 @@ fun LibraryImportPreviewView(service: ExternalService, mode: ImportMode) {
                 rows = plan,
                 removedOnOneSide = uiState.removedOnOneSide,
                 applying = uiState.importing,
+                applyLabel = if (pullOnly) Res.string.settings__library_import_apply else Res.string.settings__library_sync_apply,
                 onChoose = viewModel::choose,
                 onToggle = viewModel::togglePlanRow,
                 onApply = viewModel::applySync,

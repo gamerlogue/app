@@ -249,6 +249,9 @@ abstract class ServiceConnector(
         @Suppress("SameReturnValue")
         get() = null
 
+    /** Whether the library syncs: both ways with a [statusWrite], else, for a tracker, only pulled from it. */
+    val syncsLibrary: Boolean get() = statusWrite != null || service.category == ServiceCategory.TRACKER
+
     /** Removes games from the tracker in one step, given their refs (tracker uid, name, current status, IGDB id), and
      *  delivers a ref per game removed; null when the tracker can't remove games. */
     open val statusRemove: ((List<ExternalGameRef>) -> WebStep)?

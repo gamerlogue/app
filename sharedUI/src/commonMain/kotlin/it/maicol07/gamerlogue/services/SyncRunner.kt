@@ -37,7 +37,7 @@ class SyncRunner(
         val connector = connectors.getValue(service)
         return when (kind) {
             SyncKind.WISHLIST -> connector.wishlist != null
-            SyncKind.LIBRARY -> connector.statusWrite != null && trackerSync.base(service).isNotEmpty()
+            SyncKind.LIBRARY -> connector.syncsLibrary && trackerSync.base(service).isNotEmpty()
             // A first sync can't overwrite anything unattended: with no baseline, two different reviews conflict.
             SyncKind.REVIEWS -> connector.readsReviews
         }
@@ -146,12 +146,12 @@ class SyncRunner(
 
     /**
      * Unattended tracker library sync: synced mappings and confident matches only, and only the changes one
-     * side made since the last sync — conflicts are counted and left for the reviewed sync. Null for a service
-     * that can only be imported from.
+     * side made since the last sync — conflicts are counted and left for the reviewed sync. A tracker with no
+     * [ServiceConnector.statusWrite] is only pulled from. Null for a service whose library doesn't sync.
      */
     suspend fun syncLibrary(service: ExternalService, session: WebSession): SyncOutcome.LibrarySynced? {
         val connector = connectors.getValue(service)
-        val write = connector.statusWrite ?: return null
+        if (!connector.syncsLibrary) return null
         session.awaitLogin(connector)
         val refs = session.read(connector.ownedGames, SyncPhase.READING)
         // A tracker that held games at the last sync and now reads none is a broken read, not an emptied library:
@@ -172,7 +172,8 @@ class SyncRunner(
         val pulled = trackerSync.pull(service, incoming, entries, remote)
         librarySync.importReviews(remote, entries)
         val outgoing = trackerSync.outgoing(plan.changes.filter { it.winner == SyncSide.LOCAL }, entries)
-        val (pushed, missed) = writeStatuses(service, session, write, outgoing)
+        // Only pulled from: its plan has nothing outgoing.
+        val (pushed, missed) = connector.statusWrite?.let { writeStatuses(service, session, it, outgoing) } ?: (0 to emptyList())
         setLastSyncAt(service)
         val skipped = session.leftOut(missed, outgoing.associate { it.name to it.gameId })
         val games = gamesById(incoming.map { it.gameId } + outgoing.map { it.gameId } + removedOnTracker + removedHere)
