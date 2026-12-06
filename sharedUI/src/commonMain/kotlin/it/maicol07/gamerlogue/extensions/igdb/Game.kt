@@ -7,7 +7,7 @@ import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import net.sergeych.sprintf.sprintf
+import it.maicol07.gamerlogue.ui.components.RatingScale
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -75,14 +75,11 @@ val NON_LIBRARY_GAME_TYPES: List<GameCategoryEnum> =
 val STANDALONE_CONTENT_GAME_TYPES: List<GameCategoryEnum> =
     listOf(GameCategoryEnum.EPISODE, GameCategoryEnum.SEASON, GameCategoryEnum.UPDATE, GameCategoryEnum.MOD)
 
-/** IGDB ratings are 0-100. */
-private const val RATING_TO_SCORE = 10
+/** Score (IGDB's 0-100, like the server's) on [scale], or null when the game has no rating. */
+fun Game.ratingScore(scale: RatingScale): String? = rating.takeIf { it > 0.0 }?.let(scale::format)
 
-/** Score (0-10) with one decimal, or null when the game has no rating. */
-fun Game.ratingScore(): String? = rating.takeIf { it > 0.0 }?.let { "%.1f".sprintf(it / RATING_TO_SCORE) }
-
-/** Star + score (0-10), or null when the game has no rating. */
-fun Game.ratingLabel(): String? = ratingScore()?.let { "★ $it" }
+/** Star + score on [scale], or null when the game has no rating. */
+fun Game.ratingLabel(scale: RatingScale): String? = ratingScore(scale)?.let { "★ $it" }
 
 /** These games in the order of [ids]: IGDB ignores the order of an `id = (...)` filter. */
 fun List<Game>.sortedByIds(ids: List<Int>): List<Game> {

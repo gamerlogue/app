@@ -33,6 +33,7 @@ import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.extensions.igdb.detailNavKey
 import it.maicol07.gamerlogue.extensions.navigationBarsSpacer
 import it.maicol07.gamerlogue.ui.components.EmptyState
+import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.components.layout.AppVerticalScrollbar
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.navigation.ListPaneMetadata
@@ -47,7 +48,6 @@ import it.maicol07.gamerlogue.ui.views.discover.GameCarousel
 import it.maicol07.gamerlogue.ui.views.discover.SectionHeader
 import it.maicol07.gamerlogue.ui.views.discover.SectionLoading
 import it.maicol07.gamerlogue.ui.views.discover.SectionMessage
-import net.sergeych.sprintf.sprintf
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -146,7 +146,7 @@ private fun EmptyLibraryState() = Box(Modifier.fillMaxSize(), contentAlignment =
 /** The user's rating and play time, as badges on the game's cover. */
 @Composable
 internal fun LibraryEntry.cardMetadata(): List<String> = listOfNotNull(
-    rating?.let { "★ %.1f".sprintf(it) },
+    rating?.let { "★ ${currentRatingScale().format(it)}" },
     playedTime?.let { stringResource(Res.string.game_card__hours_played, it) }
 )
 

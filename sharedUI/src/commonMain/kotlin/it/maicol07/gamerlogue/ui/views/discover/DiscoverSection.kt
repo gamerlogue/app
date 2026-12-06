@@ -25,6 +25,7 @@ import it.maicol07.gamerlogue.extensions.noBundlesOrAddons
 import it.maicol07.gamerlogue.extensions.notYetReleased
 import it.maicol07.gamerlogue.extensions.sort
 import it.maicol07.gamerlogue.extensions.where
+import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.StringResource
 
@@ -89,7 +90,7 @@ enum class DiscoverSection(
 /** Per-section metadata badge shown on a cover card. */
 @Composable
 internal fun DiscoverSection.cardMetadata(game: Game): String? = when (this) {
-    DiscoverSection.MOST_LOVED -> game.ratingLabel()
+    DiscoverSection.MOST_LOVED -> game.ratingLabel(currentRatingScale())
     DiscoverSection.RECENTLY_RELEASED, DiscoverSection.UPCOMING ->
         ReleaseDate(date = game.first_release_date).displayDate()
     else -> null

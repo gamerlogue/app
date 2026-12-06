@@ -55,6 +55,7 @@ import it.maicol07.gamerlogue.extensions.igdb.ratingScore
 import it.maicol07.gamerlogue.extensions.mouseDragScrollsHorizontally
 import it.maicol07.gamerlogue.ui.components.CarouselWithArrows
 import it.maicol07.gamerlogue.ui.components.GameCoverCarousel
+import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.components.game.GameCoverCard
 import it.maicol07.gamerlogue.ui.components.pressMorphShape
 import it.maicol07.gamerlogue.ui.theme.Dimens
@@ -181,7 +182,7 @@ private fun RankedItems(state: CarouselState, games: List<Game>, onGameClick: (G
                     interactionSource = interactionSource,
                     onClick = onGameClick
                 )
-                game.ratingScore()?.let {
+                game.ratingScore(currentRatingScale())?.let {
                     StarBadge(it, Modifier.align(Alignment.TopStart).padding(Dimens.ItemGap))
                 }
             }
@@ -198,7 +199,7 @@ private fun SectionBadge(
 ) {
     // Block body on purpose: the nullable `let` branch would make an expression body return `Unit?`
     when (section) {
-        DiscoverSection.MOST_LOVED -> game.ratingScore()?.let { StarBadge(it, modifier) }
+        DiscoverSection.MOST_LOVED -> game.ratingScore(currentRatingScale())?.let { StarBadge(it, modifier) }
         DiscoverSection.UPCOMING -> ToggleablePill(
             text = if (absoluteDates) {
                 ReleaseDate(

@@ -40,6 +40,7 @@ import it.maicol07.gamerlogue.extensions.igdb.ratingLabel
 import it.maicol07.gamerlogue.extensions.mouseDragScrollsHorizontally
 import it.maicol07.gamerlogue.ui.components.CarouselWithArrows
 import it.maicol07.gamerlogue.ui.components.SectionIcon
+import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.components.game.CoverImage
 import it.maicol07.gamerlogue.ui.components.game.GameBannerImage
 import it.maicol07.gamerlogue.ui.components.game.bottomScrim
@@ -191,7 +192,7 @@ private fun ImmersivePage(game: Game, rank: Int, onGameClick: (Game) -> Unit) = 
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
-        game.ratingLabel()?.let {
+        game.ratingLabel(currentRatingScale())?.let {
             Text(it, color = Color.White, style = MaterialTheme.typography.labelLarge)
         }
     }
