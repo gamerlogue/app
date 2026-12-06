@@ -176,10 +176,14 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: web-app
+          # Per attempt: a re-run keeps the earlier attempts' artifacts and deploy-pages refuses duplicates.
+          name: github-pages-${{ github.run_attempt }}
 
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
 
   # TODO: enable (drop `if: false`) once the app is ready for the Play Store
   publish_play_store:
