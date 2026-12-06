@@ -82,6 +82,13 @@ jobs:
           path: androidApp/build/outputs/apk/**/*.apk
           if-no-files-found: error
 
+      # ndk.debugSymbolLevel needs the NDK AGP defaults to (see `--info` of strip*DebugSymbols): without it
+      # the native symbols are silently skipped and Play warns about the bundle. Bump along with AGP.
+      - name: Install NDK
+        if: inputs.release
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358" > /dev/null
+
       - name: Build Release Bundle & APK
         if: inputs.release
         env:
