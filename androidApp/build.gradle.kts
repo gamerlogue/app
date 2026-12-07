@@ -58,6 +58,8 @@ android {
         create("alpha") {
             dimension = "default"
         }
+        // Read by the shared updater to pick this flavor's APK among the GitHub release assets.
+        all { manifestPlaceholders["flavor"] = name }
     }
 
     packaging {

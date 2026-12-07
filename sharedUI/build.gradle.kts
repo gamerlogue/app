@@ -23,6 +23,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.symbolCraft)
     alias(libs.plugins.koin.compiler)
+    alias(libs.plugins.git.semantic.versioning.base)
 }
 
 kotlin {
@@ -157,6 +158,7 @@ kotlin {
             // Background sync: the scheduled and change-triggered runs, and Koin started outside the composition.
             implementation(libs.androidx.work.runtime)
             implementation(libs.koin.android)
+            implementation(libs.play.app.update.ktx)
         }
 
         jvmMain.dependencies {
@@ -242,6 +244,9 @@ tasks.withType<KspAATask>().configureEach {
 
 buildConfig {
     packageName = appPackageName
+
+    // The same git-derived version the Android and desktop apps are built with, compared against release tags.
+    buildConfigField("APP_VERSION", gitSemVer.computeVersion())
 
     buildConfigField(
         "it.maicol07.gamerlogue.AppEnvironment",

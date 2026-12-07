@@ -33,6 +33,7 @@ import it.maicol07.gamerlogue.auth.AuthTokenProvider
 import it.maicol07.gamerlogue.auth.AuthenticationHandler
 import it.maicol07.gamerlogue.auth.platformSession
 import it.maicol07.gamerlogue.core.AppPreferences
+import it.maicol07.gamerlogue.core.GitHubReleases
 import it.maicol07.gamerlogue.services.EpicApi
 import it.maicol07.gamerlogue.services.NintendoApi
 import it.maicol07.gamerlogue.services.PsnApi
@@ -260,4 +261,8 @@ object HttpModule {
     // WebView. Off-WebView so it isn't CORS-blocked like the same calls would be in the browser.
     @Single
     fun provideUbisoftApi() = UbisoftApi(storeApiClient())
+
+    // The update check: an unauthenticated GitHub API call, so the same plain, validating client.
+    @Single
+    fun provideGitHubReleases() = GitHubReleases(storeApiClient())
 }
