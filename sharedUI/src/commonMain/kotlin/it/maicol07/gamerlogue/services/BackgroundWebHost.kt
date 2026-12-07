@@ -8,6 +8,9 @@ import kotlin.time.Duration.Companion.seconds
 /** The store session in the WebView cookies is gone: only the user can sign in again, in the app. */
 class LoginRequiredException(service: ExternalService) : IllegalStateException("$service needs a new sign-in")
 
+/** An anti-bot check (Cloudflare's) the WebView nobody sees didn't pass: opening the service in the app passes it. */
+class CheckRequiredException(service: ExternalService) : IllegalStateException("$service needs a browser check")
+
 /** Hosts the WebView of the syncs nobody watches (see [SyncCoordinator]). */
 interface BackgroundWebHost {
     /** Runs [block] on a fresh session in a WebView nobody sees, released afterwards. */

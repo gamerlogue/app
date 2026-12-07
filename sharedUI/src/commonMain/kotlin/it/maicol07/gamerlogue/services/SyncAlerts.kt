@@ -2,6 +2,8 @@ package it.maicol07.gamerlogue.services
 
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.sync__notification_attention
+import gamerlogue.sharedui.generated.resources.sync__notification_check
+import gamerlogue.sharedui.generated.resources.sync__notification_check_text
 import gamerlogue.sharedui.generated.resources.sync__notification_conflicts
 import gamerlogue.sharedui.generated.resources.sync__notification_failed
 import gamerlogue.sharedui.generated.resources.sync__notification_login
@@ -19,8 +21,9 @@ import org.koin.core.annotation.Single
 
 /**
  * What the background syncs tell the user once they end, only when something needs a look: a service that signed
- * out gets a notification of its own, opening the linked services to sign in again; the rest share one, opening the
- * history. Things the previous run of the same sync already listed aren't told again: they'd come back every run.
+ * out, or asks for a browser check, gets a notification of its own, opening the linked services; the rest share one,
+ * opening the history. Things the previous run of the same sync already listed aren't told again: they'd come back
+ * every run.
  */
 @Single
 class SyncAlerts(private val notifier: LocalNotifier, private val history: SyncHistory) {
@@ -28,15 +31,20 @@ class SyncAlerts(private val notifier: LocalNotifier, private val history: SyncH
         val lines = mutableListOf<String>()
         for (run in runs) {
             val before = history.previous(run)
-            if (run.result != SyncResult.LOGIN_REQUIRED) {
+            val texts = when (run.result) {
+                SyncResult.LOGIN_REQUIRED -> Res.string.sync__notification_login to Res.string.sync__notification_login_text
+                SyncResult.CHECK_REQUIRED -> Res.string.sync__notification_check to Res.string.sync__notification_check_text
+                else -> null
+            }
+            if (texts == null) {
                 lines += run.attention(before)
-            } else if (before?.result != SyncResult.LOGIN_REQUIRED) {
+            } else if (before?.result != run.result) {
                 val name = getString(run.service.labelRes())
                 notifier.notify(
                     NotificationChannel.SYNC_LOGIN,
                     tag = "sync.login.${run.service.name}",
-                    title = getString(Res.string.sync__notification_login, name),
-                    text = getString(Res.string.sync__notification_login_text, name),
+                    title = getString(texts.first, name),
+                    text = getString(texts.second, name),
                     target = RootNavTree.LinkedServices,
                 )
             }

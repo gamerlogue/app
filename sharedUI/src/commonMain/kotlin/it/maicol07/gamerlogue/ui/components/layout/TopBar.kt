@@ -147,7 +147,9 @@ fun SyncStatusAction(navigationState: AppNavigationState = LocalNavigationState.
                 } else if (pending) {
                     Icon(Icons.HourglassW500Rounded, contentDescription = label)
                 } else {
-                    val failed = unseen.any { it.result == SyncResult.FAILED || it.result == SyncResult.LOGIN_REQUIRED }
+                    val failed = unseen.any {
+                        it.result in setOf(SyncResult.FAILED, SyncResult.LOGIN_REQUIRED, SyncResult.CHECK_REQUIRED)
+                    }
                     BadgedBox(
                         badge = {
                             Badge(

@@ -134,6 +134,9 @@ class SyncCoordinator(
         } catch (error: LoginRequiredException) {
             Logger.e(error) { "Removal from $service failed" }
             emptySet()
+        } catch (error: CheckRequiredException) {
+            Logger.e(error) { "Removal from $service failed" }
+            emptySet()
         } catch (error: ScriptWriteException) {
             Logger.e(error) { "Removal from $service failed" }
             emptySet()
@@ -308,6 +311,8 @@ class SyncCoordinator(
                 record.failed(SyncResult.LOGIN_REQUIRED, error)
             } catch (error: LoginTimeoutException) {
                 record.failed(SyncResult.LOGIN_REQUIRED, error)
+            } catch (error: CheckRequiredException) {
+                record.failed(SyncResult.CHECK_REQUIRED, error)
             } catch (error: ServiceReadException) {
                 record.failed(SyncResult.FAILED, error)
             } catch (error: LibraryLoadException) {

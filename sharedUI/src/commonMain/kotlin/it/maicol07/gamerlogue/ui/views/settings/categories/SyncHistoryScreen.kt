@@ -51,6 +51,7 @@ import gamerlogue.sharedui.generated.resources.sync__removed_confirm_text
 import gamerlogue.sharedui.generated.resources.sync__removed_confirm_title
 import gamerlogue.sharedui.generated.resources.sync__removed_delete
 import gamerlogue.sharedui.generated.resources.sync__result_cancelled
+import gamerlogue.sharedui.generated.resources.sync__result_check_required
 import gamerlogue.sharedui.generated.resources.sync__result_failed
 import gamerlogue.sharedui.generated.resources.sync__result_interrupted
 import gamerlogue.sharedui.generated.resources.sync__result_login_required
@@ -312,7 +313,7 @@ private fun SyncResult.colors(): Pair<Color, Color> = with(MaterialTheme.colorSc
     when (this@colors) {
         SyncResult.OK -> primaryContainer to onPrimaryContainer
         SyncResult.PARTIAL -> tertiaryContainer to onTertiaryContainer
-        SyncResult.FAILED, SyncResult.LOGIN_REQUIRED -> errorContainer to onErrorContainer
+        SyncResult.FAILED, SyncResult.LOGIN_REQUIRED, SyncResult.CHECK_REQUIRED -> errorContainer to onErrorContainer
         SyncResult.CANCELLED, SyncResult.INTERRUPTED -> surfaceContainerHighest to onSurfaceVariant
     }
 }
@@ -323,6 +324,7 @@ private val SyncResult.label
         SyncResult.PARTIAL -> Res.string.sync__result_partial
         SyncResult.FAILED -> Res.string.sync__result_failed
         SyncResult.LOGIN_REQUIRED -> Res.string.sync__result_login_required
+        SyncResult.CHECK_REQUIRED -> Res.string.sync__result_check_required
         SyncResult.CANCELLED -> Res.string.sync__result_cancelled
         SyncResult.INTERRUPTED -> Res.string.sync__result_interrupted
     }

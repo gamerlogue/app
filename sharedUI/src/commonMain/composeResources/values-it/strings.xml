@@ -346,6 +346,7 @@
     <string name="sync__help_cancelled">Hai annullato la sincronizzazione prima della fine. Riparte alla prossima.</string>
     <string name="sync__help_interrupted">Il sistema ha fermato la sincronizzazione prima della fine (ad esempio senza rete o con il risparmio energetico). Riparte alla prossima.</string>
     <string name="sync__sign_in_again">Accedi di nuovo a %1$s</string>
+    <string name="sync__open_service">Apri %1$s nell'app</string>
     <string name="sync__tray_tooltip">Gamerlogue · %1$s</string>
     <string name="sync__status_new">Nuovi esiti di sincronizzazione</string>
     <string name="sync__kind_wishlist">Wishlist</string>
@@ -359,6 +360,8 @@
     <string name="sync__result_failed">Non riuscita</string>
     <string name="sync__result_login_required">Accedi di nuovo</string>
     <string name="sync__login_required_hint">Il servizio ti ha disconnesso: accedi di nuovo per riprendere le sincronizzazioni automatiche.</string>
+    <string name="sync__result_check_required">Verifica richiesta</string>
+    <string name="sync__check_required_hint">Il servizio ha chiesto una verifica del browser che in background non si può superare: aprilo nell'app per superarla e riprendere le sincronizzazioni automatiche.</string>
     <plurals name="sync__added">
         <item quantity="one">%1$d gioco aggiunto o aggiornato qui</item>
         <item quantity="other">%1$d giochi aggiunti o aggiornati qui</item>
@@ -435,6 +438,7 @@
     <string name="sync__notification_progress">%1$d di %2$d</string>
     <string name="sync__notification_attention">Sincronizzazioni da controllare</string>
     <string name="sync__notification_login">%1$s: accedi di nuovo</string>
+    <string name="sync__notification_check">%1$s: verifica richiesta</string>
     <string name="sync__notification_failed">%1$s: non riuscita</string>
     <plurals name="sync__notification_removed">
         <item quantity="one">%1$s: %2$d gioco da decidere</item>
@@ -1058,6 +1062,7 @@
         <item quantity="other">%1$d recensioni</item>
     </plurals>
     <string name="sync__notification_login_text">Le sincronizzazioni con %1$s sono in pausa finché non accedi di nuovo.</string>
+    <string name="sync__notification_check_text">Le sincronizzazioni con %1$s sono in pausa finché non lo apri nell'app per superare la verifica del browser.</string>
     <string name="sync__notification_channel_login">Accesso ai servizi</string>
     <string name="notifications__channel_social">Mi piace e commenti</string>
     <string name="notifications__channel_followers">Nuovi follower</string>

@@ -92,8 +92,9 @@ class HeadlessWebSession(context: Context) : WebSession {
         Logger.i(tag = TAG) {
             "awaitLogin ${connector.service} reached=${reached != null} challenged=$challenged url=$currentUrl"
         }
-        // A Cloudflare check left unsolved: only a visible WebView (a foreground sync) can renew the clearance.
-        if (reached == null || challenged) throw LoginRequiredException(connector.service)
+        // A Cloudflare check left unsolved: only a visible WebView (the service opened in the app) renews the clearance.
+        if (challenged) throw CheckRequiredException(connector.service)
+        if (reached == null) throw LoginRequiredException(connector.service)
     }
 
     override fun reportProgress(done: Int, total: Int) {

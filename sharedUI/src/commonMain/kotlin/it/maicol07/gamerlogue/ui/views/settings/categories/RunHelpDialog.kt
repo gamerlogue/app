@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.common_ok
+import gamerlogue.sharedui.generated.resources.sync__check_required_hint
 import gamerlogue.sharedui.generated.resources.sync__help_cancelled
 import gamerlogue.sharedui.generated.resources.sync__help_conflicts
 import gamerlogue.sharedui.generated.resources.sync__help_failed
@@ -84,6 +85,7 @@ private fun SyncRun.kindText(service: String): String = when (kind) {
 private fun SyncRun.outcomeTexts(service: String): List<String> = buildList {
     when (result) {
         SyncResult.LOGIN_REQUIRED -> add(stringResource(Res.string.sync__login_required_hint))
+        SyncResult.CHECK_REQUIRED -> add(stringResource(Res.string.sync__check_required_hint))
         SyncResult.FAILED -> add(stringResource(Res.string.sync__help_failed))
         SyncResult.CANCELLED -> add(stringResource(Res.string.sync__help_cancelled))
         SyncResult.INTERRUPTED -> add(stringResource(Res.string.sync__help_interrupted))

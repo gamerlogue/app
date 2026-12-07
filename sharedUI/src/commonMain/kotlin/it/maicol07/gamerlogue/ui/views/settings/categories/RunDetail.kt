@@ -15,10 +15,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.sync__added
+import gamerlogue.sharedui.generated.resources.sync__check_required_hint
 import gamerlogue.sharedui.generated.resources.sync__conflicts
 import gamerlogue.sharedui.generated.resources.sync__error
 import gamerlogue.sharedui.generated.resources.sync__login_required_hint
 import gamerlogue.sharedui.generated.resources.sync__no_changes
+import gamerlogue.sharedui.generated.resources.sync__open_service
 import gamerlogue.sharedui.generated.resources.sync__pushed
 import gamerlogue.sharedui.generated.resources.sync__received_game
 import gamerlogue.sharedui.generated.resources.sync__removed_count
@@ -39,6 +41,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Lin
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.LoginW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PublishW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.QuizW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.ShieldW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.WarningW500Rounded
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.services.ExternalService
@@ -51,6 +54,7 @@ import it.maicol07.gamerlogue.ui.components.layout.ExpandArrow
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
 import org.jetbrains.compose.resources.PluralStringResource
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -78,8 +82,11 @@ internal sealed interface RunDetail {
 
     class ToConfirm(override val key: String, val match: PendingMatch) : RunDetail
 
-    /** Opens the sign-in of [service], for a run that found it signed out. */
-    class SignIn(override val key: String, val service: ExternalService) : RunDetail
+    /**
+     * Opens the sign-in of [service] in the app, for a run that found it signed out or stuck at a browser check;
+     * [label] names the action.
+     */
+    class SignIn(override val key: String, val service: ExternalService, val label: StringResource) : RunDetail
 }
 
 /**
@@ -101,25 +108,7 @@ internal fun SyncRun.details(latest: SyncRun, open: Set<String>): List<RunDetail
             RunDetail.Line("$id-conflicts", Icons.WarningW500Rounded) { plural(Res.plurals.sync__conflicts, conflicts) }
         )
     }
-    when (result) {
-        SyncResult.LOGIN_REQUIRED -> {
-            add(
-                RunDetail.Line(
-                    "$id-login",
-                    Icons.LoginW500Rounded
-                ) { stringResource(Res.string.sync__login_required_hint) }
-            )
-            add(RunDetail.SignIn("$id-sign-in", service))
-        }
-        SyncResult.FAILED ->
-            add(
-                RunDetail.Line(
-                    "$id-error",
-                    Icons.ErrorW500Rounded
-                ) { stringResource(Res.string.sync__error, error.orEmpty()) }
-            )
-        else -> Unit
-    }
+    outcome(this@details)
     group(
         "$id-skipped",
         Icons.CloseW500Rounded,
@@ -145,6 +134,39 @@ internal fun SyncRun.details(latest: SyncRun, open: Set<String>): List<RunDetail
     }
     if (isEmpty()) {
         add(RunDetail.Line("$id-none", Icons.CheckCircleW500Rounded) { stringResource(Res.string.sync__no_changes) })
+    }
+}
+
+/** The lines explaining an unsuccessful [run], with the way out when the user can act on it. */
+private fun MutableList<RunDetail>.outcome(run: SyncRun) {
+    val id = run.id
+    when (run.result) {
+        SyncResult.LOGIN_REQUIRED -> {
+            add(
+                RunDetail.Line(
+                    "$id-login",
+                    Icons.LoginW500Rounded
+                ) { stringResource(Res.string.sync__login_required_hint) }
+            )
+            add(RunDetail.SignIn("$id-sign-in", run.service, Res.string.sync__sign_in_again))
+        }
+        SyncResult.CHECK_REQUIRED -> {
+            add(
+                RunDetail.Line(
+                    "$id-check",
+                    Icons.ShieldW500Rounded
+                ) { stringResource(Res.string.sync__check_required_hint) }
+            )
+            add(RunDetail.SignIn("$id-sign-in", run.service, Res.string.sync__open_service))
+        }
+        SyncResult.FAILED ->
+            add(
+                RunDetail.Line(
+                    "$id-error",
+                    Icons.ErrorW500Rounded
+                ) { stringResource(Res.string.sync__error, run.error.orEmpty()) }
+            )
+        else -> Unit
     }
 }
 
@@ -267,7 +289,7 @@ internal fun DetailItem(
             shapes = shapes,
             colors = colors,
             leadingContent = { Icon(Icons.LoginW500Rounded, contentDescription = null) },
-        ) { Text(stringResource(Res.string.sync__sign_in_again, service), color = MaterialTheme.colorScheme.primary) }
+        ) { Text(stringResource(detail.label, service), color = MaterialTheme.colorScheme.primary) }
     }
 }
 

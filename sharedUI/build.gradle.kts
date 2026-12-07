@@ -356,6 +356,7 @@ symbolCraft {
         "search_off",
         "settings",
         "share",
+        "shield",
         "skeleton",
         "simulation",
         "sort",

@@ -348,6 +348,7 @@
     <string name="sync__help_cancelled">You stopped the sync before it ended. It runs again at the next sync.</string>
     <string name="sync__help_interrupted">The system stopped the sync before it ended (for example, no network or the battery saver). It runs again at the next sync.</string>
     <string name="sync__sign_in_again">Sign in to %1$s again</string>
+    <string name="sync__open_service">Open %1$s in the app</string>
     <string name="sync__tray_tooltip">Gamerlogue · %1$s</string>
     <string name="sync__status_new">New sync results</string>
     <string name="sync__kind_wishlist">Wishlist</string>
@@ -361,6 +362,8 @@
     <string name="sync__result_failed">Failed</string>
     <string name="sync__result_login_required">Sign in again</string>
     <string name="sync__login_required_hint">The service signed you out: sign in again to resume the automatic syncs.</string>
+    <string name="sync__result_check_required">Check needed</string>
+    <string name="sync__check_required_hint">The service asked for a browser check that can't be passed in the background: open it in the app to pass it and resume the automatic syncs.</string>
     <plurals name="sync__added">
         <item quantity="one">%1$d game added or updated here</item>
         <item quantity="other">%1$d games added or updated here</item>
@@ -437,6 +440,7 @@
     <string name="sync__notification_progress">%1$d of %2$d</string>
     <string name="sync__notification_attention">Syncs to check</string>
     <string name="sync__notification_login">%1$s: sign in again</string>
+    <string name="sync__notification_check">%1$s: check needed</string>
     <string name="sync__notification_failed">%1$s: failed</string>
     <plurals name="sync__notification_removed">
         <item quantity="one">%1$s: %2$d game to settle</item>
@@ -1050,6 +1054,7 @@
         <item quantity="other">%1$d reviews</item>
     </plurals>
     <string name="sync__notification_login_text">Syncs with %1$s are paused until you sign in again.</string>
+    <string name="sync__notification_check_text">Syncs with %1$s are paused until you open it in the app to pass its browser check.</string>
     <string name="sync__notification_channel_login">Service sign-in</string>
     <string name="notifications__channel_social">Likes and comments</string>
     <string name="notifications__channel_followers">New followers</string>

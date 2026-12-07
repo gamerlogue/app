@@ -14,7 +14,7 @@ enum class SyncKind { WISHLIST, LIBRARY, REVIEWS }
 enum class SyncTrigger { MANUAL, CHANGE, PERIODIC }
 
 @Serializable
-enum class SyncResult { OK, PARTIAL, FAILED, LOGIN_REQUIRED, CANCELLED, INTERRUPTED }
+enum class SyncResult { OK, PARTIAL, FAILED, LOGIN_REQUIRED, CANCELLED, INTERRUPTED, CHECK_REQUIRED }
 
 /**
  * One sync with a service as the history shows it. [added] counts the games added or updated in Gamerlogue and
