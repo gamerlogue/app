@@ -3,6 +3,7 @@
 package it.maicol07.gamerlogue.services
 
 import at.released.igdbclient.model.Game
+import it.maicol07.gamerlogue.data.LibraryEntrySchema.CompletionStatus
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -32,6 +33,17 @@ data class ExternalGameRef(
     val rating: Int? = null,
     /** The user's review text on the service. */
     val review: String? = null,
+    /** The user's play time on the service, in minutes. */
+    val playedMinutes: Int? = null,
+    /** How far the user completed the game, for services that tell completion levels apart. */
+    val completion: CompletionStatus? = null,
+    /** IGDB platform ids the service states outright (Infinite Backlog stores them); see [resolvePlatformIds]. */
+    val platformIds: List<Int> = emptyList(),
+    /** The service's own names for the platforms the user plays the game on; see [resolvePlatformIds]. */
+    val platformNames: List<String> = emptyList(),
+    /** When the user started and finished the game on the service, as a plain `yyyy-MM-dd` day. */
+    val startDate: String? = null,
+    val endDate: String? = null,
 )
 
 /**

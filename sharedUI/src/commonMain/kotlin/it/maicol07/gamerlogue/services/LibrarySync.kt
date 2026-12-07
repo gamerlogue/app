@@ -9,6 +9,7 @@ import it.maicol07.gamerlogue.core.LibraryChange
 import it.maicol07.gamerlogue.core.LibraryChanges
 import it.maicol07.gamerlogue.core.safeRequest
 import it.maicol07.gamerlogue.data.LibraryEntry
+import it.maicol07.gamerlogue.data.LibraryEntrySchema.CompletionStatus
 import it.maicol07.gamerlogue.data.MAX_RATING
 import it.maicol07.gamerlogue.data.ProfileApi
 import it.maicol07.gamerlogue.extensions.allPages
@@ -56,6 +57,55 @@ internal fun reviewImports(
     entries.filterNot { it.hasReview }.mapNotNull { entry ->
         refs[entry.gameId]?.takeIf { it.rating in 0..MAX_RATING || !it.review.isNullOrBlank() }?.let { entry to it }
     }
+
+/** The games [metadataImports] needs to resolve platforms: those of the entries with no platform of their own
+ *  whose service ref names one. Fetching only these keeps a sync from loading the whole library from IGDB. */
+internal fun platformLookups(entries: List<LibraryEntry>, refs: Map<Int, ExternalGameRef>): List<Int> =
+    entries.filter { entry ->
+        val ref = refs[entry.gameId]
+        ref != null && (ref.platformIds.isNotEmpty() || ref.platformNames.isNotEmpty()) &&
+            runCatching { entry.platformsIds }.getOrDefault(emptyList()).isEmpty()
+    }.map { it.gameId }
+
+/** What a service ref adds to an entry: see [metadataImports]. */
+data class EntryMetadata(
+    val playedMinutes: Int? = null,
+    val completion: CompletionStatus? = null,
+    val startDate: String? = null,
+    val endDate: String? = null,
+    val platformIds: List<Int> = emptyList(),
+)
+
+/**
+ * What each of the [entries] would gain from its game's [refs] entry (by IGDB id): a play time higher than its own
+ * (a service's play time only grows, so the higher one wins whatever the status), its [completions] entry, and the
+ * dates and platforms ([resolvePlatformIds] against the game in [games]) it has none of — a value set in Gamerlogue
+ * is never replaced. Entries that would gain nothing are left out.
+ */
+internal fun metadataImports(
+    entries: List<LibraryEntry>,
+    refs: Map<Int, ExternalGameRef>,
+    games: Map<Int, Game>,
+    completions: Map<Int, CompletionStatus>,
+): Map<Int, EntryMetadata> = entries.mapNotNull { entry ->
+    val ref = refs[entry.gameId] ?: return@mapNotNull null
+    // platformsIds throws on an entry that never had it set (see quickDraft): treat that as empty.
+    val platforms = runCatching { entry.platformsIds }.getOrDefault(emptyList())
+    val metadata = EntryMetadata(
+        playedMinutes = ref.playedMinutes?.takeIf { it > (entry.playedTime ?: 0) },
+        completion = completions[entry.gameId],
+        startDate = ref.startDate?.takeIf { entry.startDate == null },
+        endDate = ref.endDate?.takeIf { entry.endDate == null },
+        platformIds = games[entry.gameId]?.takeIf { platforms.isEmpty() }?.let { resolvePlatformIds(ref, it) }.orEmpty(),
+    )
+    (entry.gameId to metadata).takeUnless { metadata == EntryMetadata() }
+}.toMap()
+
+/** The service completion of each completed one of the [entries] with none, from its game's [refs] entry (by IGDB id). */
+internal fun completionImports(entries: List<LibraryEntry>, refs: Map<Int, ExternalGameRef>): Map<Int, CompletionStatus> =
+    entries.filter { it.status == GameLibraryStatus.COMPLETED && it.completionStatus == null }.mapNotNull { entry ->
+        refs[entry.gameId]?.completion?.let { entry.gameId to it }
+    }.toMap()
 
 /** The persisted wishlist baseline of each service (see [nextWishlistBase]). */
 @Single
@@ -236,22 +286,39 @@ class LibrarySync(
         entries: MutableList<LibraryEntry>,
         onSaved: SaveProgress = NO_PROGRESS,
     ): Int =
-        saveReviews(entries, reviewImports(entries, refs).associate { (entry, ref) -> entry.gameId to ref }, onSaved) { ref ->
+        saveChanges(entries, reviewImports(entries, refs).associate { (entry, ref) -> entry.gameId to ref }, onSaved) { ref ->
             ref.rating?.takeIf { it in 0..MAX_RATING }?.let { rating = it }
             ref.review?.takeIf { it.isNotBlank() }?.let { review = it }
         }.size
 
+    /** Copy onto the [entries] what their game's service ref in [refs] adds (by IGDB id; see [metadataImports]), in
+     *  one save each. [completions] is the completion decided for each game: the sync settles it against its own
+     *  baseline, an import takes [completionImports]. Returns how many saved successfully. */
+    suspend fun importMetadata(
+        refs: Map<Int, ExternalGameRef>,
+        entries: MutableList<LibraryEntry>,
+        games: Map<Int, Game>,
+        completions: Map<Int, CompletionStatus>,
+        onSaved: SaveProgress = NO_PROGRESS,
+    ): Int = saveChanges(entries, metadataImports(entries, refs, games, completions), onSaved) { metadata ->
+        metadata.playedMinutes?.let { playedTime = it }
+        metadata.completion?.let { completionStatus = it }
+        metadata.startDate?.let { startDate = it }
+        metadata.endDate?.let { endDate = it }
+        metadata.platformIds.takeIf { it.isNotEmpty() }?.let { platformsIds = it }
+    }.size
+
     /** Replace the reviews of the [entries] named in [reviews] (by IGDB id) with those, sections included: a pulled
      *  review is a plain one. Returns the ids saved. */
     suspend fun applyReviews(reviews: Map<Int, ReviewValue>, entries: MutableList<LibraryEntry>): Set<Int> =
-        saveReviews(entries, reviews, NO_PROGRESS) { value ->
+        saveChanges(entries, reviews, NO_PROGRESS) { value ->
             rating = value.rating
             review = value.text
             ratingDetails = null
         }
 
     /** Saves each of the [entries] named in [changes] with its change [apply]'d, and returns the ids saved. */
-    private suspend fun <T> saveReviews(
+    private suspend fun <T> saveChanges(
         entries: MutableList<LibraryEntry>,
         changes: Map<Int, T>,
         onSaved: SaveProgress,
@@ -259,7 +326,8 @@ class LibrarySync(
     ): Set<Int> {
         val batch = Uuid.random().toString()
         val targets = entries.filter { it.gameId in changes }
-        // ponytail: one save at a time; reviews are few next to a library import, reuse persistEach's pool if not.
+        // ponytail: one save at a time; fine for reviews, slow for a first import of many play times: reuse persistEach's
+        // pool if that shows.
         val saved = targets.mapIndexedNotNull { i, entry ->
             exceptionReporter.safeRequest {
                 entry.detachedCopy(::LibraryEntry).apply {

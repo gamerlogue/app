@@ -171,6 +171,7 @@ class SyncRunner(
         val incoming = plan.changes.filter { it.winner == SyncSide.REMOTE }
         val pulled = trackerSync.pull(service, incoming, entries, remote)
         librarySync.importReviews(remote, entries)
+        librarySync.importMetadata(remote, entries, gamesById(platformLookups(entries, remote)), completionImports(entries, remote))
         val outgoing = trackerSync.outgoing(plan.changes.filter { it.winner == SyncSide.LOCAL }, entries)
         // Only pulled from: its plan has nothing outgoing.
         val (pushed, missed) = connector.statusWrite?.let { writeStatuses(service, session, it, outgoing) } ?: (0 to emptyList())

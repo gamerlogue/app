@@ -18,6 +18,7 @@ import it.maicol07.gamerlogue.services.SyncChange
 import it.maicol07.gamerlogue.services.SyncSide
 import it.maicol07.gamerlogue.services.SyncedGame
 import it.maicol07.gamerlogue.services.TrackerSync
+import it.maicol07.gamerlogue.services.completionImports
 import it.maicol07.gamerlogue.services.isMatchable
 import it.maicol07.gamerlogue.services.onePerGame
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
@@ -347,8 +348,9 @@ class LibraryImportViewModel(
             val onTracker = state.rows.mapNotNull { it.game?.baseGameId }.toSet()
             val entries = loadLibrary()
             val plan = trackerSync.plan(connector, confirmedRemote(), entries, onTracker)
-            // Reviews are only imported, so they need no plan.
+            // Reviews and the other metadata are only imported, so they need no plan.
             librarySync.importReviews(matchedRefs(), entries, savePhase())
+            librarySync.importMetadata(matchedRefs(), entries, matchedGames(), completionImports(entries, matchedRefs()), savePhase())
             // Agreed games are recorded (with their confirmed matches) once the plan is applied: recording them now
             // would make this look like a synced library, and the next unattended run would apply unreviewed changes.
             // With nothing to apply there is nothing to approve, so they are recorded right away.
@@ -389,6 +391,8 @@ class LibraryImportViewModel(
             }
         }
         librarySync.importReviews(matchedRefs(), entries, savePhase())
+        val refs = matchedRefs()
+        librarySync.importMetadata(refs, entries, matchedGames(), completionImports(entries, refs), savePhase())
         if (mode == ImportMode.WISHLIST) finishWishlist(count, entries)
         update { copy(importing = false, libraryFailed = false, importedCount = count, pushPending = canPushWishlist) }
     }
@@ -416,6 +420,10 @@ class LibraryImportViewModel(
     private fun confirmedRemote(): Map<Int, ExternalGameRef> = state.rows.filter { it.included }.mapNotNull { row ->
         row.game?.let { it.baseGameId to row.ref.copy(gameId = it.id.toInt()) }
     }.onePerGame()
+
+    /** The IGDB games of the confirmed rows, by base game id: what [matchedRefs] names, for platform matching. */
+    private fun matchedGames(): Map<Int, Game> =
+        state.rows.filter { it.confident }.mapNotNull { it.game }.associateBy { it.baseGameId }
 
     /** Service refs by IGDB game from every confirmed row, selected or not: a game already in the library, which
      *  isn't selectable, still takes its review. */
