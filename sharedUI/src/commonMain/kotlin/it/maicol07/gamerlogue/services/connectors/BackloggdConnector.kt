@@ -1,8 +1,10 @@
 package it.maicol07.gamerlogue.services.connectors
 
+import it.maicol07.gamerlogue.data.LibraryEntrySchema.CompletionStatus
 import it.maicol07.gamerlogue.services.ExternalGameRef
 import it.maicol07.gamerlogue.services.ExternalService
 import it.maicol07.gamerlogue.services.IgdbKey
+import it.maicol07.gamerlogue.services.MetadataField
 import it.maicol07.gamerlogue.services.ReviewChange
 import it.maicol07.gamerlogue.services.ServiceConnector
 import it.maicol07.gamerlogue.services.StatusChange
@@ -63,11 +65,11 @@ class BackloggdConnector : ServiceConnector(ExternalService.BACKLOGGD, host = "b
     )
 
     // "games" lists only the played shelf: playing and backlog games have pages of their own.
-    // Reviews have pages of their own too (see REVIEWS_JS).
+    // Reviews have pages of their own too (see REVIEWS_JS), and so do the logs (see LOGS_JS).
     override val ownedGames = webRefs(
         WebStep(
             HOME,
-            SyncScripts.wrap(shelfScrape(listOf("games", "playing", "backlog"), withStatus = true) + REVIEWS_JS),
+            SyncScripts.wrap(shelfScrape(listOf("games", "playing", "backlog"), withStatus = true) + LOGS_JS + REVIEWS_JS),
         ),
     )
 
@@ -113,6 +115,13 @@ class BackloggdConnector : ServiceConnector(ExternalService.BACKLOGGD, host = "b
     // patches it.
     override val syncStatuses = GameLibraryStatus.entries.toSet()
 
+    // A completed log is the story; "mastered" is 100%. There is no level in between.
+    override val syncCompletions = setOf(CompletionStatus.MAIN_STORY, CompletionStatus.FULL_100)
+
+    // The play time lives on the log's playthroughs. The start and finish days don't: the site derives them from
+    // the calendar's play dates, which the log save doesn't take.
+    override val writableMetadata = setOf(MetadataField.PLAY_TIME)
+
     override val statusWrite: (List<StatusChange>) -> WebStep = { changes ->
         WebStep(
             HOME,
@@ -136,6 +145,7 @@ class BackloggdConnector : ServiceConnector(ExternalService.BACKLOGGD, host = "b
                 if (ok && to === 'play') {
                     ok = (await __blSend('PATCH', '/log/status/', 'game_id=' + id + '&status_id=' + played[c.to])).ok;
                 }
+                if (ok) ok = await __blMeta(id, c);
                 if (ok) out.push({ uid: String(id), name: c.name, gameId: c.gameId });
             }
                 """.trimIndent()
@@ -278,6 +288,56 @@ class BackloggdConnector : ServiceConnector(ExternalService.BACKLOGGD, host = "b
     private companion object {
         const val HOME = "https://backloggd.com/"
 
+        // Each logged game's log, `GET /log/edit/{id}` (the JSON the site's log editor loads; one request per game, so
+        // backlog games, which have none, are skipped): its playthroughs' platform (an IGDB id), time played, start
+        // and finish days, and the "mastered" flag, which is 100% where a plain completion is the story. Best effort:
+        // a failed request leaves that game without them.
+        val LOGS_JS = """
+            try {
+                let logged = out.filter(function(ref) { return ref.status && ref.status !== 'BACKLOG'; }), done = 0;
+                let day = function(d) { return /^\d{4}-\d{2}-\d{2}${'$'}/.test(d || '') ? d : null; };
+                // Two at a time, and a reply that isn't the JSON (the site answers a burst with an HTML page) is
+                // asked once more after a pause.
+                let fetchLog = async function(uid) {
+                    for (let attempt = 0; attempt < 2; attempt++) {
+                        let r = await fetch('/log/edit/' + uid, {
+                            credentials: 'include',
+                            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                        });
+                        let j = r.ok ? await r.json().catch(function() { return null; }) : null;
+                        if (j) return j;
+                        await new Promise(function(done) { setTimeout(done, 3000); });
+                    }
+                    return null;
+                };
+                await __glPool(logged, 2, async function(ref) {
+                    try {
+                        let j = await fetchLog(ref.uid);
+                        let log = (j && j.game_log) || {}, runs = Object.values((j && j.playthroughs) || {});
+                        let minutes = runs.reduce(function(sum, p) {
+                            return sum + (Number(p.hours_played) || 0) * 60 + (Number(p.mins_played) || 0);
+                        }, 0) || (Number(log.total_hours) || 0) * 60 + (Number(log.total_minutes) || 0);
+                        if (minutes > 0) ref.playedMinutes = minutes;
+                        let platforms = runs.map(function(p) { return Number(p.platform || p.played_platform); })
+                            .filter(function(id, i, all) { return id > 0 && all.indexOf(id) === i; });
+                        if (platforms.length) ref.platformIds = platforms;
+                        let starts = runs.map(function(p) { return day(p.start_date); }).filter(Boolean).sort();
+                        let ends = runs.map(function(p) { return day(p.finish_date); }).filter(Boolean).sort();
+                        if (starts.length) ref.startDate = starts[0];
+                        if (ends.length) ref.endDate = ends[ends.length - 1];
+                        let mastered = runs.some(function(p) { return p.is_master; });
+                        if (mastered) ref.completion = 'FULL_100';
+                        else if (log.status === 'completed') ref.completion = 'MAIN_STORY';
+                    } catch (e) {
+                        console.log('[GL] backloggd log ' + ref.uid + ' failed: ' + e);
+                    }
+                    __glProgress(++done, logged.length);
+                });
+            } catch (e) {
+                console.log('[GL] backloggd logs failed: ' + e);
+            }
+        """.trimIndent() + "\n"
+
         // The user's reviews, `/u/{user}/reviews/?page=N`: each `.review-card` holds its game's cover (`game_id`) and
         // the text as HTML (`.review-body .card-text`, whole even when collapsed). A game logged more than once can
         // have several: the newest, listed first, wins. Best effort: a failed page ends the review reads.
@@ -314,6 +374,50 @@ class BackloggdConnector : ServiceConnector(ExternalService.BACKLOGGD, host = "b
                     },
                     body: body,
                 });
+            }
+            // Gamerlogue's play time and completion onto the game's log, saved as the site's log editor does
+            // (`POST /api/user/{userId}/log/{gameId}`, jQuery-encoded): the newest playthrough takes the time the
+            // others don't account for, and "mastered" is the 100% completion. A game with no playthrough gets one,
+            // which leaves its shelves and status alone; a story completion with no time needs none (the completed
+            // status already says it). True when there was nothing to save or it saved.
+            async function __blMeta(id, c) {
+                let time = Number(c.playedMinutes) || 0, full = c.completion === 'FULL_100';
+                if (!c.completion && !time) return true;
+                let param = (window.jQuery || window.${'$'} || {}).param;
+                if (!window.__glBlUserId) {
+                    let editor = await __blSend('POST', '/render-editor/' + id, 'editor_type=full');
+                    let html = editor.ok ? await editor.text() : '';
+                    let m = html.match(/save-log[^>]*user_id="(\d+)"/) || html.match(/user_id="(\d+)"[^>]*save-log/);
+                    window.__glBlUserId = m ? m[1] : '';
+                }
+                if (!window.__glBlUserId || !param) return false;
+                let r = await fetch('/log/edit/' + id, {
+                    credentials: 'include',
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                let j = r.ok ? await r.json().catch(function() { return null; }) : null;
+                if (!j || !j.game_log) return false;
+                let runs = Object.values(j.playthroughs || {}).sort(function(a, b) { return b.id - a.id; });
+                if (!runs.length && !time && !full) return true;
+                let run = Object.assign(runs[0] ? {} : {
+                    id: -1, title: 'Log', rating: 0, review: '', review_spoilers: false, medium_id: null,
+                    storefront_id: null, platform: null, played_platform: null, sync_sessions: false, hours_played: 0,
+                    mins_played: 0, hours_finished: 0, mins_finished: 0, hours_mastered: 0, mins_mastered: 0,
+                    is_master: false, is_replay: false, start_date: null, finish_date: null, edition_id: null,
+                }, runs[0] || {});
+                delete run.play_dates;
+                if (c.completion) run.is_master = full;
+                if (time) {
+                    let others = runs.slice(1).reduce(function(sum, p) {
+                        return sum + (Number(p.hours_played) || 0) * 60 + (Number(p.mins_played) || 0);
+                    }, 0);
+                    let own = Math.max(0, time - others);
+                    run.hours_played = Math.floor(own / 60);
+                    run.mins_played = own % 60;
+                }
+                let saved = await __blSend('POST', '/api/user/' + window.__glBlUserId + '/log/' + id,
+                    param({ game_id: id, playthroughs: [run], dates: {}, log: j.game_log, modal_type: 'full' }));
+                return saved.ok;
             }
             // The log endpoint toggles a shelf and answers which way (`action`): a reply the wrong way means the shelf
             // already was as wanted, so it is toggled back. A reply with no `action` is taken as done.
