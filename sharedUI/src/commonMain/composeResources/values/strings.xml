@@ -324,6 +324,13 @@
     <string name="updates__installing">Downloading and installing the update…</string>
     <string name="updates__prereleases">Include pre-release versions</string>
     <string name="updates__prereleases_summary">Beta builds, in updates and in the changelog</string>
+    <string name="settings__changelog">What's new</string>
+    <string name="settings__changelog_summary">Release notes of this version and the previous ones</string>
+    <string name="updates__changelog_current">Current</string>
+    <string name="updates__changelog_prerelease">Pre-release</string>
+    <string name="updates__changelog_no_notes">This release has no notes.</string>
+    <string name="updates__changelog_empty">No release yet</string>
+    <string name="updates__changelog_empty_hint">Turn on pre-release versions to see the beta builds published so far.</string>
     <string name="settings__linked_services_disclaimer">You sign in on the service's own page. Links and credentials stay saved on this device only and are never sent anywhere else.</string>
     <string name="settings__linked_services_hint">Link an account to import its library and keep wishlists and game statuses in sync. Tap a linked tracker to see its options: the switch turns automatic sync on, the ▶ button syncs now after you review the changes.</string>
     <string name="sync__history">Sync history</string>

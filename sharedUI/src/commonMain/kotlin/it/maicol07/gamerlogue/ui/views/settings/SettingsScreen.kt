@@ -184,7 +184,7 @@ fun SettingsView(
                     group.entries.forEachIndexed { index, entry -> SettingsEntryItem(entry, index, group.entries.size) }
                 }
             }
-            updater?.let { UpdatesGroup(it) }
+            UpdatesGroup(updater)
         }
     }
 

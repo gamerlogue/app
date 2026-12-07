@@ -322,6 +322,13 @@
     <string name="updates__installing">Download e installazione dell'aggiornamento…</string>
     <string name="updates__prereleases">Includi versioni pre-release</string>
     <string name="updates__prereleases_summary">Build beta, negli aggiornamenti e nelle novità</string>
+    <string name="settings__changelog">Novità</string>
+    <string name="settings__changelog_summary">Note di rilascio di questa versione e delle precedenti</string>
+    <string name="updates__changelog_current">Attuale</string>
+    <string name="updates__changelog_prerelease">Pre-release</string>
+    <string name="updates__changelog_no_notes">Questa versione non ha note di rilascio.</string>
+    <string name="updates__changelog_empty">Nessuna versione</string>
+    <string name="updates__changelog_empty_hint">Attiva le versioni pre-release per vedere le build beta pubblicate finora.</string>
     <string name="settings__linked_services_disclaimer">Accedi dalla pagina del servizio. Collegamenti e credenziali restano salvati solo su questo dispositivo e non vengono mai inviati altrove.</string>
     <string name="settings__linked_services_hint">Collega un account per importare la libreria e tenere sincronizzati wishlist e stati di gioco. Tocca un tracker collegato per vederne le opzioni: l'interruttore attiva la sincronizzazione automatica, il pulsante ▶ sincronizza subito dopo aver rivisto le modifiche.</string>
     <string name="sync__history">Storico sincronizzazioni</string>

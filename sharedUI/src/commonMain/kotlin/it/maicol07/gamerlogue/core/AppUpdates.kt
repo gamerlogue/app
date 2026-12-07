@@ -11,6 +11,7 @@ import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
 import io.ktor.utils.io.ByteWriteChannel
 import io.ktor.utils.io.copyAndClose
+import it.maicol07.gamerlogue.BuildConfig
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -37,15 +38,19 @@ interface AppUpdater {
 @Composable
 expect fun rememberAppUpdater(): AppUpdater?
 
-/** A published release of the app, which the updater picks the download from. */
+/** A published release of the app: what the changelog lists and the updater picks the download from. */
 @Serializable
 data class AppRelease(
     @SerialName("tag_name") val tagName: String,
     val body: String? = null,
     val prerelease: Boolean = false,
+    @SerialName("published_at") val publishedAt: String? = null,
     val assets: List<ReleaseAsset> = emptyList(),
 ) {
     val releaseNotes: String? get() = body?.takeIf(String::isNotBlank)
+
+    /** True of the running build's own release, whose tag carries none of the development suffix. */
+    val isCurrent: Boolean get() = versionParts(tagName) == versionParts(BuildConfig.APP_VERSION)
 }
 
 @Serializable
@@ -89,7 +94,7 @@ class GitHubReleases(private val client: HttpClient) {
     private companion object {
         const val RELEASES_URL = "https://api.github.com/repos/gamerlogue/app/releases"
 
-        /** The update check reads the channel in a single call. */
+        /** One call serves both the update check and a changelog long enough to read as a history. */
         const val PageSize = 20
         val json = Json { ignoreUnknownKeys = true }
     }
