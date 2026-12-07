@@ -73,7 +73,9 @@ class SteamConnector : ServiceConnector(
             console.log('[GL] api status ' + r.status);
             let j = await r.json();
             let games = (j && j.response && j.response.games) || [];
-            out = games.map(g => ({ uid: String(g.appid), name: g.name || '' }));
+            // `playtime_forever` is the account's total play time, in minutes.
+            out = games.map(g => Object.assign({ uid: String(g.appid), name: g.name || '' },
+                g.playtime_forever > 0 ? { playedMinutes: g.playtime_forever } : {}));
             console.log('[GL] api games=' + out.length);
             // The user's reviews of their games, as the store's "your review" box asks for them; best effort, so a
             // failure leaves the library read whole. Only the text: a thumbs up/down isn't a score.
