@@ -3,6 +3,7 @@ package it.maicol07.gamerlogue.ui.views.list
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.data.LibraryEntrySchema.CompletionStatus
 import it.maicol07.gamerlogue.data.MAX_RATING
+import it.maicol07.gamerlogue.data.MINUTES_PER_HOUR
 import it.maicol07.spraypaintkt.Scope
 import kotlinx.datetime.LocalDate
 import it.maicol07.spraypaintkt.SortDirection as ApiSortDirection
@@ -54,8 +55,9 @@ fun Scope<LibraryEntry>.applyFilter(filter: LibraryFilterState): Scope<LibraryEn
     filter.owned?.let { where("owned", it) }
     if (filter.minRating > 0f) range("rating", "gte", filter.minRating.toInt())
     if (filter.maxRating < MaxEntryRating) range("rating", "lte", filter.maxRating.toInt())
-    filter.minPlayedTime?.let { range("played_time", "gte", it) }
-    filter.maxPlayedTime?.let { range("played_time", "lte", it) }
+    // The bounds are hours; `played_time` is in minutes.
+    filter.minPlayedTime?.let { range("played_time", "gte", it * MINUTES_PER_HOUR) }
+    filter.maxPlayedTime?.let { range("played_time", "lte", it * MINUTES_PER_HOUR) }
     filter.startDate?.let { dateSpan("start_date", it) }
     filter.endDate?.let { dateSpan("end_date", it) }
 }

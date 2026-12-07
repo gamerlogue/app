@@ -43,8 +43,8 @@ class LibraryFilterStateTest : StringSpec({
         )
         scope.params.filterKeys { it.startsWith("filter[") } shouldContainExactly mapOf(
             "filter[rating][gte]" to "6",
-            "filter[played_time][gte]" to "10",
-            "filter[played_time][lte]" to "40",
+            "filter[played_time][gte]" to "600",
+            "filter[played_time][lte]" to "2400",
             "filter[start_date][gte]" to "2025-01-01",
             "filter[start_date][lte]" to "2025-12-31",
             "filter[end_date][lte]" to "2026-01-20",

@@ -862,7 +862,7 @@ reconnecting.
 | Nickname from the identity provider | Set only when the user has none and it is not taken; it no longer overwrites the one the user chose |
 | `picture_edit_url` | There is a single OIDC provider: the URL is `OIDC_PICTURE_EDIT_URL`, null when not configured |
 | Statistics format | Plain JSON, keys described above |
-| Played time unit | `played_time` has no unit defined server-side: statistics sum the value as is (`total_played_time`) |
+| Played time unit | `played_time` is in **minutes** (the app shows hours); statistics sum the value as is (`total_played_time`). Values saved before the switch are hours: they need a one-off ×60 migration server-side |
 | Rating scale | 0–100, as the existing validation says; histogram in tens |
 | Someone else's private list | `404` (its existence is not revealed); `403 profile_private` stays for private profiles |
 | Reorder format | Plain JSON `{"ids": [...]}` with every id, `204` |

@@ -57,6 +57,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.AndroidWifi3BarAlertW500Rounded
 import it.maicol07.gamerlogue.data.MAX_RATING
 import it.maicol07.gamerlogue.data.UserStats
+import it.maicol07.gamerlogue.data.minutesToHours
 import it.maicol07.gamerlogue.ui.components.RatingScale
 import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.components.layout.loadingItem
@@ -141,7 +142,7 @@ private fun StatTiles(stats: UserStats) = FlowRow(
     maxItemsInEachRow = 2,
 ) {
     val tileModifier = Modifier.weight(1f).widthIn(min = TileMinWidth)
-    StatTile(stats.totalPlayedTime.toString(), stringResource(Res.string.stats__hours), tileModifier)
+    StatTile(minutesToHours(stats.totalPlayedTime).toString(), stringResource(Res.string.stats__hours), tileModifier)
     StatTile(
         stats.statusCounts[GameLibraryStatus.COMPLETED.name]?.toString() ?: "0",
         stringResource(Res.string.stats__completed),

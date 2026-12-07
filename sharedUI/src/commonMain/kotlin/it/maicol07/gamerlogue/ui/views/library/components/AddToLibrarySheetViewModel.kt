@@ -19,6 +19,7 @@ import it.maicol07.gamerlogue.core.LibraryChange
 import it.maicol07.gamerlogue.core.LibraryChanges
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.data.LibraryEntrySchema.CompletionStatus
+import it.maicol07.gamerlogue.data.MINUTES_PER_HOUR
 import it.maicol07.gamerlogue.extensions.igdb.baseGameId
 import it.maicol07.gamerlogue.extensions.igdb.isReleased
 import it.maicol07.gamerlogue.ui.components.ReviewMode
@@ -78,7 +79,11 @@ class AddToLibrarySheetViewModel(
     }
     var startDate by mutableStateOf(existingEntry?.startLocalDate)
     var endDate by mutableStateOf(existingEntry?.endLocalDate)
-    var playedTime = TextFieldState(existingEntry?.playedTime?.toString().orEmpty())
+
+    /** The hours shown when the sheet opened: left as they are, the entry keeps its exact minutes. */
+    private val initialPlayedHours = existingEntry?.playedHours?.toString().orEmpty()
+
+    var playedTime = TextFieldState(initialPlayedHours)
     var rating by mutableStateOf(existingEntry?.rating?.toFloat())
 
     /**
@@ -182,7 +187,11 @@ class AddToLibrarySheetViewModel(
         // Date columns: sent as a plain `yyyy-MM-dd`, the calendar day the user picked.
         entry.startDate = if (isBacklog) null else startDate?.toString()
         entry.endDate = if (isBacklog || isPlayingOrPaused) null else endDate?.toString()
-        entry.playedTime = if (isBacklog) null else playedTime.text.toString().ifBlank { null }?.toInt()
+        entry.playedTime = when {
+            isBacklog -> null
+            playedTime.text.toString() == initialPlayedHours -> existingEntry?.playedTime
+            else -> playedTime.text.toString().ifBlank { null }?.toInt()?.times(MINUTES_PER_HOUR)
+        }
         if (selectedStatus in UNRATED_STATUSES) {
             entry.rating = null
             entry.ratingDetails = null

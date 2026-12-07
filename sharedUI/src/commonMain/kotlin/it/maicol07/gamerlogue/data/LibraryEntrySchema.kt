@@ -14,6 +14,12 @@ import org.jetbrains.compose.resources.StringResource
 /** The server's rating range: every rating is sent and stored on 0–[MAX_RATING], whatever scale is shown. */
 const val MAX_RATING = 100
 
+/** `played_time` is stored in minutes; the UI shows whole hours. */
+const val MINUTES_PER_HOUR = 60
+
+/** [minutes] as whole hours, rounded to the nearest one. */
+fun minutesToHours(minutes: Int): Int = (minutes + MINUTES_PER_HOUR / 2) / MINUTES_PER_HOUR
+
 @ResourceSchema(endpoint = "library_entries", resourceType = "LibraryEntry")
 interface LibraryEntrySchema {
     @Attr val gameId: Int
@@ -24,7 +30,7 @@ interface LibraryEntrySchema {
     @Attr val platformsIds: List<Int>
     @Attr val startDate: String?
     @Attr val endDate: String?
-    @Attr val playedTime: Int? // in hours
+    @Attr val playedTime: Int? // in minutes
     @Attr val rating: Number? // 0-MAX_RATING
 
     /**
@@ -67,6 +73,10 @@ interface LibraryEntrySchema {
         MAIN_PLUS_SIDES(Res.string.library__completion_main_plus_sides),
         FULL_100(Res.string.library__completion_100)
     }
+
+    /** [playedTime] in whole hours, as the UI shows it. */
+    val playedHours: Int?
+        get() = playedTime?.let(::minutesToHours)
 
     val startLocalDate: LocalDate?
         get() = startDate?.let(::parseCalendarDate)

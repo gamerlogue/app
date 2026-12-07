@@ -147,7 +147,7 @@ private fun EmptyLibraryState() = Box(Modifier.fillMaxSize(), contentAlignment =
 @Composable
 internal fun LibraryEntry.cardMetadata(): List<String> = listOfNotNull(
     rating?.let { "★ ${currentRatingScale().format(it)}" },
-    playedTime?.let { stringResource(Res.string.game_card__hours_played, it) }
+    playedHours?.let { stringResource(Res.string.game_card__hours_played, it) }
 )
 
 /** One distinct expressive shape per status, so a section reads by silhouette as well as by label. */
