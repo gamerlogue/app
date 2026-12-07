@@ -85,7 +85,9 @@ class StashConnector(private val settings: ObservableSettings) :
         )
     )
 
-    override val ownedGames get() = webRefs(WebStep(profileUrl, gamesScrape()))
+    // Opened, not just fetched: Cloudflare answers a fetch of the games pages with a challenge it can't run, so the
+    // WebView navigates there first and passes it, and the paging fetches go out with that clearance.
+    override val ownedGames get() = webRefs(WebStep("${profileUrl}games/", gamesScrape()))
 
     // Cards: `a.games-list__item-link[href="/games/{slug}"][data-text=title]`, the status in its
     // `<use href="#want|#playing|#beaten|#archived">` icon (aria-label "View game: Title — Want" as fallback).
