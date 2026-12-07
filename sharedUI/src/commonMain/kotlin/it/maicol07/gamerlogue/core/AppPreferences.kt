@@ -67,6 +67,14 @@ class AppPreferences(private val settings: ObservableSettings) {
         settings.getBooleanOrNullStateFlow(scope, SettingsKeys.CHECK_UPDATES_ON_START.name)
             .mapState { it ?: true }
 
+    /**
+     * Whether updates and the changelog cover pre-releases. On by default: every release published so far is a
+     * pre-release, so the stable-only channel would show nothing at all.
+     */
+    val updatePrereleases: StateFlow<Boolean> =
+        settings.getBooleanOrNullStateFlow(scope, SettingsKeys.UPDATE_PRERELEASES.name)
+            .mapState { it ?: true }
+
     val igdbApiUrl: StateFlow<String> = combine(serverUrl, igdbApiUrlOverride, ::resolveIgdbApiUrl)
         .stateIn(scope, SharingStarted.Eagerly, resolveIgdbApiUrl(serverUrl.value, igdbApiUrlOverride.value))
 
@@ -98,6 +106,8 @@ class AppPreferences(private val settings: ObservableSettings) {
     }
 
     fun setCheckUpdatesOnStart(check: Boolean) = settings.putBoolean(SettingsKeys.CHECK_UPDATES_ON_START.name, check)
+
+    fun setUpdatePrereleases(include: Boolean) = settings.putBoolean(SettingsKeys.UPDATE_PRERELEASES.name, include)
 
     fun setRatingScale(scale: RatingScale) = settings.putString(SettingsKeys.RATING_SCALE.name, scale.name)
 

@@ -37,24 +37,45 @@ interface AppUpdater {
 @Composable
 expect fun rememberAppUpdater(): AppUpdater?
 
+/** A published release of the app, which the updater picks the download from. */
+@Serializable
+data class AppRelease(
+    @SerialName("tag_name") val tagName: String,
+    val body: String? = null,
+    val prerelease: Boolean = false,
+    val assets: List<ReleaseAsset> = emptyList(),
+) {
+    val releaseNotes: String? get() = body?.takeIf(String::isNotBlank)
+}
+
+@Serializable
+data class ReleaseAsset(val name: String, @SerialName("browser_download_url") val downloadUrl: String)
+
 /** The releases published on the app's GitHub repository, where the APKs and desktop installers are attached. */
 class GitHubReleases(private val client: HttpClient) {
     /**
-     * The most recent release, pre-releases included (the only kind published so far), when it is newer than
-     * [currentVersion] and has an asset [isAsset] accepts, which [install] receives the download URL of.
+     * The latest releases, newest first; only the stable ones unless [prereleases]. Every release published so
+     * far is a pre-release, so the stable-only channel stays empty until the first stable one.
+     */
+    suspend fun list(prereleases: Boolean): List<AppRelease> {
+        val body = client.get(RELEASES_URL) { parameter("per_page", PageSize) }.bodyAsText()
+        return json.decodeFromString<List<AppRelease>>(body).filter { prereleases || !it.prerelease }
+    }
+
+    /**
+     * The most recent release of the [prereleases] channel, when it is newer than [currentVersion] and has an
+     * asset [isAsset] accepts, which [install] receives the download URL of.
      */
     suspend fun newerRelease(
         currentVersion: String,
+        prereleases: Boolean,
         isAsset: (name: String) -> Boolean,
         install: suspend (assetUrl: String) -> Unit,
     ): AppUpdate? {
-        val body = client.get(RELEASES_URL) { parameter("per_page", 1) }.bodyAsText()
-        val release = json.decodeFromString<List<GitHubRelease>>(body).firstOrNull() ?: return null
+        val release = list(prereleases).firstOrNull() ?: return null
         if (!isNewerVersion(release.tagName, currentVersion)) return null
         val url = release.assets.firstOrNull { isAsset(it.name) }?.downloadUrl ?: return null
-        return AppUpdate(release.tagName, release.body?.takeIf(String::isNotBlank), promptsItself = false) {
-            install(url)
-        }
+        return AppUpdate(release.tagName, release.releaseNotes, promptsItself = false) { install(url) }
     }
 
     /** Streams the asset at [url] into [target], which it closes. */
@@ -65,18 +86,11 @@ class GitHubReleases(private val client: HttpClient) {
         }.execute { it.bodyAsChannel().copyAndClose(target) }
     }
 
-    @Serializable
-    private data class GitHubRelease(
-        @SerialName("tag_name") val tagName: String,
-        val body: String? = null,
-        val assets: List<Asset>,
-    )
-
-    @Serializable
-    private data class Asset(val name: String, @SerialName("browser_download_url") val downloadUrl: String)
-
     private companion object {
         const val RELEASES_URL = "https://api.github.com/repos/gamerlogue/app/releases"
+
+        /** The update check reads the channel in a single call. */
+        const val PageSize = 20
         val json = Json { ignoreUnknownKeys = true }
     }
 }
@@ -86,9 +100,10 @@ class GitHubReleases(private val client: HttpClient) {
  * offered that same release.
  */
 internal fun isNewerVersion(candidate: String, current: String): Boolean {
-    fun parts(version: String) =
-        version.removePrefix("v").substringBefore('-').substringBefore('+').split('.').map { it.toIntOrNull() ?: 0 }
-    val (a, b) = parts(candidate) to parts(current)
+    val (a, b) = versionParts(candidate) to versionParts(current)
     val diff = a.zip(b).map { (x, y) -> x.compareTo(y) }.firstOrNull { it != 0 } ?: a.size.compareTo(b.size)
     return diff > 0
 }
+
+private fun versionParts(version: String) =
+    version.removePrefix("v").substringBefore('-').substringBefore('+').split('.').map { it.toIntOrNull() ?: 0 }

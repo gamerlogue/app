@@ -351,6 +351,7 @@ symbolCraft {
         "refresh",
         "rocket",
         "schedule",
+        "science",
         "school",
         "search",
         "search_off",

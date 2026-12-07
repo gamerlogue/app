@@ -39,10 +39,12 @@ private val launcher: Path? = System.getProperty("jpackage.app-path")?.let(::Pat
 actual fun rememberAppUpdater(): AppUpdater? {
     val launcher = launcher ?: return null
     val releases = koinInject<GitHubReleases>()
-    return remember(releases) {
+    val preferences = koinInject<AppPreferences>()
+    return remember(releases, preferences) {
         object : AppUpdater {
             override suspend fun check() = releases.newerRelease(
                 BuildConfig.APP_VERSION,
+                preferences.updatePrereleases.value,
                 { it.endsWith(installerExtension) },
             ) { url ->
                 val installer = withContext(Dispatchers.IO) {

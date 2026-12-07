@@ -34,8 +34,13 @@ private const val FLAVOR_METADATA = "it.maicol07.gamerlogue.FLAVOR"
 actual fun rememberAppUpdater(): AppUpdater? {
     val activity = LocalActivity.current ?: return null
     val releases = koinInject<GitHubReleases>()
-    return remember(activity, releases) {
-        if (activity.installer() == PLAY_STORE_PACKAGE) PlayStoreUpdater(activity) else ApkUpdater(activity, releases)
+    val preferences = koinInject<AppPreferences>()
+    return remember(activity, releases, preferences) {
+        if (activity.installer() == PLAY_STORE_PACKAGE) {
+            PlayStoreUpdater(activity)
+        } else {
+            ApkUpdater(activity, releases) { preferences.updatePrereleases.value }
+        }
     }
 }
 
@@ -68,7 +73,11 @@ private class PlayStoreUpdater(private val activity: Activity) : AppUpdater {
  * A sideloaded APK: the flavor's APK of the newest GitHub release, downloaded by the system download manager (with
  * its own progress notification) and handed to the package installer, which asks the user to confirm.
  */
-private class ApkUpdater(activity: Activity, private val releases: GitHubReleases) : AppUpdater {
+private class ApkUpdater(
+    activity: Activity,
+    private val releases: GitHubReleases,
+    private val prereleases: () -> Boolean,
+) : AppUpdater {
     // The download outlives the screen that started it.
     private val context = activity.applicationContext
 
@@ -76,7 +85,12 @@ private class ApkUpdater(activity: Activity, private val releases: GitHubRelease
         @Suppress("DEPRECATION") // The flags overload needs API 33.
         val flavor = context.packageManager.getApplicationInfo(context.packageName, PackageManager.GET_META_DATA)
             .metaData?.getString(FLAVOR_METADATA)
-        return releases.newerRelease(BuildConfig.APP_VERSION, { it == "androidApp-$flavor-release.apk" }, ::install)
+        return releases.newerRelease(
+            BuildConfig.APP_VERSION,
+            prereleases(),
+            { it == "androidApp-$flavor-release.apk" },
+            ::install,
+        )
     }
 
     private suspend fun install(url: String) {

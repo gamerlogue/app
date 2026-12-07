@@ -320,6 +320,8 @@
     <string name="updates__later">Più tardi</string>
     <string name="updates__version_title">Gamerlogue %1$s</string>
     <string name="updates__installing">Download e installazione dell'aggiornamento…</string>
+    <string name="updates__prereleases">Includi versioni pre-release</string>
+    <string name="updates__prereleases_summary">Build beta, negli aggiornamenti e nelle novità</string>
     <string name="settings__linked_services_disclaimer">Accedi dalla pagina del servizio. Collegamenti e credenziali restano salvati solo su questo dispositivo e non vengono mai inviati altrove.</string>
     <string name="settings__linked_services_hint">Collega un account per importare la libreria e tenere sincronizzati wishlist e stati di gioco. Tocca un tracker collegato per vederne le opzioni: l'interruttore attiva la sincronizzazione automatica, il pulsante ▶ sincronizza subito dopo aver rivisto le modifiche.</string>
     <string name="sync__history">Storico sincronizzazioni</string>
