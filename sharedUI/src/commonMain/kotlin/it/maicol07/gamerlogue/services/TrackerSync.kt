@@ -165,8 +165,12 @@ class TrackerSync(
         store.updateData { it + (service to it[service].orEmpty() - ids) }
     }
 
+    /** The completion sync that goes with the status sync, on the same storage. */
+    val completions = CompletionSync(storage, librarySync)
+
     suspend fun forget(service: ExternalService) {
         store.updateData { it - service }
+        completions.forget(service)
     }
 
     /** IGDB games identified by tracker metadata or the last sync, by tracker uid; metadata takes precedence. */
@@ -273,6 +277,7 @@ class TrackerSync(
                 platforms,
                 platformNames = game?.platformNames.orEmpty(),
                 owned = entry?.owned == true,
+                completion = entry?.completionStatus?.takeIf { to == GameLibraryStatus.COMPLETED },
             )
         }
     }

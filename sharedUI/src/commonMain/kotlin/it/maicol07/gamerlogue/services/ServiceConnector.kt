@@ -64,6 +64,8 @@ data class StatusChange(
     val platformNames: Map<Int, List<String>> = emptyMap(),
     /** Ownership for a new library entry; updates keep the remote entry's ownership. */
     val owned: Boolean = false,
+    /** Gamerlogue's completion of a [GameLibraryStatus.COMPLETED] game, for trackers with [ServiceConnector.syncCompletions]. */
+    val completion: CompletionStatus? = null,
 )
 
 /**
@@ -250,6 +252,10 @@ abstract class ServiceConnector(
     /** Statuses this tracker can store faithfully — a game whose Gamerlogue status is outside it isn't
      *  synced either way, or the two sides would keep "disagreeing". Empty for import-only services. */
     open val syncStatuses: Set<GameLibraryStatus> = emptySet()
+
+    /** The completion levels this tracker stores for completed games, synced through [statusWrite] ([StatusChange.completion]);
+     *  a level outside it is stored as the next lower one (see [storedCompletion]). Empty when completion doesn't sync. */
+    open val syncCompletions: Set<CompletionStatus> = emptySet()
 
     /** Whether [statusWrite] can add a game the tracker doesn't have yet; when not, the sync only updates the
      *  games already there (HowLongToBeat: no reliable way to find a game by IGDB identity). */

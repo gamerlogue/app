@@ -171,8 +171,11 @@ class SyncRunner(
         val incoming = plan.changes.filter { it.winner == SyncSide.REMOTE }
         val pulled = trackerSync.pull(service, incoming, entries, remote)
         librarySync.importReviews(remote, entries)
-        librarySync.importMetadata(remote, entries, gamesById(platformLookups(entries, remote)), completionImports(entries, remote))
-        val outgoing = trackerSync.outgoing(plan.changes.filter { it.winner == SyncSide.LOCAL }, entries)
+        // A tracker with its own completion merge settles it below; the others only fill a missing one.
+        val filled = if (connector.syncCompletions.isEmpty()) completionImports(entries, remote) else emptyMap()
+        librarySync.importMetadata(remote, entries, gamesById(platformLookups(entries, remote)), filled)
+        val completions = trackerSync.completions.sync(connector, remote, entries)
+        val outgoing = trackerSync.outgoing(plan.changes.filter { it.winner == SyncSide.LOCAL }, entries) + completions
         // Only pulled from: its plan has nothing outgoing.
         val (pushed, missed) = connector.statusWrite?.let { writeStatuses(service, session, it, outgoing) } ?: (0 to emptyList())
         setLastSyncAt(service)
@@ -315,6 +318,7 @@ class SyncRunner(
         val written = session.writeBatches(reviewed, write) { batch, written ->
             missed += unconfirmed(batch, written) { listOfNotNull(it.gameId.toString(), it.uid, it.name) }.map { it.name }
             trackerSync.recordWritten(service, batch, written)
+            trackerSync.completions.recordWritten(connectors.getValue(service), batch, written)
             // Drop what's written from a pending reviewed plan, so a retry after a failure doesn't resend it.
             val done = written.mapNotNull { it.gameId }.toSet()
             trackerSync.pendingWrites[service]?.let { pending ->

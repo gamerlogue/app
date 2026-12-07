@@ -308,6 +308,10 @@ class LibrarySync(
         metadata.platformIds.takeIf { it.isNotEmpty() }?.let { platformsIds = it }
     }.size
 
+    /** Set the completion of the [entries] named in [completions] (by IGDB id). Returns the ids saved. */
+    suspend fun applyCompletions(completions: Map<Int, CompletionStatus>, entries: MutableList<LibraryEntry>): Set<Int> =
+        saveChanges(entries, completions, NO_PROGRESS) { completionStatus = it }
+
     /** Replace the reviews of the [entries] named in [reviews] (by IGDB id) with those, sections included: a pulled
      *  review is a plain one. Returns the ids saved. */
     suspend fun applyReviews(reviews: Map<Int, ReviewValue>, entries: MutableList<LibraryEntry>): Set<Int> =

@@ -350,7 +350,9 @@ class LibraryImportViewModel(
             val plan = trackerSync.plan(connector, confirmedRemote(), entries, onTracker)
             // Reviews and the other metadata are only imported, so they need no plan.
             librarySync.importReviews(matchedRefs(), entries, savePhase())
-            librarySync.importMetadata(matchedRefs(), entries, matchedGames(), completionImports(entries, matchedRefs()), savePhase())
+            // A tracker with its own completion merge settles it in applySync; the others only fill a missing one.
+            val filled = if (connector.syncCompletions.isEmpty()) completionImports(entries, matchedRefs()) else emptyMap()
+            librarySync.importMetadata(matchedRefs(), entries, matchedGames(), filled, savePhase())
             // Agreed games are recorded (with their confirmed matches) once the plan is applied: recording them now
             // would make this look like a synced library, and the next unattended run would apply unreviewed changes.
             // With nothing to apply there is nothing to approve, so they are recorded right away.
@@ -469,7 +471,9 @@ class LibraryImportViewModel(
                 kept.mapNotNull { c -> c.uid?.let { uid -> c.remote?.let { c.gameId to SyncedGame(uid, it) } } }.toMap(),
             )
         }
-        val outgoing = if (writesLibrary) trackerSync.outgoing(kept, entries) else emptyList()
+        // After the pull, so a game just completed here takes the tracker's completion too.
+        val completions = trackerSync.completions.sync(connector, confirmedRemote(), entries)
+        val outgoing = if (writesLibrary) trackerSync.outgoing(kept, entries) + completions else emptyList()
         trackerSync.pendingWrites[service] = outgoing
         update {
             copy(importing = false, libraryFailed = false, importedCount = pulled, pushPending = outgoing.isNotEmpty())
