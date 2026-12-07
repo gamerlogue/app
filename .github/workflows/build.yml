@@ -165,7 +165,7 @@ jobs:
 
       - name: Build Desktop App (Windows Exe)
         if: runner.os == 'Windows'
-        run: ./gradlew :desktopApp:packageExe
+        run: ./gradlew :desktopApp:packageExe :desktopApp:packageMsi
 
       - name: Build Desktop App (macOS Dmg)
         if: runner.os == 'macOS'
@@ -178,6 +178,7 @@ jobs:
           path: |
              desktopApp/build/compose/binaries/main/deb/*.deb
              desktopApp/build/compose/binaries/main/exe/*.exe
+             desktopApp/build/compose/binaries/main/msi/*.msi
              desktopApp/build/compose/binaries/main/dmg/*.dmg
           if-no-files-found: ignore
 
