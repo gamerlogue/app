@@ -534,6 +534,7 @@
     <string name="settings__service_skip_unconfirmed">Il servizio non l’ha confermato</string>
     <string name="settings__service_skip_unsupported_account">Account non supportato (ad es. la regione)</string>
     <string name="settings__service_skip_text_too_short">Testo troppo corto per il servizio: è stato inviato solo il voto</string>
+    <string name="settings__service_skip_no_play_time">Il servizio deduce il livello di completamento dal tempo registrato: aggiungi un tempo di gioco per inviarlo</string>
     <string name="settings__service_technical_details">Dettagli tecnici</string>
     <string name="settings__service_connect">Collega</string>
     <string name="settings__service_disconnect">Scollega</string>

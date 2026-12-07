@@ -434,6 +434,9 @@ enum class SkipReason {
 
     /** The review text is too short for the service: only the rating went. */
     TEXT_TOO_SHORT,
+
+    /** The service tells a completion level by the time logged for it, and the game has none: the level wasn't set. */
+    NO_PLAY_TIME,
 }
 
 /** A game a write left out, by [name] as the script reports it; the IGDB game and its cover once the sync knows them. */

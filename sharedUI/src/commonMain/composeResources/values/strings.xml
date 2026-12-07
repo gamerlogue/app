@@ -536,6 +536,7 @@
     <string name="settings__service_skip_unconfirmed">The service didn't confirm it</string>
     <string name="settings__service_skip_unsupported_account">The account isn't supported (e.g. its region)</string>
     <string name="settings__service_skip_text_too_short">The text is too short for the service: only the rating was sent</string>
+    <string name="settings__service_skip_no_play_time">The service tells how far you got by the time you logged for it: add a play time to send the completion</string>
     <string name="settings__service_technical_details">Technical details</string>
     <string name="settings__service_connect">Connect</string>
     <string name="settings__service_disconnect">Disconnect</string>

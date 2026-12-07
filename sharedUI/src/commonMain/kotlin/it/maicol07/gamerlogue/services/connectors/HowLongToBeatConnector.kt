@@ -1,7 +1,9 @@
 package it.maicol07.gamerlogue.services.connectors
 
+import it.maicol07.gamerlogue.data.LibraryEntrySchema.CompletionStatus
 import it.maicol07.gamerlogue.services.ExternalGameRef
 import it.maicol07.gamerlogue.services.ExternalService
+import it.maicol07.gamerlogue.services.MetadataField
 import it.maicol07.gamerlogue.services.ReviewChange
 import it.maicol07.gamerlogue.services.ServiceConnector
 import it.maicol07.gamerlogue.services.StatusChange
@@ -74,6 +76,11 @@ class HowLongToBeatConnector :
 
     override val canAddGames = false
 
+    // Story, story + extras and 100% are the edit form's three single-player time slots.
+    override val syncCompletions = CompletionStatus.entries.toSet()
+
+    override val writableMetadata = MetadataField.entries.toSet()
+
     override val statusWrite: (List<StatusChange>) -> WebStep = { changes ->
         WebStep(
             HOME,
@@ -93,10 +100,16 @@ class HowLongToBeatConnector :
                 __glProgress(n, changes.length);
                 let entry = me.user_id && c.uid ? entries[c.uid] : null;
                 if (!entry || !flag[c.to]) continue;
+                // A change that is only a completion level with no time to log it under has nothing to save.
+                let onlyLevel = c.from === c.to && !c.playedMinutes && !c.startDate && !c.endDate;
+                let noTime = false;
                 let ok = await __hlSave(me, entry, function(body) {
                     body.lists = Object.assign({}, body.lists);
                     ['playing', 'backlog', 'completed', 'retired'].forEach(function(l) { body.lists[l] = l === flag[c.to]; });
+                    noTime = !__hlMeta(body, c);
+                    return !(noTime && onlyLevel);
                 });
+                if (noTime) __glSkip(c.name, 'NO_PLAY_TIME');
                 if (ok) out.push({ uid: c.uid, name: c.name, gameId: c.gameId });
             }
                 """.trimIndent()
@@ -199,6 +212,19 @@ class HowLongToBeatConnector :
         out = games.map(function(g) {
             let ref = { uid: String(g.game_id), name: g.custom_title || g.game_name || '', status: status(g) };
             if (Number(g.profile_steam) > 0) ref.steamAppId = String(g.profile_steam);
+            // The user's own times, in seconds: the level they filled says how far they got, `invested_pro` is
+            // the total played. `comp_all` and the `_g` fields are the site's averages, not theirs.
+            if (Number(g.comp_100) > 0) ref.completion = 'FULL_100';
+            else if (Number(g.comp_plus) > 0) ref.completion = 'MAIN_PLUS_SIDES';
+            else if (Number(g.comp_main) > 0) ref.completion = 'MAIN_STORY';
+            // Many entries log only a level's time and leave the total at 0: the longest level time stands in.
+            let played = Number(g.invested_pro) || Math.max(Number(g.comp_main) || 0, Number(g.comp_plus) || 0, Number(g.comp_100) || 0);
+            if (played > 0) ref.playedMinutes = Math.round(played / 60);
+            if (g.platform) ref.platformNames = [String(g.platform)];
+            // Unset dates come back as `0000-00-00`.
+            let day = function(d) { return /^\d{4}-\d{2}-\d{2}${'$'}/.test(d || '') && d !== '0000-00-00' ? d : null; };
+            if (day(g.date_start)) ref.startDate = g.date_start;
+            if (day(g.date_complete)) ref.endDate = g.date_complete;
             // The review: a 0–100 score (0 = unrated) and its notes, BBCode bold and italics as Markdown.
             let rv = reviewed[String(g.game_id)];
             if (rv && Number(rv.review_score) > 0) ref.rating = Math.min(Math.round(Number(rv.review_score)), 100);
@@ -246,6 +272,37 @@ class HowLongToBeatConnector :
                 if (!r.ok) throw new Error('HowLongToBeat game list HTTP ' + r.status);
                 return ((await r.json()).data || {}).gamesList || [];
             }
+            // Gamerlogue's metadata onto an edit form body: the play time, the days the site has none of, and the
+            // completion level, which the site tells by the highest single-player slot with a time — so the level's
+            // slot takes a time (its own, else the longest of the other slots, else the total) and the slots above
+            // it clear. False when there is no time at all to log the level under.
+            function __hlMeta(body, c) {
+                let general = body.general = Object.assign({}, body.general);
+                let sp = body.singlePlayer = Object.assign({}, body.singlePlayer);
+                let hms = function(s) { return { hours: Math.floor(s / 3600), minutes: Math.floor(s % 3600 / 60), seconds: s % 60 }; };
+                let secs = function(t) {
+                    t = t || {};
+                    return (Number(t.hours) || 0) * 3600 + (Number(t.minutes) || 0) * 60 + (Number(t.seconds) || 0);
+                };
+                if (c.playedMinutes) general.progress = hms(c.playedMinutes * 60);
+                let day = function(d) { let p = d.split('-'); return { year: p[0], month: p[1], day: p[2] }; };
+                let unset = function(d) { return !d || !Number(d.year); };
+                if (c.startDate && unset(general.startDate)) general.startDate = day(c.startDate);
+                if (c.endDate && unset(general.completionDate)) general.completionDate = day(c.endDate);
+                let slots = ['compMain', 'compPlus', 'comp100'];
+                let level = slots[['MAIN_STORY', 'MAIN_PLUS_SIDES', 'FULL_100'].indexOf(c.completion)];
+                if (!level) return true;
+                let at = slots.indexOf(level);
+                let time = secs((sp[level] || {}).time) ||
+                    Math.max.apply(null, slots.map(function(k) { return secs((sp[k] || {}).time); })) ||
+                    secs(general.progress);
+                if (!time) return false;
+                slots.forEach(function(k, i) {
+                    if (i === at) sp[k] = Object.assign({}, sp[k], { time: hms(time) });
+                    if (i > at) sp[k] = Object.assign({}, sp[k], { time: { hours: null, minutes: null, seconds: null } });
+                });
+                return true;
+            }
             function __hlReviewed(g) { return Number(g.review_score) > 0 || !!g.review_notes; }
             // What the site's edit form sends: the stored entry (`/submit/edit/{id}` editData) with [change] applied
             // and the same tweaks the form makes. True when saved.
@@ -255,7 +312,7 @@ class HowLongToBeatConnector :
                 if (!edit || !game) return false;
                 let body = JSON.parse(JSON.stringify(edit));
                 delete body.highText;
-                change(body);
+                if (change(body) === false) return false;
                 if (isNaN(body.userId)) body.userId = me.user_id;
                 body.adminId = me.user_rights >= 10 ? me.user_id : null;
                 body.gameId = game.game_id;

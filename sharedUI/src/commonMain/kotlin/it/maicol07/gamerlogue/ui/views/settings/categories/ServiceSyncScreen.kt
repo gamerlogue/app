@@ -84,6 +84,7 @@ import gamerlogue.sharedui.generated.resources.settings__service_resync_ids
 import gamerlogue.sharedui.generated.resources.settings__service_resync_ids_result
 import gamerlogue.sharedui.generated.resources.settings__service_skip_already_present
 import gamerlogue.sharedui.generated.resources.settings__service_skip_no_platform
+import gamerlogue.sharedui.generated.resources.settings__service_skip_no_play_time
 import gamerlogue.sharedui.generated.resources.settings__service_skip_not_found
 import gamerlogue.sharedui.generated.resources.settings__service_skip_notes_too_long
 import gamerlogue.sharedui.generated.resources.settings__service_skip_platform_rejected
@@ -667,6 +668,7 @@ internal val SkipReason.label: StringResource
         SkipReason.UNCONFIRMED -> Res.string.settings__service_skip_unconfirmed
         SkipReason.UNSUPPORTED_ACCOUNT -> Res.string.settings__service_skip_unsupported_account
         SkipReason.TEXT_TOO_SHORT -> Res.string.settings__service_skip_text_too_short
+        SkipReason.NO_PLAY_TIME -> Res.string.settings__service_skip_no_play_time
     }
 
 @Composable
