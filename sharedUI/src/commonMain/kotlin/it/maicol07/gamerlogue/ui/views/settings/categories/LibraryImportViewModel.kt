@@ -20,6 +20,8 @@ import it.maicol07.gamerlogue.services.SyncedGame
 import it.maicol07.gamerlogue.services.TrackerSync
 import it.maicol07.gamerlogue.services.completionImports
 import it.maicol07.gamerlogue.services.isMatchable
+import it.maicol07.gamerlogue.services.mergedByGame
+import it.maicol07.gamerlogue.services.metadataPushes
 import it.maicol07.gamerlogue.services.onePerGame
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import kotlinx.coroutines.launch
@@ -473,7 +475,8 @@ class LibraryImportViewModel(
         }
         // After the pull, so a game just completed here takes the tracker's completion too.
         val completions = trackerSync.completions.sync(connector, confirmedRemote(), entries)
-        val outgoing = if (writesLibrary) trackerSync.outgoing(kept, entries) + completions else emptyList()
+        val metadata = metadataPushes(entries, confirmedRemote(), connector.writableMetadata)
+        val outgoing = if (writesLibrary) (trackerSync.outgoing(kept, entries) + completions + metadata).mergedByGame() else emptyList()
         trackerSync.pendingWrites[service] = outgoing
         update {
             copy(importing = false, libraryFailed = false, importedCount = pulled, pushPending = outgoing.isNotEmpty())

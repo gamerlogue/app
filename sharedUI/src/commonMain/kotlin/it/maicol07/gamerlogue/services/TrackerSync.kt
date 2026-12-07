@@ -116,6 +116,38 @@ data class ResolvedRefs(
     val unsure: List<GameMatcher.Match>,
 )
 
+/**
+ * What a tracker lacks of Gamerlogue's [entries] among the [fields] it can write, for each game it lists with a status
+ * ([remote], by IGDB id): Gamerlogue's play time when higher (a play time only grows, so the higher one wins, as on
+ * import) and the days the tracker has none of. The tracker keeps its status: only the metadata changes. With the
+ * same rules both ways, a pushed value reads back equal and is never sent twice.
+ */
+fun metadataPushes(
+    entries: List<LibraryEntry>,
+    remote: Map<Int, ExternalGameRef>,
+    fields: Set<MetadataField>,
+): List<StatusChange> =
+    entries.mapNotNull { entry ->
+        val ref = remote[entry.gameId] ?: return@mapNotNull null
+        val status = ref.status ?: return@mapNotNull null
+        val minutes = entry.playedTime?.takeIf { MetadataField.PLAY_TIME in fields && it > (ref.playedMinutes ?: 0) }
+        val start = calendarDay(entry.startDate)?.takeIf { MetadataField.START_DATE in fields && ref.startDate == null }
+        val end = calendarDay(entry.endDate)?.takeIf { MetadataField.END_DATE in fields && ref.endDate == null }
+        if (minutes == null && start == null && end == null) return@mapNotNull null
+        StatusChange(entry.gameId, ref.name, ref.uid, status, status, playedMinutes = minutes, startDate = start, endDate = end)
+    }
+
+/** The [StatusChange]s folded to one per game, so each is written once: a status change keeps its statuses and
+ *  takes the completion and metadata the game's other changes carry. */
+internal fun List<StatusChange>.mergedByGame(): List<StatusChange> = groupBy { it.gameId }.values.map { changes ->
+    (changes.firstOrNull { it.from != it.to } ?: changes.first()).copy(
+        completion = changes.firstNotNullOfOrNull { it.completion },
+        playedMinutes = changes.firstNotNullOfOrNull { it.playedMinutes },
+        startDate = changes.firstNotNullOfOrNull { it.startDate },
+        endDate = changes.firstNotNullOfOrNull { it.endDate },
+    )
+}
+
 /** JSON array literal of the changes, for embedding in a [ServiceConnector.statusWrite] script. */
 internal fun List<StatusChange>.jsonArray(): String =
     scriptJson.encodeToString(ListSerializer(StatusChange.serializer()), this)

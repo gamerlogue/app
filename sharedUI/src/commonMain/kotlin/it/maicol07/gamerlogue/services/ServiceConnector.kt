@@ -66,7 +66,18 @@ data class StatusChange(
     val owned: Boolean = false,
     /** Gamerlogue's completion of a [GameLibraryStatus.COMPLETED] game, for trackers with [ServiceConnector.syncCompletions]. */
     val completion: CompletionStatus? = null,
+    /** Gamerlogue's play time (minutes) when higher than the tracker's, and the days the tracker has none of, for
+     *  trackers that write them ([ServiceConnector.writableMetadata]); null = leave the tracker's as it is. */
+    val playedMinutes: Int? = null,
+    val startDate: String? = null,
+    val endDate: String? = null,
 )
+
+/** A metadata field a tracker can be written: see [ServiceConnector.writableMetadata]. */
+enum class MetadataField { PLAY_TIME, START_DATE, END_DATE }
+
+/** The `yyyy-MM-dd` day of a date attribute, which the backend sends with a time and offset; null when unset. */
+internal fun calendarDay(date: String?): String? = date?.take("yyyy-MM-dd".length)?.takeIf { it.length == "yyyy-MM-dd".length }
 
 /**
  * The logged-in user's identity on a store: their [username], optional [avatarUrl] and [profileUrl]
@@ -256,6 +267,11 @@ abstract class ServiceConnector(
     /** The completion levels this tracker stores for completed games, synced through [statusWrite] ([StatusChange.completion]);
      *  a level outside it is stored as the next lower one (see [storedCompletion]). Empty when completion doesn't sync. */
     open val syncCompletions: Set<CompletionStatus> = emptySet()
+
+    /** The metadata [statusWrite] also writes ([StatusChange.playedMinutes], [StatusChange.startDate],
+     *  [StatusChange.endDate]); see [metadataPushes]. Only fields the library read gives back belong here, or the
+     *  sync would send them again every time. */
+    open val writableMetadata: Set<MetadataField> = emptySet()
 
     /** Whether [statusWrite] can add a game the tracker doesn't have yet; when not, the sync only updates the
      *  games already there (HowLongToBeat: no reliable way to find a game by IGDB identity). */

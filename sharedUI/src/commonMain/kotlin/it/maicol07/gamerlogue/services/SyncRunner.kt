@@ -175,7 +175,9 @@ class SyncRunner(
         val filled = if (connector.syncCompletions.isEmpty()) completionImports(entries, remote) else emptyMap()
         librarySync.importMetadata(remote, entries, gamesById(platformLookups(entries, remote)), filled)
         val completions = trackerSync.completions.sync(connector, remote, entries)
-        val outgoing = trackerSync.outgoing(plan.changes.filter { it.winner == SyncSide.LOCAL }, entries) + completions
+        val metadata = metadataPushes(entries, remote, connector.writableMetadata)
+        val outgoing = (trackerSync.outgoing(plan.changes.filter { it.winner == SyncSide.LOCAL }, entries) + completions + metadata)
+            .mergedByGame()
         // Only pulled from: its plan has nothing outgoing.
         val (pushed, missed) = connector.statusWrite?.let { writeStatuses(service, session, it, outgoing) } ?: (0 to emptyList())
         setLastSyncAt(service)
