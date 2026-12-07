@@ -1,8 +1,10 @@
 package it.maicol07.gamerlogue.services.connectors
 
+import it.maicol07.gamerlogue.data.LibraryEntrySchema.CompletionStatus
 import it.maicol07.gamerlogue.services.ExternalGameRef
 import it.maicol07.gamerlogue.services.ExternalService
 import it.maicol07.gamerlogue.services.IgdbKey
+import it.maicol07.gamerlogue.services.MetadataField
 import it.maicol07.gamerlogue.services.ReviewChange
 import it.maicol07.gamerlogue.services.ServiceConnector
 import it.maicol07.gamerlogue.services.StatusChange
@@ -93,6 +95,15 @@ class InfiniteBacklogConnector :
         if (!me.id) throw new Error('Infinite Backlog session is missing');
         out = (await __ibPages('/api/user_collections?user_id=' + me.id)).map(function(it) {
             let ref = { uid: __ibUid(it), name: __ibName(it), status: status(it) };
+            // A completed game's level: the campaign, or everything.
+            let c = it.completion || it.completion_status || '';
+            if (c === 'campaignCompleted') ref.completion = 'MAIN_STORY';
+            if (c === 'completed') ref.completion = 'FULL_100';
+            // Minutes (the site's own filters turn hours into `playtime_min`/`_max` × 60).
+            if (Number(it.playtime) > 0) ref.playedMinutes = Number(it.playtime);
+            // The site stores IGDB platform ids outright.
+            if (Number(it.platform_id) > 0) ref.platformIds = [Number(it.platform_id)];
+            if (/^\d{4}-\d{2}-\d{2}/.test(it.completion_date || '')) ref.endDate = String(it.completion_date).slice(0, 10);
             // The user's rating, 1–10 (half stars), embedded in the entry as the site's `ratings` record (`score`)
             // or as the bare value.
             let score = Number(it.rating && typeof it.rating === 'object' ? it.rating.score : it.rating);
@@ -126,6 +137,13 @@ class InfiniteBacklogConnector :
     // Every status of ours has a status + completion pair, the same ones the library read maps back.
     override val syncStatuses = GameLibraryStatus.entries.toSet()
 
+    // `campaignCompleted` and `completed`: the site has no level for the side content alone.
+    override val syncCompletions = setOf(CompletionStatus.MAIN_STORY, CompletionStatus.FULL_100)
+
+    // Only a manual play time can be set: a synced or play-log one is recomputed by the site. The finish day isn't
+    // written: its stored form is unknown (`completion_date` was empty in every probed entry).
+    override val writableMetadata = setOf(MetadataField.PLAY_TIME)
+
     // What the site's own forms send. An update re-sends the whole stored entry (`GET user_collections?
     // game_id=`, as the edit page loads it) with only status + completion changed, so playtimes, sessions and
     // notes stay; an add posts the site's quick-add defaults, on the user's platform (skipped when unknown:
@@ -137,11 +155,15 @@ class InfiniteBacklogConnector :
                 """
             $API_JS
             let me = await __ibMe();
-            let target = function(to, current) {
+            // A completed game takes Gamerlogue's level when it has one, else keeps the site's.
+            let target = function(to, current, level) {
                 if (to === 'BACKLOG') return ['unplayed', 'notStarted'];
                 if (to === 'PLAYING') return ['playing', current === 'continuous' ? 'continuous' : 'unfinished'];
                 if (to === 'PAUSED') return ['played', 'unfinished'];
-                if (to === 'COMPLETED') return ['played', current === 'completed' ? 'completed' : 'campaignCompleted'];
+                if (to === 'COMPLETED') {
+                    let full = level ? level === 'FULL_100' : current === 'completed';
+                    return ['played', full ? 'completed' : 'campaignCompleted'];
+                }
                 return ['played', 'dropped'];
             };
             const changes = ${changes.jsonArray()};
@@ -158,11 +180,19 @@ class InfiniteBacklogConnector :
                 let entry = __ibList(found)[0];
                 let ok;
                 if (entry) {
-                    let [status, completion] = target(c.to, entry.completion);
+                    let [status, completion] = target(c.to, entry.completion, c.completion);
                     let body = Object.assign({}, entry, { status: status, completion: completion });
+                    let time = c.playedMinutes && entry.playtime_type === 'manual';
+                    if (time) body.playtime = c.playedMinutes;
+                    // A change that is only a play time the site computes itself (synced, or from the play log) has
+                    // nothing to save: the site owns that value, so it counts as settled rather than unconfirmed.
+                    if (c.from === c.to && !c.completion && !time) {
+                        out.push({ uid: String(id), name: c.name, gameId: c.gameId });
+                        continue;
+                    }
                     ok = await __ibSend('PUT', '/api/user_collections/' + entry.id, body);
                 } else if (c.platformIds.length) {
-                    let [status, completion] = target(c.to, '');
+                    let [status, completion] = target(c.to, '', c.completion);
                     ok = await __ibSend('POST', '/api/user_collections', {
                         game_id: id, edition_id: null, status: status, completion: completion,
                         digital_store: null, ownership: 'owned', physical: true, playtime_type: 'manual',
