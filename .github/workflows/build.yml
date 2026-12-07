@@ -96,7 +96,10 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_KEYSTORE_PATH: release.keystore
-        run: ./gradlew :androidApp:bundleRelease :androidApp:assembleRelease
+        # Two runs: only the Play bundle drops the self-update permission (-PplayStore), the GitHub APKs keep it.
+        run: |
+          ./gradlew :androidApp:bundleRelease -PplayStore
+          ./gradlew :androidApp:assembleRelease
 
       - name: Upload Release Artifacts
         if: inputs.release

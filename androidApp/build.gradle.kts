@@ -116,6 +116,12 @@ android {
     }
 }
 
+// REQUEST_INSTALL_PACKAGES lets a sideloaded APK install its own updates, but Play's policy forbids it for
+// self-updates: the bundle uploaded to Play is built with -PplayStore, which leaves the permission out.
+if (!providers.gradleProperty("playStore").isPresent) {
+    androidComponents.onVariants { it.sources.manifests.addStaticManifestFile("src/sideload/AndroidManifest.xml") }
+}
+
 kotlin {
     compilerOptions { jvmTarget.set(JvmTarget.JVM_21) }
 }
