@@ -3,6 +3,7 @@ package it.maicol07.gamerlogue.services
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
+import android.view.View
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
@@ -14,11 +15,13 @@ import it.maicol07.gamerlogue.ui.components.SyncPhase
 import it.maicol07.gamerlogue.ui.components.WebSession
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlin.coroutines.resume
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
@@ -45,8 +48,13 @@ class HeadlessWebSession(context: Context) : WebSession {
     private val webView = WebView(context).apply {
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
-        // Nobody sees the page: skipping images saves data and CPU.
-        settings.blockNetworkImage = true
+        // A phone-sized layout with images: Cloudflare's challenge never passes on a 0×0 WebView with images blocked.
+        // ponytail: both changed at once (verified together on 2026-12-07); one of them may be enough.
+        measure(
+            View.MeasureSpec.makeMeasureSpec(VIEW_WIDTH, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(VIEW_HEIGHT, View.MeasureSpec.EXACTLY),
+        )
+        layout(0, 0, VIEW_WIDTH, VIEW_HEIGHT)
         configureServiceWebView(this)
         addJavascriptInterface(Bridge(), SyncScripts.BRIDGE_NATIVE)
         webViewClient = object : WebViewClient() {
@@ -80,8 +88,12 @@ class HeadlessWebSession(context: Context) : WebSession {
         val reached = withTimeoutOrNull(LOGIN_CHECK_TIMEOUT.milliseconds) {
             while (currentUrl?.let { connector.isLoggedIn(it) } != true) delay(POLL_INTERVAL.milliseconds)
         }
-        Logger.i(tag = TAG) { "awaitLogin ${connector.service} reached=${reached != null} url=$currentUrl" }
-        if (reached == null) throw LoginRequiredException(connector.service)
+        val challenged = isChallenge()
+        Logger.i(tag = TAG) {
+            "awaitLogin ${connector.service} reached=${reached != null} challenged=$challenged url=$currentUrl"
+        }
+        // A Cloudflare check left unsolved: only a visible WebView (a foreground sync) can renew the clearance.
+        if (reached == null || challenged) throw LoginRequiredException(connector.service)
     }
 
     override fun reportProgress(done: Int, total: Int) {
@@ -123,6 +135,16 @@ class HeadlessWebSession(context: Context) : WebSession {
             while (loading) delay(POLL_INTERVAL.milliseconds)
         }
         delay(SETTLE_DELAY.milliseconds)
+        // Cloudflare serves its check at the requested URL and reloads it once passed (setting cf_clearance):
+        // scripts run before that see a 403 on every fetch.
+        withTimeoutOrNull(CHALLENGE_TIMEOUT.milliseconds) {
+            while (loading || isChallenge()) delay(POLL_INTERVAL.milliseconds)
+        }
+    }
+
+    // Cloudflare's challenge page defines `_cf_chl_opt`; its title is localized, so it can't be matched.
+    private suspend fun isChallenge(): Boolean = suspendCancellableCoroutine { cont ->
+        webView.evaluateJavascript("typeof window._cf_chl_opt !== 'undefined'") { cont.resume(it == "true") }
     }
 
     /** Navigate + inject [step], then await its raw bridge JSON (null after [SCRIPT_TIMEOUT] of silence). */
@@ -182,6 +204,9 @@ class HeadlessWebSession(context: Context) : WebSession {
         const val LOAD_TIMEOUT = 30_000L
         const val SCRIPT_TIMEOUT = 25_000L
         const val LOGIN_CHECK_TIMEOUT = 20_000L
+        const val CHALLENGE_TIMEOUT = 30_000L
+        const val VIEW_WIDTH = 1080
+        const val VIEW_HEIGHT = 1920
 
         /** The `GlBridge` object the scripts call, forwarding to the native interface as a JSON string. */
         const val BRIDGE_SHIM = "window.${SyncScripts.BRIDGE_OBJECT} = window.${SyncScripts.BRIDGE_OBJECT} || " +
