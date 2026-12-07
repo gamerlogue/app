@@ -246,6 +246,7 @@ class GrouveeConnector : ServiceConnector(ExternalService.GROUVEE, host = "www.g
                     let rv = ssg.review || {};
                     if (rv.rating >= 1 && rv.rating <= 5) ref.rating = rv.rating * 20;
                     if (rv.text && rv.text.trim()) ref.review = rv.text.replace(/\r\n/g, '\n').trim();
+                    __gvPlaythroughs(ref, ssg);
                     out.push(ref);
                 });
                 __glProgress(out.length, total);
@@ -295,6 +296,32 @@ class GrouveeConnector : ServiceConnector(ExternalService.GROUVEE, host = "www.g
                 let r = await fetch('/search/auto_complete/?q=' + encodeURIComponent(name), { credentials: 'include' });
                 let hits = r.ok ? (await r.json()).results || [] : [];
                 return hits.find(function(h) { return key(h.name) === key(name); }) || null;
+            }
+            // Playthroughs (`ssg.dates`): the furthest level reached (M story, E + extras, A 100%), the seconds
+            // played summed over them, the first start and last finish, and their platforms, named from the game's
+            // own list (a playthrough holds Grouvee's platform id, not IGDB's).
+            function __gvPlaythroughs(ref, ssg) {
+                let runs = ssg.dates || [];
+                let levels = { M: 'MAIN_STORY', E: 'MAIN_PLUS_SIDES', A: 'FULL_100' }, order = ['M', 'E', 'A'];
+                let best = '';
+                runs.forEach(function(r) {
+                    if (levels[r.level_of_completion] && order.indexOf(r.level_of_completion) > order.indexOf(best)) {
+                        best = r.level_of_completion;
+                    }
+                });
+                if (best) ref.completion = levels[best];
+                let seconds = runs.reduce(function(sum, r) { return sum + (Number(r.seconds_played) || 0); }, 0);
+                if (seconds > 0) ref.playedMinutes = Math.round(seconds / 60);
+                let starts = runs.map(function(r) { return r.date_started; }).filter(Boolean).sort();
+                let ends = runs.map(function(r) { return r.date_finished; }).filter(Boolean).sort();
+                if (starts.length) ref.startDate = starts[0];
+                if (ends.length) ref.endDate = ends[ends.length - 1];
+                let byId = {};
+                ((ssg.game || {}).platforms || []).forEach(function(p) {
+                    if (p && p.id) byId[String(p.id)] = p.name || p.title || '';
+                });
+                let names = runs.map(function(r) { return byId[String(r.platform)]; }).filter(Boolean);
+                if (names.length) ref.platformNames = names;
             }
             async function __gvApi(path) {
                 let r = await fetch(path, { credentials: 'include', headers: { 'Accept': 'application/json' } });
