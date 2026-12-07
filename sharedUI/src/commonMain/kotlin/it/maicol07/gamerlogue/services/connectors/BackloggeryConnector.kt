@@ -1,5 +1,6 @@
 package it.maicol07.gamerlogue.services.connectors
 
+import it.maicol07.gamerlogue.data.LibraryEntrySchema.CompletionStatus
 import it.maicol07.gamerlogue.services.DataSource
 import it.maicol07.gamerlogue.services.ExternalGameRef
 import it.maicol07.gamerlogue.services.ExternalService
@@ -152,6 +153,9 @@ class BackloggeryConnector :
         reload = false,
     )
 
+    // Beaten and Completed, the site's only two finished states.
+    override val syncCompletions = setOf(CompletionStatus.MAIN_STORY, CompletionStatus.FULL_100)
+
     // `status`: Unplayed=10, Unfinished=20, Beaten=30, Completed=40, Endless=60, None=80.
     // `priority`: Now Playing=80, Ongoing=70, Paused=60, High…Low=50…30, Replay=20, Shelved=10.
     // The priority carries the "what am I doing with it" signal (playing/paused/dropped), so it wins.
@@ -170,6 +174,10 @@ class BackloggeryConnector :
                 let gameId = __bgIgdbId(g.notes);
                 if (gameId !== null) ref.gameId = gameId;
                 if (!$wishlist) ref.status = __bgStatus(g);
+                // Beaten (30) is the story, Completed (40) is everything; the site has no level in between.
+                if (!$wishlist && Number(g.status) === 40) ref.completion = 'FULL_100';
+                if (!$wishlist && Number(g.status) === 30) ref.completion = 'MAIN_STORY';
+                ref.platformNames = [g.platform_title, g.abbr, g.sub_platform_title, g.sub_abbr].filter(Boolean);
                 // Half stars: 1–10, empty when unrated.
                 if (Number(g.rating) >= 1 && Number(g.rating) <= 10) ref.rating = Number(g.rating) * 10;
                 return ref;
@@ -231,7 +239,7 @@ class BackloggeryConnector :
                         __glSkip(c.name, 'UNREADABLE');
                         continue;
                     }
-                    let [status, priority] = __bgTarget(c.to, game);
+                    let [status, priority] = __bgTarget(c.to, game, c.completion);
                     let row = rows[c.uid] || {};
                     let notes = __bgNotes(game.notes ?? row.notes, c.gameId);
                     if (notes === null) {
@@ -345,13 +353,14 @@ class BackloggeryConnector :
                 }
                 return window.__glBackloggeryContext;
             }
-            function __bgTarget(to, game) {
+            // [level] is Gamerlogue's completion for a COMPLETED game (empty = keep the site's own).
+            function __bgTarget(to, game, level) {
                 let st = Number(game.status), pr = Number(game.priority);
                 let calm = pr === 80 || pr === 70 || pr === 60 || pr === 10 ? 40 : pr;
                 if (to === 'PLAYING') return [st === 10 ? 20 : st, 80];
                 if (to === 'PAUSED') return [st === 20 || st === 60 ? st : 20, 60];
                 if (to === 'ABANDONED') return [st === 10 ? 20 : st, 10];
-                if (to === 'COMPLETED') return [st === 40 ? 40 : 30, calm];
+                if (to === 'COMPLETED') return [level ? (level === 'FULL_100' ? 40 : 30) : (st === 40 ? 40 : 30), calm];
                 return [st === 10 || st === 20 ? st : 10, calm];
             }
             function __bgPlatformKey(value) {
@@ -431,7 +440,7 @@ class BackloggeryConnector :
                     registered = platform;
                     context.platforms.push(platform);
                 }
-                let target = __bgTarget(change.to, { status: 10, priority: 40 });
+                let target = __bgTarget(change.to, { status: 10, priority: 40 }, change.completion);
                 let game = {
                     title: change.name, platform_id: Number(platform.platform_id),
                     platform_title: registered.title, abbr: registered.abbr,
