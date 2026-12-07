@@ -312,6 +312,16 @@
     <string name="settings__linked_services_summary">Steam, PlayStation, Xbox and more</string>
     <string name="settings__group_app">App</string>
     <string name="settings__group_account">Account</string>
+    <string name="settings__group_updates">Updates</string>
+    <string name="updates__check">Check for updates</string>
+    <string name="updates__current_version">Current version: %1$s</string>
+    <string name="updates__check_on_start">Check at startup</string>
+    <string name="updates__available">A new version of Gamerlogue is available</string>
+    <string name="updates__install">Update</string>
+    <string name="updates__up_to_date">Gamerlogue is up to date</string>
+    <string name="updates__later">Later</string>
+    <string name="updates__version_title">Gamerlogue %1$s</string>
+    <string name="updates__installing">Downloading and installing the update…</string>
     <string name="settings__linked_services_disclaimer">You sign in on the service's own page. Links and credentials stay saved on this device only and are never sent anywhere else.</string>
     <string name="settings__linked_services_hint">Link an account to import its library and keep wishlists and game statuses in sync. Tap a linked tracker to see its options: the switch turns automatic sync on, the ▶ button syncs now after you review the changes.</string>
     <string name="sync__history">Sync history</string>

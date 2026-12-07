@@ -372,6 +372,7 @@ symbolCraft {
         "swords",
         "sword_rose",
         "sync",
+        "system_update",
         "tactic",
         "tag",
         "theater_comedy",

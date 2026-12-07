@@ -11,4 +11,5 @@ enum class SettingsKeys {
     REVIEW_MODE,
     WISHLIST_PLATFORMS,
     TIME_TO_BEAT_SOURCE,
+    CHECK_UPDATES_ON_START,
 }

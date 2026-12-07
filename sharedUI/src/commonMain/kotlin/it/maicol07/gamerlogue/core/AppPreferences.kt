@@ -63,6 +63,10 @@ class AppPreferences(private val settings: ObservableSettings) {
         settings.getStringOrNullStateFlow(scope, SettingsKeys.REVIEW_MODE.name)
             .mapState { name -> ReviewMode.entries.find { it.name == name } ?: ReviewMode.BASIC }
 
+    val checkUpdatesOnStart: StateFlow<Boolean> =
+        settings.getBooleanOrNullStateFlow(scope, SettingsKeys.CHECK_UPDATES_ON_START.name)
+            .mapState { it ?: true }
+
     val igdbApiUrl: StateFlow<String> = combine(serverUrl, igdbApiUrlOverride, ::resolveIgdbApiUrl)
         .stateIn(scope, SharingStarted.Eagerly, resolveIgdbApiUrl(serverUrl.value, igdbApiUrlOverride.value))
 
@@ -92,6 +96,8 @@ class AppPreferences(private val settings: ObservableSettings) {
         }
         applyAppLanguage(language?.language)
     }
+
+    fun setCheckUpdatesOnStart(check: Boolean) = settings.putBoolean(SettingsKeys.CHECK_UPDATES_ON_START.name, check)
 
     fun setRatingScale(scale: RatingScale) = settings.putString(SettingsKeys.RATING_SCALE.name, scale.name)
 

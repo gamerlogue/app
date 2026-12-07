@@ -59,6 +59,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Lin
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.LogoutW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.NotificationsW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PaletteW500Rounded
+import it.maicol07.gamerlogue.core.rememberAppUpdater
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
 import it.maicol07.gamerlogue.services.Reminders
@@ -108,6 +109,7 @@ fun SettingsView(
     val scope = rememberCoroutineScope()
     // Only where the app notifies (not the browser): the screen is about notifications.
     val notificationsSupported = koinInject<Reminders>().isSupported
+    val updater = rememberAppUpdater()
     val groups = listOf(
         SettingsGroup(
             Res.string.settings__group_app,
@@ -182,6 +184,7 @@ fun SettingsView(
                     group.entries.forEachIndexed { index, entry -> SettingsEntryItem(entry, index, group.entries.size) }
                 }
             }
+            updater?.let { UpdatesGroup(it) }
         }
     }
 

@@ -7,20 +7,27 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
+import co.touchlab.kermit.Logger
 import it.maicol07.gamerlogue.auth.AuthHandler
 import it.maicol07.gamerlogue.auth.AuthTokenProvider
 import it.maicol07.gamerlogue.core.AppPreferences
+import it.maicol07.gamerlogue.core.AppUpdate
 import it.maicol07.gamerlogue.core.ExceptionReporter
 import it.maicol07.gamerlogue.core.PushNotifications
+import it.maicol07.gamerlogue.core.rememberAppUpdater
 import it.maicol07.gamerlogue.di.KoinApp
 import it.maicol07.gamerlogue.services.ReminderScheduler
 import it.maicol07.gamerlogue.services.Reminders
 import it.maicol07.gamerlogue.services.SyncCoordinator
 import it.maicol07.gamerlogue.services.SyncScheduler
+import it.maicol07.gamerlogue.ui.components.AppUpdateDialog
 import it.maicol07.gamerlogue.ui.components.layout.AppScaffold
 import it.maicol07.gamerlogue.ui.components.layout.GlobalExceptionBottomSheet
 import it.maicol07.gamerlogue.ui.navigation.AppNavDisplay
@@ -31,6 +38,7 @@ import it.maicol07.gamerlogue.ui.theme.AppTheme
 import org.koin.compose.KoinApplication
 import org.koin.compose.koinInject
 import org.koin.plugin.module.dsl.koinConfiguration
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * This function deliberately reads nothing from the back stack. Doing so would recompose it on every
@@ -75,6 +83,7 @@ fun App(
                             AppNavDisplay(navigationState)
 
                             GlobalErrorHost()
+                            UpdateCheckHost()
                         }
                     }
                 }
@@ -111,6 +120,28 @@ private fun ReminderHost() {
     val reminders = koinInject<Reminders>()
     val scheduler = koinInject<ReminderScheduler>()
     LaunchedEffect(reminders, scheduler) { reminders.watch(scheduler) }
+}
+
+// Asks at startup whether to install a newer release. Nobody asked for this check, so a failure (offline, rate
+// limited) is only logged; the one in the settings reports it.
+@Composable
+private fun UpdateCheckHost() {
+    val updater = rememberAppUpdater() ?: return
+    val preferences = koinInject<AppPreferences>()
+    var opened by remember { mutableStateOf<AppUpdate?>(null) }
+    LaunchedEffect(updater) {
+        if (!preferences.checkUpdatesOnStart.value) return@LaunchedEffect
+        val update = try {
+            updater.check()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+            Logger.w(e) { "Update check failed" }
+            null
+        }
+        opened = update
+    }
+    opened?.let { AppUpdateDialog(it, onDismiss = { opened = null }) }
 }
 
 @Composable
