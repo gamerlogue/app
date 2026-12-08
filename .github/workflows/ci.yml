@@ -78,6 +78,8 @@ jobs:
     with:
       # Repo variable PRERELEASE=true: the next merged release PR is a pre-release (Play: beta).
       prerelease: ${{ vars.PRERELEASE == 'true' }}
+      # The Play listing's languages: publish_play_store uploads them as the release notes.
+      play_whatsnew_locales: en-US it-IT
     # No bump: the app versions come from the git tags (gitSemVer).
 
   # One call per platform: a reusable workflow is a single need, so with one call the Play and Pages
@@ -226,6 +228,14 @@ jobs:
           name: android-release
           path: android-release
 
+      # Pattern, not name: the artifact is missing when Gemini failed, and the release goes out without notes.
+      - name: Download Play release notes
+        uses: actions/download-artifact@v8
+        with:
+          pattern: play-whatsnew
+          path: play-whatsnew
+          merge-multiple: true
+
       # Both flavors share applicationId and versionCode, so only one bundle can go up.
       # ponytail: the alpha track gets the alpha icon, every other track the beta one.
       - name: Publish to Play Store
@@ -236,3 +246,4 @@ jobs:
           releaseFiles: android-release/bundle/${{ env.TRACK == 'alpha' && 'alpha' || 'beta' }}Release/*.aab
           track: ${{ env.TRACK }}
           status: ${{ vars.PLAY_STORE_STATUS || 'completed' }}
+          whatsNewDirectory: ${{ hashFiles('play-whatsnew/*') != '' && 'play-whatsnew' || '' }}
