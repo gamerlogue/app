@@ -128,6 +128,44 @@ kotlin {
     compilerOptions { jvmTarget.set(JvmTarget.JVM_21) }
 }
 
+// The strings are Compose Resources, which AGP's generateLocaleConfig does not see: the locale config Android 13+
+// needs to list the app in its language settings is built from the same folders as BuildConfig.AVAILABLE_LANGUAGES.
+abstract class GenerateLocalesConfigTask : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val composeResources: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val languages = listOf("en") + composeResources.get().asFile.listFiles().orEmpty()
+            .filter { it.isDirectory && it.name.startsWith("values-") }
+            .map { it.name.removePrefix("values-") }
+            .sorted()
+        val file = outputDirectory.get().file("xml/locales_config.xml").asFile
+        file.parentFile.mkdirs()
+        file.writeText(
+            """
+            |<?xml version="1.0" encoding="utf-8"?>
+            |<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+            |${languages.joinToString("\n") { "    <locale android:name=\"$it\" />" }}
+            |</locale-config>
+            |
+            """.trimMargin()
+        )
+    }
+}
+
+val generateLocalesConfig = tasks.register<GenerateLocalesConfigTask>("generateLocalesConfig") {
+    composeResources.set(rootProject.layout.projectDirectory.dir("sharedUI/src/commonMain/composeResources"))
+}
+
+androidComponents.onVariants { variant ->
+    variant.sources.res?.addGeneratedSourceDirectory(generateLocalesConfig, GenerateLocalesConfigTask::outputDirectory)
+}
+
 dependencies {
     implementation(project(":sharedUI"))
     implementation(libs.androidx.activityCompose)
