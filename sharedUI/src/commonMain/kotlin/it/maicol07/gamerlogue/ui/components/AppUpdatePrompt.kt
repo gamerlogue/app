@@ -33,7 +33,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Sys
 import it.maicol07.gamerlogue.core.AppUpdate
 import it.maicol07.gamerlogue.core.ExceptionReporter
 import it.maicol07.gamerlogue.core.safeRequest
-import it.maicol07.gamerlogue.ui.components.social.MarkdownText
+import it.maicol07.gamerlogue.ui.components.social.HtmlText
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -92,7 +92,7 @@ fun AppUpdateDialog(update: AppUpdate, onDismiss: () -> Unit) {
                     Text(stringResource(Res.string.updates__installing))
                     LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(vertical = Dimens.ScreenPadding))
                 }
-                update.releaseNotes?.let { MarkdownText(it, MaterialTheme.typography.bodyMedium) }
+                update.releaseNotes?.let { HtmlText(it, MaterialTheme.typography.bodyMedium) }
             }
         },
     )

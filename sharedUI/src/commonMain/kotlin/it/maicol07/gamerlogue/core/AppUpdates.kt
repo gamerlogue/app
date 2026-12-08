@@ -5,10 +5,12 @@ import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeoutConfig
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
 import io.ktor.utils.io.ByteWriteChannel
 import io.ktor.utils.io.copyAndClose
 import it.maicol07.gamerlogue.BuildConfig
@@ -17,7 +19,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
- * A release newer than the running app, ready to be installed. [version] and [releaseNotes] (Markdown) are null
+ * A release newer than the running app, ready to be installed. [version] and [releaseNotes] (HTML) are null
  * where the store does not tell them. [promptsItself] when [install] already asks the user (Google Play's own
  * update screen), so the app must not ask first.
  */
@@ -42,12 +44,13 @@ expect fun rememberAppUpdater(): AppUpdater?
 @Serializable
 data class AppRelease(
     @SerialName("tag_name") val tagName: String,
-    val body: String? = null,
+    @SerialName("body_html") val bodyHtml: String? = null,
     val prerelease: Boolean = false,
     @SerialName("published_at") val publishedAt: String? = null,
     val assets: List<ReleaseAsset> = emptyList(),
 ) {
-    val releaseNotes: String? get() = body?.takeIf(String::isNotBlank)
+    /** HTML, as GitHub renders it: the notes are written with raw HTML blocks a Markdown parser would show verbatim. */
+    val releaseNotes: String? get() = bodyHtml?.takeIf(String::isNotBlank)
 
     /** True of the running build's own release, whose tag carries none of the development suffix. */
     val isCurrent: Boolean get() = versionParts(tagName) == versionParts(BuildConfig.APP_VERSION)
@@ -63,7 +66,11 @@ class GitHubReleases(private val client: HttpClient) {
      * far is a pre-release, so the stable-only channel stays empty until the first stable one.
      */
     suspend fun list(prereleases: Boolean): List<AppRelease> {
-        val body = client.get(RELEASES_URL) { parameter("per_page", PageSize) }.bodyAsText()
+        val body = client.get(RELEASES_URL) {
+            parameter("per_page", PageSize)
+            // Asks GitHub for body_html next to the raw body, so the notes need no Markdown parsing here.
+            header(HttpHeaders.Accept, "application/vnd.github.full+json")
+        }.bodyAsText()
         return json.decodeFromString<List<AppRelease>>(body).filter { prereleases || !it.prerelease }
     }
 
