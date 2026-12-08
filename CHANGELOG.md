@@ -1,5 +1,14 @@
 # Changelog
 
+<a name="0.10.1"></a>
+## [0.10.1](https://github.com/gamerlogue/app/compare/0.10.0...0.10.1)
+
+> Released on December 08, 2026
+
+### 🔀 Pull Requests
+
+- [`df8a4dd`](https://github.com/gamerlogue/app/commit/df8a4dd574a08207b73d2ffe261ca507c323d998) Merge pull request #36 from gamerlogue/release/next
+
 <a name="0.10.0"></a>
 ## [0.10.0](https://github.com/gamerlogue/app/compare/0.9.0...0.10.0)
 
