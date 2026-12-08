@@ -20,6 +20,8 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":sharedUI"))
         }
+        // The minifier of webpack.config.d/esbuildMinify.js.
+        jsMain.dependencies { npmDev("esbuild", "0.28.2") }
     }
 }
 
