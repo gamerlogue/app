@@ -46,7 +46,9 @@ jobs:
         with:
           java-version: '25'
           distribution: 'temurin'
-          cache: gradle
+
+      # Saves the dependencies and the build cache on every main run (setup-java's cache only on a new key).
+      - uses: gradle/actions/setup-gradle@v6
 
       - name: Create local.properties
         env:
@@ -149,7 +151,9 @@ jobs:
         with:
           java-version: '25'
           distribution: 'temurin'
-          cache: gradle
+
+      # Saves the dependencies and the build cache on every main run (setup-java's cache only on a new key).
+      - uses: gradle/actions/setup-gradle@v6
 
       # Windows specific setup (sometimes needed for WiX, but usually pre-installed)
 
@@ -207,7 +211,9 @@ jobs:
         with:
           java-version: '25'
           distribution: 'temurin'
-          cache: gradle
+
+      # Saves the dependencies and the build cache on every main run (setup-java's cache only on a new key).
+      - uses: gradle/actions/setup-gradle@v6
 
       - name: Create local.properties
         env:
