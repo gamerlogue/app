@@ -58,6 +58,15 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="gamerlogue.maicol07.it" android:path="/auth/callback" />
             </intent-filter>
+
+            <!-- The web app's addresses, verified by the assetlinks.json webApp deploys: a shared game or profile,
+                 or any page of the web app, opens here where the app is installed (core/AppLinks.kt). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="app.gamerlogue.maicol07.it" />
+            </intent-filter>
         </activity>
 
         <!-- Authenticator Service -->

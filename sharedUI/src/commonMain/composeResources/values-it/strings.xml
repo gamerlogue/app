@@ -1112,4 +1112,5 @@
     <string name="reminders__release_delayed">Uscita rinviata al %1$s</string>
     <string name="reminders__release_earlier">Uscita anticipata al %1$s</string>
     <string name="reminders__dlc">Nuovo contenuto per %1$s, che hai in libreria</string>
+    <string name="game__share">Condividi</string>
 </resources>

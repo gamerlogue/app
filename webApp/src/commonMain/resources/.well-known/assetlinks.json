@@ -1,0 +1,22 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "it.maicol07.gamerlogue",
+      "sha256_cert_fingerprints": [
+        "F7:FA:E2:F5:77:D1:D5:F5:81:9F:B6:18:29:8E:C1:76:52:CD:37:7E:24:01:E5:80:7F:B7:9D:8B:A0:F3:D6:02"
+      ]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "it.maicol07.gamerlogue.dev",
+      "sha256_cert_fingerprints": [
+        "5F:2C:21:6B:0F:F0:C9:3D:6A:B4:3E:8F:C7:10:74:05:2E:45:ED:ED:B1:2F:DB:99:89:B0:A5:0C:4E:6B:04:B8"
+      ]
+    }
+  }
+]

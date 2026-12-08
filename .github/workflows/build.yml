@@ -228,3 +228,5 @@ jobs:
           name: web-app
           path: webApp/build/dist/composeWebCompatibility/productionExecutable/
           if-no-files-found: error
+          # .well-known/assetlinks.json verifies the Android App Links to the game pages.
+          include-hidden-files: true

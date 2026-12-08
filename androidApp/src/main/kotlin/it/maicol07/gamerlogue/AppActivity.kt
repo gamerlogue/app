@@ -15,6 +15,8 @@ import com.mmk.kmpnotifier.extensions.onCreateOrOnNewIntent
 import com.mmk.kmpnotifier.notification.PayloadData
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.dialogs.init
+import it.maicol07.gamerlogue.core.APP_LINK_HOST
+import it.maicol07.gamerlogue.core.appLinkDestination
 import it.maicol07.gamerlogue.core.notificationTarget
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
 
@@ -49,7 +51,7 @@ class AppActivity : AppCompatActivity() {
         // A recreated activity gets the launching intent again: only a fresh start may open the list.
         if (savedInstanceState == null) KMPNotifier.onCreateOrOnNewIntent(intent)
         captureLoginDeepLink(intent)
-        if (savedInstanceState == null) captureNotificationTarget(intent)
+        if (savedInstanceState == null) captureDestination(intent)
         setContent {
             App(
                 authCallbackUri = authCallbackUri,
@@ -66,7 +68,7 @@ class AppActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         KMPNotifier.onCreateOrOnNewIntent(intent)
         captureLoginDeepLink(intent)
-        captureNotificationTarget(intent)
+        captureDestination(intent)
     }
 
     override fun onDestroy() {
@@ -74,9 +76,17 @@ class AppActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    // Set by the notifications the app shows itself.
-    private fun captureNotificationTarget(intent: Intent) {
-        intent.notificationTarget()?.let { openDestination = it }
+    // Set by the notifications the app shows itself, or one of the web app's addresses (an App Link).
+    private fun captureDestination(intent: Intent) {
+        val data = intent.data
+        val destination = when {
+            intent.action == Intent.ACTION_VIEW && data?.scheme == "https" && data.host == APP_LINK_HOST -> {
+                val query = data.encodedQuery?.let { "?$it" }.orEmpty()
+                appLinkDestination(data.encodedPath.orEmpty() + query, data.encodedFragment)
+            }
+            else -> intent.notificationTarget()
+        }
+        destination?.let { openDestination = it }
     }
 
     private fun captureLoginDeepLink(intent: Intent) {

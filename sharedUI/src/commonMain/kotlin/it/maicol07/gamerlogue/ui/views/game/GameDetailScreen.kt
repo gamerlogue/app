@@ -12,8 +12,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingToolbarDefaults.floatingToolbarVerticalNestedScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,16 +33,21 @@ import gamerlogue.sharedui.generated.resources.common_loading
 import gamerlogue.sharedui.generated.resources.game__load_error
 import gamerlogue.sharedui.generated.resources.game__not_found
 import gamerlogue.sharedui.generated.resources.game__retry
+import gamerlogue.sharedui.generated.resources.game__share
 import io.github.fopwoc.nav3ksp.annotation.Branch
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.AndroidWifi3BarAlertW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.RefreshW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SearchOffW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.ShareW500Rounded
+import it.maicol07.gamerlogue.core.appLink
 import it.maicol07.gamerlogue.extensions.igdb.baseGameId
 import it.maicol07.gamerlogue.extensions.igdb.detailNavKey
 import it.maicol07.gamerlogue.extensions.igdb.isReleased
 import it.maicol07.gamerlogue.ui.components.StatusMessage
 import it.maicol07.gamerlogue.ui.components.game.GameTopBar
+import it.maicol07.gamerlogue.ui.components.imageviewer.isShareSupported
+import it.maicol07.gamerlogue.ui.components.imageviewer.rememberShareUrl
 import it.maicol07.gamerlogue.ui.components.layout.AppVerticalScrollbar
 import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
@@ -97,6 +104,15 @@ fun GameDetailView(
             game?.name,
             isOverlayMode = game != null && titleVisible,
             actions = {
+                if (game != null && isShareSupported) {
+                    val share = rememberShareUrl()
+                    FilledTonalIconButton(
+                        onClick = { appLink(RootNavTree.GameDetail(gameId, null, null))?.let(share) },
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
+                        Icon(Icons.ShareW500Rounded, contentDescription = stringResource(Res.string.game__share))
+                    }
+                }
                 game?.url?.takeIf { it.isNotBlank() }?.let { GameIgdbMenu(it) }
             }
         )

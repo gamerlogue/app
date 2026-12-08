@@ -1104,4 +1104,5 @@
     <string name="reminders__release_delayed">Release delayed to %1$s</string>
     <string name="reminders__release_earlier">Release moved up to %1$s</string>
     <string name="reminders__dlc">New content for %1$s, in your library</string>
+    <string name="game__share">Share</string>
 </resources>
