@@ -30,7 +30,8 @@ kotlin {
     compilerOptions {
         freeCompilerArgs.addAll(
             "-Xcollection-literals",
-            "-Xexpect-actual-classes"
+            "-Xexpect-actual-classes",
+            "-Xstrict-equality-for-structural-classes"
         )
     }
 
