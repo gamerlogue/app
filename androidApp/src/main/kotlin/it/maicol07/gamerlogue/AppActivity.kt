@@ -15,10 +15,13 @@ import com.mmk.kmpnotifier.extensions.onCreateOrOnNewIntent
 import com.mmk.kmpnotifier.notification.PayloadData
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.dialogs.init
+import it.maicol07.gamerlogue.core.ACTION_SYNC_NOW
 import it.maicol07.gamerlogue.core.APP_LINK_HOST
 import it.maicol07.gamerlogue.core.appLinkDestination
 import it.maicol07.gamerlogue.core.notificationTarget
+import it.maicol07.gamerlogue.services.SyncScheduler
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
+import org.koin.android.ext.android.get
 
 // One pair per intent-filter in the manifest: the private-use scheme carries the callback in
 // host + path (`gamerlogue://auth/callback`), so it does not share the App Link's path.
@@ -76,9 +79,10 @@ class AppActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    // Set by the notifications the app shows itself, one of the web app's addresses (an App Link), or text another app
-    // shares.
+    // Set by the notifications the app shows itself, its launcher shortcuts, one of the web app's addresses (an App
+    // Link), or text another app shares.
     private fun captureDestination(intent: Intent) {
+        if (intent.action == ACTION_SYNC_NOW) get<SyncScheduler>().runNow()
         val data = intent.data
         val destination = when {
             intent.action == Intent.ACTION_SEND && intent.type == "text/plain" ->

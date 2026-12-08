@@ -18,6 +18,7 @@ import co.touchlab.kermit.Logger
 import it.maicol07.gamerlogue.auth.AuthHandler
 import it.maicol07.gamerlogue.auth.AuthTokenProvider
 import it.maicol07.gamerlogue.core.AppPreferences
+import it.maicol07.gamerlogue.core.AppShortcutsEffect
 import it.maicol07.gamerlogue.core.AppUpdate
 import it.maicol07.gamerlogue.core.ExceptionReporter
 import it.maicol07.gamerlogue.core.LibraryChange
@@ -35,6 +36,7 @@ import it.maicol07.gamerlogue.ui.components.layout.AppScaffold
 import it.maicol07.gamerlogue.ui.components.layout.GlobalExceptionBottomSheet
 import it.maicol07.gamerlogue.ui.navigation.AppNavDisplay
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
+import it.maicol07.gamerlogue.ui.navigation.TopLevelNavKeys
 import it.maicol07.gamerlogue.ui.navigation.rememberAppNavigationState
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
 import it.maicol07.gamerlogue.ui.theme.AppTheme
@@ -67,12 +69,17 @@ fun App(
             PushNotificationsHost()
             BackgroundSyncHost()
             ReminderHost()
-            // A tapped notification. The notifications list lives under the profile, where its bell is.
+            // A tapped notification or shortcut, or a link. A tab is selected rather than stacked; the
+            // notifications list lives under the profile, where its bell is.
             val currentOnDestinationConsume by rememberUpdatedState(onDestinationConsume)
             LaunchedEffect(openDestination) {
                 val destination = openDestination ?: return@LaunchedEffect
-                if (destination == RootNavTree.Notifications) navigationState.selectRoot(RootNavTree.Profile)
-                navigationState.backStack.add(destination)
+                if (destination in TopLevelNavKeys) {
+                    navigationState.selectRoot(destination)
+                } else {
+                    if (destination == RootNavTree.Notifications) navigationState.selectRoot(RootNavTree.Profile)
+                    navigationState.backStack.add(destination)
+                }
                 currentOnDestinationConsume()
             }
 
@@ -90,6 +97,7 @@ fun App(
                             GlobalErrorHost()
                             UpdateCheckHost()
                             ReviewPromptHost()
+                            AppShortcutsEffect()
                         }
                     }
                 }

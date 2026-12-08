@@ -40,6 +40,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.And
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.RefreshW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SearchOffW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.ShareW500Rounded
+import it.maicol07.gamerlogue.core.GameShortcutEffect
 import it.maicol07.gamerlogue.core.appLink
 import it.maicol07.gamerlogue.extensions.igdb.baseGameId
 import it.maicol07.gamerlogue.extensions.igdb.detailNavKey
@@ -76,6 +77,7 @@ fun GameDetailView(
     val viewModel = koinViewModel<GameDetailViewModel> { parametersOf(gameId) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val game = uiState.game
+    game?.let { GameShortcutEffect(it.detailNavKey) }
     var titleVisible by remember { mutableStateOf(true) }
 
     var addToLibraryBottomSheetOpen by remember { mutableStateOf(false) }

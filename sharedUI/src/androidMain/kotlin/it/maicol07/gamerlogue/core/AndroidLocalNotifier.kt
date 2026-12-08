@@ -127,14 +127,20 @@ fun canPostNotifications(context: Context): Boolean = Build.VERSION.SDK_INT < Bu
  * which doesn't count, so with one code the last would retarget them all.
  */
 fun openAppIntent(context: Context, target: NavKey, requestCode: Int): PendingIntent? {
-    val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
-    intent.putExtra(EXTRA_NAV_KEY, navKeyJson.encodeToString(PolymorphicSerializer(NavKey::class), target))
-        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    val intent = appIntent(context, target)?.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP) ?: return null
     val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     return PendingIntent.getActivity(context, requestCode, intent, flags)
 }
 
-/** The destination a notification's tap asks for; null when none, or when another app sent something else. */
+/** The launch intent, carrying [target] for [notificationTarget] to read back. */
+fun appIntent(context: Context, target: NavKey): Intent? = context.packageManager
+    .getLaunchIntentForPackage(context.packageName)
+    ?.putExtra(EXTRA_NAV_KEY, navKeyJson.encodeToString(PolymorphicSerializer(NavKey::class), target))
+
+/**
+ * The destination a notification's or a launcher shortcut's tap asks for; null when none, or when another app sent
+ * something else.
+ */
 fun Intent.notificationTarget(): NavKey? = getStringExtra(EXTRA_NAV_KEY)?.let {
     try {
         navKeyJson.decodeFromString(PolymorphicSerializer(NavKey::class), it)
