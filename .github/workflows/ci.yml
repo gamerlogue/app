@@ -152,7 +152,8 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           pattern: web-app
-          path: bundles
+          # A pattern matching a single artifact is extracted into `path` itself, not into a subfolder.
+          path: bundles/web-app
 
       - name: Package web app
         run: |
@@ -165,7 +166,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           pattern: android-debug-symbols
-          path: bundles
+          path: bundles/android-debug-symbols
 
       # One zip per flavor: R8 mapping and native symbols share file names across flavors
       - name: Package Android debug symbols
