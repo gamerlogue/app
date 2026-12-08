@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and lower. Keep in sync with data_extraction_rules.xml.
+     Only the user's preferences are worth restoring. Excluded:
+     - sync/: the baselines the syncs diff against; restored without the linked services' sessions they would
+       read as removals.
+     - app_webview/: the linked services' cookies, i.e. third-party sessions.
+     - native_auth_flow: an in-flight PKCE login, meaningless on another install.
+     - databases: WorkManager's, rebuilt by the app at start. -->
+<full-backup-content>
+    <exclude domain="file" path="sync/" />
+    <exclude domain="root" path="app_webview/" />
+    <exclude domain="sharedpref" path="native_auth_flow.xml" />
+    <exclude domain="database" path="." />
+</full-backup-content>
