@@ -1104,5 +1104,7 @@
     <string name="reminders__release_delayed">Release delayed to %1$s</string>
     <string name="reminders__release_earlier">Release moved up to %1$s</string>
     <string name="reminders__dlc">New content for %1$s, in your library</string>
+    <string name="shared_link__title">Shared link</string>
+    <string name="shared_link__not_found">No game found for this link. Gamerlogue recognizes links to its own pages and to the Steam, Epic, PlayStation and Xbox stores.</string>
     <string name="game__share">Share</string>
 </resources>

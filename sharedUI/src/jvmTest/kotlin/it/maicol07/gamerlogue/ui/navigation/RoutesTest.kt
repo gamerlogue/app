@@ -44,6 +44,7 @@ class RoutesTest : StringSpec({
 
     "screens that act as they open have no address" {
         RootNavTree.ServiceSync(ExternalService.STEAM, ServiceSyncAction.SYNC_LIBRARY).toPath().shouldBeNull()
+        RootNavTree.SharedLink("https://example.com").toPath().shouldBeNull()
         navKeyOfPath("/shared-link?text=x").shouldBeNull()
     }
 

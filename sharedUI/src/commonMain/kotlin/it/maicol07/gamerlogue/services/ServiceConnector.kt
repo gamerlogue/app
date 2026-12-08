@@ -185,7 +185,7 @@ internal fun apiProfile(
 abstract class ServiceConnector(
     val service: ExternalService,
     /** Host that identifies a logged-in page of this store. */
-    private val host: String,
+    val host: String,
     /** IGDB `external_games.external_game_source` id for this store. */
     val externalGameSource: Int,
     /** Template (with `{id}`) for the IGDB-indexed store URL, or null if this store has no mapping. */

@@ -76,10 +76,13 @@ class AppActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    // Set by the notifications the app shows itself, or one of the web app's addresses (an App Link).
+    // Set by the notifications the app shows itself, one of the web app's addresses (an App Link), or text another app
+    // shares.
     private fun captureDestination(intent: Intent) {
         val data = intent.data
         val destination = when {
+            intent.action == Intent.ACTION_SEND && intent.type == "text/plain" ->
+                intent.getStringExtra(Intent.EXTRA_TEXT)?.let { RootNavTree.SharedLink(it) }
             intent.action == Intent.ACTION_VIEW && data?.scheme == "https" && data.host == APP_LINK_HOST -> {
                 val query = data.encodedQuery?.let { "?$it" }.orEmpty()
                 appLinkDestination(data.encodedPath.orEmpty() + query, data.encodedFragment)
