@@ -136,6 +136,8 @@ jobs:
     name: Desktop Build (${{ matrix.os }})
     if: inputs.platform == 'all' || inputs.platform == 'desktop'
     runs-on: ${{ matrix.os }}
+    # The macOS runners are often unavailable: on non-release builds that must not fail the run.
+    continue-on-error: ${{ !inputs.release && matrix.os == 'macos-latest' }}
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
