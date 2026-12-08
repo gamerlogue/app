@@ -39,7 +39,7 @@ import it.maicol07.gamerlogue.core.AppRelease
 import it.maicol07.gamerlogue.extensions.displayTimestamp
 import it.maicol07.gamerlogue.ui.components.EmptyState
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
-import it.maicol07.gamerlogue.ui.components.social.HtmlText
+import it.maicol07.gamerlogue.ui.components.social.HtmlContent
 import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
 import it.maicol07.gamerlogue.ui.navigation.RootTree
 import it.maicol07.gamerlogue.ui.theme.Dimens
@@ -98,7 +98,7 @@ private fun ReleaseNotes(release: AppRelease) {
         displayTimestamp(release.publishedAt)?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
-        release.releaseNotes?.let { HtmlText(it, MaterialTheme.typography.bodyMedium) }
+        release.releaseNotes?.let { HtmlContent(it) }
             ?: Text(
                 stringResource(Res.string.updates__changelog_no_notes),
                 style = MaterialTheme.typography.bodyMedium,

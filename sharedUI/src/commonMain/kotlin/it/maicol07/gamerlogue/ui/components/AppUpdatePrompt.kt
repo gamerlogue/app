@@ -10,7 +10,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,7 +32,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Sys
 import it.maicol07.gamerlogue.core.AppUpdate
 import it.maicol07.gamerlogue.core.ExceptionReporter
 import it.maicol07.gamerlogue.core.safeRequest
-import it.maicol07.gamerlogue.ui.components.social.HtmlText
+import it.maicol07.gamerlogue.ui.components.social.HtmlContent
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -92,7 +91,7 @@ fun AppUpdateDialog(update: AppUpdate, onDismiss: () -> Unit) {
                     Text(stringResource(Res.string.updates__installing))
                     LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(vertical = Dimens.ScreenPadding))
                 }
-                update.releaseNotes?.let { HtmlText(it, MaterialTheme.typography.bodyMedium) }
+                update.releaseNotes?.let { HtmlContent(it) }
             }
         },
     )

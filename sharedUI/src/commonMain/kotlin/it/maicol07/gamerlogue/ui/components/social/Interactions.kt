@@ -130,14 +130,6 @@ fun MarkdownText(markdown: String, style: TextStyle, modifier: Modifier = Modifi
     RichText(state, style = style, modifier = modifier, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 }
 
-/** [html] as a server renders it, such as the release notes GitHub returns already converted. */
-@OptIn(ExperimentalRichTextApi::class)
-@Composable
-fun HtmlText(html: String, style: TextStyle, modifier: Modifier = Modifier, maxLines: Int = Int.MAX_VALUE) {
-    val state = remember(html) { RichTextState().setHtml(html) }
-    RichText(state, style = style, modifier = modifier, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
-}
-
 /**
  * [content], hidden behind a tap-to-reveal chip when it is marked as a [spoiler]; [key] is what it
  * shows, so another text starts hidden again. The chip fades into the content as the space grows.

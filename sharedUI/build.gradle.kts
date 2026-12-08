@@ -105,6 +105,7 @@ kotlin {
             implementation(libs.multiplatform.settings)
             implementation(libs.reorderable)
             implementation(libs.richeditor)
+            implementation(libs.ksoup.html)
             implementation(libs.emoji.compose.m3)
             implementation(libs.sketch)
             implementation(libs.sketchHttp)
