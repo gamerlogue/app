@@ -12,6 +12,8 @@ plugins {
     alias(libs.plugins.git.semantic.versioning) apply false
     alias(libs.plugins.git.semantic.versioning.base) apply false
     alias(libs.plugins.detekt) apply false
+    // Declared here so its kotlin-gradle-plugin-api doesn't shadow KGP's in the sharedUI script classpath.
+    alias(libs.plugins.koin.compiler) apply false
 }
 
 // Single SARIF for GitHub code scanning

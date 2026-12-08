@@ -529,7 +529,7 @@ fun Project.applyOkioJsTestWorkaround() {
                 }
                 jsTest {
                     dependencies {
-                        implementation(devNpm("node-polyfill-webpack-plugin", "^2.0.1"))
+                        npmDev("node-polyfill-webpack-plugin", "^2.0.1")
                     }
                 }
             }
