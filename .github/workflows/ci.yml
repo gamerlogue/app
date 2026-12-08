@@ -28,6 +28,12 @@ jobs:
   # Own workflow: the Android, desktop and web build matrix.
   build:
     name: Build
+    # Same skip as the checks: the release PR only adds the changelog to code built on main, and
+    # the release builds compile it again.
+    if: &not_release >-
+      github.head_ref != 'release/next' && !(github.event_name == 'push' && (
+        startsWith(github.event.head_commit.message, 'chore(release):') ||
+        (startsWith(github.event.head_commit.message, 'Merge pull request') && contains(github.event.head_commit.message, '/release/next'))))
     uses: ./.github/workflows/build.yml
     with:
       release: false
@@ -39,10 +45,7 @@ jobs:
   detekt:
     name: detekt
     # Same skip as gradle.yml@v2: not on the release PR nor on its merge.
-    if: >-
-      github.head_ref != 'release/next' && !(github.event_name == 'push' && (
-        startsWith(github.event.head_commit.message, 'chore(release):') ||
-        (startsWith(github.event.head_commit.message, 'Merge pull request') && contains(github.event.head_commit.message, '/release/next'))))
+    if: *not_release
     runs-on: ubuntu-latest
     permissions:
       contents: read
