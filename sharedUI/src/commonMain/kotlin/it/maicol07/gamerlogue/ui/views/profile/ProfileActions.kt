@@ -25,6 +25,7 @@ import gamerlogue.sharedui.generated.resources.profile__block_confirm_title
 import gamerlogue.sharedui.generated.resources.profile__blocked_users
 import gamerlogue.sharedui.generated.resources.profile__edit
 import gamerlogue.sharedui.generated.resources.profile__report
+import gamerlogue.sharedui.generated.resources.profile__share
 import gamerlogue.sharedui.generated.resources.profile__unblock
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.EditW500Rounded
@@ -42,9 +43,12 @@ internal fun SettingsAction(onClick: () -> Unit) = IconButton(onClick = onClick,
     Icon(Icons.SettingsW500Rounded, contentDescription = stringResource(Res.string.nav__settings))
 }
 
-/** The own profile's bar: notifications, edit, settings and a menu with the blocked users. */
+/**
+ * The own profile's bar: notifications, edit, settings and a menu with the blocked users and, where the platform can
+ * share, [onShare].
+ */
 @Composable
-internal fun SelfActions(onEdit: () -> Unit) {
+internal fun SelfActions(onEdit: () -> Unit, onShare: (() -> Unit)?) {
     val navigationState = LocalNavigationState.current
     NotificationsAction(navigationState)
     IconButton(onClick = onEdit, shapes = IconButtonDefaults.shapes()) {
@@ -52,13 +56,17 @@ internal fun SelfActions(onEdit: () -> Unit) {
     }
     SettingsAction { navigationState.backStack.add(RootNavTree.Settings) }
     OverflowMenu(
-        listOf(Res.string.profile__blocked_users to { navigationState.backStack.add(RootNavTree.BlockedUsers) })
+        listOfNotNull(
+            onShare?.let { Res.string.profile__share to it },
+            Res.string.profile__blocked_users to { navigationState.backStack.add(RootNavTree.BlockedUsers) },
+        )
     )
 }
 
-/** Another user's menu: block (after a confirmation) or unblock, and report. */
+/** Another user's menu: share where the platform can, block (after a confirmation) or unblock, and report. */
 @Composable
 internal fun OtherUserMenu(
+    onShare: (() -> Unit)?,
     blocked: Boolean,
     blockedByMe: Boolean,
     onBlock: () -> Unit,
@@ -71,7 +79,9 @@ internal fun OtherUserMenu(
         blockedByMe -> Res.string.profile__unblock to onUnblock
         else -> null
     }
-    OverflowMenu(listOfNotNull(blockEntry, Res.string.profile__report to onReport))
+    OverflowMenu(
+        listOfNotNull(onShare?.let { Res.string.profile__share to it }, blockEntry, Res.string.profile__report to onReport)
+    )
     if (confirmBlock) BlockConfirmDialog(onConfirm = onBlock, onDismiss = { confirmBlock = false })
 }
 

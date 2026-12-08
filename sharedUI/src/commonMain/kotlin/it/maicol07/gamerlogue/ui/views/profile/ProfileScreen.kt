@@ -33,9 +33,12 @@ import io.github.fopwoc.nav3ksp.annotation.Branch
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.LockW500Rounded
 import it.maicol07.gamerlogue.auth.AuthTokenProvider
+import it.maicol07.gamerlogue.core.appLink
 import it.maicol07.gamerlogue.data.InteractionTarget
 import it.maicol07.gamerlogue.data.User
 import it.maicol07.gamerlogue.extensions.navigationBarsSpacer
+import it.maicol07.gamerlogue.ui.components.imageviewer.isShareSupported
+import it.maicol07.gamerlogue.ui.components.imageviewer.rememberShareUrl
 import it.maicol07.gamerlogue.ui.components.layout.AppTopBar
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.social.ReportDialog
@@ -134,10 +137,16 @@ private fun ProfileTopBar(
 ) = AppTopBar(
     title = if (uiState.isSelf) stringResource(Res.string.nav__profile) else uiState.user?.displayName,
     actions = {
+        val share = rememberShareUrl()
+        // The profile's address, opened in the app where installed.
+        val shareProfile = uiState.user?.id?.takeIf { isShareSupported }?.let { id ->
+            { appLink(RootNavTree.UserProfile(id))?.let(share) ?: Unit }
+        }
         if (uiState.isSelf) {
-            SelfActions(onEdit)
+            SelfActions(onEdit, shareProfile)
         } else if (uiState.user != null || uiState.blocked) {
             OtherUserMenu(
+                onShare = shareProfile,
                 blocked = uiState.blocked,
                 blockedByMe = uiState.blockedByMe,
                 onBlock = viewModel::block,

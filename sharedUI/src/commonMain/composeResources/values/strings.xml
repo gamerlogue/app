@@ -1106,6 +1106,7 @@
     <string name="reminders__dlc">New content for %1$s, in your library</string>
     <string name="shared_link__title">Shared link</string>
     <string name="shared_link__not_found">No game found for this link. Gamerlogue recognizes links to its own pages and to the Steam, Epic, PlayStation and Xbox stores.</string>
+    <string name="profile__share">Share profile</string>
     <string name="game__share">Share</string>
     <string name="widget__upcoming_title">Upcoming releases</string>
     <string name="widget__playing_empty">No game in progress. The ones you mark as playing show up here.</string>
