@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_playing_label">In gioco</string>
+    <string name="widget_playing_description">I giochi a cui stai giocando</string>
+    <string name="widget_upcoming_label">Prossime uscite</string>
+    <string name="widget_upcoming_description">I giochi del tuo backlog non ancora usciti</string>
+</resources>

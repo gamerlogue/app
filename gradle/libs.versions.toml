@@ -12,6 +12,7 @@ compose-settings = "3.5.0"
 composeWebview = "1.9.1"
 playAppUpdate = "2.1.0"
 playReview = "2.0.2"
+glance = "1.2.0"
 countriesCore = "0.2.0"
 flagpackCompose = "1.0.0"
 git-semantic-versioning = "5.1.2"
@@ -78,6 +79,7 @@ androidx-uitest-junit4 = { module = "androidx.compose.ui:ui-test-junit4", versio
 androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "androidx-work" }
 play-app-update-ktx = { module = "com.google.android.play:app-update-ktx", version.ref = "playAppUpdate" }
 play-review-ktx = { module = "com.google.android.play:review-ktx", version.ref = "playReview" }
+androidx-glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }
 compose-animation = { module = "org.jetbrains.compose.animation:animation", version.ref = "compose-multiplatform" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-multiplatform" }
 compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "material3" }

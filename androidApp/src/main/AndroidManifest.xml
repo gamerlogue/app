@@ -99,6 +99,29 @@
         <meta-data
             android:name="it.maicol07.gamerlogue.FLAVOR"
             android:value="${flavor}" />
+        <!-- Home screen widgets (sharedUI's widgets/GameListWidget.kt). -->
+        <receiver
+            android:name=".widgets.PlayingWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_playing_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/playing_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widgets.UpcomingWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_upcoming_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/upcoming_widget_info" />
+        </receiver>
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"

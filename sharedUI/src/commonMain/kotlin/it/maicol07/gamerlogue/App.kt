@@ -69,7 +69,7 @@ fun App(
             PushNotificationsHost()
             BackgroundSyncHost()
             ReminderHost()
-            // A tapped notification or shortcut, or a link. A tab is selected rather than stacked; the
+            // A tapped notification, shortcut or widget, or a link. A tab is selected rather than stacked; the
             // notifications list lives under the profile, where its bell is.
             val currentOnDestinationConsume by rememberUpdatedState(onDestinationConsume)
             LaunchedEffect(openDestination) {

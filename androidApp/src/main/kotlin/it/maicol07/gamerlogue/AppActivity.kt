@@ -9,6 +9,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation3.runtime.NavKey
 import com.mmk.kmpnotifier.KMPNotifier
 import com.mmk.kmpnotifier.extensions.onCreateOrOnNewIntent
@@ -21,6 +22,8 @@ import it.maicol07.gamerlogue.core.appLinkDestination
 import it.maicol07.gamerlogue.core.notificationTarget
 import it.maicol07.gamerlogue.services.SyncScheduler
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
+import it.maicol07.gamerlogue.widgets.updateGameWidgets
+import kotlinx.coroutines.launch
 import org.koin.android.ext.android.get
 
 // One pair per intent-filter in the manifest: the private-use scheme carries the callback in
@@ -74,13 +77,19 @@ class AppActivity : AppCompatActivity() {
         captureDestination(intent)
     }
 
+    // What the user changed shows on the home screen once they are back to it.
+    override fun onStop() {
+        super.onStop()
+        lifecycleScope.launch { updateGameWidgets(applicationContext) }
+    }
+
     override fun onDestroy() {
         KMPNotifier.removeListener(notificationListener)
         super.onDestroy()
     }
 
-    // Set by the notifications the app shows itself, its launcher shortcuts, one of the web app's addresses (an App
-    // Link), or text another app shares.
+    // Set by the notifications the app shows itself, its launcher shortcuts and widgets, one of the web app's addresses
+    // (an App Link), or text another app shares.
     private fun captureDestination(intent: Intent) {
         if (intent.action == ACTION_SYNC_NOW) get<SyncScheduler>().runNow()
         val data = intent.data

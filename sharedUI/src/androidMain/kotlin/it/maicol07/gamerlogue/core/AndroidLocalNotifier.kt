@@ -138,8 +138,8 @@ fun appIntent(context: Context, target: NavKey): Intent? = context.packageManage
     ?.putExtra(EXTRA_NAV_KEY, navKeyJson.encodeToString(PolymorphicSerializer(NavKey::class), target))
 
 /**
- * The destination a notification's or a launcher shortcut's tap asks for; null when none, or when another app sent
- * something else.
+ * The destination a notification's, a launcher shortcut's or a widget's tap asks for; null when none, or when another
+ * app sent something else.
  */
 fun Intent.notificationTarget(): NavKey? = getStringExtra(EXTRA_NAV_KEY)?.let {
     try {

@@ -1115,4 +1115,9 @@
     <string name="shared_link__title">Link condiviso</string>
     <string name="shared_link__not_found">Nessun gioco trovato per questo link. Gamerlogue riconosce i link alle proprie pagine e agli store Steam, Epic, PlayStation e Xbox.</string>
     <string name="game__share">Condividi</string>
+    <string name="widget__upcoming_title">Prossime uscite</string>
+    <string name="widget__playing_empty">Nessun gioco in corso. Quelli che segni come in gioco compaiono qui.</string>
+    <string name="widget__upcoming_empty">Nessun gioco del tuo backlog ha una data di uscita futura.</string>
+    <string name="widget__signed_out">Accedi a Gamerlogue per vedere la tua libreria.</string>
+    <string name="widget__failed">Impossibile caricare la libreria. Tocca per aprire Gamerlogue.</string>
 </resources>

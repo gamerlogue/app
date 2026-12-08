@@ -1107,4 +1107,9 @@
     <string name="shared_link__title">Shared link</string>
     <string name="shared_link__not_found">No game found for this link. Gamerlogue recognizes links to its own pages and to the Steam, Epic, PlayStation and Xbox stores.</string>
     <string name="game__share">Share</string>
+    <string name="widget__upcoming_title">Upcoming releases</string>
+    <string name="widget__playing_empty">No game in progress. The ones you mark as playing show up here.</string>
+    <string name="widget__upcoming_empty">No game in your backlog has a release date ahead.</string>
+    <string name="widget__signed_out">Sign in to Gamerlogue to see your library.</string>
+    <string name="widget__failed">Your library could not be loaded. Tap to open Gamerlogue.</string>
 </resources>

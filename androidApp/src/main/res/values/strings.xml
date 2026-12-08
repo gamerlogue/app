@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="notification_channel_social">Social</string>
+    <!-- The widget picker reads these before the app runs, so they cannot be Compose Resources. -->
+    <string name="widget_playing_label">Playing</string>
+    <string name="widget_playing_description">The games you are playing</string>
+    <string name="widget_upcoming_label">Upcoming releases</string>
+    <string name="widget_upcoming_description">The games in your backlog still to come out</string>
 </resources>

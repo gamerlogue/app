@@ -162,6 +162,8 @@ kotlin {
             implementation(libs.koin.android)
             implementation(libs.play.app.update.ktx)
             implementation(libs.play.review.ktx)
+            // Home screen widgets.
+            implementation(libs.androidx.glance.appwidget)
         }
 
         jvmMain.dependencies {
