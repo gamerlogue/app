@@ -6,6 +6,7 @@ val appPackageName = project.findProperty("appPackageName").toString()
 plugins {
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.android.application)
+    alias(libs.plugins.androidx.baselineprofile)
     alias(libs.plugins.git.semantic.versioning)
     alias(libs.plugins.google.services) apply false
 }
@@ -124,8 +125,24 @@ if (!providers.gradleProperty("playStore").isPresent) {
     androidComponents.onVariants { it.sources.manifests.addStaticManifestFile("src/sideload/AndroidManifest.xml") }
 }
 
+// The variants the baseline profile plugin adds to profile the release build: signed with the debug key, so they
+// install where the release keystore is missing (it lives only in CI). Through the variant API: the plugin copies the
+// release signing config onto its build types after the DSL runs.
+androidComponents.onVariants { variant ->
+    val buildType = variant.buildType.orEmpty()
+    if (buildType.startsWith("nonMinified") || buildType.startsWith("benchmark")) {
+        variant.signingConfig.setConfig(android.signingConfigs.getByName("debug"))
+    }
+}
+
 kotlin {
     compilerOptions { jvmTarget.set(JvmTarget.JVM_21) }
+}
+
+// One profile for both flavors (they differ only in the icon), committed under src/main/generated.
+baselineProfile {
+    mergeIntoMain = true
+    automaticGenerationDuringBuild = false
 }
 
 // The strings are Compose Resources, which AGP's generateLocaleConfig does not see: the locale config Android 13+
@@ -168,6 +185,7 @@ androidComponents.onVariants { variant ->
 
 dependencies {
     implementation(project(":sharedUI"))
+    baselineProfile(project(":baselineprofile"))
     implementation(libs.androidx.activityCompose)
     // AppCompatDelegate.setApplicationLocales is the only way to apply a per-app language below
     // API 33; it requires an AppCompatActivity and an AppCompat-derived theme.
