@@ -75,7 +75,7 @@ fun GameDetailView(
     var addToListSheetOpen by remember { mutableStateOf(false) }
     var confirmRemoval by remember { mutableStateOf<GameLibraryStatus?>(null) }
     // Toggling the current status off deletes the entry: one with a review asks first.
-    val toggleStatus = { status: GameLibraryStatus ->
+    val toggleStatus: (GameLibraryStatus) -> Unit = { status ->
         val entry = uiState.libraryEntry
         if (entry?.status == status && entry.hasReview) confirmRemoval = status else viewModel.toggleStatus(status)
     }

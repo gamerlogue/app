@@ -149,7 +149,7 @@ internal fun GameMedia(game: Game) {
                 videos[i],
                 game,
                 onPlay = { videoId ->
-                    runCatching { uriHandler.openUri("https://www.youtube.com/watch?v=$videoId") }
+                    val _ = runCatching { uriHandler.openUri("https://www.youtube.com/watch?v=$videoId") }
                 },
                 modifier = itemModifier,
             )
@@ -285,7 +285,7 @@ private fun WebsitesSection(titleRes: StringResource, icon: ImageVector, website
             onClick = { website ->
                 val url = website.url
                 val formattedUrl = if (url.startsWith("http://") || url.startsWith("https://")) url else "https://$url"
-                runCatching { uriHandler.openUri(formattedUrl) }
+                val _ = runCatching { uriHandler.openUri(formattedUrl) }
             },
             buttonText = { website -> websiteInfo(website.url).label },
             buttonIcon = { website -> websiteInfo(website.url).icon },

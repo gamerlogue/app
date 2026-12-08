@@ -168,7 +168,7 @@ fun ServiceSyncView(
 ) {
     val navigationState = LocalNavigationState.current
     val onFinish: () -> Unit = { navigationState.backStack.removeLastOrNull() }
-    val navigateToImportPreview = { importService: ExternalService, mode: ImportMode ->
+    val navigateToImportPreview: (ExternalService, ImportMode) -> Unit = { importService, mode ->
         navigationState.backStack.removeLastOrNull()
         navigationState.backStack.add(RootNavTree.LibraryImportPreview(importService, mode))
     }
