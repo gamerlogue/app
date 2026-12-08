@@ -75,6 +75,8 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+    secrets:
+      gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
     with:
       # Repo variable PRERELEASE=true: the next merged release PR is a pre-release (Play: beta).
       prerelease: ${{ vars.PRERELEASE == 'true' }}
