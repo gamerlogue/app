@@ -3,11 +3,11 @@ package it.maicol07.gamerlogue.extensions.igdb
 import at.released.igdbclient.model.Artwork
 import at.released.igdbclient.model.Game
 import at.released.igdbclient.model.GameCategoryEnum
+import it.maicol07.gamerlogue.ui.components.RatingScale
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import it.maicol07.gamerlogue.ui.components.RatingScale
 import kotlin.time.Clock
 import kotlin.time.Instant
 
