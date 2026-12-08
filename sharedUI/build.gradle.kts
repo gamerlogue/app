@@ -161,6 +161,7 @@ kotlin {
             implementation(libs.androidx.work.runtime)
             implementation(libs.koin.android)
             implementation(libs.play.app.update.ktx)
+            implementation(libs.play.review.ktx)
         }
 
         jvmMain.dependencies {

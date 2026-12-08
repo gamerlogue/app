@@ -24,7 +24,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import org.koin.compose.koinInject
 import kotlin.coroutines.resume
 
-private const val PLAY_STORE_PACKAGE = "com.android.vending"
+internal const val PLAY_STORE_PACKAGE = "com.android.vending"
 private const val APK_MIME_TYPE = "application/vnd.android.package-archive"
 
 /** Set by androidApp from its product flavor, whose APK is the one to download. */
@@ -44,7 +44,7 @@ actual fun rememberAppUpdater(): AppUpdater? {
     }
 }
 
-private fun Context.installer(): String? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+internal fun Context.installer(): String? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
     packageManager.getInstallSourceInfo(packageName).installingPackageName
 } else {
     @Suppress("DEPRECATION")

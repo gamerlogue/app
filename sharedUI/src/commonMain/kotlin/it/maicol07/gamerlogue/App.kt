@@ -20,8 +20,11 @@ import it.maicol07.gamerlogue.auth.AuthTokenProvider
 import it.maicol07.gamerlogue.core.AppPreferences
 import it.maicol07.gamerlogue.core.AppUpdate
 import it.maicol07.gamerlogue.core.ExceptionReporter
+import it.maicol07.gamerlogue.core.LibraryChange
+import it.maicol07.gamerlogue.core.LibraryChanges
 import it.maicol07.gamerlogue.core.PushNotifications
 import it.maicol07.gamerlogue.core.rememberAppUpdater
+import it.maicol07.gamerlogue.core.rememberInAppReview
 import it.maicol07.gamerlogue.di.KoinApp
 import it.maicol07.gamerlogue.services.ReminderScheduler
 import it.maicol07.gamerlogue.services.Reminders
@@ -35,6 +38,8 @@ import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
 import it.maicol07.gamerlogue.ui.navigation.rememberAppNavigationState
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
 import it.maicol07.gamerlogue.ui.theme.AppTheme
+import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
+import kotlinx.coroutines.flow.filter
 import org.koin.compose.KoinApplication
 import org.koin.compose.koinInject
 import org.koin.plugin.module.dsl.koinConfiguration
@@ -84,6 +89,7 @@ fun App(
 
                             GlobalErrorHost()
                             UpdateCheckHost()
+                            ReviewPromptHost()
                         }
                     }
                 }
@@ -142,6 +148,19 @@ private fun UpdateCheckHost() {
         opened = update
     }
     opened?.let { AppUpdateDialog(it, onDismiss = { opened = null }) }
+}
+
+// A game just completed is when a rating is most likely positive. No throttling of our own: the store's quota
+// already shows the prompt rarely, and ignores the call otherwise.
+@Composable
+private fun ReviewPromptHost() {
+    val requestReview = rememberInAppReview() ?: return
+    val libraryChanges = koinInject<LibraryChanges>()
+    LaunchedEffect(requestReview, libraryChanges) {
+        libraryChanges.changes
+            .filter { it == LibraryChange.Saved(GameLibraryStatus.COMPLETED) }
+            .collect { requestReview() }
+    }
 }
 
 @Composable
