@@ -1,5 +1,11 @@
-package it.maicol07.gamerlogue.ui.views.settings
+package it.maicol07.gamerlogue.ui.views.settings.categories
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -13,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alorma.compose.settings.ui.expressive.SettingsMenuLink
 import com.alorma.compose.settings.ui.expressive.SettingsSwitch
@@ -27,6 +34,7 @@ import gamerlogue.sharedui.generated.resources.updates__current_version
 import gamerlogue.sharedui.generated.resources.updates__prereleases
 import gamerlogue.sharedui.generated.resources.updates__prereleases_summary
 import gamerlogue.sharedui.generated.resources.updates__up_to_date
+import io.github.fopwoc.nav3ksp.annotation.Branch
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.KeyboardArrowRightW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.NewsstandW500Rounded
@@ -36,32 +44,38 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Sys
 import it.maicol07.gamerlogue.BuildConfig
 import it.maicol07.gamerlogue.core.AppPreferences
 import it.maicol07.gamerlogue.core.AppUpdate
-import it.maicol07.gamerlogue.core.AppUpdater
 import it.maicol07.gamerlogue.core.ExceptionReporter
+import it.maicol07.gamerlogue.core.rememberAppUpdater
 import it.maicol07.gamerlogue.core.safeRequest
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
 import it.maicol07.gamerlogue.ui.components.AppUpdateDialog
 import it.maicol07.gamerlogue.ui.components.SectionIcon
 import it.maicol07.gamerlogue.ui.components.layout.LocalAppSnackbar
+import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
+import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
+import it.maicol07.gamerlogue.ui.navigation.RootTree
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
-import it.maicol07.gamerlogue.ui.views.settings.components.SettingsGroupHeader
+import it.maicol07.gamerlogue.ui.theme.Dimens
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 /**
  * The on-demand update check with the running version, the toggle of the one at startup, the release channel and
- * the changelog. Only the changelog where the app cannot update itself ([updater] null): the web is always
- * current, and a desktop build run from Gradle is not the packaged app.
+ * the changelog. Only the changelog where the app cannot update itself (no updater): the web is always current,
+ * and a desktop build run from Gradle is not the packaged app.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Branch(RootTree::class, metadata = DetailPaneMetadata::class)
 @Composable
-internal fun UpdatesGroup(updater: AppUpdater?) {
+fun UpdateSettingsView() {
+    // Injected in the body: nav3ksp turns @Branch parameters into nav key properties.
     val preferences = koinInject<AppPreferences>()
     val reporter = koinInject<ExceptionReporter>()
+    val updater = rememberAppUpdater()
     val backStack = LocalNavigationState.current.backStack
     val snackbar = LocalAppSnackbar.current
     val scope = rememberCoroutineScope()
@@ -151,9 +165,20 @@ internal fun UpdatesGroup(updater: AppUpdater?) {
         }
     }
 
-    SettingsGroupHeader(stringResource(Res.string.settings__group_updates))
-    SegmentedListLayout {
-        entries.forEachIndexed { index, entry -> entry(ListItemDefaults.expressiveSegmentedShapes(index, entries.size)) }
+    ScreenScaffold(title = Res.string.settings__group_updates) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(Dimens.ScreenPadding)
+        ) {
+            SegmentedListLayout {
+                entries.forEachIndexed { index, entry ->
+                    entry(ListItemDefaults.expressiveSegmentedShapes(index, entries.size))
+                }
+            }
+        }
     }
     found?.let { AppUpdateDialog(it, onDismiss = { found = null }) }
 }

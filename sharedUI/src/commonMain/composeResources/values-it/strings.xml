@@ -311,6 +311,7 @@
     <string name="settings__group_app">App</string>
     <string name="settings__group_account">Account</string>
     <string name="settings__group_updates">Aggiornamenti</string>
+    <string name="settings__updates_summary">Controllo aggiornamenti, canale di rilascio e novità</string>
     <string name="updates__check">Controlla aggiornamenti</string>
     <string name="updates__current_version">Versione attuale: %1$s</string>
     <string name="updates__check_on_start">Controlla all'avvio</string>

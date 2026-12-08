@@ -313,6 +313,7 @@
     <string name="settings__group_app">App</string>
     <string name="settings__group_account">Account</string>
     <string name="settings__group_updates">Updates</string>
+    <string name="settings__updates_summary">Check for updates, release channel and what's new</string>
     <string name="updates__check">Check for updates</string>
     <string name="updates__current_version">Current version: %1$s</string>
     <string name="updates__check_on_start">Check at startup</string>

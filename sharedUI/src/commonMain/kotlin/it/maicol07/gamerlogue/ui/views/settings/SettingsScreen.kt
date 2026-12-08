@@ -43,12 +43,14 @@ import gamerlogue.sharedui.generated.resources.settings__appearance_summary
 import gamerlogue.sharedui.generated.resources.settings__group_account
 import gamerlogue.sharedui.generated.resources.settings__group_advanced
 import gamerlogue.sharedui.generated.resources.settings__group_app
+import gamerlogue.sharedui.generated.resources.settings__group_updates
 import gamerlogue.sharedui.generated.resources.settings__linked_services
 import gamerlogue.sharedui.generated.resources.settings__linked_services_summary
 import gamerlogue.sharedui.generated.resources.settings__notifications
 import gamerlogue.sharedui.generated.resources.settings__notifications_summary
 import gamerlogue.sharedui.generated.resources.settings__server
 import gamerlogue.sharedui.generated.resources.settings__server_summary
+import gamerlogue.sharedui.generated.resources.settings__updates_summary
 import io.github.fopwoc.nav3ksp.annotation.Branch
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.DeleteW500Rounded
@@ -59,7 +61,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Lin
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.LogoutW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.NotificationsW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PaletteW500Rounded
-import it.maicol07.gamerlogue.core.rememberAppUpdater
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SystemUpdateW500Rounded
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
 import it.maicol07.gamerlogue.services.Reminders
@@ -109,7 +111,6 @@ fun SettingsView(
     val scope = rememberCoroutineScope()
     // Only where the app notifies (not the browser): the screen is about notifications.
     val notificationsSupported = koinInject<Reminders>().isSupported
-    val updater = rememberAppUpdater()
     val groups = listOf(
         SettingsGroup(
             Res.string.settings__group_app,
@@ -140,6 +141,15 @@ fun SettingsView(
                     colors.tertiaryContainer,
                     colors.onTertiaryContainer,
                     { backStack.add(RootNavTree.LinkedServices) },
+                ),
+                SettingsEntry(
+                    Res.string.settings__group_updates,
+                    Res.string.settings__updates_summary,
+                    Icons.SystemUpdateW500Rounded,
+                    MaterialShapes.Gem,
+                    colors.primaryContainer,
+                    colors.onPrimaryContainer,
+                    { backStack.add(RootNavTree.UpdateSettings) },
                 ),
             )
         ),
@@ -184,7 +194,6 @@ fun SettingsView(
                     group.entries.forEachIndexed { index, entry -> SettingsEntryItem(entry, index, group.entries.size) }
                 }
             }
-            UpdatesGroup(updater)
         }
     }
 
