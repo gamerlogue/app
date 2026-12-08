@@ -1,0 +1,11 @@
+<!doctype html>
+<!-- GitHub Pages serves this for any path with no file, as the app has no server to fall back to index.html: the path
+     goes on to the app as its fragment, the form of every address in the web app (/game/1942 → /#/game/1942, an
+     App Link opened where the Android app is not installed). -->
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <title>Gamerlogue</title>
+        <script>location.replace('/#' + location.pathname + location.search);</script>
+    </head>
+</html>

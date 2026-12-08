@@ -35,6 +35,7 @@ import it.maicol07.gamerlogue.ui.components.AppUpdateDialog
 import it.maicol07.gamerlogue.ui.components.layout.AppScaffold
 import it.maicol07.gamerlogue.ui.components.layout.GlobalExceptionBottomSheet
 import it.maicol07.gamerlogue.ui.navigation.AppNavDisplay
+import it.maicol07.gamerlogue.ui.navigation.BrowserHistoryEffect
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
 import it.maicol07.gamerlogue.ui.navigation.TopLevelNavKeys
 import it.maicol07.gamerlogue.ui.navigation.rememberAppNavigationState
@@ -82,6 +83,7 @@ fun App(
                 }
                 currentOnDestinationConsume()
             }
+            BrowserHistoryEffect(navigationState)
 
             // Compose resources read the platform locale during composition, so an in-app language
             // change is only picked up by composing the tree again. Keyed here rather than higher up

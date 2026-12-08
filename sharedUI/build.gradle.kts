@@ -183,6 +183,8 @@ kotlin {
         webMain.dependencies {
             implementation(libs.ktor.client.js)
             implementation(libs.skiko.skottie)
+            // Browser history and address bar bound to the navigation (BrowserHistory.web.kt).
+            implementation(libs.navigation3.browser)
         }
     }
 
