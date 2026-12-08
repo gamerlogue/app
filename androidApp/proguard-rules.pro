@@ -37,6 +37,9 @@
 -dontwarn org.openjsse.**
 -dontwarn org.slf4j.impl.StaticLoggerBinder
 
+# Play review-ktx references a play-services-basement annotation that is not on the classpath.
+-dontwarn com.google.android.gms.common.annotation.NoNullnessRewrite
+
 -keep class kotlin.jvm.internal.StringCompanionObject {
     public static ** INSTANCE;
 }
