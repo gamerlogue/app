@@ -325,7 +325,7 @@
     <string name="updates__prereleases_summary">Build beta, negli aggiornamenti e nelle novità</string>
     <string name="settings__changelog">Novità</string>
     <string name="settings__changelog_summary">Note di rilascio di questa versione e delle precedenti</string>
-    <string name="updates__changelog_current">Attuale</string>
+    <string name="updates__changelog_current">Installata</string>
     <string name="updates__changelog_prerelease">Pre-release</string>
     <string name="updates__changelog_no_notes">Questa versione non ha note di rilascio.</string>
     <string name="updates__changelog_empty">Nessuna versione</string>

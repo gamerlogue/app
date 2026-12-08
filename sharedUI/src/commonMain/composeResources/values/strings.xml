@@ -327,7 +327,7 @@
     <string name="updates__prereleases_summary">Beta builds, in updates and in the changelog</string>
     <string name="settings__changelog">What's new</string>
     <string name="settings__changelog_summary">Release notes of this version and the previous ones</string>
-    <string name="updates__changelog_current">Current</string>
+    <string name="updates__changelog_current">Installed</string>
     <string name="updates__changelog_prerelease">Pre-release</string>
     <string name="updates__changelog_no_notes">This release has no notes.</string>
     <string name="updates__changelog_empty">No release yet</string>

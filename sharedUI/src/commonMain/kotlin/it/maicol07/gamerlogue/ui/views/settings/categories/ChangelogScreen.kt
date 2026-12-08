@@ -1,8 +1,8 @@
 package it.maicol07.gamerlogue.ui.views.settings.categories
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,19 +11,22 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Badge
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.settings__changelog
@@ -37,16 +40,19 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.HistoryW500Rounded
 import it.maicol07.gamerlogue.core.AppRelease
 import it.maicol07.gamerlogue.extensions.displayTimestamp
+import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
+import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
 import it.maicol07.gamerlogue.ui.components.EmptyState
+import it.maicol07.gamerlogue.ui.components.layout.ExpandArrow
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
+import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
+import it.maicol07.gamerlogue.ui.components.layout.rememberCollapsibleHeaderShapes
 import it.maicol07.gamerlogue.ui.components.social.HtmlContent
 import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
 import it.maicol07.gamerlogue.ui.navigation.RootTree
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-
-private val TagPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
 
 /** What changed in the running version and in the ones before it, as published with each release. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -70,49 +76,62 @@ fun ChangelogView() {
             else -> LazyColumn(
                 Modifier.fillMaxSize().navigationBarsPadding(),
                 contentPadding = PaddingValues(Dimens.ScreenPadding),
-                verticalArrangement = Arrangement.spacedBy(Dimens.SectionGap),
+                verticalArrangement = Arrangement.spacedBy(Dimens.ItemGap),
             ) {
                 items(uiState.releases, key = AppRelease::tagName) { release ->
-                    ReleaseNotes(release)
-                    HorizontalDivider(Modifier.padding(top = Dimens.SectionGap))
+                    // The newest release is the one the user came to read, so it starts open.
+                    ReleaseSection(release, startOpen = release == uiState.releases.first())
                 }
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * One release, like a linked service's row: the segment with its version, which opens onto the segment with its
+ * notes. [startOpen] is only the first state, so collapsing the newest release keeps it collapsed.
+ */
 @Composable
-private fun ReleaseNotes(release: AppRelease) {
-    val colors = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(Dimens.ItemGap)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.ItemGap)) {
-            Text(release.tagName, style = MaterialTheme.typography.titleMediumEmphasized)
-            if (release.isCurrent) {
-                ReleaseTag(stringResource(Res.string.updates__changelog_current), colors.primaryContainer, colors.onPrimaryContainer)
-            }
-            if (release.prerelease) {
-                ReleaseTag(stringResource(Res.string.updates__changelog_prerelease), colors.tertiaryContainer, colors.onTertiaryContainer)
-            }
-        }
-        displayTimestamp(release.publishedAt)?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-        }
-        release.releaseNotes?.let { HtmlContent(it) }
-            ?: Text(
-                stringResource(Res.string.updates__changelog_no_notes),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant,
-            )
+private fun ReleaseSection(release: AppRelease, startOpen: Boolean) {
+    var expanded by rememberSaveable(release.tagName) { mutableStateOf(startOpen) }
+    SegmentedListLayout(Modifier.fillMaxWidth()) {
+        ReleaseHeader(release, expanded, rememberCollapsibleHeaderShapes(expanded)) { expanded = !expanded }
+        AnimatedVisibility(expanded) { ReleaseNotes(release) }
     }
 }
 
-/** A non-interactive label beside the version, for what sets that release apart. */
+/** The release's own segment: version, badges, publication date and the arrow that opens its notes. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ReleaseTag(text: String, container: Color, content: Color) = Surface(
-    color = container,
-    contentColor = content,
-    shape = MaterialTheme.shapes.small,
+private fun ReleaseHeader(
+    release: AppRelease,
+    expanded: Boolean,
+    shapes: ListItemShapes,
+    onToggle: () -> Unit,
+) = SegmentedListItem(
+    onClick = onToggle,
+    shapes = shapes,
+    colors = ListItemDefaults.expressiveSegmentedColors(),
+    supportingContent = displayTimestamp(release.publishedAt)?.let { { Text(it) } },
+    trailingContent = { ExpandArrow(expanded, Modifier) },
 ) {
-    Text(text, Modifier.padding(TagPadding), style = MaterialTheme.typography.labelSmall)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.ItemGap)) {
+        Text(release.tagName, style = MaterialTheme.typography.titleMedium)
+        if (release.isCurrent) Badge { Text(stringResource(Res.string.updates__changelog_current)) }
+        if (release.prerelease) Badge { Text(stringResource(Res.string.updates__changelog_prerelease)) }
+    }
+}
+
+/** The notes of a release, as the second segment of its group. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ReleaseNotes(release: AppRelease) = SegmentedListItem(
+    shapes = ListItemDefaults.expressiveSegmentedShapes(index = 1, count = 2),
+    colors = ListItemDefaults.expressiveSegmentedColors(),
+) {
+    release.releaseNotes?.let { HtmlContent(it) }
+        ?: Text(
+            stringResource(Res.string.updates__changelog_no_notes),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
 }
