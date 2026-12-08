@@ -13,6 +13,10 @@ on:
         description: Signed Android release build instead of the debug one
         type: boolean
         required: true
+      platform:
+        description: Platform to build (android, desktop or web), all of them by default
+        type: string
+        default: all
 
 permissions:
   contents: read
@@ -28,6 +32,7 @@ jobs:
   # ----------------------------------------------------------------
   android_build:
     name: Android Build
+    if: inputs.platform == 'all' || inputs.platform == 'android'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -127,6 +132,7 @@ jobs:
   # ----------------------------------------------------------------
   desktop_build:
     name: Desktop Build (${{ matrix.os }})
+    if: inputs.platform == 'all' || inputs.platform == 'desktop'
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -187,6 +193,7 @@ jobs:
   # ----------------------------------------------------------------
   web_build:
     name: Web Build
+    if: inputs.platform == 'all' || inputs.platform == 'web'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code

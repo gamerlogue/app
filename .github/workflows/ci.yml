@@ -80,21 +80,46 @@ jobs:
       prerelease: ${{ vars.PRERELEASE == 'true' }}
     # No bump: the app versions come from the git tags (gitSemVer).
 
-  release_build:
-    name: Release build
+  # One call per platform: a reusable workflow is a single need, so with one call the Play and Pages
+  # publishing waited for the slowest build (web) too.
+  # !cancelled(): otherwise the checks skipped on the release merge skip these jobs too.
+  release_build_android:
+    name: Release build (Android)
     needs: release
-    # !cancelled(): otherwise the checks skipped on the release merge skip this job too.
     if: ${{ !cancelled() && needs.release.outputs.tag }}
     uses: ./.github/workflows/build.yml
     with:
       ref: ${{ needs.release.outputs.tag }}
       release: true
+      platform: android
+    secrets: inherit
+
+  release_build_desktop:
+    name: Release build (desktop)
+    needs: release
+    if: ${{ !cancelled() && needs.release.outputs.tag }}
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ needs.release.outputs.tag }}
+      release: true
+      platform: desktop
+    secrets: inherit
+
+  release_build_web:
+    name: Release build (web)
+    needs: release
+    if: ${{ !cancelled() && needs.release.outputs.tag }}
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ needs.release.outputs.tag }}
+      release: true
+      platform: web
     secrets: inherit
 
   # Also uploads what was built when another platform failed
   release_assets:
     name: Upload Release Assets
-    needs: [release, release_build]
+    needs: [release, release_build_android, release_build_desktop, release_build_web]
     if: ${{ !cancelled() && needs.release.outputs.tag }}
     permissions:
       contents: write
@@ -156,7 +181,7 @@ jobs:
 
   deploy_web:
     name: Deploy to GitHub Pages
-    needs: [release, release_build]
+    needs: [release, release_build_web]
     if: ${{ !cancelled() && needs.release.outputs.tag }}
     permissions:
       pages: write
@@ -189,7 +214,7 @@ jobs:
   # production) and PLAY_STORE_STATUS (default completed; `draft` while the Play app is still a draft).
   publish_play_store:
     name: Publish to Play Store
-    needs: [release, release_build]
+    needs: [release, release_build_android]
     if: ${{ !cancelled() && needs.release.outputs.tag }}
     runs-on: ubuntu-latest
     env:
