@@ -1,5 +1,486 @@
 # Changelog
 
+<a name="0.10.0"></a>
+## [0.10.0](https://github.com/gamerlogue/app/compare/0.9.0...0.10.0)
+
+> Released on December 08, 2026
+
+### ✨ Features
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/659f24f209f8cefb5e47edf8f05459dea69ab1df"><code>659f24f</code></a> <b>game:</b> 💄 put the time-to-beat source toggle in the header, with logos</summary>
+
+  > The IGDB/HowLongToBeat toggle sat on its own row and read as a page filter:
+  > it now trails the section title, wrapping below it when both don't fit,
+  > and each button shows its source's logo. HowLongToBeat is shortened to
+  > HLTB so the toggle fits next to the title on a phone.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/ddfcbf0ac1c387c13adbd4308650cdef3258f7c7"><code>ddfcbf0</code></a> <b>game:</b> ✨ remember the chosen time-to-beat source</summary>
+
+  > The toggle reset to IGDB on every game page; the last pick is now stored
+  > and shown first, falling back to the other source when a game lacks its
+  > times without changing the stored choice.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/53759653463aaf55eee578b6299f6d989e4e54da"><code>5375965</code></a> <b>import:</b> ✨ show save progress and keep the screen on while importing</summary>
+
+  > Confirming an import saved hundreds of games behind a spinner in the button,
+  > with the screen free to turn off and back navigation silently cancelling it.
+  > The save loops now report progress, shown as "Saved N of M" over a full-screen
+  > indicator that keeps the screen on, and leaving mid-save asks first, from the
+  > top bar too.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/8e8113991e3fbd9c7bc0a4c6e76433e9a8bcfc19"><code>8e81139</code></a> <b>sync:</b> ✨ import the Stash library in the background</summary>
+
+  > Stash has no write surface, so its library could only be imported by hand.
+  > A tracker without a status write now syncs its library one way: the row
+  > becomes an "Import library" toggle, the first run is the reviewed preview,
+  > and later runs pull only what changed on the tracker. Changes made in
+  > Gamerlogue stay put; keeping Gamerlogue's side of a conflict records it so
+  > it isn't asked again. Paused games are left alone, as Stash has no such
+  > status.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/66dc3e2c18d92277aecb237c08e24d54503166dd"><code>66dc3e2</code></a> <b>library:</b> ✨ store the played time in minutes</summary>
+
+  > Services report play time in minutes, and whole hours lost what they
+  > imported. played_time is now stored in minutes; the app still shows and
+  > filters whole hours, and an entry edited without touching its time keeps
+  > its exact minutes.
+  >
+  > The server still holds the hours saved before: they need a one-off ×60
+  > migration there (see docs/CONTRACTS.md) before this ships.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/983d6ed2b6efc4d9c428d2b2805db1f2d41aae45"><code>983d6ed</code></a> <b>sync:</b> ✨ import play time, platforms and dates from linked services</summary>
+
+  > Service refs can now carry play time, completion level, platforms and
+  > start/finish days. Imports and syncs copy them in one save per entry:
+  > the play time when the service's is higher, the rest only where
+  > Gamerlogue has none, so nothing set here is replaced. Platform names are
+  > matched against the game's own IGDB platforms; an ambiguous name is
+  > dropped.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/53b585227d468ef308ce5a383ec8c96837fef4aa"><code>53b5852</code></a> <b>sync:</b> ✨ sync the completion level with trackers</summary>
+
+  > Trackers that store completion levels merge them three-way against a
+  > baseline kept with the library sync: the side that changed wins, and
+  > when both did (or on a first sync) the higher level does, so there is
+  > nothing to settle by hand. A level the tracker lacks compares as the
+  > next lower one. Pushes go out through the status write.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/a5eddafd206cd2ef4c46ff584ece50bc401ec07d"><code>a5eddaf</code></a> <b>sync:</b> ✨ send play time and dates the trackers lack</summary>
+
+  > Trackers declare which metadata their status write takes. The sync sends
+  > Gamerlogue's play time when higher and the days the tracker has none of,
+  > by the same rules as the import, so a value sent reads back equal and is
+  > never sent twice. A game's changes go out as one write.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/61d40556088cab678e7f9dcd671b59b2e54f1ed4"><code>61d4055</code></a> <b>sync:</b> ✨ read the Steam play time</summary>
+
+  > GetOwnedGames already returns playtime_forever, in minutes.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/dbc665759c17a2c5cbdae2cb5862f15005ecb421"><code>dbc6657</code></a> <b>sync:</b> ✨ sync Infinite Backlog completion, platform and play time</summary>
+
+  > The completion level (campaignCompleted / completed) syncs both ways,
+  > the platform is read as the IGDB id the site stores, and the play time
+  > (in minutes) is read and written when the user sets it by hand; a synced
+  > or play-log time stays the site's.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/835dabde813fa8bf6e30d8e1a3104aab781a5a21"><code>835dabd</code></a> <b>sync:</b> ✨ sync the Backloggery completion level and read platforms</summary>
+
+  > Beaten and Completed map to the story and 100%, both ways. Platform
+  > names are read for matching.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/3142ae98c8bd292913ad8261e6f70028e52c8bea"><code>3142ae9</code></a> <b>sync:</b> ✨ sync HowLongToBeat completion, play time, dates and platform</summary>
+
+  > Read from the list entry: the level is the highest single-player slot
+  > with a time, the play time is the total or else the longest slot.
+  > Written through the edit form: the level's slot takes the time and the
+  > slots above it clear. A level with no time to log it under is skipped
+  > with a reason.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/8350b27f2a9111e178e46ae80b7f87a9b542641b"><code>8350b27</code></a> <b>sync:</b> ✨ sync Backloggd play time and completion through its logs</summary>
+
+  > Each logged game's log gives its platform, play time, days and the
+  > mastered flag (100%), read two at a time with a retry when the site
+  > throttles. Play time and completion are written as the log editor saves
+  > them; a game with no playthrough gets one, which changes no shelf,
+  > status or activity.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/181ed68267e5c9a35e4f52d17ee1c5d6467cef17"><code>181ed68</code></a> <b>sync:</b> ✨ read Grouvee playthroughs</summary>
+
+  > The furthest level reached, the time summed over the playthroughs, the
+  > first start and last finish, and their platforms. Not written: starting
+  > a playthrough puts the game on the Playing shelf and posts an activity.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/b67ca1c0d0af88ec631583edab29277a6a1d484c"><code>b67ca1c</code></a> <b>updates:</b> ✨ find and install app updates</summary>
+
+  > A Play install checks Google Play's in-app updates (immediate flow).
+  > Everything else compares the git version, now in BuildConfig.APP_VERSION,
+  > with the newest GitHub release, pre-releases included: a sideloaded APK
+  > downloads its flavor's APK and opens the installer; the packaged desktop app
+  > downloads its OS installer, installs it unattended and reopens itself. The
+  > web app has nothing to update.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/5ee54cb1310f0ffbe99463a06af5898bc6eec2fd"><code>5ee54cb</code></a> <b>settings:</b> ✨ ask to update at startup and add an updates section</summary>
+
+  > At startup a newer GitHub release opens a dialog with its release notes,
+  > rendered from Markdown, and installs only if the user confirms; a Play update
+  > goes straight to Play's own update screen, which already asks. Settings gain
+  > an Updates section with the running version, an on-demand check and a toggle
+  > for the one at startup.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/35cf9d0088ee3cd4839bb2edb740c9124be9ffcd"><code>35cf9d0</code></a> <b>sync:</b> ✨ tell a browser check apart from a lost sign-in</summary>
+
+  > A Cloudflare check the background WebView can't pass used to fail the sync
+  > as login-required, asking to sign in again to services like Stash that
+  > have no sign-in. It now fails as CHECK_REQUIRED: its own result in the
+  > history and badge, a notification once, and a hint with a button to open
+  > the service in the app, whose visible WebView passes the check.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/d7cd61a7089f3be50c3ae5afdced891b391b937e"><code>d7cd61a</code></a> <b>updates:</b> ✨ choose between pre-release and stable updates</summary>
+
+  > A switch in Settings → Updates decides whether a pre-release counts as an
+  > update. On by default: every release published so far is a pre-release, so
+  > the stable-only channel would never find one.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/b6f3eba127149de391869e014e31c3969cfa47b2"><code>b6f3eba</code></a> <b>settings:</b> ✨ list the release notes of this version and the earlier ones</summary>
+
+  > Settings → Updates gains a What's new screen: the published releases of the
+  > followed channel, newest first, each with its date, its Markdown notes and a
+  > label for the running version and for pre-releases. It is the whole group
+  > where the app cannot update itself (the web, a desktop build run from
+  > Gradle), which until now had no updates section at all.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/1158375e7971556963ddebac521c13a0e3e17973"><code>1158375</code></a> <b>settings:</b> ✨ move the update options to their own page</summary>
+
+  > They had grown to four rows at the bottom of the settings list; they now
+  > sit behind an Updates entry in the App group, with the changelog still a
+  > page below it.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/d8cc9c678d26d118a097e521dc580cbbc3df74f3"><code>d8cc9c6</code></a> <b>settings:</b> ✨ open a release&#x27;s notes from its row in the changelog</summary>
+
+  > Each release is now a segment that expands onto its notes, as a linked
+  > service does with its actions, and the running one carries an Installed
+  > badge; the newest release starts open.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/18b8b357ea38470217064b58fc2534118948b52d"><code>18b8b35</code></a> <b>android:</b> ✨ ask for a Play rating once a game is completed</summary>
+
+  > Play installs show Google Play's in-app review when the user saves a game
+  > as completed, the moment a rating is most likely to be positive. Play's
+  > quota decides whether the prompt appears, so the app adds no throttling
+  > of its own; a Play Store unable to show it is only logged. Other installs
+  > have no in-app review.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/079aa98302acdbc0ac6ffaa0e1efdad1041dcd22"><code>079aa98</code></a> <b>game:</b> ✨ share a game as a link that opens in the app</summary>
+
+  > The game screen gets a Share button handing out
+  > https://app.gamerlogue.maicol07.it/game/{id}. The whole domain is now a
+  > verified App Link: where the Android app is installed, any of the web
+  > app's addresses opens it on the same screen, a path as a shared link
+  > spells it or the fragment of an address copied from the web app. The web
+  > app ships the assetlinks.json that verifies it, so the CI artifact upload
+  > now keeps hidden files.
+  >
+  > Addresses come from one router, shared by the app and the web: each
+  > destination has a fixed, lowercase path however it was reached
+  > (/game/1942, /game/1942/reviews, /settings/appearance), its identifying
+  > arguments as segments and the rest as query parameters. Screens that act
+  > as they open, a service sync or an import being applied, have none, so a
+  > link cannot repeat them.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/730a7ee1b5f5832db225c57f5fcd10efe60e5955"><code>730a7ee</code></a> <b>game:</b> ✨ open the game a link shared from another app names</summary>
+
+  > Gamerlogue is now a share target for text. A link to one of its own
+  > pages opens it; a store page (Steam, Epic, PlayStation, Xbox) is
+  > mapped to its IGDB game by the connector of its host and GameMatcher's
+  > store-id lookup, the same one the syncs use. Only an exact match opens a
+  > game: a shared link carries no name to guess from, so anything else says
+  > that no game was found.
+  >
+  > GOG links never match: IGDB maps GOG by numeric product id, while the
+  > store's URLs carry the slug.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/a053f7bccc7b9de96e952dc1a568f7df517fba0a"><code>a053f7b</code></a> <b>android:</b> ✨ add launcher shortcuts to the tabs, sync and recent games</summary>
+
+  > A long press on the launcher icon offers the library, the calendar, a
+  > manual sync (which then shows the sync history) and the games opened
+  > lately, pushed as the game screen loads. The fixed ones are published
+  > from the composition, so a language change relabels them. A destination
+  > that is a tab now selects it instead of stacking it on the current one.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/0afb234aa78b9e6411a75fe2302ed50542eb1842"><code>0afb234</code></a> <b>android:</b> ✨ add home screen widgets for playing and upcoming games</summary>
+
+  > Two Glance widgets list the signed-in user's library: the games being
+  > played, and the backlog games with a release date ahead, with the day.
+  > A game opens its page, the title the library or the calendar. They load
+  > in the widget's own process through Koin, so signed out, or with the
+  > backend or IGDB unreachable, they say so instead of showing stale games.
+  >
+  > The system refreshes them every 3 hours; the app also redraws them when
+  > the user leaves it, so a change made there shows on the home screen
+  > right away.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/2582def9e262d80d397fc3397d0550b068a88c48"><code>2582def</code></a> <b>web:</b> ✨ keep the browser history and address in step with the app</summary>
+
+  > The web app's Back and Forward buttons now move through the screens shown,
+  > and the address names the current one, as a fragment holding the
+  > destination's path (/#/game/1942, /#/settings/appearance), so it can be
+  > reloaded, bookmarked or typed. Binding is terrakok's navigation3-browser,
+  > in chronological mode.
+  >
+  > The library follows a single back stack while the app has one per tab,
+  > each starting with its tab's key, so it is handed a copy of the selected
+  > tab's stack, kept in step both ways in one flow: going back through the
+  > history can change tab too, and an address typed in the bar opens on top
+  > of the current tab, or selects the tab it names.
+  >
+  > GitHub Pages has no fallback to index.html, so its 404.html turns a path,
+  > a shared link opened where the Android app is not installed, into that
+  > fragment.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/919474c81ccd88908e5fdb6007504d4e8b75f5db"><code>919474c</code></a> <b>profile:</b> ✨ share a profile as a link that opens in the app</summary>
+
+  > The profile's menu, the own one and another user's, gets a Share entry
+  > handing out https://app.gamerlogue.maicol07.it/user/{id}, which opens
+  > the profile in the Android app where installed and in the web app
+  > elsewhere. Like a game's, it shows only where the platform can share.
+
+  </details>
+
+### 🐛 Bug Fixes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/535510975f8d86abeb210572c840d621eea8c78e"><code>5355109</code></a> <b>i18n:</b> ✏️ title the Italian time-to-beat section &quot;Longevità&quot;</summary>
+
+  > "Tempo di gioco" already names the user's own played hours in the library
+  > and the stats, so the estimates to finish a game got the same label.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/881c1b758175921e70474e10fc6ca987aadaac57"><code>881c1b7</code></a> <b>ci:</b> 💚 name the Pages artifact per run attempt</summary>
+
+  > A re-run keeps the earlier attempts' artifacts, so deploy-pages found
+  > several "github-pages" artifacts and refused to deploy.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/71fb889990ab4e33c2bf20c54d2135e018fda062"><code>71fb889</code></a> <b>web:</b> 🐛 define the DateFnsLocale global the Wasm casts check against</summary>
+
+  > kotlinx_datetime_ext declares `external class DateFnsLocale` without @JsModule, so Kotlin/Wasm turns
+  > casts to it into `instanceof DateFnsLocale` against a global that doesn't exist, crashing composition
+  > with a ReferenceError. date-fns locales are plain objects, so the global is aliased to Object.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/94a5d3ac4269e46384e5acc30f06e9ae2e8119d8"><code>94a5d3a</code></a> <b>web:</b> 🐛 fetch the CSRF cookie before the first write to the backend</summary>
+
+  > On a cold start the IGDB proxy requests went out before any XSRF-TOKEN cookie existed and answered
+  > 419; each one then refreshed the cookie on its own before the retry succeeded. A write now fetches
+  > the cookie first when it is missing, behind a shared mutex so concurrent requests wait for one fetch.
+
+  </details>
+- [`64098da`](https://github.com/gamerlogue/app/commit/64098da9d7afd746b3d62738d34b41e78abed4c6) **ui:** 🐛 show cover ratings on the rating scale picked in the settings
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/c589aac1f66147618097aa85e372346c3cb95d5a"><code>c589aac</code></a> <b>settings:</b> 🐛 label the review sync of read-only services as an import</summary>
+
+  > Stash and PSN reviews are only pulled, but the row read "Sync reviews and
+  > ratings". It now reads "Import reviews and ratings" with a read-only note,
+  > as does the library import row, and the run screen is titled accordingly.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/6d681fb59570cf2992faa8fff6c3acbd404d5285"><code>6d681fb</code></a> <b>sync:</b> 🐛 let background syncs pass Cloudflare&#x27;s challenge</summary>
+
+  > Once cf_clearance expires, Cloudflare challenges every page, and fetches
+  > from it get a 403. The headless WebView never passed the challenge: it had
+  > no size and blocked images. It now lays out at phone size with images on,
+  > and after each load waits for the challenge page (window._cf_chl_opt; its
+  > title is localized) to clear. One still there after the login check fails
+  > the sync as login-required instead of as a 403.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/de58bd2745efb2da02b53f76df9e784141a34779"><code>de58bd2</code></a> <b>stash:</b> 🐛 open the games page before paging it</summary>
+
+  > Cloudflare answers a fetch of the games pages with a challenge a fetch
+  > can't run, so the read now navigates to /games/ first and the paging
+  > fetches go out with the clearance that page earned.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/50db68e48b517ba08d1ce9b583684290b34027d7"><code>50db68e</code></a> <b>updates:</b> 🐛 render the release notes as GitHub renders them</summary>
+
+  > The generated notes are mostly raw HTML (<details> blocks per commit),
+  > which the Markdown parser printed verbatim. The release list now asks for
+  > body_html with the vnd.github.full+json media type and the notes go
+  > through a new HtmlText, which keeps every block visible, flattened.
+
+  </details>
+- [`68c969a`](https://github.com/gamerlogue/app/commit/68c969a5ae33d46eb5d8a0766a828e99f947ef42) **ui:** 🚨 stop discarding return values in Unit lambdas
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/14c6cceb774337bdad90194c5dd23a96d78bfe70"><code>14c6cce</code></a> <b>updates:</b> 🐛 lay out the release notes instead of flattening them</summary>
+
+  > The rich text editor runs a whole document into one stretch of text and
+  > has no style for inline code, so quotes, lists and the collapsible
+  > commit bodies of a release were lost and `<code>` read as prose. The
+  > notes are now read with ksoup into blocks and inline runs, drawn as an
+  > AnnotatedString with links, bold, italics and code in a monospace chip.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/32c8b7158fbd0df4a456d742230ec6300b7cc32c"><code>32c8b71</code></a> <b>android:</b> 🔒️ keep sync baselines and third-party sessions out of backups</summary>
+
+  > Auto Backup saved the whole app data, so a restore on a new device brought
+  > back the baselines the syncs diff against, without the linked services'
+  > sessions that produced them: the next sync would read the difference as
+  > removals. It also uploaded the WebView's cookies, the sessions of the
+  > linked stores. Only the preferences are worth restoring now; the in-flight
+  > PKCE state and WorkManager's database stay out too.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/3877016189a71dc3a7f8b4e28eb286cff7a6d84c"><code>3877016</code></a> <b>android:</b> 🌐 list the app&#x27;s languages in the system language settings</summary>
+
+  > On Android 13+ the language row in Appearance opens the system's per-app
+  > language page, which lists an app's languages only from its locale config,
+  > and there was none: the page showed no language to pick. The strings are
+  > Compose Resources, which AGP's generateLocaleConfig does not see, so the
+  > config is generated from the same values-* folders as
+  > BuildConfig.AVAILABLE_LANGUAGES.
+
+  </details>
+
+### 💄 UI & Style
+
+- [`ec57030`](https://github.com/gamerlogue/app/commit/ec57030ff334bc6dfae2616afaefb9971a866371) **igdb:** 🎨 sort the imports of the Game extensions
+
+### 📝 Docs changes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/b041010036716f687f0392766f33f993e724339b"><code>b041010</code></a> <b>agents:</b> 📝 document the library metadata sync</summary>
+
+  > What each tracker reads and writes, the rules that keep pushes from
+  > repeating, and what was left out on purpose.
+
+  </details>
+- [`e7ab557`](https://github.com/gamerlogue/app/commit/e7ab5573d3da1793ffba86b1de5ba511e563f2c9) **agents:** 📝 document the app updater
+- [`d188cc0`](https://github.com/gamerlogue/app/commit/d188cc0b0f5f438e65b6ee46d13889a473311982) **agents:** 📝 document the update channel and the changelog
+- [`3c94a9f`](https://github.com/gamerlogue/app/commit/3c94a9fe02319c92d33621540c38330feab4d9c0) **agents:** 📝 document the HTML notes and the updates page
+- [`336925f`](https://github.com/gamerlogue/app/commit/336925f55a423836108a42be8fc8fe91c07f135b) **agents:** 📝 document how the release notes are rendered
+- [`d34ff64`](https://github.com/gamerlogue/app/commit/d34ff6437eda54db6d031f794f2eac7ea58809e9) **agents:** 📝 document the ways into the app and the baseline profile
+
+### 👷 Building scripts changes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/9ab3a70e33215289a613384ff864cc76f7808336"><code>9ab3a70</code></a> <b>android:</b> 🔒 keep the self-update permission out of the Play bundle</summary>
+
+  > REQUEST_INSTALL_PACKAGES lets a sideloaded APK install its own updates, but
+  > Play forbids it for self-updates. It now comes from a sideload manifest that
+  > is merged unless -PplayStore is set, and CI builds the Play bundle with it in
+  > a separate run.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/74fd5bdc65bf9fc99ee0d45cb619186496da2b69"><code>74fd5bd</code></a> <b>desktop:</b> 📦 package a per-user MSI with a fixed upgrade code</summary>
+
+  > The MSI installs without its wizard (msiexec /passive), unlike jpackage's exe,
+  > so the in-app updater can use it; the exe stays for manual downloads. A fixed
+  > upgradeUuid lets a newer installer replace the installed version, and the
+  > per-user install asks for no elevation, in a folder the user picks once.
+
+  </details>
+- [`8902225`](https://github.com/gamerlogue/app/commit/89022257872d329e0d39d8cac8ea8eec479f82a7) **kotlinc:** 🔧 update Kotlin and Koin plugin versions to 2.5.0 and 1.3.0-Beta1
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/b2af0dd0abf6767af6c5391100b8e5189c650e54"><code>b2af0dd</code></a> <b>sharedUI:</b> 🚨 declare the jsTest NPM dependency with npmDev</summary>
+
+  > The Koin compiler plugin is now declared in the root build too: applied
+  > only in sharedUI, its kotlin-gradle-plugin-api 2.3.20 shadowed KGP 2.5.0
+  > in the script classpath, where npmDev doesn't exist.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/988f6ca2b17511d09ebcefb7eccada3b10d6fb23"><code>988f6ca</code></a> <b>sharedUI:</b> 🔧 report always-false equality checks between structural classes</summary>
+
+  > Kotlin 2.5 can flag == and != between data classes, data objects, value classes and
+  > enums of unrelated types, which are always false or true. It only adds diagnostics:
+  > the generated code doesn't change.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/e6e8bfecd91d264dfc9d68710215aff1611c28ee"><code>e6e8bfe</code></a> <b>webApp:</b> ⚡️ minify the JS bundle with esbuild</summary>
+
+  > terser took about 5.5 of the 12-17 minutes of the CI web build on the 15 MB
+  > Kotlin/JS bundle. esbuild cut jsBrowserProductionWebpack from 139-213 s to
+  > 97-131 s locally, for a bundle 13% larger once gzipped, which only the
+  > browsers without WasmGC download.
+  >
+  > The Wasm bundle keeps terser: its JS glue is small, and esbuild returns
+  > nothing for it through minimizer-webpack-plugin.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/08ff026f6ba69a2087f4cdd985dc3085b0ece5d2"><code>08ff026</code></a> <b>android:</b> ⚡️ ship a baseline profile for the cold start</summary>
+
+  > The new :baselineprofile module records the code a cold start runs, so
+  > install compiles it ahead of time instead of leaving it to the JIT. It
+  > covers the signed-out start only, the state the generating device is in.
+  > One profile serves both flavors, merged into src/main/generated and
+  > regenerated by hand with generateBaselineProfile on an API 33+ emulator.
+  >
+  > The build types the plugin adds to profile the release build are signed
+  > with the debug key, since the release keystore exists only in CI.
+
+  </details>
+
+### 👷 CI changes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/d104f838215ab728337c47ede5a9c2b6e6e3efd8"><code>d104f83</code></a> <b>android:</b> 👷 install the NDK so release bundles carry native debug symbols</summary>
+
+  > Without the NDK AGP defaults to, ndk.debugSymbolLevel silently skips the
+  > native symbols and Play warns that the bundle has none.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/bcc7ec9ad2ddcbdfe12e51b9300ce653224d67b1"><code>bcc7ec9</code></a> <b>android:</b> 🚀 publish release bundles to the Play Store</summary>
+
+  > The track comes from the repo variable PLAY_STORE_TRACK (default beta on a
+  > pre-release, else production) and the release status from PLAY_STORE_STATUS
+  > (default completed, draft while the Play app is a draft). Fixes the package
+  > name and the per-flavor bundle path; the alpha track gets the alpha bundle,
+  > every other track the beta one.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/d9df23b992b8582bdebea2ae26452d0f3c1d9c05"><code>d9df23b</code></a> 👷 publish each platform as soon as its release build is done</summary>
+
+  > The release build was one call of the reusable build workflow, so the Play Store
+  > upload and the Pages deploy waited for every platform, the web build above all
+  > (12-17 minutes against 5). build.yml takes a platform input and ci.yml calls it once
+  > per platform: each publishing job needs only its own build, while the release
+  > assets still wait for all of them.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/372e07e4a93c885351d85045e4db01183763d697"><code>372e07e</code></a> 👷 upload the Gemini release notes to the Play Store</summary>
+
+  > The release job asks maicol07/actions for the en-US and it-IT Play notes; the Play
+  > upload passes them as whatsNewDirectory, or none when Gemini failed.
+
+  </details>
+- [`e6cfc7e`](https://github.com/gamerlogue/app/commit/e6cfc7e83823f424944ec73b05cafa94450b0830) 👷 pass the Gemini key to the release job
+
+### Other changes
+
+- [`d672113`](https://github.com/gamerlogue/app/commit/d67211374e2b41db20e10b254efd85041b3797dd) Chore(deps): 🔧 update ksp and spraypaintkt versions
+
+### 🔀 Pull Requests
+
+- [`d809767`](https://github.com/gamerlogue/app/commit/d809767671511f9a27504e076a4f476e6f6535b4) Merge pull request #35 from gamerlogue/release/next
+
 <a name="0.9.0"></a>
 ## [0.9.0](https://github.com/gamerlogue/app/compare/0.8.0...0.9.0)
 
