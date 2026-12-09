@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -99,6 +100,7 @@ private const val RatingTrackAlpha = 0.16f
 private val RatingGaugeSize = 96.dp
 private val RatingGaugeStroke = 6.dp
 private val LinkIconSize = 16.dp
+private val HeaderLoadingSize = 32.dp
 
 private val ConnectedTileGap = 2.dp
 private val ConnectedOuterCorner = 24.dp
@@ -360,10 +362,12 @@ private fun TimeToBeatSourceLogo(source: TimeToBeatSource) {
 
 /**
  * IGDB's and HowLongToBeat's times, with a toggle between them in the header when both have some. The last
- * picked source is remembered across games; a game without its times falls back to the other one.
+ * picked source is remembered across games; a game without its times falls back to the other one. While
+ * HowLongToBeat's times load, a loading indicator stands in for the toggle (or for the tiles, if IGDB has none).
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun GameTimeToBeatSection(timeToBeat: GameTimeToBeat?, hltb: SiteTimesToBeat.Times?) {
+internal fun GameTimeToBeatSection(timeToBeat: GameTimeToBeat?, hltb: SiteTimesToBeat.Times?, isLoadingHltb: Boolean) {
     // Shortest to longest, so the connected tiles read as a progression.
     val sources = buildMap {
         timeToBeat?.let {
@@ -387,16 +391,24 @@ internal fun GameTimeToBeatSection(timeToBeat: GameTimeToBeat?, hltb: SiteTimesT
             )
         }
     }.filterValues { it.isNotEmpty() }
-    if (sources.isEmpty()) return
+    if (sources.isEmpty() && !isLoadingHltb) return
     val preferences = koinInject<AppPreferences>()
     var preferred by rememberSaveable { mutableStateOf(preferences.timeToBeatSource) }
-    val selected = sources.keys.find { it.name == preferred } ?: sources.keys.first()
-    val entries = sources.getValue(selected)
+    val selected = sources.keys.find { it.name == preferred } ?: sources.keys.firstOrNull()
+    val entries = selected?.let(sources::getValue).orEmpty()
+    val loading = stringResource(Res.string.common_loading)
 
     GameSection(
         stringResource(Res.string.game_time_to_beat),
         Icons.TimerW500Rounded,
-        headerTrailing = if (sources.size > 1) {
+        headerTrailing = if (isLoadingHltb && sources.isNotEmpty()) {
+            {
+                LoadingIndicator(
+                    Modifier.size(HeaderLoadingSize)
+                        .clearAndSetSemantics { contentDescription = loading }
+                )
+            }
+        } else if (sources.size > 1) {
             {
                 ConnectedButtonGroup(
                     options = sources.keys.toList(),
@@ -415,6 +427,12 @@ internal fun GameTimeToBeatSection(timeToBeat: GameTimeToBeat?, hltb: SiteTimesT
             null
         },
     ) {
+        if (entries.isEmpty()) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                LoadingIndicator(Modifier.clearAndSetSemantics { contentDescription = loading })
+            }
+            return@GameSection
+        }
         Row(
             Modifier.fillMaxWidth().height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(ConnectedTileGap)

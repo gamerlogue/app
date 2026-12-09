@@ -158,6 +158,8 @@ class GameDetailViewModel(@InjectedParam val gameId: Int) : StateViewModel<GameD
         val timeToBeat: GameTimeToBeat? = null,
         /** HowLongToBeat's times, from the server; null until fetched or when HLTB doesn't have the game. */
         val hltbTimes: SiteTimesToBeat.Times? = null,
+        /** [hltbTimes] are still being fetched (they come from the server, apart from the game). */
+        val isLoadingHltb: Boolean = true,
         val libraryEntry: LibraryEntry? = null,
         /** The first page of the game's reviews by every user, the most liked first. */
         val reviews: List<LibraryEntry> = emptyList(),
@@ -201,7 +203,7 @@ class GameDetailViewModel(@InjectedParam val gameId: Int) : StateViewModel<GameD
         // Per game, like IGDB's times: editions can take longer than the base game.
         viewModelScope.launch {
             val result = safeRequest { profileApi.siteTimesToBeat(gameId) }
-            update { copy(hltbTimes = result.get()?.howlongtobeat) }
+            update { copy(hltbTimes = result.get()?.howlongtobeat, isLoadingHltb = false) }
         }
         viewModelScope.launch {
             authProvider.session.map { it.isAuthenticated }.distinctUntilChanged().collect { authenticated ->

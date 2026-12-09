@@ -137,6 +137,7 @@ fun GameDetailView(
                         standaloneContent = uiState.standaloneContent,
                         timeToBeat = uiState.timeToBeat,
                         hltbTimes = uiState.hltbTimes,
+                        isLoadingHltb = uiState.isLoadingHltb,
                         reviews = uiState.reviews,
                         reviewStats = uiState.reviewStats,
                         siteScores = uiState.siteScores,

@@ -31,6 +31,7 @@ internal fun LazyListScope.gameDetailContent(
     standaloneContent: List<Game>,
     timeToBeat: GameTimeToBeat?,
     hltbTimes: SiteTimesToBeat.Times?,
+    isLoadingHltb: Boolean,
     reviews: List<LibraryEntry>,
     reviewStats: ReviewStats?,
     siteScores: ReviewSiteScores?,
@@ -52,7 +53,7 @@ internal fun LazyListScope.gameDetailContent(
     item { GameDescription(game) }
     item { GameMedia(game) }
     item { GameGenresAndThemes(game, onPresetClick) }
-    item { GameTimeToBeatSection(timeToBeat, hltbTimes) }
+    item { GameTimeToBeatSection(timeToBeat, hltbTimes, isLoadingHltb) }
     item { GameMultiplayerDetails(game) }
     item { GameFamily(game, editions, standaloneContent, onGameClick, onPresetClick) }
     item { GameOtherVersions(game, onGameClick) }
