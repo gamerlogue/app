@@ -1,5 +1,24 @@
 # Changelog
 
+<a name="0.10.1"></a>
+## [0.10.1](https://github.com/gamerlogue/app/compare/0.10.0...0.10.1)
+
+> Released on December 09, 2026
+
+### 🐛 Bug Fixes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/69b20d8397aeb0356f6a9998b1ef264058e0adb9"><code>69b20d8</code></a> <b>ci:</b> 🐛 attach the web app and the debug symbols to the release</summary>
+
+  > download-artifact extracts a pattern matching a single artifact into `path` itself, so the
+  > bundles/<name> folders never existed and both zips were skipped silently.
+
+  </details>
+- [`ece57a9`](https://github.com/gamerlogue/app/commit/ece57a98175f0800b0dc90ae0dc3eee8ff3cfe68) **game:** 🐛 show a loading indicator while HowLongToBeat's times load
+
+### 🔀 Pull Requests
+
+- [`8c80b38`](https://github.com/gamerlogue/app/commit/8c80b38b0a37b53776cb1eeb3af883bd5a004424) Merge pull request #39 from gamerlogue/release/next
+
 <a name="0.10.0"></a>
 ## [0.10.0](https://github.com/gamerlogue/app/compare/0.9.0...0.10.0)
 
