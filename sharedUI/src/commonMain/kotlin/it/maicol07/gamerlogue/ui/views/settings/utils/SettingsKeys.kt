@@ -13,4 +13,5 @@ enum class SettingsKeys {
     TIME_TO_BEAT_SOURCE,
     CHECK_UPDATES_ON_START,
     UPDATE_PRERELEASES,
+    LAST_SEEN_VERSION,
 }

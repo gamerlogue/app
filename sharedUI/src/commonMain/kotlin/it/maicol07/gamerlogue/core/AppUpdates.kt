@@ -90,6 +90,14 @@ class GitHubReleases(private val client: HttpClient) {
         return AppUpdate(release.tagName, release.releaseNotes, promptsItself = false) { install(url) }
     }
 
+    /**
+     * The releases after [version] up to the running build's, newest first: what changed since [version]. Pre-releases
+     * included, since the running build may be one.
+     */
+    suspend fun since(version: String): List<AppRelease> = list(prereleases = true).filter {
+        isNewerVersion(it.tagName, version) && !isNewerVersion(it.tagName, BuildConfig.APP_VERSION)
+    }
+
     /** Streams the asset at [url] into [target], which it closes. */
     suspend fun download(url: String, target: ByteWriteChannel) {
         client.prepareGet(url) {

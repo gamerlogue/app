@@ -134,6 +134,11 @@ class AppPreferences(private val settings: ObservableSettings) {
         get() = settings.getStringOrNull(SettingsKeys.TIME_TO_BEAT_SOURCE.name)
         set(value) = putOrRemove(SettingsKeys.TIME_TO_BEAT_SOURCE, value)
 
+    /** The app version whose news the user has seen; null before the first launch that stored it. */
+    var lastSeenVersion: String?
+        get() = settings.getStringOrNull(SettingsKeys.LAST_SEEN_VERSION.name)
+        set(value) = putOrRemove(SettingsKeys.LAST_SEEN_VERSION, value)
+
     private fun putOrRemove(key: SettingsKeys, value: String?) =
         if (value == null) settings.remove(key.name) else settings.putString(key.name, value)
 

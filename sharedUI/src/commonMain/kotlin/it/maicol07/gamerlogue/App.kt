@@ -18,12 +18,15 @@ import co.touchlab.kermit.Logger
 import it.maicol07.gamerlogue.auth.AuthHandler
 import it.maicol07.gamerlogue.auth.AuthTokenProvider
 import it.maicol07.gamerlogue.core.AppPreferences
+import it.maicol07.gamerlogue.core.AppRelease
 import it.maicol07.gamerlogue.core.AppShortcutsEffect
 import it.maicol07.gamerlogue.core.AppUpdate
 import it.maicol07.gamerlogue.core.ExceptionReporter
+import it.maicol07.gamerlogue.core.GitHubReleases
 import it.maicol07.gamerlogue.core.LibraryChange
 import it.maicol07.gamerlogue.core.LibraryChanges
 import it.maicol07.gamerlogue.core.PushNotifications
+import it.maicol07.gamerlogue.core.isNewerVersion
 import it.maicol07.gamerlogue.core.rememberAppUpdater
 import it.maicol07.gamerlogue.core.rememberInAppReview
 import it.maicol07.gamerlogue.di.KoinApp
@@ -32,6 +35,7 @@ import it.maicol07.gamerlogue.services.Reminders
 import it.maicol07.gamerlogue.services.SyncCoordinator
 import it.maicol07.gamerlogue.services.SyncScheduler
 import it.maicol07.gamerlogue.ui.components.AppUpdateDialog
+import it.maicol07.gamerlogue.ui.components.WhatsNewDialog
 import it.maicol07.gamerlogue.ui.components.layout.AppScaffold
 import it.maicol07.gamerlogue.ui.components.layout.GlobalExceptionBottomSheet
 import it.maicol07.gamerlogue.ui.navigation.AppNavDisplay
@@ -97,6 +101,7 @@ fun App(
                             AppNavDisplay(navigationState)
 
                             GlobalErrorHost()
+                            WhatsNewHost()
                             UpdateCheckHost()
                             ReviewPromptHost()
                             AppShortcutsEffect()
@@ -136,6 +141,31 @@ private fun ReminderHost() {
     val reminders = koinInject<Reminders>()
     val scheduler = koinInject<ReminderScheduler>()
     LaunchedEffect(reminders, scheduler) { reminders.watch(scheduler) }
+}
+
+// Shows once, on the first launch after an update, the notes of the releases installed since the last launch. A first
+// install has no version to compare with, so it only stores its own; a failed fetch (offline) is only logged, and the
+// next launch tries again.
+@Composable
+private fun WhatsNewHost() {
+    val preferences = koinInject<AppPreferences>()
+    val releases = koinInject<GitHubReleases>()
+    var news by remember { mutableStateOf<List<AppRelease>>(emptyList()) }
+    LaunchedEffect(preferences, releases) {
+        val seen = preferences.lastSeenVersion
+        if (seen != null && isNewerVersion(BuildConfig.APP_VERSION, seen)) {
+            news = try {
+                releases.since(seen).filter { it.releaseNotes != null }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                Logger.w(e) { "Release notes fetch failed" }
+                return@LaunchedEffect
+            }
+        }
+        preferences.lastSeenVersion = BuildConfig.APP_VERSION
+    }
+    if (news.isNotEmpty()) WhatsNewDialog(news, onDismiss = { news = emptyList() })
 }
 
 // Asks at startup whether to install a newer release. Nobody asked for this check, so a failure (offline, rate
