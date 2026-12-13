@@ -15,6 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import co.touchlab.kermit.Logger
+import gamerlogue.sharedui.generated.resources.Res
+import gamerlogue.sharedui.generated.resources.wrapped__ready
+import gamerlogue.sharedui.generated.resources.wrapped__view
 import it.maicol07.gamerlogue.auth.AuthHandler
 import it.maicol07.gamerlogue.auth.AuthTokenProvider
 import it.maicol07.gamerlogue.core.AppPreferences
@@ -38,6 +41,8 @@ import it.maicol07.gamerlogue.ui.components.AppUpdateDialog
 import it.maicol07.gamerlogue.ui.components.WhatsNewDialog
 import it.maicol07.gamerlogue.ui.components.layout.AppScaffold
 import it.maicol07.gamerlogue.ui.components.layout.GlobalExceptionBottomSheet
+import it.maicol07.gamerlogue.ui.components.layout.LocalAppSnackbar
+import it.maicol07.gamerlogue.ui.components.layout.SnackbarAction
 import it.maicol07.gamerlogue.ui.navigation.AppNavDisplay
 import it.maicol07.gamerlogue.ui.navigation.BrowserHistoryEffect
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
@@ -47,10 +52,14 @@ import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
 import it.maicol07.gamerlogue.ui.theme.AppTheme
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import kotlinx.coroutines.flow.filter
+import kotlinx.datetime.Month
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 import org.koin.compose.KoinApplication
 import org.koin.compose.koinInject
 import org.koin.plugin.module.dsl.koinConfiguration
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Clock
 
 /**
  * This function deliberately reads nothing from the back stack. Doing so would recompose it on every
@@ -104,6 +113,7 @@ fun App(
                             WhatsNewHost()
                             UpdateCheckHost()
                             ReviewPromptHost()
+                            WrappedPromptHost(navigationState.backStack::add)
                             AppShortcutsEffect()
                         }
                     }
@@ -200,6 +210,32 @@ private fun ReviewPromptHost() {
         libraryChanges.changes
             .filter { it == LibraryChange.Saved(GameLibraryStatus.COMPLETED) }
             .collect { requestReview() }
+    }
+}
+
+// Offers the year's Wrapped once a year to a signed-in user: in December for the year ending, in January for the one
+// just ended.
+@Composable
+private fun WrappedPromptHost(onOpen: (NavKey) -> Unit) {
+    val session by koinInject<AuthTokenProvider>().session.collectAsStateWithLifecycle()
+    val userId = session.userId?.takeIf { session.isAuthenticated } ?: return
+    val preferences = koinInject<AppPreferences>()
+    val snackbar = LocalAppSnackbar.current
+    val currentOnOpen by rememberUpdatedState(onOpen)
+    LaunchedEffect(userId) {
+        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val year = when (today.month) {
+            Month.DECEMBER -> today.year
+            Month.JANUARY -> today.year - 1
+            else -> return@LaunchedEffect
+        }
+        if (preferences.lastWrappedYear == year) return@LaunchedEffect
+        preferences.lastWrappedYear = year
+        snackbar.show(
+            Res.string.wrapped__ready,
+            year,
+            action = SnackbarAction(Res.string.wrapped__view) { currentOnOpen(RootNavTree.Wrapped(userId, year)) },
+        )
     }
 }
 

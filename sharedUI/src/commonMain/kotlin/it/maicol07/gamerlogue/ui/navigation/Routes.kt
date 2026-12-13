@@ -64,6 +64,7 @@ private val routes = mapOf(
     "EventList" to Route("events"),
     "UserProfile" to Route("user/{userId}"),
     "UserConnections" to Route("user/{userId}/{kind}"),
+    "Wrapped" to Route("user/{userId}/wrapped/{year}"),
     "UserListDetail" to Route("list/{listId}"),
     "ReviewDetail" to Route("review/{entryId}"),
     "ReviewEditor" to Route("review/{entryId}/edit"),

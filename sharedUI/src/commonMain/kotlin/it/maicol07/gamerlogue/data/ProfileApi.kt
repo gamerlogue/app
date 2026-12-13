@@ -50,6 +50,10 @@ class ProfileApi : KoinComponent {
         return json.decodeFromString(getJson("users/$userId/stats", params))
     }
 
+    /** [userId]'s [year] in review. */
+    suspend fun wrapped(userId: String, year: Int): UserWrapped =
+        json.decodeFromString(getJson("users/$userId/wrapped", mapOf("year" to year.toString())))
+
     /**
      * Metacritic and OpenCritic averages of the IGDB game [gameId], looked up by the server; null on a 404:
      * a game IGDB doesn't know, or a server older than the endpoint (Laravel's plain "route not found",

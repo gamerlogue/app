@@ -234,6 +234,39 @@ changes made outside the model show up within a day.
 
 ---
 
+## Year in review: `GET /users/{id}/wrapped?year=YYYY`
+
+**Plain JSON**, with the same ability, visibility and caching rules as the statistics. `year` is
+required (1900–9999, otherwise `422`).
+
+Unlike the statistics, played time counts what was played **in the year**. The server logs every
+change of an entry's `played_time`. The first time known for an entry is a baseline that was played
+earlier. That covers a creation with time, a change from null or 0, and an import's lifetime total,
+and it is dated like the statistics place the entry (`end_date`, else `start_date`, else when it was
+added). Every later change is dated when it happens. Totals stored before the log existed are
+baselines too, so before 2027 the yearly figures are approximate.
+
+| Field | Type | Content |
+|---|---|---|
+| `year` | int | the requested year |
+| `played_time` | int | minutes played in the year |
+| `played_games_count` | int | games with time played in the year |
+| `top_games` | `[{game_id, played_time}]` | the 5 most played, most first |
+| `monthly_played_time` | int[12] | minutes per month, January first |
+| `platforms` | `[{platform_id, played_time}]` | most played first; a game on several platforms counts on each |
+| `added_count` | int | entries added in the year |
+| `started_count` | int | entries with `start_date` in the year |
+| `completed` | `[{game_id, end_date}]` | `COMPLETED` entries with `end_date` in the year, in that order |
+| `top_rated` | `[{game_id, rating}]` | the 5 best rated entries of the year (statistics membership), best first |
+| `average_rating` | float? | mean rating of the year's entries, 2 decimals |
+| `reviews_count` | int | `reviewed` activities in the year |
+| `monthly_activities` | int[12] | activities per month, January first |
+
+Activities that aren't library writes (lists, follows) don't invalidate the cache, so they show up
+within a day.
+
+---
+
 ## List and ListItem
 
 Resource types `List` (integer id) and `ListItem` (integer id). Ability `library`.

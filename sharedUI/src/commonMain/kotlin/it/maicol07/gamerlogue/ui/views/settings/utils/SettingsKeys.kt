@@ -14,4 +14,5 @@ enum class SettingsKeys {
     CHECK_UPDATES_ON_START,
     UPDATE_PRERELEASES,
     LAST_SEEN_VERSION,
+    LAST_WRAPPED_YEAR,
 }

@@ -100,7 +100,7 @@ private fun LazyListScope.tabContent(
         onCreate = { form -> viewModels.lists.create(form) { onNavigate(RootNavTree.UserListDetail(it)) } },
         onNavigate = onNavigate,
     )
-    ProfileTab.STATS -> statsTab(data.stats, viewModels.stats::selectYear)
+    ProfileTab.STATS -> statsTab(data.stats, viewModels.stats::selectYear) { onNavigate(RootNavTree.Wrapped(userId, it)) }
 }
 
 /** The profile's sections. */

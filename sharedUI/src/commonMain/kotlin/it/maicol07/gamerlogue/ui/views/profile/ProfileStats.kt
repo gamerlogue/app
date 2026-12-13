@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +54,7 @@ import gamerlogue.sharedui.generated.resources.stats__platforms_hint
 import gamerlogue.sharedui.generated.resources.stats__ratings
 import gamerlogue.sharedui.generated.resources.stats__ratings_count
 import gamerlogue.sharedui.generated.resources.stats__reviews
+import gamerlogue.sharedui.generated.resources.wrapped__open
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.AndroidWifi3BarAlertW500Rounded
 import it.maicol07.gamerlogue.data.MAX_RATING
@@ -69,11 +71,23 @@ import org.jetbrains.compose.resources.stringResource
 private val BarHeight = 12.dp
 private val BarLabelWidth = 96.dp
 private val BarCorner = RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp)
-private val TileMinWidth = 140.dp
+internal val TileMinWidth = 140.dp
 
-/** Year filter, headline numbers, ratings, platforms and completions per year. */
-internal fun LazyListScope.statsTab(state: ProfileStatsViewModel.UiState, onSelectYear: (Int?) -> Unit) {
+/** Year filter, the year's Wrapped, headline numbers, ratings, platforms and completions per year. */
+internal fun LazyListScope.statsTab(
+    state: ProfileStatsViewModel.UiState,
+    onSelectYear: (Int?) -> Unit,
+    onOpenWrapped: (Int) -> Unit,
+) {
     item(key = "stats-years") { YearChips(state, onSelectYear) }
+    state.year?.let { year ->
+        item(key = "stats-wrapped") {
+            FilledTonalButton(
+                onClick = { onOpenWrapped(year) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Dimens.ScreenPadding).padding(top = Dimens.ItemGap),
+            ) { Text(stringResource(Res.string.wrapped__open, year)) }
+        }
+    }
     val stats = state.stats
     when {
         // A reload keeps the stats on screen.
@@ -153,7 +167,7 @@ private fun StatTiles(stats: UserStats) = FlowRow(
 }
 
 @Composable
-private fun StatTile(value: String, label: String, modifier: Modifier) = Surface(
+internal fun StatTile(value: String, label: String, modifier: Modifier) = Surface(
     color = MaterialTheme.colorScheme.surfaceContainerHigh,
     shape = MaterialTheme.shapes.large,
     modifier = modifier,
@@ -169,7 +183,7 @@ private fun StatTile(value: String, label: String, modifier: Modifier) = Surface
  * A single hue, so no legend; the numbers are in text color, not the bar's.
  */
 @Composable
-private fun Bars(values: List<Pair<String, Int>>) = Column(
+internal fun Bars(values: List<Pair<String, Int>>) = Column(
     modifier = Modifier.padding(horizontal = Dimens.ScreenPadding),
     verticalArrangement = Arrangement.spacedBy(6.dp),
 ) {

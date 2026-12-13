@@ -991,6 +991,35 @@
     <string name="stats__platforms">Piattaforme</string>
     <string name="stats__platforms_hint">Un gioco su più piattaforme conta su ognuna.</string>
     <string name="stats__completed_by_year">Completati per anno</string>
+    <string name="wrapped__title">Wrapped</string>
+    <string name="wrapped__open">Il tuo %1$d su Gamerlogue</string>
+    <string name="wrapped__intro">Il tuo %1$d in videogiochi</string>
+    <string name="wrapped__hours_short">%1$d h</string>
+    <string name="wrapped__top_games">I più giocati</string>
+    <string name="wrapped__busiest_month">Il mese più intenso</string>
+    <string name="wrapped__top_rated">I tuoi preferiti</string>
+    <string name="wrapped__platforms">Dove hai giocato</string>
+    <string name="wrapped__summary">Il tuo anno in numeri</string>
+    <string name="wrapped__added">Aggiunti</string>
+    <string name="wrapped__started">Iniziati</string>
+    <string name="wrapped__ready">Il tuo %1$d in rassegna è pronto</string>
+    <string name="wrapped__view">Guarda</string>
+    <string name="wrapped__empty">Ancora niente da ricapitolare per il %1$d.</string>
+    <plurals name="wrapped__hours_played">
+        <item quantity="one">%1$d ora di gioco</item>
+        <item quantity="many">%1$d ore di gioco</item>
+        <item quantity="other">%1$d ore di gioco</item>
+    </plurals>
+    <plurals name="wrapped__games_played">
+        <item quantity="one">su %1$d gioco</item>
+        <item quantity="many">su %1$d giochi</item>
+        <item quantity="other">su %1$d giochi</item>
+    </plurals>
+    <plurals name="wrapped__games_completed">
+        <item quantity="one">%1$d gioco completato</item>
+        <item quantity="many">%1$d giochi completati</item>
+        <item quantity="other">%1$d giochi completati</item>
+    </plurals>
     <plurals name="profile__followers_count">
         <item quantity="one">%1$d follower</item>
         <item quantity="other">%1$d follower</item>

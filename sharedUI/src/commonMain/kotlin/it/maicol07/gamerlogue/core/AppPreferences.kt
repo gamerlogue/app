@@ -139,6 +139,14 @@ class AppPreferences(private val settings: ObservableSettings) {
         get() = settings.getStringOrNull(SettingsKeys.LAST_SEEN_VERSION.name)
         set(value) = putOrRemove(SettingsKeys.LAST_SEEN_VERSION, value)
 
+    /** The last year whose Wrapped the app offered; null before the first offer. */
+    var lastWrappedYear: Int?
+        get() = settings.getIntOrNull(SettingsKeys.LAST_WRAPPED_YEAR.name)
+        set(value) {
+            val key = SettingsKeys.LAST_WRAPPED_YEAR.name
+            if (value == null) settings.remove(key) else settings.putInt(key, value)
+        }
+
     private fun putOrRemove(key: SettingsKeys, value: String?) =
         if (value == null) settings.remove(key.name) else settings.putString(key.name, value)
 

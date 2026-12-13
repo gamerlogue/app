@@ -408,7 +408,7 @@ private fun DayBadge(day: LocalDate, isToday: Boolean) {
 /** [pattern] in the current locale, for the day and month names. */
 @Composable
 @ReadOnlyComposable
-private fun LocalDate.format(pattern: String): String = LocalDateTimeFormatter.ofPattern(
+internal fun LocalDate.format(pattern: String): String = LocalDateTimeFormatter.ofPattern(
     pattern,
     com.raedghazal.kotlinx_datetime_ext.Locale.forLanguageTag(LocalLocale.current.toLanguageTag())
 ).format(atTime(0, 0))
