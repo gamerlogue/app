@@ -106,12 +106,15 @@ class GitHubReleases(private val client: HttpClient) {
         }.execute { it.bodyAsChannel().copyAndClose(target) }
     }
 
-    private companion object {
-        const val RELEASES_URL = "https://api.github.com/repos/gamerlogue/app/releases"
+    companion object {
+        /** The GitHub repository the releases, and their installers, are published to. */
+        const val OWNER = "gamerlogue"
+        const val REPO = "app"
+        private const val RELEASES_URL = "https://api.github.com/repos/$OWNER/$REPO/releases"
 
         /** One call serves both the update check and a changelog long enough to read as a history. */
-        const val PageSize = 20
-        val json = Json { ignoreUnknownKeys = true }
+        private const val PageSize = 20
+        private val json = Json { ignoreUnknownKeys = true }
     }
 }
 

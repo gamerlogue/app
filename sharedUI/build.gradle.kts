@@ -185,6 +185,7 @@ kotlin {
             implementation(libs.nucleus.tray)
             implementation(libs.nucleus.notification)
             implementation(libs.nucleus.webview)
+            implementation(libs.nucleus.updater)
         }
 
         webMain.dependencies {

@@ -29,8 +29,9 @@ nucleus.application {
     jvmArgs("--enable-native-access=ALL-UNNAMED")
 
     nativeDistributions {
-        // The MSI is what the in-app updater installs: unlike jpackage's exe, msiexec runs without its wizard.
-        targetFormats(TargetFormat.Dmg, TargetFormat.Exe, TargetFormat.Msi, TargetFormat.Deb)
+        // On Windows the in-app updater installs the NSIS build: the only one electron-builder writes block maps for, so
+        // an update downloads just the blocks that changed.
+        targetFormats(TargetFormat.Dmg, TargetFormat.Nsis, TargetFormat.Deb)
         packageName = appPackageName
         packageVersion = distributionVersion
 
@@ -39,11 +40,12 @@ nucleus.application {
         }
         windows {
             iconFile.set(project.file("src/main/resources/AppIcon.ico"))
-            // Constant for the app's lifetime: it is what makes a newer installer replace the installed version.
-            upgradeUuid = "6ea10329-a82d-4dae-a9ac-870ad718152c"
-            // Per user, so updating asks for no elevation; the folder is the user's pick, and the updater keeps it.
-            perUserInstall = true
-            dirChooser = true
+            // Per user, so updating asks for no elevation; the folder is the user's pick, and updates keep it.
+            nsis {
+                oneClick = false
+                perMachine = false
+                allowToChangeInstallationDirectory = true
+            }
         }
         macOS {
             iconFile.set(project.file("src/main/resources/AppIcon.icns"))

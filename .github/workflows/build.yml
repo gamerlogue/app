@@ -175,9 +175,9 @@ jobs:
         if: runner.os == 'Linux'
         run: ./gradlew :desktopApp:packageDeb
 
-      - name: Build Desktop App (Windows Exe)
+      - name: Build Desktop App (Windows NSIS)
         if: runner.os == 'Windows'
-        run: ./gradlew :desktopApp:packageExe :desktopApp:packageMsi
+        run: ./gradlew :desktopApp:packageNsis
 
       - name: Build Desktop App (macOS Dmg)
         if: runner.os == 'macOS'
@@ -187,10 +187,12 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: desktop-${{ runner.os }}
+          # Next to the installers, the Windows updater's feed (latest.yml) and block map (differential downloads).
           path: |
              desktopApp/build/compose/binaries/main/deb/*.deb
-             desktopApp/build/compose/binaries/main/exe/*.exe
-             desktopApp/build/compose/binaries/main/msi/*.msi
+             desktopApp/build/compose/binaries/main/nsis/*.exe
+             desktopApp/build/compose/binaries/main/nsis/*.blockmap
+             desktopApp/build/compose/binaries/main/nsis/latest.yml
              desktopApp/build/compose/binaries/main/dmg/*.dmg
           if-no-files-found: ignore
 

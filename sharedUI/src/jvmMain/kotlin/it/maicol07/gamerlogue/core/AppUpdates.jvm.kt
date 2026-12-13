@@ -2,9 +2,14 @@ package it.maicol07.gamerlogue.core
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import dev.nucleusframework.updater.NucleusUpdater
+import dev.nucleusframework.updater.UpdateResult
+import dev.nucleusframework.updater.UpdaterConfig
+import dev.nucleusframework.updater.provider.GitHubProvider
 import io.ktor.util.cio.writeChannel
 import it.maicol07.gamerlogue.BuildConfig
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 import java.nio.file.Path
@@ -14,16 +19,15 @@ import kotlin.io.path.deleteRecursively
 import kotlin.io.path.div
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.moveTo
-import kotlin.io.path.writeText
 import kotlin.system.exitProcess
 
 private val osName = System.getProperty("os.name").lowercase()
 private val isWindows = "win" in osName
 private val isMac = "mac" in osName
 
-/** The installer the release attaches for this OS: an MSI on Windows, since it can install without its wizard. */
+/** The installer the release attaches for this OS. */
 private val installerExtension = when {
-    isWindows -> ".msi"
+    isWindows -> ".exe"
     isMac -> ".dmg"
     else -> ".deb"
 }
@@ -33,7 +37,7 @@ private val launcher: Path? = System.getProperty("jpackage.app-path")?.let(::Pat
 
 /**
  * Checks the GitHub releases; installing downloads this OS's installer, installs it with as few prompts as the OS
- * allows, and reopens the app.
+ * allows, and reopens the app. On Windows Nucleus's updater does it, from the release's NSIS installer.
  */
 @Composable
 actual fun rememberAppUpdater(): AppUpdater? {
@@ -42,50 +46,73 @@ actual fun rememberAppUpdater(): AppUpdater? {
     val preferences = koinInject<AppPreferences>()
     return remember(releases, preferences) {
         object : AppUpdater {
-            override suspend fun check() = releases.newerRelease(
-                BuildConfig.APP_VERSION,
-                preferences.updatePrereleases.value,
-                { it.endsWith(installerExtension) },
-            ) { url ->
-                val installer = withContext(Dispatchers.IO) {
-                    createTempDirectory("gamerlogue-update") / url.substringAfterLast('/')
+            override suspend fun check(): AppUpdate? {
+                val prereleases = preferences.updatePrereleases.value
+                // The GitHub check gives the notes the update shows; on Windows Nucleus's own feed then picks the files.
+                return releases.newerRelease(
+                    BuildConfig.APP_VERSION,
+                    prereleases,
+                    { it.endsWith(installerExtension) },
+                ) { url ->
+                    if (isWindows) {
+                        installWithNucleus(prereleases)
+                    } else {
+                        val installer = withContext(Dispatchers.IO) {
+                            createTempDirectory("gamerlogue-update") / url.substringAfterLast('/')
+                        }
+                        releases.download(url, installer.toFile().writeChannel())
+                        install(installer, launcher)
+                    }
                 }
-                releases.download(url, installer.toFile().writeChannel())
-                install(installer, launcher)
             }
         }
     }
 }
 
+/**
+ * Downloads the release's NSIS installer (only the blocks that changed, when the installed one's block map allows) and
+ * runs it silently over the installed app, in the folder the user picked, then reopens the app.
+ */
+private suspend fun installWithNucleus(prereleases: Boolean) {
+    val updater = NucleusUpdater(
+        UpdaterConfig().apply {
+            provider = GitHubProvider(owner = GitHubReleases.OWNER, repo = GitHubReleases.REPO)
+            allowPrerelease = prereleases
+        },
+    )
+    when (val result = updater.checkForUpdates()) {
+        is UpdateResult.Available -> {
+            // Only the last progress report, the finished one, carries the downloaded file.
+            val installer = checkNotNull(updater.downloadUpdate(result.info).last().file) { "The update download had no file" }
+            updater.installAndRestart(installer)
+        }
+        is UpdateResult.Error -> throw result.exception
+        // The GitHub release is out but its update feed (latest.yml) isn't yet, e.g. while the upload is running.
+        UpdateResult.NotAvailable -> error("The release has no update feed for Windows")
+    }
+}
+
 private suspend fun install(installer: Path, launcher: Path): Nothing = withContext(Dispatchers.IO) {
     val pid = ProcessHandle.current().pid().toString()
-    when {
-        // The files of a running app are locked: a script waits for it to exit, installs and reopens it.
-        isWindows -> {
-            val script = installer.resolveSibling("update.cmd").apply { writeText(WINDOWS_UPDATE_SCRIPT) }
-            detached("cmd", "/c", "$script", pid, "$installer", "${launcher.parent}", "$launcher")
+    if (isMac) {
+        // Launcher at <bundle>.app/Contents/MacOS/<name>. Copied aside first, so a failed copy keeps the app.
+        val bundle = launcher.parent.parent.parent
+        val copy = bundle.resolveSibling("${bundle.fileName}.update")
+        val mount = createTempDirectory("gamerlogue-dmg")
+        run("hdiutil", "attach", "-nobrowse", "-readonly", "-mountpoint", "$mount", "$installer")
+        try {
+            run("ditto", "${mount.listDirectoryEntries("*.app").single()}", "$copy")
+        } finally {
+            run("hdiutil", "detach", "$mount")
         }
-        isMac -> {
-            // Launcher at <bundle>.app/Contents/MacOS/<name>. Copied aside first, so a failed copy keeps the app.
-            val bundle = launcher.parent.parent.parent
-            val copy = bundle.resolveSibling("${bundle.fileName}.update")
-            val mount = createTempDirectory("gamerlogue-dmg")
-            run("hdiutil", "attach", "-nobrowse", "-readonly", "-mountpoint", "$mount", "$installer")
-            try {
-                run("ditto", "${mount.listDirectoryEntries("*.app").single()}", "$copy")
-            } finally {
-                run("hdiutil", "detach", "$mount")
-            }
-            @OptIn(kotlin.io.path.ExperimentalPathApi::class)
-            bundle.deleteRecursively()
-            copy.moveTo(bundle)
-            detachedAfterExit(pid, "open", "$bundle")
-        }
-        else -> {
-            // The one prompt left: the system password, which installing a package needs.
-            run("pkexec", "apt-get", "install", "-y", "$installer")
-            detachedAfterExit(pid, "$launcher")
-        }
+        @OptIn(kotlin.io.path.ExperimentalPathApi::class)
+        bundle.deleteRecursively()
+        copy.moveTo(bundle)
+        detachedAfterExit(pid, "open", "$bundle")
+    } else {
+        // The one prompt left: the system password, which installing a package needs.
+        run("pkexec", "apt-get", "install", "-y", "$installer")
+        detachedAfterExit(pid, "$launcher")
     }
     exitProcess(0)
 }
@@ -108,15 +135,3 @@ private fun detached(vararg command: String) {
 /** Starts [command] once the process [pid] (the app) has exited. */
 private fun detachedAfterExit(pid: String, vararg command: String) =
     detached("sh", "-c", """while kill -0 "$0" 2>/dev/null; do sleep 1; done; exec "$@"""", pid, *command)
-
-/**
- * %1 the app's pid, %2 the MSI, %3 the install folder (kept: the user may have picked it), %4 the launcher.
- * `ping` sleeps: `timeout` refuses to run without a console. `/passive` shows only a progress bar.
- */
-private val WINDOWS_UPDATE_SCRIPT = """
-    @echo off
-    :wait
-    tasklist /fi "PID eq %1" /nh | find "%1" >nul && (ping -n 2 127.0.0.1 >nul & goto wait)
-    msiexec /i "%~2" /passive INSTALLDIR="%~3"
-    start "" "%~4"
-""".trimIndent().replace("\n", "\r\n")
