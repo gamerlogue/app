@@ -33,8 +33,8 @@ val BackupIntervals = listOf(0, 12, 24, 24 * 7, 24 * 30)
  * The automatic backup: every [intervalHours] it writes the chosen [sections] into the folder
  * [BackupDestination] holds, keeping the newest [BackupDestination.KEEP] of them.
  *
- * Unattended runs are **not** encrypted: a password would have to be stored to be used without asking, and this app
- * keeps no secret outside the OS credential store. Encryption stays with the manual export, which can ask.
+ * It is encrypted whenever a password is set, which [BackupSecrets] reads back without asking the user — that is
+ * the whole reason the password lives in the OS credential store rather than in a setting.
  */
 @OptIn(ExperimentalSettingsApi::class)
 @Single
@@ -42,6 +42,7 @@ class BackupSchedule(
     private val settings: ObservableSettings,
     private val backups: BackupManager,
     private val destination: BackupDestination,
+    private val secrets: BackupSecrets,
 ) {
     /** 0 = off. */
     var intervalHours: Int
@@ -102,7 +103,7 @@ class BackupSchedule(
     suspend fun run(): Boolean {
         val now = Clock.System.now()
         return try {
-            val bytes = backups.export(sections, password = null)
+            val bytes = backups.export(sections, secrets.readPassword())
             destination.write(backupFileName(now.toString()), bytes, BackupDestination.KEEP)
             settings.putLong(LAST_AT_KEY, now.toEpochMilliseconds())
             settings.remove(LAST_ERROR_KEY)

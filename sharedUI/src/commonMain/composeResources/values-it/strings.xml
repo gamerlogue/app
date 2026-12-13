@@ -796,9 +796,14 @@
     <string name="settings__server_sign_out_confirm">Cambia e disconnetti</string>
     <string name="settings__backup">Backup</string>
     <string name="settings__backup_summary">Esporta e ripristina impostazioni e stato dei sync di questo dispositivo</string>
-    <string name="backup__group_export">Esporta</string>
-    <string name="backup__group_import">Importa</string>
     <string name="backup__section_settings">Impostazioni</string>
+    <string name="backup__group_content">Cosa contiene il backup</string>
+    <string name="backup__group_encryption">Crittografia</string>
+    <string name="backup__group_transfer">Esporta e importa</string>
+    <string name="backup__password_change">Cambia la password</string>
+    <string name="backup__password_title">Password del backup</string>
+    <string name="backup__password_message">Ogni backup viene cifrato con questa password, anche quelli automatici. Conservala: senza non potrai ripristinare nulla, nemmeno tu.</string>
+    <string name="backup__password_session_only">Questo dispositivo non ha un portachiavi di sistema: la password dura finché l\'app resta aperta e il backup automatico non può usarla.</string>
     <string name="backup__section_settings_summary">Aspetto, recensioni, promemoria e preferenze dei servizi collegati</string>
     <string name="backup__section_sync_state">Stato dei sync</string>
     <string name="backup__section_sync_state_summary">Ciò che è stato sincronizzato con ogni servizio, gli abbinamenti scelti a mano e lo storico dei sync</string>
@@ -809,7 +814,7 @@
     <string name="backup__account_note">Libreria e liste risiedono sul tuo account Gamerlogue: vengono lette e scritte via rete, quindi esportarle e ripristinarle richiede tempo.</string>
     <string name="backup__account_overwrite">Il ripristino della libreria sovrascrive i giochi che contiene con la versione del backup; le liste vengono ricreate accanto a quelle che hai già.</string>
     <string name="backup__encrypt">Cifra con una password</string>
-    <string name="backup__encrypt_summary">Senza la password il backup non potrà essere ripristinato</string>
+    <string name="backup__encrypt_summary">Usata da ogni backup, compresi quelli automatici</string>
     <string name="backup__password">Password</string>
     <string name="backup__password_confirm">Conferma password</string>
     <string name="backup__password_mismatch">Le password non coincidono</string>
@@ -824,7 +829,7 @@
     <string name="backup__import_confirm">Ripristina</string>
     <string name="backup__import_done">Backup ripristinato</string>
     <string name="backup__invalid">Non è un backup di Gamerlogue, oppure è stato creato da una versione più recente</string>
-    <string name="backup__sessions_note">I servizi a cui hai effettuato l'accesso non sono inclusi: ricollegali dopo il ripristino.</string>
+    <string name="backup__sessions_note">I servizi a cui hai effettuato l\'accesso non sono inclusi: ricollegali dopo il ripristino.</string>
     <string name="backup__group_automatic">Backup automatico</string>
     <string name="backup__folder">Cartella di destinazione</string>
     <string name="backup__folder_none">Non impostata — tocca per scegliere</string>
@@ -839,8 +844,8 @@
     <string name="backup__now_done">Backup scritto nella cartella</string>
     <string name="backup__last_never">Non è ancora stato eseguito</string>
     <string name="backup__last_run">Ultimo backup: %1$s</string>
-    <string name="backup__last_error">L'ultimo tentativo è fallito: %1$s</string>
-    <string name="backup__automatic_note">Scegli una cartella che il tuo client cloud sincronizza e il backup arriverà nel cloud da solo. Vengono conservati i %1$d più recenti, i più vecchi vengono eliminati. I backup automatici non sono cifrati: per usare una password senza chiedertela andrebbe memorizzata.</string>
+    <string name="backup__last_error">L\'ultimo tentativo è fallito: %1$s</string>
+    <string name="backup__automatic_note">Scegli una cartella che il tuo client cloud sincronizza e il backup arriverà nel cloud da solo. Vengono conservati i %1$d più recenti, i più vecchi vengono eliminati; un export che hai salvato lì a mano non viene mai toccato.</string>
     <string name="report__title">Segnala</string>
     <string name="report__note">Dettagli (facoltativo)</string>
     <string name="report__send">Invia</string>

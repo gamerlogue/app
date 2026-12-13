@@ -19,6 +19,8 @@ import it.maicol07.gamerlogue.services.SyncStorage
 import it.maicol07.gamerlogue.services.appDataDirectory
 import it.maicol07.gamerlogue.services.backup.AppLoopBackupScheduler
 import it.maicol07.gamerlogue.services.backup.BackupScheduler
+import it.maicol07.gamerlogue.services.backup.BackupSecrets
+import it.maicol07.gamerlogue.services.backup.JvmBackupSecrets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -64,4 +66,7 @@ actual object PlatformModule {
 
     @Single
     actual fun provideBackupScheduler(scope: Scope): BackupScheduler = AppLoopBackupScheduler()
+
+    @Single
+    actual fun provideBackupSecrets(scope: Scope): BackupSecrets = JvmBackupSecrets()
 }

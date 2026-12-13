@@ -18,6 +18,8 @@ import it.maicol07.gamerlogue.services.SyncStorage
 import it.maicol07.gamerlogue.services.WebSyncStorage
 import it.maicol07.gamerlogue.services.backup.AppLoopBackupScheduler
 import it.maicol07.gamerlogue.services.backup.BackupScheduler
+import it.maicol07.gamerlogue.services.backup.BackupSecrets
+import it.maicol07.gamerlogue.services.backup.SessionBackupSecrets
 import it.maicol07.gamerlogue.ui.components.WebSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -75,4 +77,8 @@ actual object PlatformModule {
 
     @Single
     actual fun provideBackupScheduler(scope: Scope): BackupScheduler = AppLoopBackupScheduler()
+
+    // The browser has no credential store: a password set here lasts until the page is reloaded.
+    @Single
+    actual fun provideBackupSecrets(scope: Scope): BackupSecrets = SessionBackupSecrets()
 }

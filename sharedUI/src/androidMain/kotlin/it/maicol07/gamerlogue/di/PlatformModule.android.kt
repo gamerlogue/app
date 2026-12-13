@@ -17,7 +17,9 @@ import it.maicol07.gamerlogue.services.SyncScheduler
 import it.maicol07.gamerlogue.services.SyncStorage
 import it.maicol07.gamerlogue.services.WorkManagerReminderScheduler
 import it.maicol07.gamerlogue.services.WorkManagerSyncScheduler
+import it.maicol07.gamerlogue.services.backup.AndroidBackupSecrets
 import it.maicol07.gamerlogue.services.backup.BackupScheduler
+import it.maicol07.gamerlogue.services.backup.BackupSecrets
 import it.maicol07.gamerlogue.services.backup.WorkManagerBackupScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,4 +68,7 @@ actual object PlatformModule {
 
     @Single
     actual fun provideBackupScheduler(scope: Scope): BackupScheduler = WorkManagerBackupScheduler(scope.get())
+
+    @Single
+    actual fun provideBackupSecrets(scope: Scope): BackupSecrets = AndroidBackupSecrets(scope.get())
 }

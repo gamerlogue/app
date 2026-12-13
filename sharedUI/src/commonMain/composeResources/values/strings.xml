@@ -794,9 +794,14 @@
     <string name="settings__server_sign_out_confirm">Change and sign out</string>
     <string name="settings__backup">Backup</string>
     <string name="settings__backup_summary">Export and restore this device's settings and sync state</string>
-    <string name="backup__group_export">Export</string>
-    <string name="backup__group_import">Import</string>
     <string name="backup__section_settings">Settings</string>
+    <string name="backup__group_content">What a backup holds</string>
+    <string name="backup__group_encryption">Encryption</string>
+    <string name="backup__group_transfer">Export and import</string>
+    <string name="backup__password_change">Change the password</string>
+    <string name="backup__password_title">Backup password</string>
+    <string name="backup__password_message">Every backup is encrypted with it, the automatic ones too. Keep it: without it a backup cannot be restored, not even by you.</string>
+    <string name="backup__password_session_only">This device has no credential store, so the password lasts until the app closes and the automatic backup cannot use it.</string>
     <string name="backup__section_settings_summary">Appearance, reviews, reminders and linked service preferences</string>
     <string name="backup__section_sync_state">Sync state</string>
     <string name="backup__section_sync_state_summary">What was last synced with each service, your manual matches and the sync history</string>
@@ -807,7 +812,7 @@
     <string name="backup__account_note">Library and lists live on your Gamerlogue account: they are read and written over the network, so exporting and restoring them takes a while.</string>
     <string name="backup__account_overwrite">Restoring the library overwrites the games it holds with the backup's version; the lists are recreated beside the ones you have.</string>
     <string name="backup__encrypt">Encrypt with a password</string>
-    <string name="backup__encrypt_summary">Without the password the backup cannot be restored</string>
+    <string name="backup__encrypt_summary">Used by every backup, the automatic ones included</string>
     <string name="backup__password">Password</string>
     <string name="backup__password_confirm">Confirm password</string>
     <string name="backup__password_mismatch">The passwords don't match</string>
@@ -838,7 +843,7 @@
     <string name="backup__last_never">It hasn\'t run yet</string>
     <string name="backup__last_run">Last backup: %1$s</string>
     <string name="backup__last_error">The last attempt failed: %1$s</string>
-    <string name="backup__automatic_note">Pick a folder your cloud client syncs and the backup reaches the cloud by itself. The newest %1$d are kept, the older ones deleted. Automatic backups are not encrypted — a password would have to be stored to be used without asking you.</string>
+    <string name="backup__automatic_note">Pick a folder your cloud client syncs and the backup reaches the cloud by itself. The newest %1$d are kept, the older ones deleted; an export you saved there by hand is never touched.</string>
     <string name="report__title">Report</string>
     <string name="report__note">Details (optional)</string>
     <string name="report__send">Send</string>

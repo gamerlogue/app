@@ -17,7 +17,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -45,8 +44,9 @@ import gamerlogue.sharedui.generated.resources.backup__encrypt
 import gamerlogue.sharedui.generated.resources.backup__encrypt_summary
 import gamerlogue.sharedui.generated.resources.backup__export
 import gamerlogue.sharedui.generated.resources.backup__export_done
-import gamerlogue.sharedui.generated.resources.backup__group_export
-import gamerlogue.sharedui.generated.resources.backup__group_import
+import gamerlogue.sharedui.generated.resources.backup__group_content
+import gamerlogue.sharedui.generated.resources.backup__group_encryption
+import gamerlogue.sharedui.generated.resources.backup__group_transfer
 import gamerlogue.sharedui.generated.resources.backup__import
 import gamerlogue.sharedui.generated.resources.backup__import_confirm
 import gamerlogue.sharedui.generated.resources.backup__import_created
@@ -57,8 +57,12 @@ import gamerlogue.sharedui.generated.resources.backup__import_title
 import gamerlogue.sharedui.generated.resources.backup__invalid
 import gamerlogue.sharedui.generated.resources.backup__now_done
 import gamerlogue.sharedui.generated.resources.backup__password
+import gamerlogue.sharedui.generated.resources.backup__password_change
 import gamerlogue.sharedui.generated.resources.backup__password_confirm
+import gamerlogue.sharedui.generated.resources.backup__password_message
 import gamerlogue.sharedui.generated.resources.backup__password_mismatch
+import gamerlogue.sharedui.generated.resources.backup__password_session_only
+import gamerlogue.sharedui.generated.resources.backup__password_title
 import gamerlogue.sharedui.generated.resources.backup__password_wrong
 import gamerlogue.sharedui.generated.resources.backup__section_library
 import gamerlogue.sharedui.generated.resources.backup__section_library_summary
@@ -105,23 +109,10 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.time.Instant
 
-private val BackupSection.title: StringResource
-    get() = when (this) {
-        BackupSection.SETTINGS -> Res.string.backup__section_settings
-        BackupSection.SYNC_STATE -> Res.string.backup__section_sync_state
-        BackupSection.LIBRARY -> Res.string.backup__section_library
-        BackupSection.LISTS -> Res.string.backup__section_lists
-    }
-
-private val BackupSection.summary: StringResource
-    get() = when (this) {
-        BackupSection.SETTINGS -> Res.string.backup__section_settings_summary
-        BackupSection.SYNC_STATE -> Res.string.backup__section_sync_state_summary
-        BackupSection.LIBRARY -> Res.string.backup__section_library_summary
-        BackupSection.LISTS -> Res.string.backup__section_lists_summary
-    }
-
-/** Export of the chosen sections, optionally encrypted, and restore from a backup file. */
+/**
+ * Backup settings in four groups: what a backup holds, how it is encrypted, the automatic one, and moving a backup
+ * by hand. Content and password are shared by the manual export and the automatic run, so they are chosen once.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Branch(RootTree::class, metadata = DetailPaneMetadata::class)
 @Composable
@@ -129,64 +120,15 @@ fun BackupView() {
     // Injected in the body: nav3ksp turns @Branch parameters into nav key properties.
     val viewModel = koinViewModel<BackupViewModel>()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val folderName by viewModel.folderName.collectAsStateWithLifecycle()
+    val lastRun by viewModel.lastRun.collectAsStateWithLifecycle(initialValue = null)
     val snackbar = LocalAppSnackbar.current
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
-    var encrypt by remember { mutableStateOf(false) }
-    // Not saveable: a password must not land in the saved instance state.
-    val password = remember { TextFieldState() }
-    val confirmation = remember { TextFieldState() }
     val isAuthenticated = isAuthenticated()
-    val folderName by viewModel.folderName.collectAsStateWithLifecycle()
-    val lastRun by viewModel.lastRun.collectAsStateWithLifecycle(initialValue = null)
     // The account's sections need a signed-in user: there is nothing to read or write without one.
-    val available = BackupSection.entries.filter { !it.isAccount || isAuthenticated }.toSet()
-    val mismatch = encrypt && password.text != confirmation.text
-    val canExport = !state.busy && state.exportSections.isNotEmpty() && (!encrypt || password.text.isNotEmpty()) &&
-        !mismatch
-
-    val exportEntries = buildList<@Composable (ListItemShapes) -> Unit> {
-        available.forEach { section ->
-            add { shapes ->
-                SettingsCheckbox(
-                    state = section in state.exportSections,
-                    title = { Text(stringResource(section.title)) },
-                    subtitle = { Text(stringResource(section.summary)) },
-                    icon = { SectionIcon(section.icon, section.iconShape, colors.secondaryContainer, colors.onSecondaryContainer) },
-                    onCheckedChange = { viewModel.toggleExportSection(section) },
-                    shapes = shapes,
-                    colors = ListItemDefaults.expressiveSegmentedColors(),
-                )
-            }
-        }
-        add { shapes ->
-            SettingsSwitch(
-                encrypt,
-                title = { Text(stringResource(Res.string.backup__encrypt)) },
-                subtitle = { Text(stringResource(Res.string.backup__encrypt_summary)) },
-                icon = { SectionIcon(Icons.LockW500Rounded, MaterialShapes.Sunny, colors.tertiaryContainer, colors.onTertiaryContainer) },
-                onCheckedChange = { encrypt = it },
-                shapes = shapes,
-                colors = ListItemDefaults.expressiveSegmentedColors(),
-            )
-        }
-        add { shapes ->
-            SettingsMenuLink(
-                title = { Text(stringResource(Res.string.backup__export)) },
-                enabled = canExport,
-                onClick = {
-                    scope.launch {
-                        val exported = viewModel.export(password.text.toString().takeIf { encrypt }, ::saveFile)
-                        if (exported) snackbar.show(Res.string.backup__export_done)
-                    }
-                },
-                icon = { SectionIcon(Icons.DownloadW500Rounded, MaterialShapes.Gem, colors.primaryContainer, colors.onPrimaryContainer) },
-                action = if (state.busy && state.pending == null) ({ LoadingIndicator() }) else null,
-                shapes = shapes,
-                colors = ListItemDefaults.expressiveSegmentedColors(),
-            )
-        }
-    }
+    val available = BackupSection.entries.filter { !it.isAccount || isAuthenticated }
+    var passwordDialogOpen by remember { mutableStateOf(false) }
 
     ScreenScaffold(title = Res.string.settings__backup) {
         Column(
@@ -196,32 +138,38 @@ fun BackupView() {
                 .navigationBarsPadding()
                 .padding(horizontal = Dimens.ScreenPadding)
         ) {
-            SettingsGroupHeader(stringResource(Res.string.backup__group_export))
+            SettingsGroupHeader(stringResource(Res.string.backup__group_content))
             SegmentedListLayout {
-                exportEntries.forEachIndexed { index, entry ->
-                    entry(ListItemDefaults.expressiveSegmentedShapes(index, exportEntries.size))
-                }
-            }
-            if (encrypt) {
-                Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedSecureTextField(
-                        password,
-                        Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(Res.string.backup__password)) },
-                    )
-                    OutlinedSecureTextField(
-                        confirmation,
-                        Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(Res.string.backup__password_confirm)) },
-                        isError = mismatch && confirmation.text.isNotEmpty(),
-                        supportingText = if (mismatch && confirmation.text.isNotEmpty()) {
-                            { Text(stringResource(Res.string.backup__password_mismatch)) }
-                        } else {
-                            null
+                available.forEachIndexed { index, section ->
+                    SettingsCheckbox(
+                        state = section in state.exportSections,
+                        title = { Text(stringResource(section.title)) },
+                        subtitle = { Text(stringResource(section.summary)) },
+                        icon = {
+                            SectionIcon(
+                                section.icon,
+                                section.iconShape,
+                                colors.secondaryContainer,
+                                colors.onSecondaryContainer,
+                            )
                         },
+                        onCheckedChange = { viewModel.toggleExportSection(section) },
+                        shapes = ListItemDefaults.expressiveSegmentedShapes(index, available.size),
+                        colors = ListItemDefaults.expressiveSegmentedColors(),
                     )
                 }
             }
+            Note(stringResource(Res.string.backup__sessions_note))
+            if (isAuthenticated) Note(stringResource(Res.string.backup__account_note))
+
+            SettingsGroupHeader(stringResource(Res.string.backup__group_encryption))
+            EncryptionRows(
+                encrypted = state.encrypted,
+                busy = state.busy,
+                onToggle = { on -> if (on) passwordDialogOpen = true else viewModel.clearPassword() },
+                onChange = { passwordDialogOpen = true },
+            )
+            if (!state.passwordPersists) Note(stringResource(Res.string.backup__password_session_only))
 
             if (supportsBackupFolder) {
                 AutomaticBackupSettings(
@@ -238,8 +186,26 @@ fun BackupView() {
                 )
             }
 
-            SettingsGroupHeader(stringResource(Res.string.backup__group_import))
+            SettingsGroupHeader(stringResource(Res.string.backup__group_transfer))
             SegmentedListLayout {
+                SettingsMenuLink(
+                    title = { Text(stringResource(Res.string.backup__export)) },
+                    enabled = !state.busy && state.exportSections.isNotEmpty(),
+                    onClick = {
+                        scope.launch { if (viewModel.export(::saveFile)) snackbar.show(Res.string.backup__export_done) }
+                    },
+                    icon = {
+                        SectionIcon(
+                            Icons.DownloadW500Rounded,
+                            MaterialShapes.Gem,
+                            colors.primaryContainer,
+                            colors.onPrimaryContainer,
+                        )
+                    },
+                    action = if (state.busy && state.pending == null) ({ LoadingIndicator() }) else null,
+                    shapes = ListItemDefaults.expressiveSegmentedShapes(0, TRANSFER_ROWS),
+                    colors = ListItemDefaults.expressiveSegmentedColors(),
+                )
                 SettingsMenuLink(
                     title = { Text(stringResource(Res.string.backup__import)) },
                     subtitle = { Text(stringResource(Res.string.backup__import_summary)) },
@@ -247,7 +213,9 @@ fun BackupView() {
                     onClick = {
                         scope.launch {
                             val file = FileKit.openFilePicker() ?: return@launch
-                            if (!viewModel.pick(file.readBytes(), available)) snackbar.show(Res.string.backup__invalid)
+                            if (!viewModel.pick(file.readBytes(), available.toSet())) {
+                                snackbar.show(Res.string.backup__invalid)
+                            }
                         }
                     },
                     icon = {
@@ -258,31 +226,27 @@ fun BackupView() {
                             colors.onTertiaryContainer,
                         )
                     },
-                    shapes = ListItemDefaults.expressiveSegmentedShapes(0, 1),
+                    shapes = ListItemDefaults.expressiveSegmentedShapes(1, TRANSFER_ROWS),
                     colors = ListItemDefaults.expressiveSegmentedColors(),
-                )
-            }
-            Text(
-                stringResource(Res.string.backup__sessions_note),
-                Modifier.padding(top = 16.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant,
-            )
-            if (isAuthenticated) {
-                Text(
-                    stringResource(Res.string.backup__account_note),
-                    Modifier.padding(top = 8.dp, bottom = 16.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
                 )
             }
         }
     }
 
+    if (passwordDialogOpen) {
+        PasswordDialog(
+            onConfirm = {
+                viewModel.setPassword(it)
+                passwordDialogOpen = false
+            },
+            onDismiss = { passwordDialogOpen = false },
+        )
+    }
+
     state.pending?.let { file ->
         RestoreDialog(
             createdAt = Instant.fromEpochMilliseconds(file.createdAtEpochMillis),
-            sections = file.knownSections.intersect(available),
+            sections = file.knownSections.intersect(available.toSet()),
             chosen = state.importSections,
             encrypted = file.encryption != null,
             busy = state.busy,
@@ -308,22 +272,98 @@ fun BackupView() {
     }
 }
 
-private val BackupSection.icon
-    get() = when (this) {
-        BackupSection.SETTINGS -> Icons.TuneW500Rounded
-        BackupSection.SYNC_STATE -> Icons.SyncW500Rounded
-        BackupSection.LIBRARY -> Icons.Inventory2W500Rounded
-        BackupSection.LISTS -> Icons.FormatListBulletedW500Rounded
-    }
-
+/** The switch that turns encryption on by setting a password, and the way to change it once there is one. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private val BackupSection.iconShape
-    get() = when (this) {
-        BackupSection.SETTINGS -> MaterialShapes.Cookie6Sided
-        BackupSection.SYNC_STATE -> MaterialShapes.Pill
-        BackupSection.LIBRARY -> MaterialShapes.Clover4Leaf
-        BackupSection.LISTS -> MaterialShapes.Gem
+@Composable
+private fun EncryptionRows(encrypted: Boolean, busy: Boolean, onToggle: (Boolean) -> Unit, onChange: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val rows = if (encrypted) 2 else 1
+    SegmentedListLayout {
+        SettingsSwitch(
+            encrypted,
+            title = { Text(stringResource(Res.string.backup__encrypt)) },
+            subtitle = { Text(stringResource(Res.string.backup__encrypt_summary)) },
+            enabled = !busy,
+            icon = {
+                SectionIcon(
+                    Icons.LockW500Rounded,
+                    MaterialShapes.Sunny,
+                    colors.tertiaryContainer,
+                    colors.onTertiaryContainer,
+                )
+            },
+            onCheckedChange = onToggle,
+            shapes = ListItemDefaults.expressiveSegmentedShapes(0, rows),
+            colors = ListItemDefaults.expressiveSegmentedColors(),
+        )
+        if (encrypted) {
+            SettingsMenuLink(
+                title = { Text(stringResource(Res.string.backup__password_change)) },
+                enabled = !busy,
+                onClick = onChange,
+                icon = {
+                    SectionIcon(
+                        Icons.SettingsBackupRestoreW500Rounded,
+                        MaterialShapes.Pill,
+                        colors.secondaryContainer,
+                        colors.onSecondaryContainer,
+                    )
+                },
+                shapes = ListItemDefaults.expressiveSegmentedShapes(1, rows),
+                colors = ListItemDefaults.expressiveSegmentedColors(),
+            )
+        }
     }
+}
+
+/** Asks for the password every backup is encrypted with, twice so a typo cannot lock the user out. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun PasswordDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+    // Not saveable: a password must not land in the saved instance state.
+    val password = remember { TextFieldState() }
+    val confirmation = remember { TextFieldState() }
+    val mismatch = password.text != confirmation.text && confirmation.text.isNotEmpty()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.LockW500Rounded, null) },
+        title = { Text(stringResource(Res.string.backup__password_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(Res.string.backup__password_message))
+                OutlinedSecureTextField(
+                    password,
+                    Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(Res.string.backup__password)) },
+                )
+                OutlinedSecureTextField(
+                    confirmation,
+                    Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(Res.string.backup__password_confirm)) },
+                    isError = mismatch,
+                    supportingText = if (mismatch) {
+                        { Text(stringResource(Res.string.backup__password_mismatch)) }
+                    } else {
+                        null
+                    },
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(password.text.toString()) },
+                enabled = password.text.isNotEmpty() && password.text == confirmation.text,
+                shapes = ButtonDefaults.shapes(),
+            ) { Text(stringResource(Res.string.backup__import_confirm)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(Res.string.auth__cancel))
+            }
+        },
+    )
+}
 
 /**
  * The sections of the picked backup to restore and, for an encrypted one, its password. [onConfirm] answers false
@@ -404,3 +444,49 @@ private fun RestoreDialog(
         },
     )
 }
+
+/** A line of explanation under a group, in the muted style the settings use for them. */
+@Composable
+private fun Note(text: String) {
+    Text(
+        text,
+        Modifier.padding(vertical = 8.dp),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+private val BackupSection.title: StringResource
+    get() = when (this) {
+        BackupSection.SETTINGS -> Res.string.backup__section_settings
+        BackupSection.SYNC_STATE -> Res.string.backup__section_sync_state
+        BackupSection.LIBRARY -> Res.string.backup__section_library
+        BackupSection.LISTS -> Res.string.backup__section_lists
+    }
+
+private val BackupSection.summary: StringResource
+    get() = when (this) {
+        BackupSection.SETTINGS -> Res.string.backup__section_settings_summary
+        BackupSection.SYNC_STATE -> Res.string.backup__section_sync_state_summary
+        BackupSection.LIBRARY -> Res.string.backup__section_library_summary
+        BackupSection.LISTS -> Res.string.backup__section_lists_summary
+    }
+
+private val BackupSection.icon
+    get() = when (this) {
+        BackupSection.SETTINGS -> Icons.TuneW500Rounded
+        BackupSection.SYNC_STATE -> Icons.SyncW500Rounded
+        BackupSection.LIBRARY -> Icons.Inventory2W500Rounded
+        BackupSection.LISTS -> Icons.FormatListBulletedW500Rounded
+    }
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private val BackupSection.iconShape
+    get() = when (this) {
+        BackupSection.SETTINGS -> MaterialShapes.Cookie6Sided
+        BackupSection.SYNC_STATE -> MaterialShapes.Pill
+        BackupSection.LIBRARY -> MaterialShapes.Clover4Leaf
+        BackupSection.LISTS -> MaterialShapes.Gem
+    }
+
+private const val TRANSFER_ROWS = 2

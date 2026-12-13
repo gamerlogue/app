@@ -7,6 +7,7 @@ import it.maicol07.gamerlogue.services.ReminderScheduler
 import it.maicol07.gamerlogue.services.SyncScheduler
 import it.maicol07.gamerlogue.services.SyncStorage
 import it.maicol07.gamerlogue.services.backup.BackupScheduler
+import it.maicol07.gamerlogue.services.backup.BackupSecrets
 import org.koin.core.annotation.Configuration
 import org.koin.core.annotation.Module
 import org.koin.core.annotation.Single
@@ -43,4 +44,7 @@ expect object PlatformModule {
 
     @Single
     fun provideBackupScheduler(scope: Scope): BackupScheduler
+
+    @Single
+    fun provideBackupSecrets(scope: Scope): BackupSecrets
 }
