@@ -199,6 +199,8 @@ fun SettingsView(
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .padding(horizontal = Dimens.ScreenPadding)
+                // The last group would otherwise sit against the navigation bar.
+                .padding(bottom = Dimens.ScreenPadding)
         ) {
             groups.forEach { group ->
                 SettingsGroupHeader(stringResource(group.title))

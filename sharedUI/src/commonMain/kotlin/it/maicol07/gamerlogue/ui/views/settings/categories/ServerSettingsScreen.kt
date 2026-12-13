@@ -89,7 +89,9 @@ fun ServerSettingsView(viewModel: ServerSettingsViewModel = koinViewModel()) {
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
-                .padding(horizontal = Dimens.ScreenPadding),
+                .padding(horizontal = Dimens.ScreenPadding)
+                // The last field would otherwise sit against the navigation bar.
+                .padding(bottom = Dimens.ScreenPadding),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             AdvancedWarning()
