@@ -802,6 +802,12 @@
     <string name="backup__section_settings_summary">Aspetto, recensioni, promemoria e preferenze dei servizi collegati</string>
     <string name="backup__section_sync_state">Stato dei sync</string>
     <string name="backup__section_sync_state_summary">Ciò che è stato sincronizzato con ogni servizio, gli abbinamenti scelti a mano e lo storico dei sync</string>
+    <string name="backup__section_library">Libreria</string>
+    <string name="backup__section_library_summary">I tuoi giochi con stato, tempo di gioco, date, voti e recensioni</string>
+    <string name="backup__section_lists">Liste</string>
+    <string name="backup__section_lists_summary">Le tue liste con i giochi, l\'ordine, i tier e le note</string>
+    <string name="backup__account_note">Libreria e liste risiedono sul tuo account Gamerlogue: vengono lette e scritte via rete, quindi esportarle e ripristinarle richiede tempo.</string>
+    <string name="backup__account_overwrite">Il ripristino della libreria sovrascrive i giochi che contiene con la versione del backup; le liste vengono ricreate accanto a quelle che hai già.</string>
     <string name="backup__encrypt">Cifra con una password</string>
     <string name="backup__encrypt_summary">Senza la password il backup non potrà essere ripristinato</string>
     <string name="backup__password">Password</string>

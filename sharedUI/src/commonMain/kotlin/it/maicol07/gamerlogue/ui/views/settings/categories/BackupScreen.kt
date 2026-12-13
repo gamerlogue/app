@@ -39,6 +39,8 @@ import com.alorma.compose.settings.ui.expressive.SettingsMenuLink
 import com.alorma.compose.settings.ui.expressive.SettingsSwitch
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.auth__cancel
+import gamerlogue.sharedui.generated.resources.backup__account_note
+import gamerlogue.sharedui.generated.resources.backup__account_overwrite
 import gamerlogue.sharedui.generated.resources.backup__encrypt
 import gamerlogue.sharedui.generated.resources.backup__encrypt_summary
 import gamerlogue.sharedui.generated.resources.backup__export
@@ -57,6 +59,10 @@ import gamerlogue.sharedui.generated.resources.backup__password
 import gamerlogue.sharedui.generated.resources.backup__password_confirm
 import gamerlogue.sharedui.generated.resources.backup__password_mismatch
 import gamerlogue.sharedui.generated.resources.backup__password_wrong
+import gamerlogue.sharedui.generated.resources.backup__section_library
+import gamerlogue.sharedui.generated.resources.backup__section_library_summary
+import gamerlogue.sharedui.generated.resources.backup__section_lists
+import gamerlogue.sharedui.generated.resources.backup__section_lists_summary
 import gamerlogue.sharedui.generated.resources.backup__section_settings
 import gamerlogue.sharedui.generated.resources.backup__section_settings_summary
 import gamerlogue.sharedui.generated.resources.backup__section_sync_state
@@ -66,6 +72,8 @@ import gamerlogue.sharedui.generated.resources.settings__backup
 import io.github.fopwoc.nav3ksp.annotation.Branch
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.DownloadW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.FormatListBulletedW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Inventory2W500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.LockW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PublishW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SettingsBackupRestoreW500Rounded
@@ -85,6 +93,7 @@ import it.maicol07.gamerlogue.ui.components.saveFile
 import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
 import it.maicol07.gamerlogue.ui.navigation.RootTree
 import it.maicol07.gamerlogue.ui.theme.Dimens
+import it.maicol07.gamerlogue.ui.views.auth.isAuthenticated
 import it.maicol07.gamerlogue.ui.views.settings.components.SettingsGroupHeader
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
@@ -98,12 +107,16 @@ private val BackupSection.title: StringResource
     get() = when (this) {
         BackupSection.SETTINGS -> Res.string.backup__section_settings
         BackupSection.SYNC_STATE -> Res.string.backup__section_sync_state
+        BackupSection.LIBRARY -> Res.string.backup__section_library
+        BackupSection.LISTS -> Res.string.backup__section_lists
     }
 
 private val BackupSection.summary: StringResource
     get() = when (this) {
         BackupSection.SETTINGS -> Res.string.backup__section_settings_summary
         BackupSection.SYNC_STATE -> Res.string.backup__section_sync_state_summary
+        BackupSection.LIBRARY -> Res.string.backup__section_library_summary
+        BackupSection.LISTS -> Res.string.backup__section_lists_summary
     }
 
 /** Export of the chosen sections, optionally encrypted, and restore from a backup file. */
@@ -121,12 +134,15 @@ fun BackupView() {
     // Not saveable: a password must not land in the saved instance state.
     val password = remember { TextFieldState() }
     val confirmation = remember { TextFieldState() }
+    val isAuthenticated = isAuthenticated()
+    // The account's sections need a signed-in user: there is nothing to read or write without one.
+    val available = BackupSection.entries.filter { !it.isAccount || isAuthenticated }.toSet()
     val mismatch = encrypt && password.text != confirmation.text
     val canExport = !state.busy && state.exportSections.isNotEmpty() && (!encrypt || password.text.isNotEmpty()) &&
         !mismatch
 
     val exportEntries = buildList<@Composable (ListItemShapes) -> Unit> {
-        BackupSection.entries.forEach { section ->
+        available.forEach { section ->
             add { shapes ->
                 SettingsCheckbox(
                     state = section in state.exportSections,
@@ -212,7 +228,7 @@ fun BackupView() {
                     onClick = {
                         scope.launch {
                             val file = FileKit.openFilePicker() ?: return@launch
-                            if (!viewModel.pick(file.readBytes())) snackbar.show(Res.string.backup__invalid)
+                            if (!viewModel.pick(file.readBytes(), available)) snackbar.show(Res.string.backup__invalid)
                         }
                     },
                     icon = {
@@ -229,17 +245,25 @@ fun BackupView() {
             }
             Text(
                 stringResource(Res.string.backup__sessions_note),
-                Modifier.padding(vertical = 16.dp),
+                Modifier.padding(top = 16.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
             )
+            if (isAuthenticated) {
+                Text(
+                    stringResource(Res.string.backup__account_note),
+                    Modifier.padding(top = 8.dp, bottom = 16.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
         }
     }
 
     state.pending?.let { file ->
         RestoreDialog(
             createdAt = Instant.fromEpochMilliseconds(file.createdAtEpochMillis),
-            sections = file.knownSections,
+            sections = file.knownSections.intersect(available),
             chosen = state.importSections,
             encrypted = file.encryption != null,
             busy = state.busy,
@@ -256,6 +280,8 @@ fun BackupView() {
                         snackbar.show(Res.string.backup__invalid)
                         true
                     }
+                    // The reporter already showed what went wrong; the dialog stays for another try.
+                    RestoreResult.FAILED -> true
                 }
             },
             onDismiss = viewModel::cancelImport,
@@ -267,6 +293,8 @@ private val BackupSection.icon
     get() = when (this) {
         BackupSection.SETTINGS -> Icons.TuneW500Rounded
         BackupSection.SYNC_STATE -> Icons.SyncW500Rounded
+        BackupSection.LIBRARY -> Icons.Inventory2W500Rounded
+        BackupSection.LISTS -> Icons.FormatListBulletedW500Rounded
     }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -274,6 +302,8 @@ private val BackupSection.iconShape
     get() = when (this) {
         BackupSection.SETTINGS -> MaterialShapes.Cookie6Sided
         BackupSection.SYNC_STATE -> MaterialShapes.Pill
+        BackupSection.LIBRARY -> MaterialShapes.Clover4Leaf
+        BackupSection.LISTS -> MaterialShapes.Gem
     }
 
 /**
@@ -305,6 +335,12 @@ private fun RestoreDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(Res.string.backup__import_created, date.toString()))
+                if (chosen.any { it.isAccount }) {
+                    Text(
+                        stringResource(Res.string.backup__account_overwrite),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
                 sections.forEach { section ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = section in chosen, onCheckedChange = { onToggle(section) }, enabled = !busy)

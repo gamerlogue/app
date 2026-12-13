@@ -11,10 +11,13 @@ import it.maicol07.gamerlogue.services.SyncStorage
 import it.maicol07.gamerlogue.services.TrackerSync
 import it.maicol07.gamerlogue.services.WishlistSyncState
 import it.maicol07.gamerlogue.ui.views.settings.utils.SettingsKeys
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
@@ -22,7 +25,8 @@ import org.koin.core.annotation.Single
 import kotlin.time.Clock
 
 /**
- * Builds and restores backups of what lives on this device: the app's settings and the sync state documents.
+ * Builds and restores backups: the app's settings and sync state, which live on this device, and the library and
+ * lists, which live on the Gamerlogue account ([ServerBackup]).
  *
  * The sync state owners are injected only so their documents are open (each opens its own on creation, [TrackerSync]
  * also the completions') and listed by [SyncStorage.documents].
@@ -32,6 +36,7 @@ import kotlin.time.Clock
 class BackupManager(
     private val settings: ObservableSettings,
     private val storage: SyncStorage,
+    private val server: ServerBackup,
     trackerSync: TrackerSync,
     wishlistSyncState: WishlistSyncState,
     reviewSyncState: ReviewSyncState,
@@ -45,6 +50,8 @@ class BackupManager(
                 when (section) {
                     BackupSection.SETTINGS -> exportSettings()
                     BackupSection.SYNC_STATE -> JsonObject(storage.documents.mapValues { it.value.read() })
+                    BackupSection.LIBRARY -> json.encodeToJsonElement(server.libraryEntries())
+                    BackupSection.LISTS -> json.encodeToJsonElement(server.lists())
                 }
             },
             password,
@@ -66,6 +73,12 @@ class BackupManager(
                     // A document of a feature this version lacks has no owner here: skipped.
                     BackupSection.SYNC_STATE -> data.jsonObject.mapNotNull { (name, document) ->
                         storage.documents[name]?.replacement(document)
+                    }
+                    BackupSection.LIBRARY -> json.decodeFromJsonElement<List<BackupLibraryEntry>>(data).let { entries ->
+                        listOf(suspend { server.restoreLibrary(entries) })
+                    }
+                    BackupSection.LISTS -> json.decodeFromJsonElement<List<BackupList>>(data).let { lists ->
+                        listOf(suspend { server.restoreLists(lists) })
                     }
                 }
             }
@@ -117,6 +130,8 @@ class BackupManager(
     }
 
     private companion object {
+        val json = Json { ignoreUnknownKeys = true }
+
         val APP_KEYS = SettingsKeys.entries.map { it.name }.toSet()
 
         /** Families of the app's own keys: on the desktop the settings are the user's Java preferences root. */

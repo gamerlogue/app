@@ -53,6 +53,7 @@ private class Device(val settings: ObservableSettings = MapSettings(), val stora
         backups = BackupManager(
             settings,
             storage,
+            ServerBackup(ProfileApi()),
             TrackerSync(storage, matcher, librarySync),
             wishlist,
             ReviewSyncState(storage),
@@ -63,7 +64,8 @@ private class Device(val settings: ObservableSettings = MapSettings(), val stora
 }
 
 class BackupManagerTest : StringSpec({
-    val all = BackupSection.entries.toSet()
+    // The account's sections would need a backend: they are covered by ServerBackupTest.
+    val all = BackupSection.entries.filterNot { it.isAccount }.toSet()
 
     "an encrypted backup restores settings and sync state on another device" {
         val source = Device()

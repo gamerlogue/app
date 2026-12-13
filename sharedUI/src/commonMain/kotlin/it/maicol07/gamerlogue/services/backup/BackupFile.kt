@@ -19,8 +19,16 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.io.encoding.Base64
 
-/** What a backup can hold; each section is chosen and restored on its own. */
-enum class BackupSection { SETTINGS, SYNC_STATE }
+/**
+ * What a backup can hold; each section is chosen and restored on its own. [isAccount] sections live on the
+ * Gamerlogue account rather than the device, so they need a signed-in user and travel over the API.
+ */
+enum class BackupSection(val isAccount: Boolean) {
+    SETTINGS(isAccount = false),
+    SYNC_STATE(isAccount = false),
+    LIBRARY(isAccount = true),
+    LISTS(isAccount = true),
+}
 
 /** The key derivation of an encrypted backup: PBKDF2-HMAC-SHA256 over [iterations], with the base64 [salt]. */
 @Serializable

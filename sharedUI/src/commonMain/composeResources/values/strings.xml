@@ -800,6 +800,12 @@
     <string name="backup__section_settings_summary">Appearance, reviews, reminders and linked service preferences</string>
     <string name="backup__section_sync_state">Sync state</string>
     <string name="backup__section_sync_state_summary">What was last synced with each service, your manual matches and the sync history</string>
+    <string name="backup__section_library">Library</string>
+    <string name="backup__section_library_summary">Your games with their status, play time, dates, ratings and reviews</string>
+    <string name="backup__section_lists">Lists</string>
+    <string name="backup__section_lists_summary">Your lists with their games, order, tiers and notes</string>
+    <string name="backup__account_note">Library and lists live on your Gamerlogue account: they are read and written over the network, so exporting and restoring them takes a while.</string>
+    <string name="backup__account_overwrite">Restoring the library overwrites the games it holds with the backup's version; the lists are recreated beside the ones you have.</string>
     <string name="backup__encrypt">Encrypt with a password</string>
     <string name="backup__encrypt_summary">Without the password the backup cannot be restored</string>
     <string name="backup__password">Password</string>
