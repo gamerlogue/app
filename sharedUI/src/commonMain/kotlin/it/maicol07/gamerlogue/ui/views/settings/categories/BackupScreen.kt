@@ -20,7 +20,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedSecureTextField
+import androidx.compose.material3.SecureTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -332,12 +332,12 @@ private fun PasswordDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(Res.string.backup__password_message))
-                OutlinedSecureTextField(
+                SecureTextField(
                     password,
                     Modifier.fillMaxWidth(),
                     label = { Text(stringResource(Res.string.backup__password)) },
                 )
-                OutlinedSecureTextField(
+                SecureTextField(
                     confirmation,
                     Modifier.fillMaxWidth(),
                     label = { Text(stringResource(Res.string.backup__password_confirm)) },
@@ -408,7 +408,7 @@ private fun RestoreDialog(
                 }
                 if (encrypted) {
                     Text(stringResource(Res.string.backup__import_encrypted))
-                    OutlinedSecureTextField(
+                    SecureTextField(
                         password,
                         Modifier.fillMaxWidth(),
                         label = { Text(stringResource(Res.string.backup__password)) },
