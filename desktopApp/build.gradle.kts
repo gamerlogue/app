@@ -34,9 +34,12 @@ nucleus.application {
         targetFormats(TargetFormat.Dmg, TargetFormat.Nsis, TargetFormat.Deb)
         packageName = appPackageName
         packageVersion = distributionVersion
+        homepage = "https://gamerlogue.maicol07.it"
 
         linux {
             iconFile.set(project.file("src/main/composeResources/drawable/app_icon.png"))
+            // electron-builder refuses a .deb without a maintainer.
+            debMaintainer = "Maicol Battistini <maicolbattistini@live.it>"
         }
         windows {
             iconFile.set(project.file("src/main/resources/AppIcon.ico"))
