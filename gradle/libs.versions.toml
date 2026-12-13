@@ -17,6 +17,7 @@ benchmark = "1.5.0"
 uiautomator = "2.4.1"
 androidxTestExtJunit = "1.3.0"
 countriesCore = "0.2.0"
+cryptography = "0.6.0"
 flagpackCompose = "1.0.0"
 git-semantic-versioning = "5.1.2"
 git-semantic-versioning-base = "7.3.7"
@@ -98,6 +99,8 @@ compose-ui-tooling-preview = { module = "org.jetbrains.compose.ui:ui-tooling-pre
 compose-ui-tooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.ref = "compose-multiplatform" }
 compose-webview = { module = "io.github.parkwoocheol:compose-webview", version.ref = "composeWebview" }
 countries-core = { module = "org.kimplify:countries-core", version.ref = "countriesCore" }
+cryptography-core = { module = "dev.whyoleg.cryptography:cryptography-core", version.ref = "cryptography" }
+cryptography-provider-optimal = { module = "dev.whyoleg.cryptography:cryptography-provider-optimal", version.ref = "cryptography" }
 flagpack-compose = { module = "io.github.niyajali:flagpack-compose", version.ref = "flagpackCompose" }
 igdbclient-ktor = { module = "at.released.igdbclient:igdbclient-ktor", version.ref = "igdbclientKtor" }
 composeSettings-ui = { group = "com.github.alorma.compose-settings", name = "ui-tiles", version.ref = "compose-settings" }

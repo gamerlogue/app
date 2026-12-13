@@ -129,6 +129,9 @@ kotlin {
             implementation(libs.flagpack.compose)
             implementation(libs.countries.core)
             implementation(libs.compose.webview)
+            // Backup encryption: JDK on Android/desktop, WebCrypto on the web.
+            implementation(libs.cryptography.core)
+            implementation(libs.cryptography.provider.optimal)
         }
 
         commonTest.dependencies {

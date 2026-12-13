@@ -40,6 +40,8 @@ import gamerlogue.sharedui.generated.resources.auth__logout_confirm_message
 import gamerlogue.sharedui.generated.resources.nav__settings
 import gamerlogue.sharedui.generated.resources.settings__appearance
 import gamerlogue.sharedui.generated.resources.settings__appearance_summary
+import gamerlogue.sharedui.generated.resources.settings__backup
+import gamerlogue.sharedui.generated.resources.settings__backup_summary
 import gamerlogue.sharedui.generated.resources.settings__group_account
 import gamerlogue.sharedui.generated.resources.settings__group_advanced
 import gamerlogue.sharedui.generated.resources.settings__group_app
@@ -61,6 +63,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Lin
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.LogoutW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.NotificationsW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PaletteW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SettingsBackupRestoreW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SystemUpdateW500Rounded
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
@@ -150,6 +153,15 @@ fun SettingsView(
                     colors.primaryContainer,
                     colors.onPrimaryContainer,
                     { backStack.add(RootNavTree.UpdateSettings) },
+                ),
+                SettingsEntry(
+                    Res.string.settings__backup,
+                    Res.string.settings__backup_summary,
+                    Icons.SettingsBackupRestoreW500Rounded,
+                    MaterialShapes.Pill,
+                    colors.secondaryContainer,
+                    colors.onSecondaryContainer,
+                    { backStack.add(RootNavTree.Backup) },
                 ),
             )
         ),
