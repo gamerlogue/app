@@ -11,6 +11,8 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -25,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.common_cancel
+import gamerlogue.sharedui.generated.resources.lists__add_tier
 import gamerlogue.sharedui.generated.resources.lists__delete
 import gamerlogue.sharedui.generated.resources.lists__delete_confirm
 import gamerlogue.sharedui.generated.resources.lists__description
@@ -35,21 +38,36 @@ import gamerlogue.sharedui.generated.resources.lists__private
 import gamerlogue.sharedui.generated.resources.lists__private_hint
 import gamerlogue.sharedui.generated.resources.lists__ranked
 import gamerlogue.sharedui.generated.resources.lists__ranked_hint
+import gamerlogue.sharedui.generated.resources.lists__remove_tier
 import gamerlogue.sharedui.generated.resources.lists__save
+import gamerlogue.sharedui.generated.resources.lists__tier_label
+import gamerlogue.sharedui.generated.resources.lists__tier_list
+import gamerlogue.sharedui.generated.resources.lists__tier_list_hint
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.DeleteW500Rounded
+import it.maicol07.gamerlogue.data.ListTier
 import it.maicol07.gamerlogue.data.UserList
 import it.maicol07.gamerlogue.data.UserListSchema
 import it.maicol07.gamerlogue.data.UserSchema
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.uuid.Uuid
 
-/** What the list dialog edits. */
-data class UserListForm(val name: String, val description: String?, val private: Boolean, val ranked: Boolean) {
+/** What the list dialog edits; [tiers] null for a plain list. */
+data class UserListForm(
+    val name: String,
+    val description: String?,
+    val private: Boolean,
+    val ranked: Boolean,
+    val tiers: List<ListTier>?,
+) {
     fun applyTo(list: UserList) {
         list.name = name
         list.description = description
         list.visibility = if (private) UserSchema.VISIBILITY_PRIVATE else UserSchema.VISIBILITY_PUBLIC
         list.isRanked = ranked
+        list.tiers = tiers?.map(ListTier::toAttribute)
     }
 }
 
@@ -68,8 +86,10 @@ fun UserListFormDialog(
     val description = rememberTextFieldState(initial?.description.orEmpty())
     var private by remember { mutableStateOf(initial?.isPrivate == true) }
     var ranked by remember { mutableStateOf(initial?.isRanked == true) }
+    var tiers by remember { mutableStateOf(initial?.tierList?.takeIf { it.isNotEmpty() }) }
     var deleteOpen by remember { mutableStateOf(false) }
     val validName = name.text.isNotBlank() && name.text.length <= UserListSchema.MAX_NAME_LENGTH
+    val validTiers = tiers.orEmpty().all { it.label.isNotBlank() }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (initial == null) Res.string.lists__new else Res.string.lists__edit)) },
@@ -81,11 +101,15 @@ fun UserListFormDialog(
                 FormTextFields(name, description)
                 HintedSwitch(Res.string.lists__private, Res.string.lists__private_hint, private) { private = it }
                 HintedSwitch(Res.string.lists__ranked, Res.string.lists__ranked_hint, ranked) { ranked = it }
+                HintedSwitch(Res.string.lists__tier_list, Res.string.lists__tier_list_hint, tiers != null) { on ->
+                    tiers = if (on) ListTier.defaults() else null
+                }
+                tiers?.let { current -> TierFields(current) { tiers = it } }
             }
         },
         confirmButton = {
             TextButton(
-                enabled = validName,
+                enabled = validName && validTiers,
                 onClick = {
                     onSave(
                         UserListForm(
@@ -96,6 +120,7 @@ fun UserListFormDialog(
                                 .ifBlank { null },
                             private = private,
                             ranked = ranked,
+                            tiers = tiers?.map { it.copy(label = it.label.trim()) },
                         )
                     )
                     onDismiss()
@@ -137,6 +162,36 @@ private fun FormTextFields(name: TextFieldState, description: TextFieldState) {
         lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 5),
         modifier = Modifier.fillMaxWidth()
     )
+}
+
+/**
+ * The tiers' names, best first, each removable while more than one is left; the colors follow the
+ * position, so they shift with a removal.
+ */
+@Composable
+private fun TierFields(tiers: List<ListTier>, onChange: (List<ListTier>) -> Unit) {
+    val recolored = { list: List<ListTier> -> list.mapIndexed { index, tier -> ListTier.at(index, tier.id, tier.label) } }
+    tiers.forEachIndexed { index, tier ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextField(
+                value = tier.label,
+                onValueChange = { label ->
+                    onChange(tiers.toMutableList().apply { set(index, tier.copy(label = label.take(ListTier.MAX_LABEL_LENGTH))) })
+                },
+                label = { Text(stringResource(Res.string.lists__tier_label, index + 1)) },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(enabled = tiers.size > 1, onClick = { onChange(recolored(tiers - tier)) }) {
+                Icon(Icons.DeleteW500Rounded, stringResource(Res.string.lists__remove_tier))
+            }
+        }
+    }
+    TextButton(
+        enabled = tiers.size < ListTier.MAX_TIERS,
+        onClick = { onChange(recolored(tiers + ListTier(Uuid.random().toString(), "", ""))) },
+        shapes = ButtonDefaults.shapes(),
+    ) { Text(stringResource(Res.string.lists__add_tier)) }
 }
 
 @Composable

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -25,6 +26,7 @@ import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -37,28 +39,34 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import at.released.igdbclient.model.Game
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.activity__unknown_game
 import gamerlogue.sharedui.generated.resources.common_cancel
+import gamerlogue.sharedui.generated.resources.lists__count_games
 import gamerlogue.sharedui.generated.resources.lists__note
 import gamerlogue.sharedui.generated.resources.lists__remove_game
 import gamerlogue.sharedui.generated.resources.lists__save
+import gamerlogue.sharedui.generated.resources.lists__unranked
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.DeleteW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.DragIndicatorW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.EditNoteW500Rounded
+import it.maicol07.gamerlogue.data.ListTier
 import it.maicol07.gamerlogue.data.UserListItem
 import it.maicol07.gamerlogue.data.UserListItemSchema
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.ui.components.game.CoverImage
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private val ItemCoverWidth = 48.dp
@@ -192,3 +200,41 @@ private fun NoteDialog(initial: String?, onSave: (String) -> Unit, onDismiss: ()
         },
     )
 }
+
+/**
+ * A tier list's header: the tier's label on its color, or "Unranked" for [tier] null, and how many
+ * games it holds.
+ */
+@Composable
+internal fun TierHeader(tier: ListTier?, count: Int, modifier: Modifier) = Row(
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(Dimens.ItemGap),
+    modifier = modifier.fillMaxWidth().padding(top = Dimens.ScreenPadding, bottom = Dimens.ItemGap),
+) {
+    val color = tier?.color?.removePrefix("#")?.toLongOrNull(HEX_RADIX)?.let { Color(OPAQUE or it) }
+    Surface(
+        color = color ?: MaterialTheme.colorScheme.surfaceContainerHighest,
+        // The palette is light in both themes: dark text reads on any of its colors.
+        contentColor = if (color != null) Color.Black else MaterialTheme.colorScheme.onSurface,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.widthIn(min = TierLabelMinWidth),
+    ) {
+        Text(
+            tier?.label ?: stringResource(Res.string.lists__unranked),
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = Dimens.ItemGap, vertical = 6.dp),
+        )
+    }
+    Text(
+        pluralStringResource(Res.plurals.lists__count_games, count, count),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+private val TierLabelMinWidth = 56.dp
+private const val HEX_RADIX = 16
+private const val OPAQUE = 0xFF000000

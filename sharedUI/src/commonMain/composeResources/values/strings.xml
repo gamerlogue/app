@@ -892,6 +892,12 @@
     <string name="lists__ranked">Ranked list</string>
     <string name="lists__private_hint">Only you can see it: it does not show on your profile.</string>
     <string name="lists__ranked_hint">The games are numbered in the order you choose, like a chart.</string>
+    <string name="lists__tier_list">Tier list</string>
+    <string name="lists__tier_list_hint">The games are grouped in tiers, best first; drag them from one tier to another.</string>
+    <string name="lists__tier_label">Tier %1$d</string>
+    <string name="lists__add_tier">Add tier</string>
+    <string name="lists__remove_tier">Remove tier</string>
+    <string name="lists__unranked">Unranked</string>
     <string name="lists__add_games">Add games</string>
     <string name="lists__add_comment">Comment</string>
     <string name="lists__actions">List actions</string>

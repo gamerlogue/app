@@ -22,6 +22,7 @@ import org.koin.core.component.inject
 
 /** A list with its games; its owner can edit, reorder, annotate and delete it. */
 @KoinViewModel
+@Suppress("TooManyFunctions") // One function per action on the list: splitting would only hide the count.
 class UserListDetailViewModel(
     @InjectedParam private val listId: String,
 ) : StateViewModel<UserListDetailViewModel.UiState>(UiState()) {
@@ -29,6 +30,8 @@ class UserListDetailViewModel(
         val list: UserList? = null,
         /** In list order. */
         val items: List<UserListItem> = emptyList(),
+        /** The tier id of each item by item id, as on screen. */
+        val itemTiers: Map<String, String?> = emptyMap(),
         val games: Map<Int, Game> = emptyMap(),
         val loading: Boolean = true,
         val isOwner: Boolean = false,
@@ -44,6 +47,10 @@ class UserListDetailViewModel(
     ) {
         /** A change to the whole list is on its way. */
         val busy: Boolean get() = reordering || addingGames || savingList || deletingList
+
+        /** The rows of a tier list; null for a plain list. */
+        val tierRows: List<TierRow>?
+            get() = list?.tierList?.takeIf { it.isNotEmpty() }?.let { tierRows(it, items.mapNotNull { item -> item.id }, itemTiers) }
     }
 
     private val lookup by inject<IgdbLookup>()
@@ -59,6 +66,7 @@ class UserListDetailViewModel(
             copy(
                 list = list,
                 items = items,
+                itemTiers = items.associate { it.id.orEmpty() to it.tier },
                 games = games,
                 loading = false,
                 isOwner = list?.userId != null && list.userId == authProvider.session.value.userId,
@@ -79,6 +87,8 @@ class UserListDetailViewModel(
         // The response carries the whole list, but not the included owner: keep it from the loaded one.
         val merged = if (saved) list.detachedCopy(::UserList).apply { attributes.putAll(edited.attributes) } else list
         update { copy(savingList = false, list = merged) }
+        // The server moves the games of a removed tier back to unranked.
+        if (saved && merged.tierList != list.tierList) load()
     }
 
     fun delete(onDeleted: () -> Unit) = viewModelScope.launch {
@@ -110,10 +120,31 @@ class UserListDetailViewModel(
         if (from < 0 || to < 0) this else copy(items = items.toMutableList().apply { add(to, removeAt(from)) })
     }
 
-    /** Saves the order on screen; the backend takes the whole order at once. */
+    /** Moves the item row [fromKey] where [toKey] is while it is dragged, on screen only: [saveOrder] follows the drop. */
+    fun reorderTierRow(fromKey: String, toKey: String) {
+        state.tierRows?.let { showTierRows(it.moved(fromKey, toKey)) }
+    }
+
+    /** Moves item [itemId] by [offset] rows, a tier header counting as one, and saves: the accessibility path of a drag. */
+    fun moveTierRow(itemId: String, offset: Int) {
+        val rows = state.tierRows ?: return
+        if (state.reordering) return
+        showTierRows(rows.movedBy(ItemKeyPrefix + itemId, offset))
+        saveOrder()
+    }
+
+    private fun showTierRows(rows: List<TierRow>) = update {
+        val byId = items.associateBy { it.id }
+        val assignment = rows.assignment()
+        copy(items = assignment.mapNotNull { (id, _) -> byId[id] }, itemTiers = assignment.toMap())
+    }
+
+    /** Saves the order on screen, with the tiers of a tier list; the backend takes the whole order at once. */
     fun saveOrder() = viewModelScope.launch {
         update { copy(reordering = true) }
-        val result = safeRequest { api.reorderList(listId, state.items.mapNotNull { it.id }) }
+        val ids = state.items.mapNotNull { it.id }
+        val tiers = state.tierRows?.let { ids.map(state.itemTiers::get) }
+        val result = safeRequest { api.reorderList(listId, ids, tiers) }
         // A failed reorder leaves the server order untouched: reload it rather than show a wrong one.
         update { copy(reordering = false) }
         if (result.isErr) load()
@@ -172,4 +203,4 @@ class UserListDetailViewModel(
 }
 
 /** Attributes the server fills in on a list item, left out when it is created again. */
-private val ServerManagedItemAttributes = setOf("created_at", "updated_at")
+private val ServerManagedItemAttributes = setOf("created_at", "updated_at", "tier")

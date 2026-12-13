@@ -295,6 +295,7 @@ Resource types `List` (integer id) and `ListItem` (integer id). Ability `library
 | `description` | string? | yes | max 5000 |
 | `visibility` | `public` \| `private` | yes | default `public` |
 | `is_ranked` | bool | yes | default `false`; a real JSON boolean, not `"true"` |
+| `tiers` | `[{id, label, color}]`? | yes | null for a plain list. For a tier list, at most 10 tiers, best first: `id` is a string of at most 36 chars, unique in the list; `label` is at most 30 chars; `color` is `#RRGGBB`. When a tier is removed, its games go back to no tier |
 | `items_count` | int | no | |
 | `likes_count`, `liked_by_me`, `comments_count` | int, bool, int | no | as on `LibraryEntry` |
 | `user_id` | uuid | no | always the caller on creation |
@@ -310,6 +311,7 @@ Relationships: `user` (User), `items` (ListItem, in `position` order). `include=
 | `game_id` | int | on creation only | required, positive integer; unique within the list (`422` if already there). The game need not be in the library |
 | `position` | int | yes | ≥ 0; when omitted on creation it goes last (last + 1). Not unique: ties fall back to creation order |
 | `note` | string? | yes | max 2000 |
+| `tier` | string? | no | the `id` of the list's tier holding the game; null when unranked. Only the reorder sets it |
 | `created_at`, `updated_at` | datetime | no | |
 
 Relationship: `list`. `include=list`. To move a game to another list, delete and recreate it.
@@ -339,6 +341,11 @@ Content-Type: application/json
 array becomes `position` (from 0). Answers `204`. Transactional: if `ids` does not match the list's
 games exactly (missing, duplicated, from other lists, not integers) the answer is `422` and nothing
 changes.
+
+A tier list can also send `tiers`, parallel to `ids`: the tier `id` of each game, or null for
+unranked (`{"ids": [31, 29, 30], "tiers": ["s", "s", null]}`). Without `tiers` the games keep their
+tiers. If `tiers` has a different length from `ids`, or names a tier the list doesn't have, the
+answer is `422`.
 
 ### Errors
 

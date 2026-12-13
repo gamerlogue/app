@@ -83,10 +83,12 @@ import it.maicol07.gamerlogue.core.PagedState
 import it.maicol07.gamerlogue.data.Comment
 import it.maicol07.gamerlogue.data.InteractionTarget
 import it.maicol07.gamerlogue.data.UserList
+import it.maicol07.gamerlogue.data.UserListItem
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
 import it.maicol07.gamerlogue.extensions.igdb.detailNavKey
 import it.maicol07.gamerlogue.extensions.navigationBarsSpacer
 import it.maicol07.gamerlogue.ui.components.EmptyState
+import it.maicol07.gamerlogue.ui.components.layout.AppSnackbar
 import it.maicol07.gamerlogue.ui.components.layout.AppTopBar
 import it.maicol07.gamerlogue.ui.components.layout.LoadMoreEffect
 import it.maicol07.gamerlogue.ui.components.layout.LocalAppSnackbar
@@ -107,6 +109,7 @@ import it.maicol07.gamerlogue.ui.views.comments.CommentsViewModel
 import it.maicol07.gamerlogue.ui.views.comments.commentsSection
 import it.maicol07.gamerlogue.ui.views.list.GamePick
 import it.maicol07.gamerlogue.ui.views.list.GamePickEffect
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -120,9 +123,6 @@ private const val HalfOpen = 0.5f
 
 /** Room under the last comment, so the floating button never covers it. */
 private val FabClearance = 96.dp
-
-/** The lazy key prefix of the item rows, telling them apart from the header and the comments. */
-private const val ItemKeyPrefix = "item-"
 
 @Branch(RootTree::class, metadata = DetailPaneMetadata::class)
 @Composable
@@ -204,6 +204,10 @@ private fun ListContent(
         val listState = rememberLazyListState()
         // Only item rows move: the header and the comments around them are not drop targets.
         val reorderState = rememberReorderableLazyListState(listState) { from, to ->
+            if (state.tierRows != null) {
+                viewModel.reorderTierRow(from.key as String, to.key as String)
+                return@rememberReorderableLazyListState
+            }
             val fromId = itemId(from.key)
             val toId = itemId(to.key)
             if (fromId != null && toId != null) viewModel.reorder(fromId, toId)
@@ -230,7 +234,9 @@ private fun ListContent(
                     )
                 }
             }
-            listItems(list, state, viewModel, reorderState) { game -> navigationState.backStack.add(game.detailNavKey) }
+            val openGame: (Game) -> Unit = { game -> navigationState.backStack.add(game.detailNavKey) }
+            val rows = state.tierRows
+            if (rows == null) listItems(list, state, viewModel, reorderState, openGame) else tierItems(rows, state, viewModel, reorderState, openGame)
             commentsSection(roots, commentsState, commentsViewModel, list.userId) {
                 navigationState.backStack.add(RootNavTree.UserProfile(it))
             }
@@ -365,24 +371,18 @@ private fun LazyListScope.listItems(
             game = state.games[item.gameId],
             shapes = ListItemDefaults.expressiveSegmentedShapes(index, state.items.size),
             owner = if (state.isOwner) {
-                OwnerControls(
-                    handle = Modifier.draggableHandle(onDragStopped = { viewModel.saveOrder() }),
-                    dragging = dragging,
-                    moves = listOfNotNull(
+                ownerControls(
+                    item,
+                    state,
+                    viewModel,
+                    snackbar,
+                    Modifier.draggableHandle(onDragStopped = { viewModel.saveOrder() }),
+                    dragging,
+                    listOfNotNull(
                         (Res.string.lists__move_up to { viewModel.move(index, -1) }).takeIf { index > 0 },
                         (Res.string.lists__move_down to { viewModel.move(index, 1) })
                             .takeIf { index < state.items.lastIndex },
                     ),
-                    saving = item.id in state.savingItems,
-                    onRemove = {
-                        viewModel.remove(item) {
-                            snackbar.show(
-                                Res.string.lists__game_removed,
-                                action = SnackbarAction(Res.string.common_undo) { viewModel.restore(item) },
-                            )
-                        }
-                    },
-                    onEditNote = { viewModel.editNote(item, it) },
                 )
             } else {
                 null
@@ -391,6 +391,85 @@ private fun LazyListScope.listItems(
         )
     }
 }
+
+/**
+ * A tier list's rows: each tier's header over its games, then the unranked ones. The headers move
+ * with the drag too, so a game dropped past one changes tier.
+ */
+private fun LazyListScope.tierItems(
+    rows: List<TierRow>,
+    state: UserListDetailViewModel.UiState,
+    viewModel: UserListDetailViewModel,
+    reorderState: ReorderableLazyListState,
+    onGameClick: (Game) -> Unit,
+) {
+    val itemsById = state.items.associateBy { it.id }
+    // Each row's place in its tier (0 for a header), and how many rows follow in the same tier.
+    val places = rows.runningFold(0) { place, row -> if (row is TierRow.Header) 0 else place + 1 }.drop(1)
+    val following = { index: Int -> rows.drop(index + 1).takeWhile { it is TierRow.Item }.size }
+    itemsIndexed(rows, key = { _, row -> row.key }) { index, row ->
+        val snackbar = LocalAppSnackbar.current
+        ReorderableItem(reorderState, key = row.key, enabled = state.isOwner) { dragging ->
+            when (row) {
+                is TierRow.Header -> TierHeader(row.tier, following(index), Modifier.padding(horizontal = Dimens.ScreenPadding))
+                is TierRow.Item -> {
+                    val item = itemsById[row.id] ?: return@ReorderableItem
+                    val position = places[index] - 1
+                    val size = places[index] + following(index)
+                    ListItemRow(
+                        item = item,
+                        rank = null,
+                        game = state.games[item.gameId],
+                        shapes = ListItemDefaults.expressiveSegmentedShapes(position, size),
+                        owner = if (state.isOwner) {
+                            ownerControls(
+                                item,
+                                state,
+                                viewModel,
+                                snackbar,
+                                Modifier.draggableHandle(onDragStopped = { viewModel.saveOrder() }),
+                                dragging,
+                                listOfNotNull(
+                                    (Res.string.lists__move_up to { viewModel.moveTierRow(row.id, -1) }).takeIf { index > 1 },
+                                    (Res.string.lists__move_down to { viewModel.moveTierRow(row.id, 1) })
+                                        .takeIf { index < rows.lastIndex },
+                                ),
+                            )
+                        } else {
+                            null
+                        },
+                        onClick = { state.games[item.gameId]?.let(onGameClick) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The owner's controls on a game row, with the [moves] that stand in for the drag. */
+private fun ownerControls(
+    item: UserListItem,
+    state: UserListDetailViewModel.UiState,
+    viewModel: UserListDetailViewModel,
+    snackbar: AppSnackbar,
+    handle: Modifier,
+    dragging: Boolean,
+    moves: List<Pair<StringResource, () -> Unit>>,
+) = OwnerControls(
+    handle = handle,
+    dragging = dragging,
+    moves = moves,
+    saving = item.id in state.savingItems,
+    onRemove = {
+        viewModel.remove(item) {
+            snackbar.show(
+                Res.string.lists__game_removed,
+                action = SnackbarAction(Res.string.common_undo) { viewModel.restore(item) },
+            )
+        }
+    },
+    onEditNote = { viewModel.editNote(item, it) },
+)
 
 /** The id of the item behind a lazy [key]; null for the header and the comments. */
 private fun itemId(key: Any): String? =

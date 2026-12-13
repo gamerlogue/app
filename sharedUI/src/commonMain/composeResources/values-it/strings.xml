@@ -896,6 +896,12 @@
     <string name="lists__ranked">Lista in classifica</string>
     <string name="lists__private_hint">La vedi solo tu: non compare sul tuo profilo.</string>
     <string name="lists__ranked_hint">I giochi sono numerati nell’ordine che scegli, come una classifica.</string>
+    <string name="lists__tier_list">Tier list</string>
+    <string name="lists__tier_list_hint">I giochi sono raggruppati in fasce, dalla migliore; trascinali da una fascia all’altra.</string>
+    <string name="lists__tier_label">Fascia %1$d</string>
+    <string name="lists__add_tier">Aggiungi fascia</string>
+    <string name="lists__remove_tier">Rimuovi fascia</string>
+    <string name="lists__unranked">Non classificati</string>
     <string name="lists__add_games">Aggiungi giochi</string>
     <string name="lists__add_comment">Commenta</string>
     <string name="lists__actions">Azioni della lista</string>

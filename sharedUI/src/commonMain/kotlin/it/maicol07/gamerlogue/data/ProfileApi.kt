@@ -21,6 +21,9 @@ import it.maicol07.spraypaintkt.JsonApiCollectionResponse
 import it.maicol07.spraypaintkt.JsonApiException
 import it.maicol07.spraypaintkt.JsonApiSingleResponse
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import org.koin.core.annotation.Single
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
@@ -130,9 +133,17 @@ class ProfileApi : KoinComponent {
         return LikeState(!current.liked, current.count + if (current.liked) -1 else 1)
     }
 
-    /** Reorders a list: [itemIds] must be exactly all of its item ids, in the new order. */
-    suspend fun reorderList(listId: String, itemIds: List<String>) =
-        send(HttpMethod.Post, "lists/$listId/reorder", jsonBody = """{"ids":[${itemIds.joinToString(",")}]}""")
+    /**
+     * Reorders a list: [itemIds] must be exactly all of its item ids, in the new order. [tiers], for a
+     * tier list, is the tier id (null for unranked) of each item in [itemIds]; null keeps the tiers.
+     */
+    suspend fun reorderList(listId: String, itemIds: List<String>, tiers: List<String?>?) {
+        val body = buildJsonObject {
+            put("ids", JsonArray(itemIds.map { JsonPrimitive(it.toInt()) }))
+            if (tiers != null) put("tiers", JsonArray(tiers.map(::JsonPrimitive)))
+        }
+        send(HttpMethod.Post, "lists/$listId/reorder", jsonBody = body.toString())
+    }
 
     suspend fun markNotificationRead(id: String) = AppNotification().apply {
         this.id = id
