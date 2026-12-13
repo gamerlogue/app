@@ -209,6 +209,8 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: web-app
+          # .well-known/assetlinks.json is a dot-directory, excluded by default.
+          include-hidden-files: true
           # Per attempt: a re-run keeps the earlier attempts' artifacts and deploy-pages refuses duplicates.
           name: github-pages-${{ github.run_attempt }}
 
