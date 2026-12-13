@@ -10,9 +10,12 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.alorma.compose.settings.ui.expressive.SettingsButtonGroup
 import com.alorma.compose.settings.ui.expressive.SettingsMenuLink
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.backup__automatic_note
@@ -33,6 +36,7 @@ import gamerlogue.sharedui.generated.resources.backup__now
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.CloseW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.FolderW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.KeyboardArrowRightW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SaveW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.ScheduleW500Rounded
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
@@ -43,6 +47,7 @@ import it.maicol07.gamerlogue.services.backup.BackupRun
 import it.maicol07.gamerlogue.ui.components.SectionIcon
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
 import it.maicol07.gamerlogue.ui.views.settings.components.SettingsGroupHeader
+import it.maicol07.gamerlogue.ui.views.settings.components.SingleChoiceAlertDialog
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
@@ -63,7 +68,7 @@ internal fun AutomaticBackupSettings(
     onBackupNow: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val labels = BackupIntervals.associateWith { stringResource(it.intervalLabel) }
+    var intervalDialogOpen by remember { mutableStateOf(false) }
 
     SettingsGroupHeader(stringResource(Res.string.backup__group_automatic))
     SegmentedListLayout {
@@ -92,13 +97,12 @@ internal fun AutomaticBackupSettings(
             shapes = ListItemDefaults.expressiveSegmentedShapes(0, ROWS),
             colors = ListItemDefaults.expressiveSegmentedColors(),
         )
-        SettingsButtonGroup(
+        // A row with its own dialog, not a button group: the intervals read as words, which a phone has no room for.
+        SettingsMenuLink(
             title = { Text(stringResource(Res.string.backup__interval)) },
-            items = BackupIntervals,
-            selectedItem = intervalHours,
-            onItemSelected = onIntervalSelect,
-            itemTitleMap = { labels.getValue(it) },
+            subtitle = { Text(stringResource(intervalHours.intervalLabel)) },
             enabled = folderName != null,
+            onClick = { intervalDialogOpen = true },
             icon = {
                 SectionIcon(
                     Icons.ScheduleW500Rounded,
@@ -107,6 +111,7 @@ internal fun AutomaticBackupSettings(
                     colors.onSecondaryContainer,
                 )
             },
+            action = { Icon(Icons.KeyboardArrowRightW500Rounded, null) },
             shapes = ListItemDefaults.expressiveSegmentedShapes(1, ROWS),
             colors = ListItemDefaults.expressiveSegmentedColors(),
         )
@@ -130,10 +135,24 @@ internal fun AutomaticBackupSettings(
     }
     Text(
         stringResource(Res.string.backup__automatic_note, BackupDestination.KEEP),
-        Modifier.padding(top = 8.dp, bottom = 16.dp),
+        Modifier.padding(vertical = 8.dp),
         style = MaterialTheme.typography.bodySmall,
         color = colors.onSurfaceVariant,
     )
+
+    if (intervalDialogOpen) {
+        SingleChoiceAlertDialog(
+            dialogTitle = stringResource(Res.string.backup__interval),
+            items = BackupIntervals,
+            selectedItem = intervalHours,
+            // Null is the dialog's way of closing without a pick, which leaves the interval as it was.
+            onItemSelect = { hours ->
+                if (hours != null) onIntervalSelect(hours)
+                intervalDialogOpen = false
+            },
+            itemTitle = { stringResource(it.intervalLabel) },
+        )
+    }
 }
 
 /** The error of the last attempt, else when the last backup was taken, else that none has run. */

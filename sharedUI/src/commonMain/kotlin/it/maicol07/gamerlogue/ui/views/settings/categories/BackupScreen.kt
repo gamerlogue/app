@@ -137,6 +137,8 @@ fun BackupView() {
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .padding(horizontal = Dimens.ScreenPadding)
+                // The last group would otherwise sit against the navigation bar.
+                .padding(bottom = Dimens.ScreenPadding)
         ) {
             SettingsGroupHeader(stringResource(Res.string.backup__group_content))
             SegmentedListLayout {
