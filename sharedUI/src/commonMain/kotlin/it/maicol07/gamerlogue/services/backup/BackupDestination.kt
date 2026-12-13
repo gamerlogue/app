@@ -100,7 +100,9 @@ class BackupDestination(private val settings: ObservableSettings) {
         const val FOLDER_KEY = "backup.folder"
         const val FOLDER_NAME_KEY = "backup.folderName"
 
+        /** What a backup file is called; an automatic one adds [AUTO_MARKER], which is what retention goes by. */
         const val FILE_PREFIX = "gamerlogue-backup-"
+        const val AUTO_MARKER = "auto-"
         const val FILE_SUFFIX = ".json"
 
         /** How many automatic backups the folder keeps; the oldest beyond this are deleted. */
@@ -109,21 +111,23 @@ class BackupDestination(private val settings: ObservableSettings) {
 }
 
 /**
- * The files to delete from [names] so that only the [keep] newest backups of this app stay. Only this app's own
- * names are considered, so nothing else the user keeps in the folder is touched; they sort by age because the
- * timestamp [backupFileName] puts in them does.
+ * The files to delete from [names] so that only the [keep] newest automatic backups stay. Only the names
+ * [backupFileName] writes are considered, so an export the user saved into the same folder by hand is never
+ * deleted, nor is anything else they keep there; they sort by age because the timestamp in them does.
  */
 internal fun obsoleteBackups(names: List<String>, keep: Int): List<String> = names
-    .filter { it.startsWith(BackupDestination.FILE_PREFIX) && it.endsWith(BackupDestination.FILE_SUFFIX) }
+    .filter { it.startsWith(AUTOMATIC_PREFIX) && it.endsWith(BackupDestination.FILE_SUFFIX) }
     .sortedDescending()
     .drop(keep)
 
 /**
- * The name of a backup taken at [isoDateTime], its timestamp sortable as text. The fraction of a second goes (an
- * instant with none prints without it anyway, which would sort differently) and so does the `Z`, since a colon is
- * no filename character on Windows and what is left reads as a local-looking stamp either way.
+ * The name of an automatic backup taken at [isoDateTime], its timestamp sortable as text. The fraction of a second
+ * goes (an instant with none prints without it anyway, which would sort differently) and so does the `Z`, since a
+ * colon is no filename character on Windows and what is left reads as a local-looking stamp either way.
  */
 internal fun backupFileName(isoDateTime: String): String {
     val stamp = isoDateTime.substringBefore('.').removeSuffix("Z").replace(':', '-')
-    return "${BackupDestination.FILE_PREFIX}$stamp${BackupDestination.FILE_SUFFIX}"
+    return "$AUTOMATIC_PREFIX$stamp${BackupDestination.FILE_SUFFIX}"
 }
+
+private const val AUTOMATIC_PREFIX = BackupDestination.FILE_PREFIX + BackupDestination.AUTO_MARKER

@@ -32,9 +32,9 @@ import gamerlogue.sharedui.generated.resources.backup__last_run
 import gamerlogue.sharedui.generated.resources.backup__now
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.CloseW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.FolderW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SaveW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.ScheduleW500Rounded
-import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.FolderW500Rounded
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
 import it.maicol07.gamerlogue.services.backup.BackupDestination

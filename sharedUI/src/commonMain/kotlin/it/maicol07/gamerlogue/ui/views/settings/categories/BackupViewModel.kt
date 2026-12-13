@@ -76,7 +76,7 @@ class BackupViewModel(
             val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
             val bytes = reporter.safeRequest { backups.export(state.exportSections, password) }.get()
                 ?: return@busy false
-            save(bytes, "gamerlogue-backup-$today.json")
+            save(bytes, "${BackupDestination.FILE_PREFIX}$today${BackupDestination.FILE_SUFFIX}")
         }
 
     /**
