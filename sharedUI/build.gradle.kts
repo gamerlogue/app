@@ -128,7 +128,6 @@ kotlin {
             implementation(libs.multiplatform.settings.make.observable)
             implementation(libs.flagpack.compose)
             implementation(libs.countries.core)
-            implementation(libs.compose.webview)
             // Backup encryption: JDK on Android/desktop, WebCrypto on the web.
             implementation(libs.cryptography.core)
             implementation(libs.cryptography.provider.optimal)
@@ -153,6 +152,7 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.androidx.appcompat)
             implementation(libs.androidx.browser)
+            implementation(libs.compose.webview)
             implementation(libs.compose.ui.tooling)
             implementation(libs.androidx.activityCompose)
             implementation(libs.kotlinx.coroutines.android)
@@ -181,6 +181,10 @@ kotlin {
             // OS credential store for the desktop session token (Windows Credential Manager,
             // macOS Keychain, Linux Secret Service). JVM-only by design: Android has AccountManager.
             implementation(libs.java.keyring)
+            implementation(libs.nucleus.application)
+            implementation(libs.nucleus.tray)
+            implementation(libs.nucleus.notification)
+            implementation(libs.nucleus.webview)
         }
 
         webMain.dependencies {

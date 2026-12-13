@@ -20,6 +20,8 @@ val distributionVersion = version.toString().substringBefore('-').substringBefor
 dependencies {
     implementation(project(":sharedUI"))
     implementation(libs.compose.resources)
+    implementation(libs.nucleus.application)
+    implementation(libs.sketch)
 }
 
 nucleus.application {

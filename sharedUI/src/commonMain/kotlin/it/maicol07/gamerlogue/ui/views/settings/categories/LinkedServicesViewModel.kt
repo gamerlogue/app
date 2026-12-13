@@ -2,7 +2,6 @@ package it.maicol07.gamerlogue.ui.views.settings.categories
 
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
-import com.parkwoocheol.composewebview.PlatformCookieManager
 import com.russhwolf.settings.ObservableSettings
 import it.maicol07.gamerlogue.core.StateViewModel
 import it.maicol07.gamerlogue.extensions.runCatchingCancellable
@@ -21,6 +20,7 @@ import it.maicol07.gamerlogue.services.SyncKind
 import it.maicol07.gamerlogue.services.SyncOutcome
 import it.maicol07.gamerlogue.services.SyncRunner
 import it.maicol07.gamerlogue.services.TrackerSync
+import it.maicol07.gamerlogue.services.clearServiceCookies
 import it.maicol07.gamerlogue.services.connectors.BackloggeryConnector
 import it.maicol07.gamerlogue.services.settingsKey
 import it.maicol07.gamerlogue.ui.components.LoginTimeoutException
@@ -163,13 +163,12 @@ class LinkedServicesViewModel(
     /**
      * Clear the store's WebView cookies so the next connect starts logged out.
      *
-     * ponytail: best-effort — reliable on Android (per-URL cookie removal). On JCEF desktop the
-     * library's cookie manager is a stub and on the JS browser it can only reach same-origin,
-     * non-HttpOnly cookies, so those platforms may stay signed in until the store cookies expire.
+     * ponytail: best-effort — reliable on Android (per-URL cookie removal). On desktop it works only while a
+     * service WebView is open (see [clearServiceCookies]), so the store may stay signed in until its cookies expire.
      */
     private fun clearSession(service: ExternalService) = viewModelScope.launch {
         connector(service).sessionUrls.forEach { url ->
-            runCatchingCancellable { PlatformCookieManager.removeCookies(url) }
+            runCatchingCancellable { clearServiceCookies(url) }
                 .onFailure { Logger.w(throwable = it) { "Cookie clear failed for service=$service url=$url" } }
         }
     }

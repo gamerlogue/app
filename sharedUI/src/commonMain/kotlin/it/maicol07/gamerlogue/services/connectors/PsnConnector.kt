@@ -1,6 +1,5 @@
 package it.maicol07.gamerlogue.services.connectors
 
-import com.parkwoocheol.composewebview.PlatformCookieManager
 import it.maicol07.gamerlogue.services.ExternalGameRef
 import it.maicol07.gamerlogue.services.ExternalService
 import it.maicol07.gamerlogue.services.PsnApi
@@ -10,6 +9,7 @@ import it.maicol07.gamerlogue.services.WebStep
 import it.maicol07.gamerlogue.services.WishlistWrite
 import it.maicol07.gamerlogue.services.apiProfile
 import it.maicol07.gamerlogue.services.apiRefs
+import it.maicol07.gamerlogue.services.serviceCookies
 import it.maicol07.gamerlogue.services.uidJsonArray
 import it.maicol07.gamerlogue.services.webRefs
 
@@ -48,10 +48,8 @@ class PsnConnector(api: PsnApi) :
     // cookies: the client-readable isSignedIn flag, or the session/userinfo cookies the account sets.
     override suspend fun isLoggedIn(currentUrl: String): Boolean {
         if (!currentUrl.contains("playstation.com")) return false
-        val cookies = PlatformCookieManager.getCookies("https://www.playstation.com")
-        return cookies.any { c ->
-            (c.name == "isSignedIn" && c.value == "true") || c.name == "session" || c.name == "userinfo"
-        }
+        val cookies = serviceCookies("https://www.playstation.com")
+        return cookies["isSignedIn"] == "true" || "session" in cookies || "userinfo" in cookies
     }
 
     // Session spans the library/store origins and the Sony account origins that hold the npsso/SSO cookies.

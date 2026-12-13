@@ -1,6 +1,5 @@
 package it.maicol07.gamerlogue.services.connectors
 
-import com.parkwoocheol.composewebview.PlatformCookieManager
 import io.ktor.http.encodeURLParameter
 import it.maicol07.gamerlogue.services.ExternalGameRef
 import it.maicol07.gamerlogue.services.ExternalService
@@ -11,6 +10,7 @@ import it.maicol07.gamerlogue.services.SyncScripts
 import it.maicol07.gamerlogue.services.WebStep
 import it.maicol07.gamerlogue.services.WishlistWrite
 import it.maicol07.gamerlogue.services.byTitle
+import it.maicol07.gamerlogue.services.serviceCookies
 import it.maicol07.gamerlogue.services.uidJsonArray
 import it.maicol07.gamerlogue.services.webProfile
 import it.maicol07.gamerlogue.services.webRefs
@@ -43,8 +43,7 @@ class NintendoConnector(api: NintendoApi) :
     // whole login/2FA flow the cookies are just NATID/NAUS/Akamai (NAUS actually drops after login).
     override suspend fun isLoggedIn(currentUrl: String): Boolean {
         if (!currentUrl.contains("accounts.nintendo.com")) return false
-        val cookies = PlatformCookieManager.getCookies("https://accounts.nintendo.com")
-        return cookies.any { it.name == "NASID" && it.value.isNotBlank() }
+        return !serviceCookies("https://accounts.nintendo.com")["NASID"].isNullOrBlank()
     }
 
     // eShop title pages are /titles/{id}; expose the id so IGDB `websites` can be matched for push.

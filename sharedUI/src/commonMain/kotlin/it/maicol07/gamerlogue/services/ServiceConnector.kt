@@ -90,7 +90,7 @@ data class ServiceProfile(val username: String, val avatarUrl: String? = null, v
  * One automation step: navigate the WebView to [url], then run [script].
  *
  * Scripts push their result to Kotlin through the WebView JS bridge (so it works even where
- * `evaluateJavascript` can't return a value, e.g. desktop/CEF). A [SyncScripts.wrap]ped body just
+ * `evaluateJavascript` can't return a value). A [SyncScripts.wrap]ped body just
  * assigns the `out` array of `{uid,name}`; the wrapper handles the bridge call and bridge readiness.
  * With [reload] false, an already matching page is reused, retaining its per-flow JavaScript state.
  */
@@ -497,9 +497,9 @@ internal fun parseCredentialJson(raw: String?): String {
     return if (s.startsWith("[")) "" else s
 }
 
-/** Shared JS plumbing for connectors: bridge delivery, DOM waiting helpers, desktop/CEF native polyfill. */
+/** Shared JS plumbing for connectors: bridge delivery and DOM waiting helpers. */
 object SyncScripts {
-    /** Injected JS object name (see [WebViewJsBridge][com.parkwoocheol.composewebview.WebViewJsBridge]). */
+    /** Injected JS object name: `GlBridge.call(method, data)` sends `data` to Kotlin. */
     const val BRIDGE_OBJECT = "GlBridge"
 
     /** Native-interface object name the bridge proxies to (must match the bridge's nativeInterfaceName). */
@@ -592,14 +592,12 @@ object SyncScripts {
         }
         function __glProgress(done, total) {
             try {
-                __glEnsureNative();
                 window.$BRIDGE_OBJECT.call('$PROGRESS_METHOD', { done: done, total: total || 0 });
             } catch (e) {}
         }
         function __glSkip(name, reason) {
             console.log('[GL] skip ' + reason + ': ' + name);
             try {
-                __glEnsureNative();
                 window.$BRIDGE_OBJECT.call('$SKIP_METHOD', { name: String(name || ''), reason: reason });
             } catch (e) {}
         }
@@ -691,26 +689,8 @@ object SyncScripts {
             $HELPERS
             // This run's step token (set by Kotlin just before injection), echoed back so a late reply is dropped.
             var __glTok = window.__glToken;
-            // Desktop/CEF re-injects window.$BRIDGE_OBJECT after each navigation but NOT the native
-            // polyfill; the CEF message router persists, so re-create the polyfill here. Guarded by
-            // window.cefQuery so on Android (real native interface, no cefQuery) we never overwrite it.
-            function __glEnsureNative() {
-                if (window.$BRIDGE_NATIVE) return;
-                if (!window.cefQuery) return;
-                window.$BRIDGE_NATIVE = {
-                    call: function(method, data, callbackId) {
-                        window.cefQuery({
-                            request: JSON.stringify({ method: method, data: data, callbackId: callbackId }),
-                            onSuccess: function(r) {},
-                            onFailure: function(c, m) { console.log('[GL] native fail ' + m); }
-                        });
-                    }
-                };
-                console.log('[GL] native polyfill injected');
-            }
             function __glSend(out) {
                 try {
-                    __glEnsureNative();
                     console.log('[GL] send ' + (out ? out.length : 'null'));
                     // Pass the plain value: the bridge JSON-stringifies its `data` argument itself, so
                     // pre-stringifying here would double-encode and break the native-side decode.

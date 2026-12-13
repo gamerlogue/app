@@ -7,7 +7,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,16 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import co.touchlab.kermit.Logger
-import com.parkwoocheol.composewebview.ComposeWebView
-import com.parkwoocheol.composewebview.WebViewController
-import com.parkwoocheol.composewebview.WebViewJsBridge
-import com.parkwoocheol.composewebview.WebViewState
-import com.parkwoocheol.composewebview.client.onConsoleMessage
-import com.parkwoocheol.composewebview.client.onProgressChanged
-import com.parkwoocheol.composewebview.client.rememberWebChromeClient
-import com.parkwoocheol.composewebview.rememberWebViewController
-import com.parkwoocheol.composewebview.rememberWebViewJsBridge
-import com.parkwoocheol.composewebview.rememberWebViewState
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.settings__service_phase_logged_in
 import gamerlogue.sharedui.generated.resources.settings__service_phase_profile
@@ -42,11 +31,9 @@ import it.maicol07.gamerlogue.services.SkipReason
 import it.maicol07.gamerlogue.services.SkippedWrite
 import it.maicol07.gamerlogue.services.SyncScripts
 import it.maicol07.gamerlogue.services.WebStep
-import it.maicol07.gamerlogue.services.configureServiceWebView
 import it.maicol07.gamerlogue.services.parseCredentialJson
 import it.maicol07.gamerlogue.services.parseWriteResult
 import it.maicol07.gamerlogue.services.unwrapBridgeReply
-import it.maicol07.gamerlogue.services.webViewNestedScrollModifier
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
@@ -167,8 +154,16 @@ fun SyncPhase.label() = stringResource(
     }
 )
 
-/** WebView page-load progress value (0..100) meaning fully loaded. */
-private const val PROGRESS_COMPLETE = 100
+/** The WebView operations a [ServiceWebViewSession] drives, implemented on each platform's engine. */
+interface ServiceBrowser {
+    val lastLoadedUrl: String?
+    val isLoading: Boolean
+
+    fun loadUrl(url: String)
+
+    /** Runs [script] in the page, fire-and-forget: results come back through the JS bridge. */
+    fun evaluate(script: String)
+}
 
 /** The single WebView instance plus the composable slot that renders it. */
 class ServiceWebViewHost internal constructor(
@@ -177,36 +172,33 @@ class ServiceWebViewHost internal constructor(
 )
 
 /**
- * Sets up the WebView (controller, state, JS bridge) once, wires the result bridge and runs [flow],
+ * Sets up the WebView (state, JS bridge) once, wires the result bridge and runs [flow],
  * calling [onClose] when it returns. Returns a [ServiceWebViewHost] whose [ServiceWebViewHost.session]
  * exposes the flow's observable state and whose [ServiceWebViewHost.webView] renders the live WebView
  * into a caller-provided slot.
  */
 @Composable
-fun rememberServiceWebViewHost(
+expect fun rememberServiceWebViewHost(
     initialUrl: String,
     onClose: () -> Unit,
     flow: suspend (WebSession) -> Unit,
-): ServiceWebViewHost {
-    val controller = rememberWebViewController()
-    val state = rememberWebViewState(initialUrl)
-    val bridge = rememberWebViewJsBridge(
-        jsObjectName = SyncScripts.BRIDGE_OBJECT,
-        nativeInterfaceName = SyncScripts.BRIDGE_NATIVE,
-    )
-    val session = remember(controller, state, bridge) { ServiceWebViewSession(controller, state, bridge.jsScript) }
-    var progress by remember { mutableIntStateOf(0) }
-    val chromeClient = rememberWebChromeClient {
-        onConsoleMessage { _, message ->
-            Logger.i(tag = "ServiceWebView") { "JS: ${message.message}" }
-            session.recordConsole(message.message)
-            false
-        }
-        onProgressChanged { _, p -> progress = p }
-    }
+): ServiceWebViewHost
 
-    LaunchedEffect(bridge, session) { bridge.registerSession(session) }
-
+/**
+ * The platform-independent half of [rememberServiceWebViewHost]: the session over [browser], kept in step with the
+ * host's lifecycle, running [flow] and then [onClose].
+ *
+ * @param bridgeBootstrap script that (re)defines the `GlBridge` object the connector scripts call; see
+ *   [ServiceWebViewSession].
+ */
+@Composable
+internal fun rememberServiceWebViewSession(
+    browser: ServiceBrowser,
+    bridgeBootstrap: String,
+    onClose: () -> Unit,
+    flow: suspend (WebSession) -> Unit,
+): ServiceWebViewSession {
+    val session = remember(browser) { ServiceWebViewSession(browser, bridgeBootstrap) }
     TrackHostActive(session)
 
     val currentFlow by rememberUpdatedState(flow)
@@ -218,59 +210,49 @@ fun rememberServiceWebViewHost(
             currentOnClose()
         }
     }
+    return session
+}
 
-    val webView: @Composable (Modifier) -> Unit = { modifier ->
-        Box(modifier) {
-            ComposeWebView(
-                state = state,
-                controller = controller,
-                jsBridge = bridge,
-                chromeClient = chromeClient,
-                onCreated = ::configureServiceWebView,
-                // Bridge nested scroll so the page scrolls within the sheet, which stays draggable.
-                modifier = Modifier.fillMaxSize().webViewNestedScrollModifier(),
-            )
-            // The WebView surface paints black until the page's first frame; cover it with a progress
-            // indicator while it loads so the user sees progress instead of a black screen.
-            if (progress < PROGRESS_COMPLETE) {
-                Surface(Modifier.fillMaxSize()) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(progress = { progress / PROGRESS_COMPLETE.toFloat() })
-                    }
+/**
+ * Wraps the platform WebView: it paints black until the page's first frame, so a progress indicator covers it
+ * while it loads ([progress] in 0..1) and the user sees progress instead of a black screen.
+ */
+@Composable
+internal fun ServiceWebViewFrame(progress: Float, modifier: Modifier, webView: @Composable () -> Unit) {
+    Box(modifier) {
+        webView()
+        if (progress < 1f) {
+            Surface(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(progress = { progress })
                 }
             }
         }
     }
-
-    return ServiceWebViewHost(session, webView)
 }
 
-/** Route the scripts' bridge calls (result, progress, skipped games) to [session]. */
-private fun WebViewJsBridge.registerSession(session: ServiceWebViewSession) {
-    // Accept a JsonElement (never a typed String): the connector scripts deliver an object, array or
-    // scalar, and decoding to a String would throw on the object/array shapes. Re-stringify for parsing.
-    register<JsonElement, Boolean>(SyncScripts.RESULT_METHOD) { json ->
-        session.deliver(json.toString())
-        true
-    }
-    register<JsonElement, Boolean>(SyncScripts.PROGRESS_METHOD) { json ->
-        val count = json.jsonObject
-        session.reportProgress(
-            count["done"]?.jsonPrimitive?.intOrNull ?: 0,
-            count["total"]?.jsonPrimitive?.intOrNull ?: 0,
-        )
-        true
-    }
-    register<JsonElement, Boolean>(SyncScripts.SKIP_METHOD) { json ->
-        val skip = json.jsonObject
-        val reason = skip["reason"]?.jsonPrimitive?.content
-        session.reportSkip(
-            SkippedWrite(
-                skip["name"]?.jsonPrimitive?.content.orEmpty(),
-                SkipReason.entries.firstOrNull { it.name == reason } ?: SkipReason.REJECTED,
-            ),
-        )
-        true
+/** Routes a scripts' bridge call (result, progress, skipped game) carrying [json] to the session. */
+internal fun ServiceWebViewSession.onBridgeCall(method: String, json: JsonElement) {
+    when (method) {
+        // The connector scripts deliver an object, array or scalar: re-stringify it for parsing.
+        SyncScripts.RESULT_METHOD -> deliver(json.toString())
+        SyncScripts.PROGRESS_METHOD -> {
+            val count = json.jsonObject
+            reportProgress(
+                count["done"]?.jsonPrimitive?.intOrNull ?: 0,
+                count["total"]?.jsonPrimitive?.intOrNull ?: 0,
+            )
+        }
+        SyncScripts.SKIP_METHOD -> {
+            val skip = json.jsonObject
+            val reason = skip["reason"]?.jsonPrimitive?.content
+            reportSkip(
+                SkippedWrite(
+                    skip["name"]?.jsonPrimitive?.content.orEmpty(),
+                    SkipReason.entries.firstOrNull { it.name == reason } ?: SkipReason.REJECTED,
+                ),
+            )
+        }
     }
 }
 
@@ -280,8 +262,7 @@ private fun WebViewJsBridge.registerSession(session: ServiceWebViewSession) {
  */
 @Suppress("TooManyFunctions")
 class ServiceWebViewSession internal constructor(
-    private val controller: WebViewController,
-    private val state: WebViewState,
+    private val browser: ServiceBrowser,
     /**
      * The JS bridge's own bootstrap, which defines `window.GlBridge` once per document. The library injects it when
      * it sees the page finish, but a load too quick for composition to see it start (a JSON endpoint like Epic's
@@ -361,7 +342,7 @@ class ServiceWebViewSession internal constructor(
             if (value) lastActivity = TimeSource.Monotonic.markNow()
         }
 
-    override val currentUrl: String? get() = state.lastLoadedUrl
+    override val currentUrl: String? get() = browser.lastLoadedUrl
 
     /**
      * The WebView must be interactive while we're waiting for the user to sign in — the whole [awaitLogin]
@@ -423,20 +404,20 @@ class ServiceWebViewSession internal constructor(
     }
 
     private suspend fun awaitLoginLoop(connector: ServiceConnector) {
-        Logger.i(tag = TAG) { "awaitLogin(${connector.service}) — current=${state.lastLoadedUrl}" }
+        Logger.i(tag = TAG) { "awaitLogin(${connector.service}) — current=${browser.lastLoadedUrl}" }
         val reached = withTimeoutOrNull(LOGIN_TIMEOUT.milliseconds) {
             val trigger = connector.loginTriggerScript
             // The page the trigger last ran on: each page of the sign-in gets it once.
             var injectedOn: String? = null
             while (true) {
-                val url = state.lastLoadedUrl
+                val url = browser.lastLoadedUrl
                 if (url != null && connector.isLoggedIn(url)) return@withTimeoutOrNull true
                 // Once a page has loaded, kick off or finish the store's sign-in flow there (e.g. PSN: click the
                 // header sign-in button; OpenCritic: keep the session its popup-only callback page hands over).
                 // Fire-and-forget and a no-op where it has nothing to do.
                 val newPage = url != null && url != injectedOn
-                if (trigger != null && newPage && !state.isLoading) {
-                    controller.evaluateJavascript(trigger) {}
+                if (trigger != null && newPage && !browser.isLoading) {
+                    browser.evaluate(trigger)
                     injectedOn = url
                 }
                 delay(POLL_INTERVAL.milliseconds)
@@ -444,7 +425,7 @@ class ServiceWebViewSession internal constructor(
             @Suppress("UNREACHABLE_CODE")
             false
         }
-        Logger.i(tag = TAG) { "awaitLogin done reached=$reached url=${state.lastLoadedUrl}" }
+        Logger.i(tag = TAG) { "awaitLogin done reached=$reached url=${browser.lastLoadedUrl}" }
         if (reached != true) throw LoginTimeoutException("Login to ${connector.service} timed out")
         loginDone = true
         log.add(SyncPhase.LOGGED_IN)
@@ -461,7 +442,7 @@ class ServiceWebViewSession internal constructor(
                 source.default
             } else {
                 runCatchingCancellable { source.fetch(credential) }
-                    .onFailure { Logger.w(throwable = it) { "API read failed for ${state.lastLoadedUrl}" } }
+                    .onFailure { Logger.w(throwable = it) { "API read failed for ${browser.lastLoadedUrl}" } }
                     .getOrDefault(source.default)
             }
         }
@@ -473,15 +454,15 @@ class ServiceWebViewSession internal constructor(
         log.add(phase)
         val deferred = CompletableDeferred<String?>()
         Logger.i(tag = TAG) { "run: loadUrl ${step.url}" }
-        if (step.reload || state.lastLoadedUrl != step.url) {
-            controller.loadUrl(step.url)
+        if (step.reload || browser.lastLoadedUrl != step.url) {
+            browser.loadUrl(step.url)
             awaitLoaded()
         }
         // Only replies arriving while this step's script runs complete it: not ones from the page load.
         stepId++
         pending = deferred
         // Fire-and-forget; result via the bridge.
-        controller.evaluateJavascript("$bridgeBootstrap; $RESET_CANCEL window.__glToken = $stepId; ${step.script}") {}
+        browser.evaluate("$bridgeBootstrap; $RESET_CANCEL window.__glToken = $stepId; ${step.script}")
         Logger.i(tag = TAG) { "run: injected script, awaiting bridge result…" }
         // An idle timeout, not a total one: a long paginated read that keeps reporting progress isn't cut off.
         lastActivity = TimeSource.Monotonic.markNow()
@@ -492,7 +473,7 @@ class ServiceWebViewSession internal constructor(
         } finally {
             pending = null
             // Ask a timed-out or cancelled script to stop, so it doesn't keep acting on the page in the next step.
-            if (!deferred.isCompleted) controller.evaluateJavascript(SET_CANCEL) {}
+            if (!deferred.isCompleted) browser.evaluate(SET_CANCEL)
         }
         val json = if (deferred.isCompleted) deferred.await() else null
         Logger.i(tag = TAG) { "run: got bridge result=${json != null}" }
@@ -502,7 +483,7 @@ class ServiceWebViewSession internal constructor(
     private suspend fun awaitLoaded() {
         delay(POLL_INTERVAL.milliseconds)
         withTimeoutOrNull(LOAD_TIMEOUT.milliseconds) {
-            while (state.isLoading) delay(POLL_INTERVAL.milliseconds)
+            while (browser.isLoading) delay(POLL_INTERVAL.milliseconds)
         }
         delay(SETTLE_DELAY.milliseconds)
     }
