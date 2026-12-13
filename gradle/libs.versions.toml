@@ -1,4 +1,5 @@
 [versions]
+nucleus = "3.0.5"
 agp = "9.5.3"
 androidx-activityCompose = "1.13.0"
 androidx-appcompat = "1.8.0"
@@ -173,6 +174,7 @@ filekit-core = { module = "io.github.vinceglb:filekit-core", version.ref = "file
 filekit-dialogs = { module = "io.github.vinceglb:filekit-dialogs", version.ref = "filekit" }
 
 [plugins]
+nucleus = { id = "dev.nucleusframework", version.ref = "nucleus" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-kmp-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 android-test = { id = "com.android.test", version.ref = "agp" }
