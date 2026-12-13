@@ -5,8 +5,10 @@ import it.maicol07.gamerlogue.core.ExceptionReporter
 import it.maicol07.gamerlogue.core.StateViewModel
 import it.maicol07.gamerlogue.core.safeRequest
 import it.maicol07.gamerlogue.services.backup.BackupCodec
+import it.maicol07.gamerlogue.services.backup.BackupDestination
 import it.maicol07.gamerlogue.services.backup.BackupFile
 import it.maicol07.gamerlogue.services.backup.BackupManager
+import it.maicol07.gamerlogue.services.backup.BackupSchedule
 import it.maicol07.gamerlogue.services.backup.BackupSection
 import it.maicol07.gamerlogue.services.backup.InvalidBackupException
 import it.maicol07.gamerlogue.services.backup.WrongPasswordException
@@ -18,24 +20,50 @@ import kotlin.time.Clock
 enum class RestoreResult { DONE, WRONG_PASSWORD, INVALID, FAILED }
 
 /**
- * The backup screen: the sections to export, and an import in two steps, since the sections and the need for a
- * password are known only once the file is read. Passwords stay in the screen, not in this state.
+ * The backup screen: the sections to export (the same ones the automatic backup takes, so the choice is stored), the
+ * automatic backup's folder and interval, and an import in two steps, since the sections and the need for a password
+ * are known only once the file is read. Passwords stay in the screen, not in this state.
  */
 @KoinViewModel
 class BackupViewModel(
     private val backups: BackupManager,
+    private val schedule: BackupSchedule,
+    private val destination: BackupDestination,
     private val reporter: ExceptionReporter,
-) : StateViewModel<BackupViewModel.UiState>(UiState()) {
+) : StateViewModel<BackupViewModel.UiState>(
+    UiState(exportSections = schedule.sections, intervalHours = schedule.intervalHours)
+) {
     data class UiState(
-        /** The device's sections to begin with: the account's cost a read of the whole library. */
-        val exportSections: Set<BackupSection> = BackupSection.entries.filterNot { it.isAccount }.toSet(),
+        val exportSections: Set<BackupSection>,
+        val intervalHours: Int,
         val busy: Boolean = false,
         /** The backup picked for import, header read; null outside an import. */
         val pending: BackupFile? = null,
         val importSections: Set<BackupSection> = emptySet(),
     )
 
-    fun toggleExportSection(section: BackupSection) = update { copy(exportSections = exportSections.toggled(section)) }
+    /** The folder the automatic backup writes to, and how the last one went. */
+    val folderName = destination.folderName
+    val lastRun = schedule.lastRun
+
+    fun toggleExportSection(section: BackupSection) {
+        val sections = state.exportSections.toggled(section)
+        schedule.sections = sections
+        update { copy(exportSections = sections) }
+    }
+
+    fun setInterval(hours: Int) {
+        schedule.intervalHours = hours
+        update { copy(intervalHours = hours) }
+    }
+
+    /** Asks for the destination folder; false when the user cancelled. */
+    suspend fun chooseFolder(): Boolean = busy { destination.choose() }
+
+    fun forgetFolder() = destination.forget()
+
+    /** Writes a backup into the folder now, as the automatic one would; false when it failed. */
+    suspend fun backupNow(): Boolean = busy { schedule.run() }
 
     fun toggleImportSection(section: BackupSection) = update { copy(importSections = importSections.toggled(section)) }
 

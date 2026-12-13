@@ -135,13 +135,21 @@ class BackupManager(
         val APP_KEYS = SettingsKeys.entries.map { it.name }.toSet()
 
         /** Families of the app's own keys: on the desktop the settings are the user's Java preferences root. */
-        val PREFIXES = listOf("service.", "sync.", "reminders.")
+        val PREFIXES = listOf("service.", "sync.", "reminders.", "backup.")
 
         /**
          * This device's state, or the signed-in sessions (account cache, service connections and profiles), which a
-         * backup of settings alone must not bring back: a service marked connected without its cookies is signed out.
+         * backup of settings alone must not bring back: a service marked connected without its cookies is signed out,
+         * and the backup folder is a permission this device holds, worth nothing on another one.
          */
-        val EXCLUDED = setOf("user_data", SyncCoordinator.LAST_PERIODIC_KEY)
+        val EXCLUDED = setOf(
+            "user_data",
+            SyncCoordinator.LAST_PERIODIC_KEY,
+            BackupDestination.FOLDER_KEY,
+            BackupDestination.FOLDER_NAME_KEY,
+            BackupSchedule.LAST_AT_KEY,
+            BackupSchedule.LAST_ERROR_KEY,
+        )
         val EXCLUDED_SUFFIXES = listOf(".${SyncCoordinator.CONNECTED}", ".${SyncRunner.LAST_SYNC_AT}", ".profile")
 
         fun isBackedUp(key: String): Boolean =

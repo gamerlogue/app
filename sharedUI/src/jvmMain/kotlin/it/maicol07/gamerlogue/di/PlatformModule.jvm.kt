@@ -17,6 +17,8 @@ import it.maicol07.gamerlogue.services.ReminderScheduler
 import it.maicol07.gamerlogue.services.SyncScheduler
 import it.maicol07.gamerlogue.services.SyncStorage
 import it.maicol07.gamerlogue.services.appDataDirectory
+import it.maicol07.gamerlogue.services.backup.AppLoopBackupScheduler
+import it.maicol07.gamerlogue.services.backup.BackupScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -59,4 +61,7 @@ actual object PlatformModule {
 
     @Single
     actual fun provideReminderScheduler(scope: Scope): ReminderScheduler = InProcessReminderScheduler(scope.get())
+
+    @Single
+    actual fun provideBackupScheduler(scope: Scope): BackupScheduler = AppLoopBackupScheduler()
 }

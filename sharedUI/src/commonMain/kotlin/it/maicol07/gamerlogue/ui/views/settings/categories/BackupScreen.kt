@@ -55,6 +55,7 @@ import gamerlogue.sharedui.generated.resources.backup__import_encrypted
 import gamerlogue.sharedui.generated.resources.backup__import_summary
 import gamerlogue.sharedui.generated.resources.backup__import_title
 import gamerlogue.sharedui.generated.resources.backup__invalid
+import gamerlogue.sharedui.generated.resources.backup__now_done
 import gamerlogue.sharedui.generated.resources.backup__password
 import gamerlogue.sharedui.generated.resources.backup__password_confirm
 import gamerlogue.sharedui.generated.resources.backup__password_mismatch
@@ -85,6 +86,7 @@ import io.github.vinceglb.filekit.readBytes
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
 import it.maicol07.gamerlogue.services.backup.BackupSection
+import it.maicol07.gamerlogue.services.backup.supportsBackupFolder
 import it.maicol07.gamerlogue.ui.components.SectionIcon
 import it.maicol07.gamerlogue.ui.components.layout.LocalAppSnackbar
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
@@ -135,6 +137,8 @@ fun BackupView() {
     val password = remember { TextFieldState() }
     val confirmation = remember { TextFieldState() }
     val isAuthenticated = isAuthenticated()
+    val folderName by viewModel.folderName.collectAsStateWithLifecycle()
+    val lastRun by viewModel.lastRun.collectAsStateWithLifecycle(initialValue = null)
     // The account's sections need a signed-in user: there is nothing to read or write without one.
     val available = BackupSection.entries.filter { !it.isAccount || isAuthenticated }.toSet()
     val mismatch = encrypt && password.text != confirmation.text
@@ -217,6 +221,21 @@ fun BackupView() {
                         },
                     )
                 }
+            }
+
+            if (supportsBackupFolder) {
+                AutomaticBackupSettings(
+                    folderName = folderName,
+                    intervalHours = state.intervalHours,
+                    lastRun = lastRun,
+                    busy = state.busy,
+                    onPickFolder = { scope.launch { viewModel.chooseFolder() } },
+                    onForgetFolder = viewModel::forgetFolder,
+                    onIntervalSelect = viewModel::setInterval,
+                    onBackupNow = {
+                        scope.launch { if (viewModel.backupNow()) snackbar.show(Res.string.backup__now_done) }
+                    },
+                )
             }
 
             SettingsGroupHeader(stringResource(Res.string.backup__group_import))

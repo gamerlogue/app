@@ -16,6 +16,8 @@ import it.maicol07.gamerlogue.services.ReminderScheduler
 import it.maicol07.gamerlogue.services.SyncScheduler
 import it.maicol07.gamerlogue.services.SyncStorage
 import it.maicol07.gamerlogue.services.WebSyncStorage
+import it.maicol07.gamerlogue.services.backup.AppLoopBackupScheduler
+import it.maicol07.gamerlogue.services.backup.BackupScheduler
 import it.maicol07.gamerlogue.ui.components.WebSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -70,4 +72,7 @@ actual object PlatformModule {
     // Never asked: Reminders.watch stops at once where notifications aren't supported.
     @Single
     actual fun provideReminderScheduler(scope: Scope): ReminderScheduler = InProcessReminderScheduler(scope.get())
+
+    @Single
+    actual fun provideBackupScheduler(scope: Scope): BackupScheduler = AppLoopBackupScheduler()
 }

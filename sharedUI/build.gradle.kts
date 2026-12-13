@@ -321,6 +321,7 @@ symbolCraft {
         "family_star",
         "filter_list",
         "flutter_dash",
+        "folder",
         "grid_4x4",
         "group",
         "help",

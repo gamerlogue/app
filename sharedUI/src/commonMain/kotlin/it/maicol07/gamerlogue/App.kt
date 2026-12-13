@@ -37,6 +37,8 @@ import it.maicol07.gamerlogue.services.ReminderScheduler
 import it.maicol07.gamerlogue.services.Reminders
 import it.maicol07.gamerlogue.services.SyncCoordinator
 import it.maicol07.gamerlogue.services.SyncScheduler
+import it.maicol07.gamerlogue.services.backup.BackupSchedule
+import it.maicol07.gamerlogue.services.backup.BackupScheduler
 import it.maicol07.gamerlogue.ui.components.AppUpdateDialog
 import it.maicol07.gamerlogue.ui.components.WhatsNewDialog
 import it.maicol07.gamerlogue.ui.components.layout.AppScaffold
@@ -83,6 +85,7 @@ fun App(
             PushNotificationsHost()
             BackgroundSyncHost()
             ReminderHost()
+            AutomaticBackupHost()
             // A tapped notification, shortcut or widget, or a link. A tab is selected rather than stacked; the
             // notifications list lives under the profile, where its bell is.
             val currentOnDestinationConsume by rememberUpdatedState(onDestinationConsume)
@@ -143,6 +146,15 @@ private fun BackgroundSyncHost() {
     val coordinator = koinInject<SyncCoordinator>()
     val scheduler = koinInject<SyncScheduler>()
     LaunchedEffect(coordinator, scheduler) { coordinator.watch(scheduler) }
+}
+
+// Takes the automatic backup when one is due, catching up a period the app was closed for; on Android WorkManager
+// also runs it with the app gone. Off unless the user picked a folder and an interval.
+@Composable
+private fun AutomaticBackupHost() {
+    val schedule = koinInject<BackupSchedule>()
+    val scheduler = koinInject<BackupScheduler>()
+    LaunchedEffect(schedule, scheduler) { schedule.watch(scheduler) }
 }
 
 // For as long as the app's composition lives, like the background sync; on Android WorkManager keeps the plan after.
