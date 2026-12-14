@@ -48,6 +48,14 @@ class LibraryEntryTest : StringSpec({
         draft.status shouldBe GameLibraryStatus.BACKLOG
     }
 
+    "entries of several games are filtered as an indexed game_id array" {
+        val scope = LibraryEntry.currentUserEntriesForGames(listOf(1942L, 7L))
+
+        // Sent as filter[game_id][0]=1942&filter[game_id][1]=7, a list the backend reads as `whereIn`.
+        scope.filter shouldBe mapOf("game_id][0" to "1942", "game_id][1" to "7")
+        scope.params["current_user"] shouldBe "true"
+    }
+
     "dates keep the calendar day the backend sent, whatever its offset" {
         val entry = LibraryEntry().apply {
             startDate = "2026-01-01T00:00:00+01:00"

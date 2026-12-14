@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import at.released.igdbclient.model.Game
+import at.released.igdbclient.model.ReleaseDate
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.gamelist__filter_title
 import gamerlogue.sharedui.generated.resources.gamelist__pick_confirm
@@ -41,7 +42,10 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.CheckW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.TuneW500Rounded
 import it.maicol07.gamerlogue.extensions.igdb.detailNavKey
+import it.maicol07.gamerlogue.extensions.igdb.displayDate
+import it.maicol07.gamerlogue.extensions.igdb.ratingLabel
 import it.maicol07.gamerlogue.ui.components.HintCard
+import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.snackbarObstacle
 import it.maicol07.gamerlogue.ui.components.search.GameListSearchBar
@@ -123,6 +127,7 @@ fun GameListView(
             filterActions,
             viewModel::onLoadMore,
             section,
+            uiState.filterState.sortField.takeIf { libraryStatus == null },
             preset,
             selected.toSet(),
             pick?.hint(),
@@ -202,7 +207,11 @@ private fun pickGame(
     else -> onSelect(selected + gameId)
 }
 
-/** The active filters above the cover grid; the games in [selected] show as picked, under [hint] if any. */
+/**
+ * The active filters above the cover grid; the games in [selected] show as picked, under [hint] if any.
+ * Each cover shows the user's library data, plus the value the list is ordered by: [section]'s, or
+ * [sortField]'s (null when the filter's sort doesn't order the list, as in the library).
+ */
 @Composable
 internal fun GameListBody(
     uiState: GameListViewModel.UiState,
@@ -210,6 +219,7 @@ internal fun GameListBody(
     filterActions: GameListFilterActions,
     onLoadMore: (lastVisibleIndex: Int) -> Unit,
     section: DiscoverSection?,
+    sortField: SortField?,
     preset: GameListPreset?,
     selected: Set<Int>,
     hint: StringResource?,
@@ -225,10 +235,15 @@ internal fun GameListBody(
             modifier = Modifier.padding(top = ChipRowPadding)
         )
     }
+    val filter = uiState.filterState
+    // A search is ordered by relevance, and a custom filter drops the section's own query.
+    val listSort = sortField?.takeIf { filter.searchQuery.isBlank() }
+    val listSection = section?.takeUnless { filter.isActive }
     GameListResults(
         uiState = uiState,
         cardMetadata = { game ->
-            uiState.libraryEntries[game.id]?.cardMetadata() ?: listOfNotNull(section?.cardMetadata(game))
+            uiState.libraryEntries[game.id]?.cardMetadata().orEmpty() +
+                listOfNotNull(listSection?.cardMetadata(game) ?: listSort?.cardMetadata(game))
         },
         onGameClick = onGameClick,
         onLoadMore = onLoadMore,
@@ -299,4 +314,14 @@ internal fun FilterButton(hasActiveFilters: Boolean, onClick: () -> Unit) = Icon
         Icons.TuneW500Rounded,
         contentDescription = stringResource(Res.string.gamelist__filter_title)
     )
+}
+
+/** The cover badge of a list ordered by this field: the value it sorts on. */
+@Composable
+private fun SortField.cardMetadata(game: Game): String? = when (this) {
+    SortField.POPULARITY, SortField.USER_RATING -> game.ratingLabel(currentRatingScale())
+    SortField.CRITICS_RATING ->
+        game.aggregated_rating.takeIf { it > 0.0 }?.let { "★ ${currentRatingScale().format(it)}" }
+    SortField.RELEASE_DATE -> ReleaseDate(date = game.first_release_date).displayDate()
+    SortField.NAME -> null
 }

@@ -70,6 +70,16 @@ fun LibraryEntry.Companion.currentUserEntryForGame(gameId: Number): Scope<Librar
     }
 
 /**
+ * Scope returning the authenticated user's library entries for any of [gameIds]. Sent as the indexed
+ * array `filter[game_id][i]`, since a [Scope] filter holds one value per key.
+ */
+fun LibraryEntry.Companion.currentUserEntriesForGames(gameIds: List<Number>): Scope<LibraryEntry> =
+    scope {
+        gameIds.forEachIndexed { index, id -> where("game_id][$index", id) }
+        extraParam(CurrentUserParam, "true")
+    }
+
+/**
  * Build (without persisting) a quick library entry for [game] with [status]. The owner is never set:
  * the server assigns it from the authenticated token and rejects a client-sent `user` relationship.
  * Reuses [existing] when present so an update keeps the same id. [platformsIds] (derived from the

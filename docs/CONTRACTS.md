@@ -152,7 +152,7 @@ Existing endpoints, attributes, filters and sorts are unchanged. Additions:
 | `filter[user]` | UUID | That user's library. A private profile that is not yours: `403 profile_private`. Invalid UUID: `422` |
 | `current_user=true` | | The caller's library, even alongside `filter[user]` (unchanged) |
 | `filter[has_review]` | `true` \| `false` | `true` = has a review: `review` non-empty, `rating_details` non-empty **or** `rating` set; `false` = all three empty. Other values: `422` |
-| `filter[game_id]` | int | Entries of that game. Together with `filter[has_review]=true` and without `filter[user]` / `current_user=true`: **the reviews of that game by every user**, see below. Otherwise within the one library being read (unchanged) |
+| `filter[game_id]` | int, or int[] (`filter[game_id][0]=1&filter[game_id][1]=2`) | Entries of that game, or of any of those games. Together with `filter[has_review]=true` and without `filter[user]` / `current_user=true`: **the reviews of that game by every user**, see below. Otherwise within the one library being read (unchanged) |
 | `sort` | adds `review_updated_at`, `likes_count` | e.g. `sort=-likes_count,-review_updated_at` |
 
 Another user's entries are read-only: PATCH/DELETE stay `404`. `GET /library_entries/{id}` stays

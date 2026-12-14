@@ -110,6 +110,7 @@ internal fun GlobalSearch(viewModel: GameListViewModel) {
                         filterActions,
                         viewModel::onLoadMore,
                         null,
+                        uiState.filterState.sortField,
                         null,
                         emptySet(),
                         null,

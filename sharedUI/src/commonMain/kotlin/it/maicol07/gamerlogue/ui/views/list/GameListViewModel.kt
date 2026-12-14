@@ -26,12 +26,14 @@ import at.released.igdbclient.model.PopularityPrimitive
 import at.released.igdbclient.multiquery
 import com.github.michaelbull.result.get
 import com.github.michaelbull.result.unwrap
+import it.maicol07.gamerlogue.auth.AuthTokenProvider
 import it.maicol07.gamerlogue.core.StateViewModel
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.extensions.ApicalypseQueryBuilderWhereBuilder
 import it.maicol07.gamerlogue.extensions.allPages
 import it.maicol07.gamerlogue.extensions.alreadyReleased
 import it.maicol07.gamerlogue.extensions.currentUserEntries
+import it.maicol07.gamerlogue.extensions.currentUserEntriesForGames
 import it.maicol07.gamerlogue.extensions.igdb.sortedByIds
 import it.maicol07.gamerlogue.extensions.multiqueryResults
 import it.maicol07.gamerlogue.extensions.noBundlesOrAddons
@@ -183,7 +185,10 @@ class GameListViewModel(
         val collection: Collection? = null,
         /** The platform preset's platform, once loaded, backs the list header. */
         val platform: Platform? = null,
-        /** In library scope, the user's entry for each listed game id, for the card badges. */
+        /**
+         * The listed user's entry by game id, for the card badges: in library scope that status' entries,
+         * elsewhere the signed-in user's entries among the listed games.
+         */
         val libraryEntries: Map<Long, LibraryEntry> = emptyMap(),
         val games: List<Game> = emptyList(),
         val loading: Boolean = false,
@@ -210,6 +215,7 @@ class GameListViewModel(
 
     private val igdb: IgdbClient by inject()
     private val eventGamesStream: EventGamesStream by inject()
+    private val auth: AuthTokenProvider by inject()
     private var offset = 0
     private var loadJob: Job? = null
     private var searchJob: Job? = null
@@ -468,6 +474,9 @@ class GameListViewModel(
             }
         }
         val games = result.get()?.games ?: return null
+        if (libraryStatus == null && games.isNotEmpty() && auth.session.value.isAuthenticated) {
+            viewModelScope.launch { fetchOwnEntries(games.map(Game::id)) }
+        }
         return gameIds?.let(games::sortedByIds) ?: games
     }
 
@@ -543,6 +552,12 @@ class GameListViewModel(
             .orEmpty()
         update { copy(libraryEntries = entries.associateBy { it.gameId.toLong() }) }
         return entries.map { it.gameId }
+    }
+
+    /** Adds the signed-in user's entries for [gameIds] to the card badges of a list outside the library. */
+    private suspend fun fetchOwnEntries(gameIds: List<Long>) {
+        val entries = safeRequest { LibraryEntry.currentUserEntriesForGames(gameIds).allPages() }.get().orEmpty()
+        update { copy(libraryEntries = libraryEntries + entries.associateBy { it.gameId.toLong() }) }
     }
 
     private suspend fun fetchTimeToBeatGameIds(filter: GameListFilterState, offset: Int): List<Int> {
