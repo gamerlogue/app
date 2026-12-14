@@ -1,0 +1,267 @@
+package it.maicol07.gamerlogue.ui.views.game.components
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import at.released.igdbclient.model.Game
+import at.released.igdbclient.model.IgdbImageSize
+import at.released.igdbclient.util.igdbImageUrl
+import gamerlogue.sharedui.generated.resources.Res
+import gamerlogue.sharedui.generated.resources.game__open_details
+import gamerlogue.sharedui.generated.resources.library__add_to_library
+import gamerlogue.sharedui.generated.resources.library__edit_in_library
+import gamerlogue.sharedui.generated.resources.lists__add_to_list
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.AddW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.BookmarkW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.EditW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.InfoW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PlayCircleW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PlaylistAddW500Rounded
+import it.maicol07.gamerlogue.extensions.igdb.detailNavKey
+import it.maicol07.gamerlogue.extensions.igdb.isReleased
+import it.maicol07.gamerlogue.extensions.igdb.ratingLabel
+import it.maicol07.gamerlogue.extensions.igdb.releaseDay
+import it.maicol07.gamerlogue.ui.components.RemoteImage
+import it.maicol07.gamerlogue.ui.components.currentRatingScale
+import it.maicol07.gamerlogue.ui.components.game.CoverAspectRatio
+import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
+import it.maicol07.gamerlogue.ui.theme.Dimens
+import it.maicol07.gamerlogue.ui.views.game.GameDetailViewModel
+import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
+
+private val QuickLookCoverWidth = 96.dp
+private const val SummaryMaxLines = 4
+
+/**
+ * The detail view model of [game], keyed apart from a detail screen's own (a related game's cover sits
+ * in the same store). Reopening the same game reuses it, without fetching again.
+ *
+ * ponytail: it loads the whole detail (HLTB, site scores and reviews too) and stays in the store until
+ * the screen leaves it. A lighter view model is worth it only if long-presses turn out to hit the API hard.
+ */
+@Composable
+private fun quickLookViewModel(game: Game): GameDetailViewModel =
+    koinViewModel(key = "quick-look-${game.id}") { parametersOf(game.id.toInt()) }
+
+/**
+ * A bottom sheet previewing [game] with its library actions. The entry editor and the lists replace the
+ * sheet rather than stacking on it; [onDismiss] runs once neither the sheet nor any of them is open.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GameQuickLookSheet(game: Game, onDismiss: () -> Unit) {
+    val viewModel = quickLookViewModel(game)
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val navigationState = LocalNavigationState.current
+    val sheetState = rememberBottomSheetState(SheetValue.Hidden)
+    val scope = rememberCoroutineScope()
+    var sheetOpen by remember { mutableStateOf(true) }
+    val libraryActions = rememberGameLibraryActions(viewModel, onLogin = { sheetOpen = false })
+    LaunchedEffect(sheetOpen, libraryActions.isAnyOpen) {
+        if (!sheetOpen && !libraryActions.isAnyOpen) currentOnDismiss()
+    }
+
+    fun hideThen(action: () -> Unit) {
+        scope.launch { sheetState.hide() }.invokeOnCompletion {
+            sheetOpen = false
+            action()
+        }
+    }
+
+    if (sheetOpen) {
+        ModalBottomSheet(onDismissRequest = { sheetOpen = false }, sheetState = sheetState) {
+            QuickLookContent(
+                game = uiState.game ?: game,
+                uiState = uiState,
+                onOpen = { hideThen { navigationState.backStack.add(game.detailNavKey) } },
+                onToggle = libraryActions::toggleStatus,
+                onEditor = { hideThen(libraryActions::openEditor) },
+                onLists = { hideThen(libraryActions::openLists) },
+            )
+        }
+    }
+    GameLibrarySheets(libraryActions, uiState)
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun QuickLookContent(
+    game: Game,
+    uiState: GameDetailViewModel.UiState,
+    onOpen: () -> Unit,
+    onToggle: (GameLibraryStatus) -> Unit,
+    onEditor: () -> Unit,
+    onLists: () -> Unit,
+) = Column(
+    Modifier.fillMaxWidth().padding(horizontal = Dimens.ScreenPadding).padding(bottom = Dimens.ScreenPadding),
+    verticalArrangement = Arrangement.spacedBy(Dimens.SectionGap)
+) {
+    QuickLookHeader(game, uiState.libraryEntry?.status, Modifier.clickable(onClick = onOpen))
+    game.summary.takeIf(String::isNotBlank)?.let {
+        Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = SummaryMaxLines, overflow = TextOverflow.Ellipsis)
+    }
+    // The actions save the full game: until it is loaded they would do nothing.
+    if (uiState.game == null) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+    } else {
+        val current = uiState.libraryEntry?.status
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.ItemGap, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BacklogToggleButton(current, uiState.pendingStatus) { onToggle(GameLibraryStatus.BACKLOG) }
+            GameToolbarAddButton(inLibrary = current != null, onClick = onEditor)
+            PlayingToggleButton(current, game.isReleased(), uiState.pendingStatus) { onToggle(GameLibraryStatus.PLAYING) }
+            AddToListButton(onLists)
+        }
+    }
+    FilledTonalButton(onClick = onOpen, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(Res.string.game__open_details))
+    }
+}
+
+/** Cover, title, year and platforms, rating, genres and the library status of [game]. */
+@Composable
+private fun QuickLookHeader(game: Game, status: GameLibraryStatus?, modifier: Modifier) = Row(
+    modifier.fillMaxWidth(),
+    horizontalArrangement = Arrangement.spacedBy(Dimens.ScreenPadding)
+) {
+    // Not GameCoverImage: its shared element key would clash with the cover still on screen under the sheet.
+    game.cover?.image_id?.let { imageId ->
+        val coverModifier = Modifier.width(QuickLookCoverWidth).aspectRatio(CoverAspectRatio).clip(MaterialTheme.shapes.medium)
+        RemoteImage(
+            igdbImageUrl(imageId, IgdbImageSize.COVER_BIG),
+            contentDescription = game.name,
+            modifier = coverModifier,
+            loadingModifier = coverModifier
+        )
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(game.name, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        val platforms = game.platforms.joinToString { it.abbreviation.ifBlank { it.name } }
+        listOfNotNull(game.releaseDay?.year?.toString(), platforms.ifBlank { null })
+            .takeIf { it.isNotEmpty() }
+            ?.let { Text(it.joinToString(" · "), style = MaterialTheme.typography.bodyMedium) }
+        game.ratingLabel(currentRatingScale())?.let { Text(it, style = MaterialTheme.typography.labelLarge) }
+        game.genres.joinToString { it.name }.takeIf(String::isNotBlank)?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        status?.let {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(it.icon, contentDescription = null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                Text(stringResource(it.displayName), style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
+}
+
+/**
+ * A context menu with the library actions on [game], at [offset] from the bottom-start corner of its
+ * anchor. [onDismiss] runs once neither the menu nor a sheet or dialog it opened is open.
+ */
+@Composable
+fun GameContextMenu(game: Game, offset: DpOffset, onDismiss: () -> Unit) {
+    val viewModel = quickLookViewModel(game)
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val navigationState = LocalNavigationState.current
+    var menuOpen by remember { mutableStateOf(true) }
+    val libraryActions = rememberGameLibraryActions(viewModel, onLogin = {})
+    LaunchedEffect(menuOpen, libraryActions.isAnyOpen) {
+        if (!menuOpen && !libraryActions.isAnyOpen) currentOnDismiss()
+    }
+
+    fun select(action: () -> Unit) {
+        menuOpen = false
+        action()
+    }
+
+    // The actions save the full game: until it is loaded they stay disabled.
+    val details = uiState.game
+    val current = uiState.libraryEntry?.status
+    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, offset = offset) {
+        DropdownMenuItem(
+            text = { Text(stringResource(Res.string.game__open_details)) },
+            leadingIcon = { Icon(Icons.InfoW500Rounded, contentDescription = null) },
+            onClick = { select { navigationState.backStack.add(game.detailNavKey) } }
+        )
+        HorizontalDivider()
+        DropdownMenuItem(
+            text = { Text(stringResource(backlogToggleText(current))) },
+            leadingIcon = { Icon(Icons.BookmarkW500Rounded, contentDescription = null) },
+            enabled = details != null && canToggleBacklog(current),
+            onClick = { select { libraryActions.toggleStatus(GameLibraryStatus.BACKLOG) } }
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(playingToggleText(current))) },
+            leadingIcon = { Icon(Icons.PlayCircleW500Rounded, contentDescription = null) },
+            enabled = details != null && canTogglePlaying(current, details.isReleased()),
+            onClick = { select { libraryActions.toggleStatus(GameLibraryStatus.PLAYING) } }
+        )
+        DropdownMenuItem(
+            text = {
+                Text(
+                    if (current != null) {
+                        stringResource(Res.string.library__edit_in_library)
+                    } else {
+                        stringResource(Res.string.library__add_to_library, game.name)
+                    }
+                )
+            },
+            leadingIcon = {
+                Icon(if (current != null) Icons.EditW500Rounded else Icons.AddW500Rounded, contentDescription = null)
+            },
+            enabled = details != null,
+            onClick = { select(libraryActions::openEditor) }
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(Res.string.lists__add_to_list)) },
+            leadingIcon = { Icon(Icons.PlaylistAddW500Rounded, contentDescription = null) },
+            onClick = { select(libraryActions::openLists) }
+        )
+    }
+    GameLibrarySheets(libraryActions, uiState)
+}

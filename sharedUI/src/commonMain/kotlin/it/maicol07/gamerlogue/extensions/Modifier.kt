@@ -10,7 +10,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -18,6 +20,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.unit.DpOffset
 
 /**
  * Makes a *horizontal* [state] draggable with the left mouse button: a horizontal scrollable only
@@ -44,6 +47,21 @@ fun Modifier.mouseDragScrollsHorizontally(state: ScrollableState) =
                 change.consume()
                 state.dispatchRawDelta(-change.positionChange().x)
             }
+        }
+    }
+
+/**
+ * Calls [onOpen] on a secondary (right) button press, with the offset of the press from the bottom-start
+ * corner of the element: the anchor `DropdownMenu` positions its `offset` from.
+ */
+fun Modifier.onContextMenuRequest(onOpen: (DpOffset) -> Unit) =
+    pointerInput(onOpen) {
+        awaitEachGesture {
+            val event = awaitPointerEvent()
+            if (event.type != PointerEventType.Press || !event.buttons.isSecondaryPressed) return@awaitEachGesture
+            val change = event.changes.first()
+            change.consume()
+            onOpen(DpOffset(change.position.x.toDp(), (change.position.y - size.height).toDp()))
         }
     }
 

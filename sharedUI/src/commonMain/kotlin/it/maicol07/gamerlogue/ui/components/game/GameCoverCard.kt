@@ -2,7 +2,7 @@ package it.maicol07.gamerlogue.ui.components.game
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +16,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -25,13 +29,23 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import at.released.igdbclient.model.Game
+import gamerlogue.sharedui.generated.resources.Res
+import gamerlogue.sharedui.generated.resources.game__quick_look
+import it.maicol07.gamerlogue.extensions.onContextMenuRequest
+import it.maicol07.gamerlogue.ui.views.game.components.GameContextMenu
+import it.maicol07.gamerlogue.ui.views.game.components.GameQuickLookSheet
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * A game cover with an optional overlaid title and a metadata badge (rating, release date, …).
  * Scope-free so both the Discover carousel and the GameList grid render an identical card — the
  * caller supplies the clip via [modifier] (carousel: `maskClip`, grid: `clip`).
+ *
+ * A long press opens the game's quick look sheet and a right click its context menu, both with the
+ * library actions.
  */
 @Composable
 fun GameCoverCard(
@@ -43,12 +57,23 @@ fun GameCoverCard(
     sizeModifier: Modifier = Modifier.width(CoverWidth).height(CoverHeight),
     interactionSource: MutableInteractionSource? = null,
 ) {
+    var quickLookOpen by remember { mutableStateOf(false) }
+    var contextMenuOffset by remember { mutableStateOf<DpOffset?>(null) }
     Box(
         modifier = modifier
             .then(sizeModifier)
-            .clickable(interactionSource = interactionSource, indication = LocalIndication.current) { onClick(game) },
+            .onContextMenuRequest { contextMenuOffset = it }
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onLongClickLabel = stringResource(Res.string.game__quick_look),
+                onLongClick = { quickLookOpen = true },
+            ) { onClick(game) },
         contentAlignment = Alignment.BottomStart
     ) {
+        if (quickLookOpen) GameQuickLookSheet(game, onDismiss = { quickLookOpen = false })
+        contextMenuOffset?.let { GameContextMenu(game, it, onDismiss = { contextMenuOffset = null }) }
+
         val coverModifier = if (showTitle) Modifier.bottomScrim() else Modifier
         // The cover fills the card so the overlaid title is clipped to the card, not to 150.dp.
         game.CoverImage(coverModifier, sizeModifier = Modifier.fillMaxSize())
