@@ -47,6 +47,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Che
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SearchOffW500Rounded
 import it.maicol07.gamerlogue.ui.components.EmptyState
 import it.maicol07.gamerlogue.ui.components.game.CoverAspectRatio
+import it.maicol07.gamerlogue.ui.components.game.CoverBadge
 import it.maicol07.gamerlogue.ui.components.game.GameCoverCard
 import it.maicol07.gamerlogue.ui.components.layout.AppVerticalScrollbar
 import it.maicol07.gamerlogue.ui.theme.Dimens
@@ -70,7 +71,7 @@ private const val SelectedCoverScale = 0.92f
 @Composable
 fun GameListResults(
     uiState: GameListViewModel.UiState,
-    cardMetadata: @Composable (Game) -> List<String>,
+    cardMetadata: @Composable (Game) -> List<CoverBadge>,
     onGameClick: (Game) -> Unit,
     onLoadMore: (lastVisibleIndex: Int) -> Unit,
     modifier: Modifier = Modifier,

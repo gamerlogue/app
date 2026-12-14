@@ -46,6 +46,7 @@ import it.maicol07.gamerlogue.extensions.igdb.displayDate
 import it.maicol07.gamerlogue.extensions.igdb.ratingLabel
 import it.maicol07.gamerlogue.ui.components.HintCard
 import it.maicol07.gamerlogue.ui.components.currentRatingScale
+import it.maicol07.gamerlogue.ui.components.game.CoverBadge
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.snackbarObstacle
 import it.maicol07.gamerlogue.ui.components.search.GameListSearchBar
@@ -243,7 +244,7 @@ internal fun GameListBody(
         uiState = uiState,
         cardMetadata = { game ->
             uiState.libraryEntries[game.id]?.cardMetadata().orEmpty() +
-                listOfNotNull(listSection?.cardMetadata(game) ?: listSort?.cardMetadata(game))
+                listOfNotNull((listSection?.cardMetadata(game) ?: listSort?.cardMetadata(game))?.let(::CoverBadge))
         },
         onGameClick = onGameClick,
         onLoadMore = onLoadMore,

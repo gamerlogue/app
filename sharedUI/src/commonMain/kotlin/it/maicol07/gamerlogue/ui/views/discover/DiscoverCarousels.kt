@@ -56,6 +56,7 @@ import it.maicol07.gamerlogue.extensions.mouseDragScrollsHorizontally
 import it.maicol07.gamerlogue.ui.components.CarouselWithArrows
 import it.maicol07.gamerlogue.ui.components.GameCoverCarousel
 import it.maicol07.gamerlogue.ui.components.currentRatingScale
+import it.maicol07.gamerlogue.ui.components.game.CoverBadge
 import it.maicol07.gamerlogue.ui.components.game.GameCoverCard
 import it.maicol07.gamerlogue.ui.components.pressMorphShape
 import it.maicol07.gamerlogue.ui.theme.Dimens
@@ -101,7 +102,7 @@ internal fun GameCarousel(section: DiscoverSection, games: List<Game>, onGameCli
 internal fun GameCarousel(
     games: List<Game>,
     onGameClick: (Game) -> Unit,
-    metadata: @Composable (Game) -> List<String>,
+    metadata: @Composable (Game) -> List<CoverBadge>,
     badge: @Composable BoxScope.(Game) -> Unit
 ) {
     val titleMinWidthPx = with(LocalDensity.current) { CardTitleMinWidth.toPx() }

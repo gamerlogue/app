@@ -104,6 +104,7 @@ import it.maicol07.gamerlogue.extensions.igdb.mediaArtworks
 import it.maicol07.gamerlogue.ui.components.ConnectedActionButtonGroup
 import it.maicol07.gamerlogue.ui.components.GameCoverCarousel
 import it.maicol07.gamerlogue.ui.components.RemoteImage
+import it.maicol07.gamerlogue.ui.components.game.CoverBadge
 import it.maicol07.gamerlogue.ui.components.game.GameBannerImage
 import it.maicol07.gamerlogue.ui.components.game.GameCoverCard
 import it.maicol07.gamerlogue.ui.components.imageviewer.FullscreenImageViewer
@@ -486,7 +487,7 @@ private fun RelatedGamesRow(gamesList: List<Game>, onGameClick: (Game) -> Unit) 
         val metadata = ReleaseDate(date = relatedGame.first_release_date).displayDate()
         GameCoverCard(
             game = relatedGame,
-            metadata = listOf(metadata),
+            metadata = listOf(CoverBadge(metadata)),
             showTitle = true,
             modifier = Modifier.maskClip(MaterialTheme.shapes.extraLarge),
             onClick = onGameClick

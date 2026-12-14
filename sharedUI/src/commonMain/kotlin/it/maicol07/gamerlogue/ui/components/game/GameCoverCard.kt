@@ -7,11 +7,14 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,7 +53,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun GameCoverCard(
     game: Game,
-    metadata: List<String>,
+    metadata: List<CoverBadge>,
     showTitle: Boolean,
     onClick: (Game) -> Unit,
     modifier: Modifier = Modifier,
@@ -88,11 +91,14 @@ fun GameCoverCard(
                     contentColor = Color.White,
                     shape = MaterialTheme.shapes.small
                 ) {
-                    Text(
-                        text = badge,
-                        style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        badge.icon?.let { Icon(it, contentDescription = null, modifier = Modifier.size(12.dp)) }
+                        Text(text = badge.text, style = MaterialTheme.typography.labelMedium)
+                    }
                 }
             }
         }
