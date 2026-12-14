@@ -56,12 +56,11 @@ import it.maicol07.gamerlogue.ui.navigation.RootTree
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
 import it.maicol07.gamerlogue.ui.views.game.components.GameDetailLoadingCover
 import it.maicol07.gamerlogue.ui.views.game.components.GameIgdbMenu
+import it.maicol07.gamerlogue.ui.views.game.components.GameLibrarySheets
 import it.maicol07.gamerlogue.ui.views.game.components.GameToolbar
 import it.maicol07.gamerlogue.ui.views.game.components.gameDetailContent
+import it.maicol07.gamerlogue.ui.views.game.components.rememberGameLibraryActions
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
-import it.maicol07.gamerlogue.ui.views.library.components.GameAddEditLibrarySheet
-import it.maicol07.gamerlogue.ui.views.library.components.RemoveReviewedEntryDialog
-import it.maicol07.gamerlogue.ui.views.userlist.AddToListSheet
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -80,25 +79,7 @@ fun GameDetailView(
     game?.let { GameShortcutEffect(it.detailNavKey) }
     var titleVisible by remember { mutableStateOf(true) }
 
-    var addToLibraryBottomSheetOpen by remember { mutableStateOf(false) }
-    var addToListSheetOpen by remember { mutableStateOf(false) }
-    var confirmRemoval by remember { mutableStateOf<GameLibraryStatus?>(null) }
-    // Toggling the current status off deletes the entry: one with a review asks first.
-    val toggleStatus: (GameLibraryStatus) -> Unit = { status ->
-        val entry = uiState.libraryEntry
-        if (entry?.status == status && entry.hasReview) confirmRemoval = status else viewModel.toggleStatus(status)
-    }
-    // Signing out drops the library entry the sheet edits, so the sheet goes with it.
-    LaunchedEffect(uiState.isAuthenticated) {
-        if (!uiState.isAuthenticated) {
-            addToLibraryBottomSheetOpen = false
-            addToListSheetOpen = false
-        }
-    }
-
-    // Library actions need a signed-in user; signed out, each one leads to the login screen instead.
-    fun requiringLogin(action: () -> Unit): () -> Unit =
-        if (uiState.isAuthenticated) action else ({ navigationState.backStack.add(RootNavTree.Login) })
+    val libraryActions = rememberGameLibraryActions(viewModel, onLogin = {})
 
     Box {
         // Overlay only above the banner: the status screens have none, and white icons would vanish on them.
@@ -160,10 +141,10 @@ fun GameDetailView(
                     currentGameStatus = uiState.libraryEntry?.status,
                     released = game.isReleased(),
                     pendingStatus = uiState.pendingStatus,
-                    onBacklogClick = requiringLogin { toggleStatus(GameLibraryStatus.BACKLOG) },
-                    onPlayingClick = requiringLogin { toggleStatus(GameLibraryStatus.PLAYING) },
-                    onAddClick = requiringLogin { addToLibraryBottomSheetOpen = true },
-                    onAddToListClick = requiringLogin { addToListSheetOpen = true },
+                    onBacklogClick = { libraryActions.toggleStatus(GameLibraryStatus.BACKLOG) },
+                    onPlayingClick = { libraryActions.toggleStatus(GameLibraryStatus.PLAYING) },
+                    onAddClick = libraryActions::openEditor,
+                    onAddToListClick = libraryActions::openLists,
                 )
             }
             uiState.isLoading -> GameDetailLoading(gameId, coverImageId, gameName)
@@ -172,22 +153,7 @@ fun GameDetailView(
         }
     }
 
-    if (addToListSheetOpen) AddToListSheet(gameId, onDismiss = { addToListSheetOpen = false })
-
-    confirmRemoval?.let { status ->
-        RemoveReviewedEntryDialog(onConfirm = { viewModel.toggleStatus(status) }, onDismiss = { confirmRemoval = null })
-    }
-
-    if (addToLibraryBottomSheetOpen && game != null) {
-        GameAddEditLibrarySheet(
-            game = game,
-            onDismiss = { addToLibraryBottomSheetOpen = false },
-            onWriteReview = { navigationState.backStack.add(RootNavTree.ReviewEditor(it)) },
-            onSave = { viewModel.loadLibraryEntry() },
-            existingData = uiState.libraryEntry,
-            onDelete = { viewModel.loadLibraryEntry() },
-        )
-    }
+    GameLibrarySheets(libraryActions, uiState)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

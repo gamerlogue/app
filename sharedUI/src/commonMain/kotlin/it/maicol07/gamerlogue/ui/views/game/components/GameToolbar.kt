@@ -68,53 +68,72 @@ fun BoxScope.GameToolbar(
 ) = HorizontalFloatingToolbar(
     modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().offset(y = -ScreenOffset).snackbarObstacle(),
     expanded = expanded,
-    leadingContent = {
-        GameToolbarToggleIconButton(
-            Res.string.run {
-                if (currentGameStatus == GameLibraryStatus.BACKLOG) {
-                    library__remove_from_backlog
-                } else {
-                    library__add_to_backlog
-                }
-            },
-            Icons.BookmarkW500Rounded,
-            Icons.BookmarkW500RoundedFill,
-            currentGameStatus == GameLibraryStatus.BACKLOG,
-            loading = pendingStatus == GameLibraryStatus.BACKLOG,
-            enabled = currentGameStatus == null || currentGameStatus == GameLibraryStatus.BACKLOG,
-            onBacklogClick
-        )
-    },
+    leadingContent = { BacklogToggleButton(currentGameStatus, pendingStatus, onBacklogClick) },
     trailingContent = {
-        GameToolbarToggleIconButton(
-            Res.string.run {
-                if (currentGameStatus == GameLibraryStatus.PLAYING) {
-                    library__remove_from_playing
-                } else {
-                    library__add_to_playing
-                }
-            },
-            Icons.PlayCircleW500Rounded,
-            Icons.PlayCircleW500RoundedFill,
-            currentGameStatus == GameLibraryStatus.PLAYING,
-            loading = pendingStatus == GameLibraryStatus.PLAYING,
-            enabled = (released && currentGameStatus == null) || currentGameStatus == GameLibraryStatus.PLAYING,
-            onPlayingClick
-        )
-        TooltipBox(tooltip = { PlainTooltip { Text(stringResource(Res.string.lists__add_to_list)) } }) {
-            IconButton(onClick = onAddToListClick, shapes = IconButtonDefaults.shapes()) {
-                Icon(Icons.PlaylistAddW500Rounded, contentDescription = stringResource(Res.string.lists__add_to_list))
-            }
-        }
+        PlayingToggleButton(currentGameStatus, released, pendingStatus, onPlayingClick)
+        AddToListButton(onAddToListClick)
     },
     content = {
         GameToolbarAddButton(inLibrary = currentGameStatus != null, onClick = onAddClick)
     },
 )
 
+/** Label of the backlog toggle: removing when [current] is the backlog, adding otherwise. */
+internal fun backlogToggleText(current: GameLibraryStatus?): StringResource =
+    if (current == GameLibraryStatus.BACKLOG) Res.string.library__remove_from_backlog else Res.string.library__add_to_backlog
+
+/** Label of the playing toggle: removing when [current] is playing, adding otherwise. */
+internal fun playingToggleText(current: GameLibraryStatus?): StringResource =
+    if (current == GameLibraryStatus.PLAYING) Res.string.library__remove_from_playing else Res.string.library__add_to_playing
+
+/** The backlog toggle only adds a game not in the library yet, or removes it from the backlog. */
+internal fun canToggleBacklog(current: GameLibraryStatus?): Boolean =
+    current == null || current == GameLibraryStatus.BACKLOG
+
+/** Like [canToggleBacklog], but an unreleased game cannot be playing. */
+internal fun canTogglePlaying(current: GameLibraryStatus?, released: Boolean): Boolean =
+    (released && current == null) || current == GameLibraryStatus.PLAYING
+
+@Composable
+internal fun BacklogToggleButton(current: GameLibraryStatus?, pending: GameLibraryStatus?, onClick: () -> Unit) =
+    GameToolbarToggleIconButton(
+        backlogToggleText(current),
+        Icons.BookmarkW500Rounded,
+        Icons.BookmarkW500RoundedFill,
+        current == GameLibraryStatus.BACKLOG,
+        loading = pending == GameLibraryStatus.BACKLOG,
+        enabled = canToggleBacklog(current),
+        onClick
+    )
+
+@Composable
+internal fun PlayingToggleButton(
+    current: GameLibraryStatus?,
+    released: Boolean,
+    pending: GameLibraryStatus?,
+    onClick: () -> Unit,
+) = GameToolbarToggleIconButton(
+    playingToggleText(current),
+    Icons.PlayCircleW500Rounded,
+    Icons.PlayCircleW500RoundedFill,
+    current == GameLibraryStatus.PLAYING,
+    loading = pending == GameLibraryStatus.PLAYING,
+    enabled = canTogglePlaying(current, released),
+    onClick
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun AddToListButton(onClick: () -> Unit) =
+    TooltipBox(tooltip = { PlainTooltip { Text(stringResource(Res.string.lists__add_to_list)) } }) {
+        IconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
+            Icon(Icons.PlaylistAddW500Rounded, contentDescription = stringResource(Res.string.lists__add_to_list))
+        }
+    }
+
 /** The primary action, larger than the toggles; its icon animates between add and edit. */
 @Composable
-private fun GameToolbarAddButton(inLibrary: Boolean, onClick: () -> Unit) = FilledIconButton(
+internal fun GameToolbarAddButton(inLibrary: Boolean, onClick: () -> Unit) = FilledIconButton(
     onClick = onClick,
     shapes = IconButtonDefaults.shapes(),
     modifier = Modifier.size(
