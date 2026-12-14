@@ -1,4 +1,7 @@
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 
 val appPackageName = project.findProperty("appPackageName").toString()
 
@@ -17,6 +20,47 @@ version = gitSemVer.computeVersion()
 // appends (e.g. 0.1.0-dev01+abc1234) are dropped here.
 val distributionVersion = version.toString().substringBefore('-').substringBefore('+')
 
+/**
+ * Nucleus merges the dependency jars into one for native-image but keeps their signature files, which then no longer
+ * match and make native-image refuse the merged jar ("Invalid signature file digest"). Signed jars (hkdf, which the
+ * Linux keyring pulls in) are copied without them.
+ */
+abstract class StripJarSignatures : TransformAction<TransformParameters.None> {
+    @get:InputArtifact
+    abstract val inputJar: Provider<FileSystemLocation>
+
+    override fun transform(outputs: TransformOutputs) {
+        val jar = inputJar.get().asFile
+        val signature = Regex("META-INF/[^/]+\\.(SF|RSA|DSA|EC)")
+        ZipFile(jar).use { zip ->
+            if (zip.entries().asSequence().none { signature.matches(it.name) }) {
+                outputs.file(jar)
+                return
+            }
+            ZipOutputStream(outputs.file(jar.name).outputStream()).use { out ->
+                zip.entries().asSequence().filterNot { signature.matches(it.name) }.forEach {
+                    out.putNextEntry(ZipEntry(it.name))
+                    zip.getInputStream(it).use { input -> input.copyTo(out) }
+                    out.closeEntry()
+                }
+            }
+        }
+    }
+}
+
+val unsigned: Attribute<Boolean> = Attribute.of("unsigned", Boolean::class.javaObjectType)
+
+dependencies {
+    attributesSchema { attribute(unsigned) }
+    artifactTypes.getByName("jar") { attributes.attribute(unsigned, false) }
+    registerTransform(StripJarSignatures::class) {
+        from.attribute(unsigned, false).attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "jar")
+        to.attribute(unsigned, true).attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "jar")
+    }
+}
+
+configurations.runtimeClasspath { attributes.attribute(unsigned, true) }
+
 dependencies {
     implementation(project(":sharedUI"))
     implementation(libs.compose.resources)
@@ -27,6 +71,14 @@ dependencies {
 nucleus.application {
     mainClass = "$appPackageName.MainKt"
     jvmArgs("--enable-native-access=ALL-UNNAMED")
+
+    // The installers ship a GraalVM native image (packageGraalvm*): it starts in under a second and needs about half
+    // the memory of the JVM. Reflection, JNI and proxies the plugin can't infer are in graalvm/reachability-metadata.json,
+    // recorded with runWithNativeAgent (JNA library proxies, which the agent misses, are added by hand).
+    graalvm {
+        isEnabled = true
+        imageName = "gamerlogue"
+    }
 
     nativeDistributions {
         // On Windows the in-app updater installs the NSIS build: the only one electron-builder writes block maps for, so
