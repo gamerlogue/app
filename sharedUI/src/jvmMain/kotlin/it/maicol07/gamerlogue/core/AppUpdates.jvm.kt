@@ -2,6 +2,7 @@ package it.maicol07.gamerlogue.core
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import dev.nucleusframework.core.runtime.ExecutableRuntime
 import dev.nucleusframework.updater.NucleusUpdater
 import dev.nucleusframework.updater.UpdateResult
 import dev.nucleusframework.updater.UpdaterConfig
@@ -32,8 +33,9 @@ private val installerExtension = when {
     else -> ".deb"
 }
 
-/** The packaged app's launcher, set by jpackage; null when run from Gradle, where there is nothing to update. */
-private val launcher: Path? = System.getProperty("jpackage.app-path")?.let(::Path)
+/** The installed app's executable; null when run from Gradle, where there is nothing to update. */
+private val launcher: Path? =
+    if (ExecutableRuntime.isDev()) null else ProcessHandle.current().info().command().map(::Path).orElse(null)
 
 /**
  * Checks the GitHub releases; installing downloads this OS's installer, installs it with as few prompts as the OS
