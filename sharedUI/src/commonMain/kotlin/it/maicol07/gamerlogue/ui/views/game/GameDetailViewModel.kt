@@ -126,6 +126,10 @@ internal val DetailFields: List<IgdbRequestField<*>> = with(Game.field) {
         version_parent.name,
         version_parent.cover.image_id,
         version_parent.first_release_date,
+        award_entries.winner,
+        award_entries.award_category.name,
+        award_entries.award_category.award_ceremony.event.name,
+        award_entries.award_category.award_ceremony.event.start_time,
     ) + listOf(
         remakes,
         remasters,

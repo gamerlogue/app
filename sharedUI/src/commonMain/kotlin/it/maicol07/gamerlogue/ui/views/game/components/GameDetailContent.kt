@@ -49,6 +49,7 @@ internal fun LazyListScope.gameDetailContent(
     // games last as the way out.
     item { GameHeader(game, onTitleVisibilityChange, onPresetClick) }
     item { GameRatings(game, reviewStats, siteScores, isLoadingSiteScores, onAllReviewsClick) }
+    item { GameAwards(game) }
     item { GameReviewsSection(reviews, reviewStats, ownEntry, onReviewClick, onAllReviewsClick) }
     item { GameDescription(game) }
     item { GameMedia(game) }

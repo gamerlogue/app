@@ -121,6 +121,9 @@
     <string name="game__similar_games_title">Giochi simili</string>
     <string name="game__collections_title">Collezioni</string>
     <string name="game__remakes_remasters_title">Remake e Remaster</string>
+    <string name="game__awards_title">Premi</string>
+    <string name="game__awards_won">Vinti</string>
+    <string name="game__awards_nominated">Candidature</string>
 
     <!-- Game Modes -->
     <string name="game_mode__single_player">Giocatore singolo</string>

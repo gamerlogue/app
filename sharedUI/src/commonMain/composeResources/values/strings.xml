@@ -120,6 +120,9 @@
     <string name="game__similar_games_title">Similar Games</string>
     <string name="game__collections_title">Collections</string>
     <string name="game__remakes_remasters_title">Remakes &amp; Remasters</string>
+    <string name="game__awards_title">Awards</string>
+    <string name="game__awards_won">Won</string>
+    <string name="game__awards_nominated">Nominated</string>
 
     <!-- Game Modes -->
     <string name="game_mode__single_player">Single player</string>
