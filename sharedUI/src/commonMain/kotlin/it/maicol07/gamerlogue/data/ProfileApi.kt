@@ -79,6 +79,17 @@ class ProfileApi : KoinComponent {
         null
     }
 
+    /**
+     * Subscription catalogs that include the IGDB game [gameId] in [market] (ISO 3166-1 alpha-2), as the server
+     * last read them; empty when none does, or on a 404 from a server older than the endpoint.
+     */
+    suspend fun gameSubscriptions(gameId: Int, market: String): List<GameSubscription> = try {
+        json.decodeFromString(getJson("games/$gameId/subscriptions", mapOf("market" to market)))
+    } catch (e: JsonApiException) {
+        if (e.statusCode != HttpStatusCode.NotFound.value) throw e
+        emptyList()
+    }
+
     suspend fun follow(userId: String) = Follow().apply { followableId = userId }.save()
 
     /** Always allowed, even once the profile turned private or a block came in between. */

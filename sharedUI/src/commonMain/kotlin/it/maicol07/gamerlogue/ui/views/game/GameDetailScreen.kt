@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -75,6 +76,8 @@ fun GameDetailView(
     val navigationState = LocalNavigationState.current
     val viewModel = koinViewModel<GameDetailViewModel> { parametersOf(gameId) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val market = LocalLocale.current.region
+    LaunchedEffect(market) { viewModel.loadSubscriptions(market) }
     val game = uiState.game
     game?.let { GameShortcutEffect(it.detailNavKey) }
     var titleVisible by remember { mutableStateOf(true) }
@@ -123,6 +126,7 @@ fun GameDetailView(
                         reviewStats = uiState.reviewStats,
                         siteScores = uiState.siteScores,
                         isLoadingSiteScores = uiState.isLoadingSiteScores,
+                        subscriptions = uiState.subscriptions,
                         ownEntry = uiState.libraryEntry,
                         onReviewClick = {
                             navigationState.backStack.add(RootNavTree.ReviewDetail(it.id.orEmpty(), it.userId))

@@ -864,6 +864,38 @@ Metacritic's: a match for 24 hours, a miss for 6; timeouts, 5xx and 429 not cach
 
 ---
 
+## Game subscriptions: `GET /games/{igdbId}/subscriptions?market=IT`
+
+**Plain JSON**, **no authentication**, same rate limit as `review_scores`. `market` is an ISO 3166-1
+alpha-2 region, case-insensitive, optional (default `US`); one the server doesn't track falls back
+to `US`. The client sends the region of `LocalLocale`.
+
+An array with one item per subscription whose catalog includes the game, `[]` when none does (never
+a `404` for that; a `404` only comes from a server older than the endpoint, read as `[]`). `tiers`
+come in a fixed order and hold only the tiers that include the game. Clients ignore services and
+tiers they don't know, so adding more is not a breaking change.
+
+| `service` | `tiers` |
+|---|---|
+| `xbox_game_pass` | `essential`, `premium`, `ultimate` (Ultimate catalog, console catalog or EA Play), `pc` (PC catalog or EA Play) |
+| `playstation_plus` | `extra` (Game Catalog), `premium` (Game Catalog or Classics) |
+| `ubisoft_plus` | `classics`, `premium` (Premium includes Classics); PC only |
+| `ea_play` | `play`, `pro` (Pro includes Play); PC only |
+
+Source: a daily server job reads Microsoft's Game Pass catalog lists (`catalog.gamepass.com/sigls`,
+products mapped to IGDB through `external_games` source 11) and the PlayStation Store's PS Plus
+categories (persisted GraphQL query), and caches one snapshot per market. Ubisoft+ and EA Play come
+from IsThereAnyDeal's `games/subs` (server-side API key; IGDB → Steam appid → ITAD id), read per
+request and cached per game like Metacritic; without a key the server leaves them out. Neither sends CORS
+headers for other origins, so the client can't read them directly. PS Plus Essential's monthly
+games have no catalog and are not covered.
+
+```json
+[{"service": "xbox_game_pass", "tiers": ["premium", "ultimate", "pc"]}, {"service": "playstation_plus", "tiers": ["extra", "premium"]}]
+```
+
+---
+
 ## Event streaming (WebSocket)
 
 Live changes to an IGDB event's game list, pushed while the event runs. **Pusher protocol 7**

@@ -124,6 +124,7 @@
     <string name="game__awards_title">Premi</string>
     <string name="game__awards_won">Vinti</string>
     <string name="game__awards_nominated">Candidature</string>
+    <string name="game__subscriptions_title">Incluso negli abbonamenti</string>
 
     <!-- Game Modes -->
     <string name="game_mode__single_player">Giocatore singolo</string>

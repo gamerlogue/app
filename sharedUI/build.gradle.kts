@@ -462,6 +462,7 @@ symbolCraft {
         "atari",
         "commodore",
         "discord",
+        "ea",
         "epicgames",
         "facebook",
         "fandom",

@@ -16,6 +16,7 @@ import it.maicol07.gamerlogue.auth.AuthTokenProvider
 import it.maicol07.gamerlogue.core.LibraryChange
 import it.maicol07.gamerlogue.core.LibraryChanges
 import it.maicol07.gamerlogue.core.StateViewModel
+import it.maicol07.gamerlogue.data.GameSubscription
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.data.ProfileApi
 import it.maicol07.gamerlogue.data.ReviewSiteScores
@@ -171,6 +172,8 @@ class GameDetailViewModel(@InjectedParam val gameId: Int) : StateViewModel<GameD
         val siteScores: ReviewSiteScores? = null,
         /** [siteScores] are still being fetched (they come after the game, from the server). */
         val isLoadingSiteScores: Boolean = true,
+        /** Subscription catalogs that include the game in the user's region. */
+        val subscriptions: List<GameSubscription> = emptyList(),
         val isLoading: Boolean = true,
         /** The last load failed (network, server), as opposed to IGDB returning no such game. */
         val isLoadError: Boolean = false,
@@ -236,6 +239,12 @@ class GameDetailViewModel(@InjectedParam val gameId: Int) : StateViewModel<GameD
                 }
             }
         }
+    }
+
+    /** Per game, since an edition can be in a catalog its base game isn't; [market] is the user's region. */
+    fun loadSubscriptions(market: String) = viewModelScope.launch {
+        val result = safeRequest { profileApi.gameSubscriptions(gameId, market) }
+        update { copy(subscriptions = result.get().orEmpty()) }
     }
 
     fun loadGameDetails(): Job = viewModelScope.launch {
