@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.verticalScroll
@@ -31,6 +32,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alorma.compose.settings.ui.expressive.SettingsCheckbox
@@ -403,8 +405,17 @@ private fun RestoreDialog(
                     )
                 }
                 sections.forEach { section ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = section in chosen, onCheckedChange = { onToggle(section) }, enabled = !busy)
+                    // The whole row toggles, so the label is a tap target and names the checkbox.
+                    Row(
+                        Modifier.fillMaxWidth().toggleable(
+                            value = section in chosen,
+                            enabled = !busy,
+                            role = Role.Checkbox,
+                            onValueChange = { onToggle(section) },
+                        ),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(checked = section in chosen, onCheckedChange = null, enabled = !busy)
                         Text(stringResource(section.title))
                     }
                 }
