@@ -75,6 +75,7 @@ import gamerlogue.sharedui.generated.resources.backup__section_settings_summary
 import gamerlogue.sharedui.generated.resources.backup__section_sync_state
 import gamerlogue.sharedui.generated.resources.backup__section_sync_state_summary
 import gamerlogue.sharedui.generated.resources.backup__sessions_note
+import gamerlogue.sharedui.generated.resources.common_ok
 import gamerlogue.sharedui.generated.resources.settings__backup
 import io.github.fopwoc.nav3ksp.annotation.Branch
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
@@ -359,7 +360,7 @@ private fun PasswordDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
                 onClick = { onConfirm(password.text.toString()) },
                 enabled = password.text.isNotEmpty() && password.text == confirmation.text,
                 shapes = ButtonDefaults.shapes(),
-            ) { Text(stringResource(Res.string.backup__import_confirm)) }
+            ) { Text(stringResource(Res.string.common_ok)) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
