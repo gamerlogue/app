@@ -203,7 +203,11 @@ fun ServiceSyncView(
             ServiceSyncAction.PREVIEW_LIBRARY_SYNC -> viewModel.runReadOwned(service, session)?.let { refs ->
                 ImportHandoff.put(service, refs)
                 navigatedAway = true
-                navigateToImportPreview(service, ImportMode.SYNC)
+                // A store's reviewed sync is its import: the import records what it saw.
+                navigateToImportPreview(
+                    service,
+                    if (service.category == ServiceCategory.TRACKER) ImportMode.SYNC else ImportMode.OWNED,
+                )
             }
 
             ServiceSyncAction.IMPORT_LIBRARY, ServiceSyncAction.PREVIEW_WISHLIST -> {

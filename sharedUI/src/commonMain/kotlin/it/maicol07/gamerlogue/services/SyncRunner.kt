@@ -152,6 +152,7 @@ class SyncRunner(
     suspend fun syncLibrary(service: ExternalService, session: WebSession): SyncOutcome.LibrarySynced? {
         val connector = connectors.getValue(service)
         if (!connector.syncsLibrary) return null
+        if (service.category != ServiceCategory.TRACKER) return syncOwned(service, connector, session)
         session.awaitLogin(connector)
         val refs = session.read(connector.ownedGames, SyncPhase.READING)
         // A tracker that held games at the last sync and now reads none is a broken read, not an emptied library:
@@ -198,6 +199,40 @@ class SyncRunner(
             removedHere = removedHere.mapNotNull { id ->
                 remote[id]?.let { ref -> syncGame(id, games, ref.status, ref.name).copy(uid = ref.uid) }
             },
+        )
+    }
+
+    /**
+     * Unattended store library sync, only pulled from: the confident matches the last sync didn't see are imported as
+     * owned. A game seen before stays as the user left it (removed here, it isn't added back), and one gone from the
+     * store is kept. Name guesses wait for the user, as in [syncLibrary].
+     */
+    private suspend fun syncOwned(
+        service: ExternalService,
+        connector: ServiceConnector,
+        session: WebSession,
+    ): SyncOutcome.LibrarySynced {
+        session.awaitLogin(connector)
+        val refs = session.read(connector.ownedGames, SyncPhase.READING)
+        val (remote, _, unsure) = trackerSync.resolve(connector, refs)
+        val added = remote - trackerSync.base(service).keys
+        // The matched game, edition included: the entry keeps it.
+        val games = matcher.gamesByIds(added.values.mapNotNull { it.gameId })
+        val entries = librarySync.allEntries().toMutableList()
+        val pulled = librarySync.importOwned(connector, games, entries)
+        librarySync.importReviews(remote, entries)
+        librarySync.importMetadata(remote, entries, gamesById(platformLookups(entries, remote)), completionImports(entries, remote))
+        trackerSync.recordOwned(service, added)
+        setLastSyncAt(service)
+        val statusOf = entries.associate { it.gameId to it.status }
+        return SyncOutcome.LibrarySynced(
+            pulled,
+            pushed = 0,
+            skipped = emptyList(),
+            conflicts = 0,
+            removedOnOneSide = 0,
+            received = games.map { SyncGame(it.baseGameId, it.name, it.cover?.image_id, statusOf[it.baseGameId]) },
+            toConfirm = unsure.map { it.pending() },
         )
     }
 

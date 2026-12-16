@@ -191,6 +191,10 @@ class TrackerSync(
         store.updateData { it + (service to it[service].orEmpty() + games) }
     }
 
+    /** Merge a store's [refs] (by IGDB id) as seen by a library sync. A store has no status: they're held as backlog. */
+    suspend fun recordOwned(service: ExternalService, refs: Map<Int, ExternalGameRef>) =
+        record(service, refs.mapValues { (_, ref) -> SyncedGame(ref.uid, GameLibraryStatus.BACKLOG) })
+
     /** Drop [ids] from the stored state of [service]. */
     suspend fun prune(service: ExternalService, ids: Set<Int>) {
         if (ids.isEmpty()) return

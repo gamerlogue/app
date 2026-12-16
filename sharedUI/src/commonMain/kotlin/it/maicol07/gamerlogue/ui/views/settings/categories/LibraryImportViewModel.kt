@@ -398,8 +398,17 @@ class LibraryImportViewModel(
         val refs = matchedRefs()
         librarySync.importMetadata(refs, entries, matchedGames(), completionImports(entries, refs), savePhase())
         if (mode == ImportMode.WISHLIST) finishWishlist(count, entries)
+        if (mode == ImportMode.OWNED) recordOwnedBase()
         update { copy(importing = false, libraryFailed = false, importedCount = count, pushPending = canPushWishlist) }
     }
+
+    /** Baseline of the store library sync: what the user saw here, imported or not, it never adds later. */
+    private suspend fun recordOwnedBase() = trackerSync.recordOwned(
+        service,
+        state.rows.filter { it.confident }
+            .mapNotNull { row -> row.game?.let { it.baseGameId to row.ref.copy(gameId = it.id.toInt()) } }
+            .onePerGame(),
+    )
 
     /** Prepare the outgoing step of the reviewed wishlist, if any, and record the wishlist baseline. */
     private suspend fun finishWishlist(imported: Int, entries: List<LibraryEntry>) {
