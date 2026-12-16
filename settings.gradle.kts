@@ -12,6 +12,8 @@ pluginManagement {
                 includeGroupByRegex("android.*")
             }
         }
+        // Google's Maven Central mirror first: Central rate-limits shared CI egress IPs (429)
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         gradlePluginPortal()
         mavenCentral()
         maven("https://packages.jetbrains.team/maven/p/cmp/dev/")
@@ -29,6 +31,8 @@ dependencyResolutionManagement {
                 includeGroupByRegex("android.*")
             }
         }
+        // Google's Maven Central mirror first: Central rate-limits shared CI egress IPs (429)
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
         maven("https://packages.jetbrains.team/maven/p/cmp/dev/")
         maven("https://maven.universablockchain.com/")
