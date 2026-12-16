@@ -145,6 +145,8 @@ kotlin {
             implementation(libs.ktor.client.mock)
             implementation(libs.multiplatform.settings.test)
             implementation(libs.okio.fakefilesystem)
+            // Compose UI tests: runComposeUiTest on the desktop Skiko renderer, no emulator or browser.
+            implementation(libs.compose.ui.test)
             // sealedSubclasses needs kotlin-reflect on the JVM (NavEntriesCoverageTest).
             implementation(kotlin("reflect"))
         }
