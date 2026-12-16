@@ -1,0 +1,295 @@
+{
+    "reflection": [
+        {
+            "type": "androidx.compose.ui.platform.GlobalSnapshotManager$Registration"
+        },
+        {
+            "type": "com.github.javakeyring.internal.freedesktop.FreedesktopKeyringBackend",
+            "methods": [
+                {
+                    "name": "<init>",
+                    "parameterTypes": [
+                        
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "com.github.javakeyring.internal.osx.ModernOsxKeychainBackend",
+            "methods": [
+                {
+                    "name": "<init>",
+                    "parameterTypes": [
+                        
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "com.github.javakeyring.internal.osx.OsxKeychainBackend",
+            "methods": [
+                {
+                    "name": "<init>",
+                    "parameterTypes": [
+                        
+                    ]
+                }
+            ]
+        },
+        {
+            "type": {
+                "proxy": [
+                    "com.github.javakeyring.internal.windows.Advapi32"
+                ]
+            }
+        },
+        {
+            "type": {
+                "proxy": [
+                    "com.github.javakeyring.internal.windows.Kernel32"
+                ]
+            }
+        },
+        {
+            "type": "com.github.javakeyring.internal.windows.CREDENTIAL",
+            "fields": [
+                {
+                    "name": "AttributeCount"
+                },
+                {
+                    "name": "Attributes"
+                },
+                {
+                    "name": "Comment"
+                },
+                {
+                    "name": "CredentialBlob"
+                },
+                {
+                    "name": "CredentialBlobSize"
+                },
+                {
+                    "name": "Flags"
+                },
+                {
+                    "name": "LastWritten"
+                },
+                {
+                    "name": "Persist"
+                },
+                {
+                    "name": "TargetAlias"
+                },
+                {
+                    "name": "TargetName"
+                },
+                {
+                    "name": "Type"
+                },
+                {
+                    "name": "UserName"
+                }
+            ]
+        },
+        {
+            "type": "com.github.javakeyring.internal.windows.WinCredentialStoreBackend",
+            "methods": [
+                {
+                    "name": "<init>",
+                    "parameterTypes": [
+                        
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "com.sun.jna.platform.win32.WinBase$FILETIME",
+            "fields": [
+                {
+                    "name": "dwHighDateTime"
+                },
+                {
+                    "name": "dwLowDateTime"
+                }
+            ],
+            "methods": [
+                {
+                    "name": "<init>",
+                    "parameterTypes": [
+                        "com.sun.jna.Pointer"
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "com.sun.jna.platform.win32.WinDef$DWORD",
+            "methods": [
+                {
+                    "name": "<init>",
+                    "parameterTypes": [
+                        
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "okhttp3.internal.connection.RealCall"
+        },
+        {
+            "type": "sun.net.www.protocol.http.Handler",
+            "methods": [
+                {
+                    "name": "<init>",
+                    "parameterTypes": [
+                        
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "com.github.panpf.sketch.Sketch"
+        },
+        {
+            "type": "com.github.panpf.sketch.util.JvmSystemCallbacks"
+        },
+        {
+            "type": "com.sun.crypto.provider.ML_KEM_Impls$K",
+            "methods": [
+                {
+                    "name": "<init>",
+                    "parameterTypes": [
+                        
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "com.sun.crypto.provider.ML_KEM_Impls$KF3",
+            "methods": [
+                {
+                    "name": "<init>",
+                    "parameterTypes": [
+                        
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "com.sun.crypto.provider.ML_KEM_Impls$KF5",
+            "methods": [
+                {
+                    "name": "<init>",
+                    "parameterTypes": [
+                        
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "com.sun.crypto.provider.ML_KEM_Impls$KPG3",
+            "methods": [
+                {
+                    "name": "<init>",
+                    "parameterTypes": [
+                        
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "dev.nucleusframework.window.tao.event.TaoSyntheticKeyKt$SyntheticAwtKeyEventSource$1"
+        },
+        {
+            "type": "dev.nucleusframework.window.tao.event.TaoSyntheticMouseWheelEvent$source$1"
+        },
+        {
+            "type": "io.ktor.client.plugins.auth.AtomicCounter"
+        },
+        {
+            "type": "sun.net.www.protocol.https.Handler",
+            "methods": [
+                {
+                    "name": "<init>",
+                    "parameterTypes": [
+                        
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "sun.security.provider.MD5",
+            "methods": [
+                {
+                    "name": "<init>",
+                    "parameterTypes": [
+                        
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "sun.security.provider.SHA3$SHA256",
+            "methods": [
+                {
+                    "name": "<init>",
+                    "parameterTypes": [
+                        
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "sun.security.provider.SHA3$SHA512",
+            "methods": [
+                {
+                    "name": "<init>",
+                    "parameterTypes": [
+                        
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "sun.security.provider.SecureRandom",
+            "methods": [
+                {
+                    "name": "<init>",
+                    "parameterTypes": [
+                        
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "sun.security.ssl.DHasKEM",
+            "methods": [
+                {
+                    "name": "<init>",
+                    "parameterTypes": [
+                        
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "sun.text.resources.FormatData_en"
+        },
+        {
+            "type": "sun.text.resources.FormatData_en_US"
+        },
+        {
+            "type": "sun.text.resources.cldr.FormatData_en"
+        },
+        {
+            "type": "sun.text.resources.cldr.FormatData_en_US"
+        }
+    ],
+    "resources": [
+        {
+            "glob": "logback-test.xml"
+        },
+        {
+            "glob": "logback.xml"
+        }
+    ]
+}

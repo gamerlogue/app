@@ -138,6 +138,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     # The macOS runners are often unavailable: on non-release builds that must not fail the run.
     continue-on-error: ${{ !inputs.release && matrix.os == 'macos-latest' }}
+    env:
+      # The Nucleus plugin looks up the GraalVM release on the GitHub API; unauthenticated, the shared runners' IPs
+      # hit its rate limit (HTTP 403).
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
@@ -171,17 +175,23 @@ jobs:
         if: runner.os != 'Windows'
         run: chmod +x gradlew
 
+      # The desktop app ships as a GraalVM native image (the Nucleus plugin provisions GraalVM itself); native-image
+      # links with the platform's C toolchain, which Linux needs these for.
+      - name: Install native-image prerequisites (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y build-essential zlib1g-dev patchelf
+
       - name: Build Desktop App (Linux Deb)
         if: runner.os == 'Linux'
-        run: ./gradlew :desktopApp:packageDeb
+        run: ./gradlew :desktopApp:packageGraalvmDeb
 
       - name: Build Desktop App (Windows NSIS)
         if: runner.os == 'Windows'
-        run: ./gradlew :desktopApp:packageNsis
+        run: ./gradlew :desktopApp:packageGraalvmNsis
 
       - name: Build Desktop App (macOS Dmg)
         if: runner.os == 'macOS'
-        run: ./gradlew :desktopApp:packageDmg
+        run: ./gradlew :desktopApp:packageGraalvmDmg
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v7
@@ -189,11 +199,11 @@ jobs:
           name: desktop-${{ runner.os }}
           # Next to the installers, the Windows updater's feed (latest.yml) and block map (differential downloads).
           path: |
-             desktopApp/build/compose/binaries/main/deb/*.deb
-             desktopApp/build/compose/binaries/main/nsis/*.exe
-             desktopApp/build/compose/binaries/main/nsis/*.blockmap
-             desktopApp/build/compose/binaries/main/nsis/latest.yml
-             desktopApp/build/compose/binaries/main/dmg/*.dmg
+             desktopApp/build/compose/binaries/main/graalvm-deb/*.deb
+             desktopApp/build/compose/binaries/main/graalvm-nsis/*.exe
+             desktopApp/build/compose/binaries/main/graalvm-nsis/*.blockmap
+             desktopApp/build/compose/binaries/main/graalvm-nsis/latest.yml
+             desktopApp/build/compose/binaries/main/graalvm-dmg/*.dmg
           if-no-files-found: ignore
 
   # ----------------------------------------------------------------
