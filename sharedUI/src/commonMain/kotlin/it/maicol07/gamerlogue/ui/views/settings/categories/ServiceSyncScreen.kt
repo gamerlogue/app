@@ -156,8 +156,8 @@ import org.koin.compose.viewmodel.koinViewModel
  * peek while working (so the user can see what's happening). The body shows the loading log, the
  * outgoing push checklist, or a completion state. Import/preview flows hand off to the preview screen.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 // One host owns the WebView lifecycle through login, selection and writes.
+@OptIn(ExperimentalMaterial3Api::class)
 @Suppress("LongMethod", "CyclomaticComplexMethod")
 @Branch(RootTree::class, metadata = DetailPaneMetadata::class)
 @Composable
@@ -639,10 +639,12 @@ private fun LazyListScope.technicalDetails(console: List<String>, expanded: Bool
         }
     }
 
-/** Copies [text] to the clipboard, like the exception sheet's details. */
+/**
+ * Copies [text] to the clipboard, like the exception sheet's details. Wrapped in a Box because TooltipBox
+ * puts its modifier on an inner Box, which drops parent data like align.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-// TooltipBox puts its modifier on an inner Box, which drops parent data like align: wrap it instead.
 private fun CopyButton(text: String, modifier: Modifier) = Box(modifier) {
     TooltipBox(
         TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
