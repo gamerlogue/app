@@ -62,9 +62,12 @@ class UbisoftConnector(api: UbisoftApi) :
         game.involved_companies.any { it.company?.name?.contains("ubisoft", ignoreCase = true) == true }
 
     // Read the session the Connect login already stored in localStorage (ticket/sessionId) and hand it
-    // on as a JSON-encoded credential string.
+    // on as a JSON-encoded credential string. Since 2026-12 `connect.ubisoft.com/` itself redirects to the
+    // marketing page on `www.ubisoft.com`, whose origin holds no session; the Connect SDK frame the new
+    // account site embeds (`sdk.html`) still serves that origin and keeps the session the login writes, in
+    // `reduxPersist:AuthenticationStore`.
     private val credentialStep = WebStep(
-        "https://connect.ubisoft.com/",
+        "https://connect.ubisoft.com/sdk.html",
         SyncScripts.wrap(
             """
             let session = null;
