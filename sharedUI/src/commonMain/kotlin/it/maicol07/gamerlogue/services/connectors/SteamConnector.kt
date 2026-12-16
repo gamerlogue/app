@@ -13,13 +13,12 @@ import it.maicol07.gamerlogue.services.webProfile
 import it.maicol07.gamerlogue.services.webRefs
 
 /**
- * Steam — everything runs on the **store** domain (single login, no cross-domain SSO).
+ * Steam — one login whose cookie holds on both the store and the community domains.
  *
- * Owned games: the modern games page is a React SPA (no `rgGames`) and the legacy `?xml=1` feed is
- * gone, so we use the official WebAPI `IPlayerService/GetOwnedGames` (appid + name in one call). The
- * access token comes from the store's own `pointssummary/ajaxgetasyncconfig`; the steamid is decoded
- * from that token's JWT `sub` claim. Wishlist read reuses the same token (GetWishlist + GetItems);
- * wishlist writes use the store endpoint directly.
+ * Owned games: the community games page server-renders its react-query state (`#valve-ssr-data`), whose
+ * `OwnedGames` query carries appid, name and playtime. Wishlist read: appids from the store's
+ * `dynamicstore/userdata`, names from the token-less `IStoreBrowseService/GetItems`; wishlist writes use
+ * the store endpoint directly. Since 2026-12 Steam hands web pages no WebAPI token, see [TOKEN_PREAMBLE].
  */
 class SteamConnector : ServiceConnector(
     service = ExternalService.STEAM,
@@ -60,47 +59,31 @@ class SteamConnector : ServiceConnector(
     override val ownedGames =
         webRefs(
             WebStep(
-                HOME,
+                COMMUNITY_GAMES,
                 SyncScripts.wrap(
                     """
         console.log('[GL] steam readOwned at ' + location.href);
-        $TOKEN_PREAMBLE
-        if (token && steamid) {
-            let u = 'https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?access_token='
-                + encodeURIComponent(token) + '&steamid=' + steamid
-                + '&include_appinfo=1&include_played_free_games=1&format=json';
-            let r = await fetch(u, { credentials: 'omit' });
-            console.log('[GL] api status ' + r.status);
-            let j = await r.json();
-            let games = (j && j.response && j.response.games) || [];
-            // `playtime_forever` is the account's total play time, in minutes.
-            out = games.map(g => Object.assign({ uid: String(g.appid), name: g.name || '' },
-                g.playtime_forever > 0 ? { playedMinutes: g.playtime_forever } : {}));
-            console.log('[GL] api games=' + out.length);
-            // The user's reviews of their games, as the store's "your review" box asks for them; best effort, so a
-            // failure leaves the library read whole. Only the text: a thumbs up/down isn't a score.
-            let byApp = {};
-            out.forEach(function(ref) { byApp[ref.uid] = ref; });
-            try {
-                for (let i = 0; i < out.length; i += 50) {
-                    let input = { requests: out.slice(i, i + 50).map(ref => ({ steamid: steamid, appid: Number(ref.uid) })) };
-                    let rr = await fetch('https://api.steampowered.com/IUserReviewsService/GetIndividualRecommendations/v1/'
-                        + '?access_token=' + encodeURIComponent(token)
-                        + '&input_json=' + encodeURIComponent(JSON.stringify(input)), { credentials: 'omit' });
-                    if (!rr.ok) throw new Error('HTTP ' + rr.status);
-                    let rj = await rr.json();
-                    for (const rec of ((rj && rj.response && rj.response.recommendations) || [])) {
-                        let ref = byApp[String(rec.appid)];
-                        // BBCode bold and italics as Markdown, the reverse of the review write.
-                        if (ref && rec.review) {
-                            ref.review = String(rec.review).replace(/\[b\]([\s\S]*?)\[\/b\]/gi, '**${'$'}1**')
-                                .replace(/\[i\]([\s\S]*?)\[\/i\]/gi, '*${'$'}1*');
-                        }
-                    }
-                    __glProgress(Math.min(i + 50, out.length), out.length);
-                }
-            } catch (e) { console.log('[GL] reviews err ' + e); }
-        }
+        // The games page server-renders its react-query state: the OwnedGames query holds appid, name and playtime.
+        // Hydration drops the tag from the live DOM, so read it from a fresh copy of the page.
+        let html = await (await fetch(location.href, { credentials: 'include' })).text();
+        let ssr = new DOMParser().parseFromString(html, 'text/html').getElementById('valve-ssr-data');
+        if (!ssr) throw new Error('Steam games page without SSR data at ' + location.href);
+        let games = null;
+        (function find(v) {
+            if (games || v === null) return;
+            if (typeof v === 'string') {
+                if (v[0] === '{' || v[0] === '[') try { find(JSON.parse(v)); } catch (e) {}
+                return;
+            }
+            if (typeof v !== 'object') return;
+            if (Array.isArray(v.queryKey) && v.queryKey[0] === 'OwnedGames') { games = v.state && v.state.data; return; }
+            Object.values(v).forEach(find);
+        })(JSON.parse(ssr.textContent));
+        if (!Array.isArray(games)) throw new Error('Steam OwnedGames query not found');
+        // `playtime_forever` is the account's total play time, in minutes.
+        out = games.map(g => Object.assign({ uid: String(g.appid), name: g.name || '' },
+            g.playtime_forever > 0 ? { playedMinutes: g.playtime_forever } : {}));
+        console.log('[GL] steam games=' + out.length);
                     """.trimIndent()
                 )
             )
@@ -113,21 +96,14 @@ class SteamConnector : ServiceConnector(
                 SyncScripts.wrap(
                     """
         console.log('[GL] steam readWishlist at ' + location.href);
-        // Wishlist moved off dynamicstore, so read it from the current WebAPI: GetWishlist gives the
-        // appids, GetItems resolves names in bulk. Both use the store WebAPI token (as readOwned) and
-        // the steamid decoded from that token's JWT `sub` claim.
-        $TOKEN_PREAMBLE
-        let ids = [];
-        if (token && steamid) {
-            let r = await fetch('https://api.steampowered.com/IWishlistService/GetWishlist/v1/?access_token='
-                + encodeURIComponent(token) + '&steamid=' + steamid, { credentials: 'omit' });
-            console.log('[GL] wishlist status ' + r.status);
-            let j = await r.json();
-            ids = (((j && j.response && j.response.items) || [])).map(it => String(it.appid));
-        }
+        // The store's own userdata (cookie session, private wishlists included) gives the appids; GetItems, which
+        // needs no token, resolves names in bulk. Steam no longer hands web pages a WebAPI token (2026-12).
+        let ud = await (await fetch('/dynamicstore/userdata/', { credentials: 'include' })).json();
+        if (!ud.rgWishlist) throw new Error('Steam userdata without a wishlist (signed out?)');
+        let ids = ud.rgWishlist.map(String);
         console.log('[GL] wishlist ids=' + ids.length);
         let names = {};
-        for (let i = 0; token && i < ids.length; i += 100) {
+        for (let i = 0; i < ids.length; i += 100) {
             let chunk = ids.slice(i, i + 100);
             let input = {
                 ids: chunk.map(a => ({ appid: Number(a) })),
@@ -135,8 +111,8 @@ class SteamConnector : ServiceConnector(
                 data_request: { include_basic_info: true },
             };
             try {
-                let u = 'https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?access_token='
-                    + encodeURIComponent(token) + '&input_json=' + encodeURIComponent(JSON.stringify(input));
+                let u = 'https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json='
+                    + encodeURIComponent(JSON.stringify(input));
                 let r = await fetch(u, { credentials: 'omit' });
                 let j = await r.json();
                 let items = (j && j.response && j.response.store_items) || [];
@@ -250,10 +226,13 @@ class SteamConnector : ServiceConnector(
 
     private companion object {
         const val HOME = "https://store.steampowered.com/"
+        const val COMMUNITY_GAMES = "https://steamcommunity.com/my/games/?tab=all"
 
-        // Shared by ownedGames + wishlist: decodes the store WebAPI token (from the site's own
-        // pointssummary endpoint) and the steamid from that token's JWT `sub` claim. Leaves `token`
-        // and `steamid` in scope for the caller.
+        // For the review write: decodes the store WebAPI token (from the site's own pointssummary
+        // endpoint) and the steamid from that token's JWT `sub` claim. Leaves `token` and `steamid` in
+        // scope for the caller. ponytail: since 2026-12 the endpoint serves the points history page and
+        // no store or community page carries a WebAPI token, so this always comes back empty and the
+        // review write fails loudly; reading reviews was dropped from readOwned for the same reason.
         val TOKEN_PREAMBLE = """
             function __b64(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return atob(s); }
             let token = '';
