@@ -18,4 +18,11 @@ class AppUpdatesTest : StringSpec({
         isNewerVersion("0.9.0", "0.9.0-dev01+abc1234") shouldBe false
         isNewerVersion("0.9.1", "0.9.0-dev01+abc1234") shouldBe true
     }
+
+    "identifies untagged development builds" {
+        isDevVersion("0.9.1-dev2t+0b63914") shouldBe true
+        isDevVersion("0.9.0-dev01+abc1234") shouldBe true
+        isDevVersion("0.9.0") shouldBe false
+        isDevVersion("0.9.0-beta.1") shouldBe false
+    }
 })

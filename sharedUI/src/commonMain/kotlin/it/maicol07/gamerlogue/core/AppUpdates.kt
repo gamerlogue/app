@@ -118,6 +118,9 @@ class GitHubReleases(private val client: HttpClient) {
     }
 }
 
+/** True for an untagged development build (`0.9.1-dev01+abc1234`), as opposed to a tagged release. */
+internal fun isDevVersion(version: String): Boolean = "-dev" in version
+
 /**
  * Compares major.minor.patch only, so a development build of a released version (`0.9.0-dev01+abc1234`) is not
  * offered that same release.

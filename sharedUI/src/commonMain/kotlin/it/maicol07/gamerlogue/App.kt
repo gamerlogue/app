@@ -29,6 +29,7 @@ import it.maicol07.gamerlogue.core.GitHubReleases
 import it.maicol07.gamerlogue.core.LibraryChange
 import it.maicol07.gamerlogue.core.LibraryChanges
 import it.maicol07.gamerlogue.core.PushNotifications
+import it.maicol07.gamerlogue.core.isDevVersion
 import it.maicol07.gamerlogue.core.isNewerVersion
 import it.maicol07.gamerlogue.core.rememberAppUpdater
 import it.maicol07.gamerlogue.core.rememberInAppReview
@@ -165,11 +166,13 @@ private fun ReminderHost() {
     LaunchedEffect(reminders, scheduler) { reminders.watch(scheduler) }
 }
 
-// Shows once, on the first launch after an update, the notes of the releases installed since the last launch. A first
-// install has no version to compare with, so it only stores its own; a failed fetch (offline) is only logged, and the
-// next launch tries again.
+// Shows once, on the first launch after an update, the notes of the releases installed since the last launch. Skipped
+// on local and development builds so they neither prompt nor overwrite the last seen release. A first install has no
+// version to compare with, so it only stores its own; a failed fetch (offline) is only logged, and the next launch
+// tries again.
 @Composable
 private fun WhatsNewHost() {
+    if (BuildConfig.APP_ENV == AppEnvironment.LOCAL || isDevVersion(BuildConfig.APP_VERSION)) return
     val preferences = koinInject<AppPreferences>()
     val releases = koinInject<GitHubReleases>()
     var news by remember { mutableStateOf<List<AppRelease>>(emptyList()) }
