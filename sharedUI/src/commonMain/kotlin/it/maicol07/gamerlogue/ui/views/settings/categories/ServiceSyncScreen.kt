@@ -460,7 +460,7 @@ fun ServiceSyncView(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun LoadingContent(log: List<SyncPhase>, progress: StepProgress?, batch: BatchProgress?) {
+internal fun LoadingContent(log: List<SyncPhase>, progress: StepProgress?, batch: BatchProgress?) {
     // Each WebView step logs its phase again: show every phase once.
     val steps = log.distinct()
     Column(
@@ -556,7 +556,7 @@ private fun PhaseStep(phase: SyncPhase, inProgress: Boolean) = Row(
  * flow's script [console] for a bug report. With neither, [summary] fills the screen as before.
  */
 @Composable
-private fun SyncReport(
+internal fun SyncReport(
     leftOut: List<SkippedWrite>,
     console: List<String>,
     summary: @Composable () -> Unit,
@@ -691,7 +691,7 @@ private fun ErrorContent(onFinish: () -> Unit) = StatusMessage(
  *  [skipped] selected writes; [conflicts] (library sync only) were left for a reviewed sync. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SyncSummary(
+internal fun SyncSummary(
     title: StringResource,
     added: Int,
     addedLabel: StringResource,

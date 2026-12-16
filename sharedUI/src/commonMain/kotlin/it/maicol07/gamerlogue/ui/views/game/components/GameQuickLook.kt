@@ -127,7 +127,7 @@ fun GameQuickLookSheet(game: Game, onDismiss: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun QuickLookContent(
+internal fun QuickLookContent(
     game: Game,
     uiState: GameDetailViewModel.UiState,
     onOpen: () -> Unit,
@@ -219,49 +219,68 @@ fun GameContextMenu(game: Game, offset: DpOffset, onDismiss: () -> Unit) {
         action()
     }
 
-    // The actions save the full game: until it is loaded they stay disabled.
-    val details = uiState.game
-    val current = uiState.libraryEntry?.status
     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, offset = offset) {
-        DropdownMenuItem(
-            text = { Text(stringResource(Res.string.game__open_details)) },
-            leadingIcon = { Icon(Icons.InfoW500Rounded, contentDescription = null) },
-            onClick = { select { navigationState.backStack.add(game.detailNavKey) } }
-        )
-        HorizontalDivider()
-        DropdownMenuItem(
-            text = { Text(stringResource(backlogToggleText(current))) },
-            leadingIcon = { Icon(Icons.BookmarkW500Rounded, contentDescription = null) },
-            enabled = details != null && canToggleBacklog(current),
-            onClick = { select { libraryActions.toggleStatus(GameLibraryStatus.BACKLOG) } }
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(playingToggleText(current))) },
-            leadingIcon = { Icon(Icons.PlayCircleW500Rounded, contentDescription = null) },
-            enabled = details != null && canTogglePlaying(current, details.isReleased()),
-            onClick = { select { libraryActions.toggleStatus(GameLibraryStatus.PLAYING) } }
-        )
-        DropdownMenuItem(
-            text = {
-                Text(
-                    if (current != null) {
-                        stringResource(Res.string.library__edit_in_library)
-                    } else {
-                        stringResource(Res.string.library__add_to_library, game.name)
-                    }
-                )
-            },
-            leadingIcon = {
-                Icon(if (current != null) Icons.EditW500Rounded else Icons.AddW500Rounded, contentDescription = null)
-            },
-            enabled = details != null,
-            onClick = { select(libraryActions::openEditor) }
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(Res.string.lists__add_to_list)) },
-            leadingIcon = { Icon(Icons.PlaylistAddW500Rounded, contentDescription = null) },
-            onClick = { select(libraryActions::openLists) }
+        GameContextMenuItems(
+            game = game,
+            uiState = uiState,
+            onOpen = { select { navigationState.backStack.add(game.detailNavKey) } },
+            onToggle = { status -> select { libraryActions.toggleStatus(status) } },
+            onEditor = { select(libraryActions::openEditor) },
+            onLists = { select(libraryActions::openLists) },
         )
     }
     GameLibrarySheets(libraryActions, uiState)
+}
+
+/** The items of [GameContextMenu]; the library actions save the full game, so until it is loaded they stay disabled. */
+@Composable
+internal fun GameContextMenuItems(
+    game: Game,
+    uiState: GameDetailViewModel.UiState,
+    onOpen: () -> Unit,
+    onToggle: (GameLibraryStatus) -> Unit,
+    onEditor: () -> Unit,
+    onLists: () -> Unit,
+) {
+    val details = uiState.game
+    val current = uiState.libraryEntry?.status
+    DropdownMenuItem(
+        text = { Text(stringResource(Res.string.game__open_details)) },
+        leadingIcon = { Icon(Icons.InfoW500Rounded, contentDescription = null) },
+        onClick = onOpen
+    )
+    HorizontalDivider()
+    DropdownMenuItem(
+        text = { Text(stringResource(backlogToggleText(current))) },
+        leadingIcon = { Icon(Icons.BookmarkW500Rounded, contentDescription = null) },
+        enabled = details != null && canToggleBacklog(current),
+        onClick = { onToggle(GameLibraryStatus.BACKLOG) }
+    )
+    DropdownMenuItem(
+        text = { Text(stringResource(playingToggleText(current))) },
+        leadingIcon = { Icon(Icons.PlayCircleW500Rounded, contentDescription = null) },
+        enabled = details != null && canTogglePlaying(current, details.isReleased()),
+        onClick = { onToggle(GameLibraryStatus.PLAYING) }
+    )
+    DropdownMenuItem(
+        text = {
+            Text(
+                if (current != null) {
+                    stringResource(Res.string.library__edit_in_library)
+                } else {
+                    stringResource(Res.string.library__add_to_library, game.name)
+                }
+            )
+        },
+        leadingIcon = {
+            Icon(if (current != null) Icons.EditW500Rounded else Icons.AddW500Rounded, contentDescription = null)
+        },
+        enabled = details != null,
+        onClick = onEditor
+    )
+    DropdownMenuItem(
+        text = { Text(stringResource(Res.string.lists__add_to_list)) },
+        leadingIcon = { Icon(Icons.PlaylistAddW500Rounded, contentDescription = null) },
+        onClick = onLists
+    )
 }

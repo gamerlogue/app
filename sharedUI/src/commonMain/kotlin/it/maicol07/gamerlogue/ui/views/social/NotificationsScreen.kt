@@ -116,7 +116,7 @@ fun NotificationsView(viewModel: NotificationsViewModel = koinViewModel()) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun NotificationRow(notification: AppNotification, index: Int, count: Int, onClick: () -> Unit) {
+internal fun NotificationRow(notification: AppNotification, index: Int, count: Int, onClick: () -> Unit) {
     val actor = notification.actor()
     val unread = !notification.isRead
     SegmentedListItem(

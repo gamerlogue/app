@@ -344,7 +344,7 @@ internal fun <T> List<T>.chunkedAfter(predicate: (T) -> Boolean): List<List<T>> 
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
-private fun ServiceItem(
+internal fun ServiceItem(
     service: ExternalService,
     state: LinkedServicesViewModel.ServiceState,
     shapes: ListItemShapes,

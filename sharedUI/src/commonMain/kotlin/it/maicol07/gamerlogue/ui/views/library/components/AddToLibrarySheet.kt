@@ -354,7 +354,7 @@ private fun LazyListScope.statusSection(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LibraryStatusSelector(
+internal fun LibraryStatusSelector(
     selectedStatus: GameLibraryStatus?,
     released: Boolean,
     onSectionStatus: (GameLibraryStatus) -> Unit
@@ -392,7 +392,7 @@ private fun LibraryStatusSelector(
 }
 
 @Composable
-private fun CompletionStatusChips(
+internal fun CompletionStatusChips(
     selectedStatus: LibraryEntrySchema.CompletionStatus?,
     onStatusSelect: (LibraryEntrySchema.CompletionStatus?) -> Unit,
     modifier: Modifier = Modifier
@@ -409,7 +409,7 @@ private fun CompletionStatusChips(
 }
 
 @Composable
-private fun ActionsRow(
+internal fun ActionsRow(
     isEditing: Boolean,
     onDismiss: () -> Unit,
     onDelete: () -> Unit,

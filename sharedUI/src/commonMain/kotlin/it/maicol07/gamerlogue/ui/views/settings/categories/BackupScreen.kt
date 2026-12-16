@@ -280,7 +280,7 @@ fun BackupView() {
 /** The switch that turns encryption on by setting a password, and the way to change it once there is one. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun EncryptionRows(encrypted: Boolean, busy: Boolean, onToggle: (Boolean) -> Unit, onChange: () -> Unit) {
+internal fun EncryptionRows(encrypted: Boolean, busy: Boolean, onToggle: (Boolean) -> Unit, onChange: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val rows = if (encrypted) 2 else 1
     SegmentedListLayout {
@@ -324,7 +324,7 @@ private fun EncryptionRows(encrypted: Boolean, busy: Boolean, onToggle: (Boolean
 /** Asks for the password every backup is encrypted with, twice so a typo cannot lock the user out. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun PasswordDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun PasswordDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     // Not saveable: a password must not land in the saved instance state.
     val password = remember { TextFieldState() }
     val confirmation = remember { TextFieldState() }
@@ -377,7 +377,7 @@ private fun PasswordDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 @Suppress("LongParameterList")
-private fun RestoreDialog(
+internal fun RestoreDialog(
     createdAt: Instant,
     sections: Set<BackupSection>,
     chosen: Set<BackupSection>,
