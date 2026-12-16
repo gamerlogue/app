@@ -455,8 +455,9 @@ class ServiceWebViewSession internal constructor(
         val deferred = CompletableDeferred<String?>()
         Logger.i(tag = TAG) { "run: loadUrl ${step.url}" }
         if (step.reload || browser.lastLoadedUrl != step.url) {
+            val from = browser.lastLoadedUrl
             browser.loadUrl(step.url)
-            awaitLoaded()
+            awaitLoaded(from)
         }
         // Only replies arriving while this step's script runs complete it: not ones from the page load.
         stepId++
@@ -480,8 +481,16 @@ class ServiceWebViewSession internal constructor(
         return json
     }
 
-    private suspend fun awaitLoaded() {
-        delay(POLL_INTERVAL.milliseconds)
+    /**
+     * Waits for the page that was loaded over [from]. `loadUrl` only starts the navigation, so `isLoading` can still
+     * be reporting the page being left — and go false when *that* one finishes, leaving the step's script to run on
+     * it (PSN read the store page where it wanted a JSON endpoint, and so read no session at all).
+     */
+    private suspend fun awaitLoaded(from: String?) {
+        // Wait for the navigation to commit (the URL changes at that point), then for the page to finish.
+        withTimeoutOrNull(LOAD_START_TIMEOUT.milliseconds) {
+            while (browser.lastLoadedUrl == from) delay(POLL_INTERVAL.milliseconds)
+        }
         withTimeoutOrNull(LOAD_TIMEOUT.milliseconds) {
             while (browser.isLoading) delay(POLL_INTERVAL.milliseconds)
         }
@@ -493,6 +502,7 @@ class ServiceWebViewSession internal constructor(
         const val POLL_INTERVAL = 300L
         const val SETTLE_DELAY = 600L
         const val LOAD_TIMEOUT = 30_000L
+        const val LOAD_START_TIMEOUT = 5_000L
         const val SCRIPT_TIMEOUT = 25_000L
         const val LOGIN_TIMEOUT = 300_000L
         const val RESET_CANCEL = "window.__glCancel = false;"
