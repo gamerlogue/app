@@ -142,6 +142,7 @@ fun GameDetailView(
                 AppVerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                 GameToolbar(
                     expanded = expanded,
+                    gameName = game.name,
                     currentGameStatus = uiState.libraryEntry?.status,
                     released = game.isReleased(),
                     pendingStatus = uiState.pendingStatus,

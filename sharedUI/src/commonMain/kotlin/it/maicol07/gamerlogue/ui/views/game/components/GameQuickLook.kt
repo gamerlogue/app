@@ -153,7 +153,7 @@ private fun QuickLookContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             BacklogToggleButton(current, uiState.pendingStatus) { onToggle(GameLibraryStatus.BACKLOG) }
-            GameToolbarAddButton(inLibrary = current != null, onClick = onEditor)
+            GameToolbarAddButton(game.name, inLibrary = current != null, onClick = onEditor)
             PlayingToggleButton(current, game.isReleased(), uiState.pendingStatus) { onToggle(GameLibraryStatus.PLAYING) }
             AddToListButton(onLists)
         }

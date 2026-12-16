@@ -33,6 +33,7 @@ import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.library__add_to_backlog
 import gamerlogue.sharedui.generated.resources.library__add_to_library
 import gamerlogue.sharedui.generated.resources.library__add_to_playing
+import gamerlogue.sharedui.generated.resources.library__edit_in_library
 import gamerlogue.sharedui.generated.resources.library__remove_from_backlog
 import gamerlogue.sharedui.generated.resources.library__remove_from_playing
 import gamerlogue.sharedui.generated.resources.lists__add_to_list
@@ -58,6 +59,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun BoxScope.GameToolbar(
     expanded: Boolean,
+    gameName: String,
     currentGameStatus: GameLibraryStatus?,
     released: Boolean,
     pendingStatus: GameLibraryStatus?,
@@ -74,7 +76,7 @@ fun BoxScope.GameToolbar(
         AddToListButton(onAddToListClick)
     },
     content = {
-        GameToolbarAddButton(inLibrary = currentGameStatus != null, onClick = onAddClick)
+        GameToolbarAddButton(gameName, inLibrary = currentGameStatus != null, onClick = onAddClick)
     },
 )
 
@@ -131,9 +133,9 @@ internal fun AddToListButton(onClick: () -> Unit) =
         }
     }
 
-/** The primary action, larger than the toggles; its icon animates between add and edit. */
+/** The primary action, larger than the toggles; its icon and label switch between adding [gameName] and editing it. */
 @Composable
-internal fun GameToolbarAddButton(inLibrary: Boolean, onClick: () -> Unit) = FilledIconButton(
+internal fun GameToolbarAddButton(gameName: String, inLibrary: Boolean, onClick: () -> Unit) = FilledIconButton(
     onClick = onClick,
     shapes = IconButtonDefaults.shapes(),
     modifier = Modifier.size(
@@ -150,7 +152,11 @@ internal fun GameToolbarAddButton(inLibrary: Boolean, onClick: () -> Unit) = Fil
     ) { editing ->
         Icon(
             if (editing) Icons.EditW500Rounded else Icons.AddW500Rounded,
-            contentDescription = stringResource(Res.string.library__add_to_library),
+            contentDescription = if (editing) {
+                stringResource(Res.string.library__edit_in_library)
+            } else {
+                stringResource(Res.string.library__add_to_library, gameName)
+            },
             modifier = Modifier.size(IconButtonDefaults.mediumIconSize)
         )
     }
