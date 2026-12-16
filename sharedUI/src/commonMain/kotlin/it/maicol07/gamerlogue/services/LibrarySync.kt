@@ -101,6 +101,10 @@ internal fun metadataImports(
     (entry.gameId to metadata).takeUnless { metadata == EntryMetadata() }
 }.toMap()
 
+/** The games the service reports play time for: a new entry of theirs starts as played, not as backlog. */
+internal fun playedIds(refs: Map<Int, ExternalGameRef>): Set<Int> =
+    refs.filterValues { (it.playedMinutes ?: 0) > 0 }.keys
+
 /** The service completion of each completed one of the [entries] with none, from its game's [refs] entry (by IGDB id). */
 internal fun completionImports(entries: List<LibraryEntry>, refs: Map<Int, ExternalGameRef>): Map<Int, CompletionStatus> =
     entries.filter { it.status == GameLibraryStatus.COMPLETED && it.completionStatus == null }.mapNotNull { entry ->
@@ -211,20 +215,23 @@ class LibrarySync(
     }
 
     /** Persist confirmed IGDB [games] as owned. Existing entries keep their status/ratings and only
-     *  gain `owned=true`; new ones become owned backlog items. [connector] derives `platformsIds`
+     *  gain `owned=true`; a new one becomes an owned backlog item, or a played one when the store says it has play
+     *  time ([played]: game ids). [connector] derives `platformsIds`
      *  (see [platformIdsFor]) for newly created entries. Returns how many saved successfully. */
     suspend fun importOwned(
         connector: ServiceConnector,
         games: List<Game>,
         snapshot: MutableList<LibraryEntry>? = null,
         onSaved: SaveProgress = NO_PROGRESS,
+        played: Set<Int> = emptySet(),
     ): Int {
         val entries = snapshot ?: allEntries().toMutableList()
         val existing = entries.associateBy { it.gameId }
         return persistEach(games, entries, onSaved) { game ->
             LibraryEntry.quickDraft(
                 game,
-                existing[game.baseGameId]?.status ?: GameLibraryStatus.BACKLOG,
+                existing[game.baseGameId]?.status
+                    ?: if (game.baseGameId in played) GameLibraryStatus.PLAYING else GameLibraryStatus.BACKLOG,
                 existing = existing[game.baseGameId]?.detachedCopy(::LibraryEntry),
                 platformsIds = connector.platformIdsFor(game),
             ).apply { owned = true }

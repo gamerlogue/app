@@ -219,7 +219,7 @@ class SyncRunner(
         // The matched game, edition included: the entry keeps it.
         val games = matcher.gamesByIds(added.values.mapNotNull { it.gameId })
         val entries = librarySync.allEntries().toMutableList()
-        val pulled = librarySync.importOwned(connector, games, entries)
+        val pulled = librarySync.importOwned(connector, games, entries, played = playedIds(added))
         librarySync.importReviews(remote, entries)
         librarySync.importMetadata(remote, entries, gamesById(platformLookups(entries, remote)), completionImports(entries, remote))
         trackerSync.recordOwned(service, added)

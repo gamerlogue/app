@@ -145,7 +145,12 @@ class LibrarySyncSnapshotTest : StringSpec({
                 val snapshot = mutableListOf(owned)
                 val editions = listOf(10L, 11L).map { Game(id = it, version_parent = Game(id = 1)) }
                 val progress = mutableListOf<Pair<Int, Int>>()
-                library.importOwned(connector, editions, snapshot) { done, total -> progress += done to total } shouldBe 1
+                library.importOwned(
+                    connector,
+                    editions,
+                    snapshot,
+                    onSaved = { done, total -> progress += done to total }
+                ) shouldBe 1
                 // Both editions are one base game: one save.
                 progress shouldBe listOf(1 to 1)
                 reads.get() shouldBe 2

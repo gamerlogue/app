@@ -23,6 +23,7 @@ import it.maicol07.gamerlogue.services.isMatchable
 import it.maicol07.gamerlogue.services.mergedByGame
 import it.maicol07.gamerlogue.services.metadataPushes
 import it.maicol07.gamerlogue.services.onePerGame
+import it.maicol07.gamerlogue.services.playedIds
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -382,7 +383,7 @@ class LibraryImportViewModel(
             0
         } else {
             when (mode) {
-                ImportMode.OWNED -> librarySync.importOwned(connector, games, entries, savePhase())
+                ImportMode.OWNED -> librarySync.importOwned(connector, games, entries, savePhase(), playedIds(matchedRefs()))
                 ImportMode.WISHLIST -> librarySync.importWishlist(connector, games, entries, savePhase())
                 // Only games not in the library yet are selectable, so this just creates them.
                 ImportMode.TRACKED -> librarySync.applyStatuses(
