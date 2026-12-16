@@ -1,5 +1,456 @@
 # Changelog
 
+<a name="0.11.0"></a>
+## [0.11.0](https://github.com/gamerlogue/app/compare/0.10.0...0.11.0)
+
+> Released on December 16, 2026
+
+### ✨ Features
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/6c4663444f0ae647eb5a431df2c24b45dfeec4c6"><code>6c46634</code></a> ✨ show what&#x27;s new on the first launch after an update</summary>
+
+  > The release notes were only reachable from Settings, so an update landed
+  > without saying what had changed. The first launch on a newer version now
+  > shows the notes of every release published since the last one seen, each
+  > under its version, and stores the running version once they are shown.
+  > A first install only stores its version, and a failed fetch is retried on
+  > the next launch.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/80345fd59d90e5d2eeb15cffcb003fa96bfcb75d"><code>80345fd</code></a> <b>profile:</b> ✨ add Gamerlogue Wrapped, a year in review</summary>
+
+  > A pager of story cards over the new wrapped endpoint: hours and games of
+  > the year, the most played, the busiest month, the completions, the best
+  > rated, the platforms and a closing tile board, each page skipped when the
+  > year has nothing to tell.
+  >
+  > It opens from the statistics tab of a year, and a snackbar offers it once
+  > per year in December and January.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/f3c5cb52cf29d82c0c7e98b16d908a27ea3f9e09"><code>f3c5cb5</code></a> <b>lists:</b> ✨ let a personal list become a tier list</summary>
+
+  > A switch in the list dialog turns any list into a tier list, starting from
+  > S to D, with renameable tiers whose colors follow their rank. The detail
+  > screen draws a header per tier and places the games under it: dragging a
+  > game past a header moves it to that tier, and the move buttons that stand
+  > in for the drag do the same.
+  >
+  > The order and the tiers are saved in one reorder call.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/de1e9c095a891779f58678846c93c54ad67420f1"><code>de1e9c0</code></a> <b>backup:</b> ✨ export and restore settings and sync state</summary>
+
+  > Settings → Backup writes the chosen sections (settings, sync state) as one
+  > JSON file, optionally encrypted with AES-256-GCM under a PBKDF2-SHA256 key
+  > (cryptography-kotlin); the header stays in clear so the import can offer the
+  > sections before asking for the password. A restore decodes everything first,
+  > so a damaged backup changes nothing.
+  >
+  > Settings carry no type on the wire: the export tries the typed getters and
+  > the restore infers the type from the value, since the desktop and the web
+  > store every value as a string. Only the app's own key families are exported
+  > and sessions are left out (a service marked connected without its cookies is
+  > signed out anyway).
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/5d05e36b60d101f84d41715650f2de1d17964205"><code>5d05e36</code></a> <b>backup:</b> ✨ back up the account&#x27;s library and lists</summary>
+
+  > The two account sections are read through the API and restored by replaying
+  > ordinary calls, since the backend has no import endpoint: library entries are
+  > upserted by game id under one batch id, so the restore lands as a single
+  > library_imported activity; lists are recreated beside the ones already there,
+  > a taken name getting a numbered suffix.
+  >
+  > They are offered only to a signed-in user and start unticked: each export
+  > reads the whole library. Restoring the library overwrites the games it holds,
+  > which the dialog says before it runs.
+  >
+  > The entry mapping is pure so it can be tested without a backend; reading an
+  > attribute goes through orDefault, since a non-null one without a getter
+  > default throws when the server leaves it out.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/2b6add1ed5d8eb7941ce4ae01c8a22a014b32d9e"><code>2b6add1</code></a> <b>backup:</b> ✨ take the backup on its own into a folder</summary>
+
+  > The folder the user picks is kept as a FileKit bookmark rather than a path,
+  > so the permission survives a restart; pick one a cloud client syncs and the
+  > backup reaches the cloud without this app knowing any provider. The browser
+  > has no lasting handle on a folder, so the whole section is hidden there.
+  >
+  > Every folder operation FileKit offers lives in its nonWebMain, so only a
+  > small expect/actual crosses over and the policy stays pure and tested: just
+  > the app's own file names are ever deleted, and their timestamp sorts by age,
+  > which is what keeps the newest ten.
+  >
+  > The interval and the sections are stored once and shared with the manual
+  > export. Android plans the runs with WorkManager so they also happen with the
+  > app closed; elsewhere the app's own loop is the only timer, and it catches up
+  > a run that was missed. Unattended runs are not encrypted: a password would
+  > have to be stored to be used without asking, so a failure is recorded for the
+  > settings to show instead of raised over whatever the user is doing.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/f620e2cfb1f87728d44c71b452afb6ea7155be7b"><code>f620e2c</code></a> <b>backup:</b> ✨ encrypt every backup and regroup its settings</summary>
+
+  > The password now lives in the OS credential store — the Android Keystore
+  > wraps it and only the ciphertext sits in a private preferences file, the
+  > desktop hands it to the keyring like the session token — so an unattended run
+  > can use it without asking. It is never a settings value: in the clear beside
+  > the backups it protects it would protect nothing, so where there is no store
+  > it lasts for the session only and the screen says as much.
+  >
+  > One password and one set of sections now serve both the manual export and the
+  > automatic run, which is what the screen is arranged around: what a backup
+  > holds, encryption, the automatic backup, export and import. The two changes
+  > share the same files and the same reason, so they ride in one commit.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/54e358124e7b9c63d057c64748c480281ad586c1"><code>54e3581</code></a> <b>desktop:</b> ✨ ship Windows as NSIS with differential in-app updates</summary>
+
+  > Windows now gets an NSIS installer (assisted, per user, folder of the user's choice) instead of the MSI
+  > and jpackage's exe. Its update goes through Nucleus's updater: it reads the release's latest.yml,
+  > downloads only the blocks that changed (the NSIS build is the only one with a block map) and installs
+  > silently, then reopens the app. The release notes still come from the GitHub check. CI attaches the
+  > installer, its block map and latest.yml.
+  >
+  > This is a clean break: NSIS doesn't replace the MSI install, so an MSI install stops seeing updates
+  > and has to be reinstalled.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/b773d52f439c40c399c6f3bbb17da7b7c1815ca0"><code>b773d52</code></a> <b>game:</b> ✨ quick look sheet on long press and context menu on right click of a cover</summary>
+
+  > Every GameCoverCard (Discover, game lists, calendar, related games) opens a
+  > bottom sheet with the game's summary, metadata and library actions on long
+  > press, and a context menu with the same actions on a secondary click.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/3ea1f65e72c9f0b35b0e66602bb1e0bc1a9b771b"><code>3ea1f65</code></a> <b>list:</b> ✨ badge game list covers with your library data and the sort value</summary>
+
+  > Outside the library, the covers of a game list show the signed-in user's
+  > rating and play time, fetched per page through filter[game_id] as an
+  > indexed array, plus the value the list is ordered by.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/432303d46033622f48fc454dcc4c42db4ff2e4fc"><code>432303d</code></a> <b>library:</b> ✨ mark your own rating on covers with a heart</summary>
+
+  > Cover badges take an optional icon, so your rating no longer shares the
+  > star with IGDB's next to it.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/a21780ef2212b377ee2890e0f33ed1d25dac10c0"><code>a21780e</code></a> <b>game:</b> ✨ show the awards a game won and was nominated for</summary>
+
+  > igdbclient 0.10.0 adds IGDB's award endpoints, so the detail query can ask
+  > for `award_entries` along with everything else it already reads in one go.
+  >
+  > The section groups them by the ceremony's event, newest first, and keeps the
+  > wins apart from the nominations: a nomination and a win read very differently
+  > and a single list would flatten them.
+  >
+  > The bump is binary-incompatible for callers of `Event`/`Game` constructors and
+  > `copy`, which only means recompiling; the project is already on the Kotlin and
+  > Ktor versions it asks for.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/0b6391447d2a604af63a5362391184710a2ba2d8"><code>0b63914</code></a> <b>game:</b> ✨ show which subscriptions include a game</summary>
+
+  > Game Pass and PlayStation Plus tiers, plus Ubisoft+ and EA Play on PC, read
+  > from the backend's `games/{id}/subscriptions` for the region `LocalLocale`
+  > reports. None of those catalogues sends CORS headers — the Game Pass lists
+  > send none at all and the PlayStation Store answers 403 to any foreign origin —
+  > so the server reads them and the app only asks the server.
+  >
+  > Services and tiers are kept as the ids the server sends and looked up in a map
+  > the app owns: one it doesn't know is skipped rather than drawn raw, so the
+  > backend can add services without an app release.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/b0842365d40b96ccc968e4f2caae0b29fa8d3381"><code>b084236</code></a> <b>sync:</b> ✨ sync store libraries automatically, read-only</summary>
+
+  > Store libraries could only be imported by hand. Now every service but the
+  > review-only ones gets the library toggle: the first run is the reviewed
+  > import, which records what the user saw; later runs import as owned only
+  > the confident matches that weren't there before. A game removed here isn't
+  > added back, one gone from the store is kept, and name guesses wait in the
+  > queue to confirm.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/dd45822c217a32eb801829526f8a218e6b0ecc18"><code>dd45822</code></a> <b>library:</b> ✨ start imported games with play time as playing</summary>
+
+  > A new game the store reports play time for (Steam, today) is added as
+  > playing instead of backlog, by the import and by the store sync. Games
+  > already in the library keep their status.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/020c7e2cff1eed074406cefd5ebef8744d21653f"><code>020c7e2</code></a> <b>steam:</b> ✨ sync reviews again, without a WebAPI token</summary>
+
+  > The review read and write relied on the WebAPI token Steam no longer
+  > gives web pages. Reviews are now read from the community's list (id,
+  > thumb and text), updated there with only the text and the thumb so their
+  > visibility and language stay, and created on the store, the only side
+  > that can: the two origins can't call each other. A connector can now give
+  > new reviews their own step (reviewCreate).
+
+  </details>
+
+### 🐛 Bug Fixes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/69b20d8397aeb0356f6a9998b1ef264058e0adb9"><code>69b20d8</code></a> <b>ci:</b> 🐛 attach the web app and the debug symbols to the release</summary>
+
+  > download-artifact extracts a pattern matching a single artifact into `path` itself, so the
+  > bundles/<name> folders never existed and both zips were skipped silently.
+
+  </details>
+- [`ece57a9`](https://github.com/gamerlogue/app/commit/ece57a98175f0800b0dc90ae0dc3eee8ff3cfe68) **game:** 🐛 show a loading indicator while HowLongToBeat's times load
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/0d419fcb284eab5b68918a185f6939cc2e961739"><code>0d419fc</code></a> <b>ci:</b> 🐛 deploy .well-known&#x2F;assetlinks.json to GitHub Pages</summary>
+
+  > upload-pages-artifact excludes dot-directories by default, so the App Links
+  > verification file never reached the site and returned 404.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/bcccf4ed0578d054fbcedf7a08bc1316c72f5781"><code>bcccf4e</code></a> <b>web:</b> 🐛 add the Play App Signing key to assetlinks.json</summary>
+
+  > Store installs are signed by Google with the app signing key, so App Links
+  > could not verify against the upload key alone.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/301c84e538e4fb3e4c93f0e09b6628e088fd4ef5"><code>301c84e</code></a> <b>backup:</b> 🐛 keep retention off the exports saved by hand</summary>
+
+  > A manual export written into the destination folder was named like an
+  > automatic backup, so it counted towards the ten kept and the oldest of them
+  > could be deleted — a file the user chose to save there. Automatic backups now
+  > carry their own marker in the name and retention goes by that alone.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/30d5a9bf6e1836f03bf55105eef0813ee70df1ea"><code>30d5a9b</code></a> <b>backup:</b> 🐛 fit the automatic backup settings on a phone</summary>
+
+  > The intervals read as words, which a button group has no room for on a
+  > phone, so the row now shows the current one and opens the settings' own
+  > single-choice dialog. The screen also ends flush against the navigation
+  > bar: the scrolling column had side padding but no bottom.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/4e2da649d73d2b29ae1a861454cdfef1968a408f"><code>4e2da64</code></a> <b>settings:</b> 🐛 keep the scrolling settings off the navigation bar</summary>
+
+  > Both columns had side padding but no bottom, so the last group ended flush
+  > against the bar. Same defect the backup screen had.
+
+  </details>
+- [`cc5f688`](https://github.com/gamerlogue/app/commit/cc5f6889cf834f655ae13b811aeee2d698a37d56) **updates:** 🐛 skip the What's New dialog on local and dev builds
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/9e6ac04f93a3e797288fbd7e4fcc9ef941fc3d78"><code>9e6ac04</code></a> <b>sync:</b> 🐛 run a step&#x27;s script on the page it navigated to</summary>
+
+  > loadUrl only starts the navigation, so isLoading could still describe the
+  > page being left and turn false when that one finished: the step's script
+  > then ran on the old page. PSN read the store page instead of its JSON
+  > endpoint and found no session. Wait for the URL to change first, then for
+  > the load to end.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/32f7d9d24e0c012cd4e95a420ffaff835952a211"><code>32f7d9d</code></a> <b>ubisoft:</b> 🐛 read the session from the Connect SDK page</summary>
+
+  > connect.ubisoft.com/ now redirects to the marketing page on
+  > www.ubisoft.com, whose origin holds no session, so the read found none
+  > and imported 0 games. The SDK frame the account site embeds (sdk.html)
+  > still serves the Connect origin and keeps the ticket in localStorage.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/b748886ab7fdec96bbd669119b8724943d407fb4"><code>b748886</code></a> <b>sync:</b> 🐛 retry the 403 Cloudflare answers right after a navigation</summary>
+
+  > Behind Cloudflare (Stash) the first fetches after a page load get a 403
+  > until the clearance the load is obtaining lands, which failed the whole
+  > read. Retry a fetched document up to three times, two seconds apart.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/01a069d8e18359209cbb011f83ed0ec1539fa07f"><code>01a069d</code></a> <b>steam:</b> 🐛 read owned games and the wishlist without a WebAPI token</summary>
+
+  > Since 2026-12 no Steam web page hands out a WebAPI token, so both reads
+  > came back empty. Owned games (with play time) now come from the react-query
+  > state the community games page server-renders, read from a fresh copy of
+  > the page since hydration drops it from the DOM. The wishlist comes from the
+  > store's dynamicstore/userdata, with names from the token-less GetItems.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/7769c1c919d1aa25c1492e85be98309503cde2f1"><code>7769c1c</code></a> <b>game:</b> 🐛 name the game in the add button&#x27;s label, and say edit once it is in the library</summary>
+
+  > The toolbar's add button read library__add_to_library without its argument, so screen readers
+  > announced "Add %1$s to Library". It now names the game, and reads "Edit in library" for a game
+  > the library already holds, as the context menu does.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/6dac532ec5c70aae8a9cc1695a508694b9ff1a4f"><code>6dac532</code></a> <b>a11y:</b> ♿ let the label toggle its switch or checkbox</summary>
+
+  > SwitchRow (list form, profile privacy) and the restore dialog's sections set the label beside an
+  > unlabeled control: tapping the text did nothing and a screen reader read a bare "switch". The whole
+  > row is now the toggleable, with the switch's or checkbox's role, so the label names it.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/5e4e824d0e40a063fdffab78e8ecfb9f04dc57a3"><code>5e4e824</code></a> <b>backup:</b> 🐛 confirm the backup password with OK, not Restore</summary>
+
+  > The dialog that sets or changes the encryption password borrowed the restore dialog's button label.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/fc6ecf1618ed12e18c7d1075910be4aa0090af35"><code>fc6ecf1</code></a> <b>ui:</b> 🐛 ask for more only once the list has items</summary>
+
+  > Before the first layout an empty list counted as near its end, so every screen asked for a page on its first frame, racing the screen's own first load (the user search's refresh, for one). The first page is the screen's to load.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/894f88acc052a5a9ade6e95f1ca8de02d82d6bc3"><code>894f88a</code></a> <b>settings:</b> 🐛 close the choice dialog without choosing, and offer Clear only where it means something</summary>
+
+  > Dismissing the dialog picked the current value again, and Clear on the backup interval just closed it. A pick, a clear and a dismissal are now separate callbacks: the interval offers Cancel, the language keeps Clear to follow the system.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/d505dd1a36eef84fac39a7f52711e87c463c2727"><code>d505dd1</code></a> <b>desktop:</b> 🐛 find the installed app without jpackage&#x27;s launcher property</summary>
+
+  > The updater took the launcher from `jpackage.app-path`, which only jpackage's launcher sets: a native image has none,
+  > so updates were silently off there. Nucleus's executable type, read from the marker the installer writes next to the
+  > executable, tells an installed build from a Gradle run on both, and the process's own command is the executable.
+
+  </details>
+
+### 💄 UI & Style
+
+- [`38aa190`](https://github.com/gamerlogue/app/commit/38aa190f8ecd9e6ca7c5d52779cdac255bce6f32) **backup:** 💄 use filled fields for the passwords
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/84ea81d613fe7ad474b8e43772933829acf104c2"><code>84ea81d</code></a> <b>sync:</b> 🎨 keep comments off the annotations</summary>
+
+  > detekt's AnnotationSpacing: the comments move above the annotations or into the KDoc.
+
+  </details>
+
+### ♻️ Code Refactoring
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/2a78e0d2a1095c964188895a3ec7929dfe0f3441"><code>2a78e0d</code></a> <b>sync:</b> ♻️ let SyncStorage list its open documents</summary>
+
+  > The backup reads and replaces the sync state documents, which only their
+  > owners know about. SyncStorage becomes an abstract class keeping a registry
+  > of what each owner opened, exposed as SyncDocument (read and replacement as
+  > JSON); a replacement decodes up front so a restore can check every document
+  > before writing any.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/1a9458a53c4b4c241506189b57463618e1fa8f25"><code>1a9458a</code></a> <b>desktop:</b> ♻️ run the desktop app on Nucleus windows and the system WebView</summary>
+
+  > The app starts with nucleusApplication: Tao native windows instead of AWT, Nucleus's tray and native
+  > notifications, and a second launch brings back the window hidden in the tray. AWT windows and
+  > SwingPanel don't work there, so the service WebView sits behind ServiceBrowser with a host per
+  > platform: Android keeps compose-webview, the desktop uses nucleus.webview on the system engine
+  > (WebView2, WKWebView, WebKitGTK) through a GlBridge shim, and the web, where service sync is off,
+  > has none. compose-webview becomes an Android-only dependency, so JCEF leaves the desktop and the CEF
+  > bridge polyfill goes away.
+  >
+  > Store cookies go through serviceCookies/clearServiceCookies, which now read the real cookies on the
+  > desktop too. Background syncs run in a hidden Nucleus window, and Sketch is told the UI thread is the
+  > one running nucleusApplication, or it would load no image.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/60abffa56f7ef18743f7a8f74f201d6aa207e68d"><code>60abffa</code></a> <b>game:</b> ♻️ extract the library actions and toolbar buttons from the detail screen</summary>
+
+  > The status toggles, the entry editor, the lists sheet and the removal
+  > confirmation move into GameLibraryActions/GameLibrarySheets, and the
+  > toolbar's buttons and their enabled/label rules become reusable, so other
+  > surfaces can offer the same library actions.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/aa2707e6bb7d91fb47254692b429e6b4f640dff8"><code>aa2707e</code></a> <b>ui:</b> ♻️ open the composables the UI tests drive, and lift the context menu&#x27;s items out</summary>
+
+  > private to internal for the library sheet's status selector, completion chips and actions, the backup
+  > encryption rows and dialogs, the service sync progress, report and summary, the notification row, the
+  > linked service row and the quick look content. The context menu's items move to GameContextMenuItems,
+  > which takes the state and callbacks the way QuickLookContent does, so they render without the view model.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/72d8a8ad679d103cbde1b1d1b088b7304daa0c37"><code>72d8a8a</code></a> <b>comments:</b> ♻️ confirm edits and deletions with the shared ConfirmDialog</summary>
+
+  > The comments package had its own copy of the dialog, without an icon. The shared one adds it, and colors the delete button as an error like every other deletion.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/8b955e07d04643a3d17fcb795fb1baa3a912e6a8"><code>8b955e0</code></a> <b>settings:</b> ♻️ hand the linked services list its ViewModel</summary>
+
+  > The view resolves it from Koin and shows the unsupported message itself, so the list can be driven by a ViewModel built in a test.
+
+  </details>
+
+### 📝 Docs changes
+
+- [`c1e1b0b`](https://github.com/gamerlogue/app/commit/c1e1b0b439c78a5a5c747d5b4adb6c75dadbfe5d) 📝 describe the Nucleus desktop stack in AGENTS.md
+
+### ✅ Tests
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/104e47c9b89a05a54a80f10cef42c155ea89ec2e"><code>104e47c</code></a> <b>ui:</b> ✅ run Compose UI tests on the JVM for the shared components and screens</summary>
+
+  > runComposeUiTest (v2) on the desktop Skiko renderer, inside :sharedUI:jvmTest: no emulator or browser.
+  > UiTestStrings resolves the rendered texts, since the test JVM uses the machine's locale; WithTestKoin
+  > gives the components that koinInject an isolated graph with AppPreferences on a Preferences node
+  > (MapSettings' listener list races when AppPreferences registers its flows).
+
+  </details>
+- [`1b979a7`](https://github.com/gamerlogue/app/commit/1b979a779114b25e4427bf05ae4973cef360ef88) **navigation:** ✅ pin that back keeps the root and only top-level keys become roots
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/ba47dd2dca7ec68d2bac238edc64c72474843044"><code>ba47dd2</code></a> <b>ui:</b> ✅ cover the quick look, the context menu, the backup dialogs, the sync report and the service rows</summary>
+
+  > Also the library sheet's status rules (an unreleased game only goes to the backlog, an existing status
+  > stays selectable) and how each notification type is worded.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/5157ba646ddbf9c2c187c60b4d198bed5ce868cc"><code>5157ba6</code></a> <b>settings:</b> ✅ cover the linked services list&#x27;s connect, handle and disconnect wiring</summary>
+
+  > On the real ViewModel and every real connector, with HTTP, IGDB and background syncs that fail if reached. The trackers' logos are drawn as in a preview: Sketch would start their requests only on Swing's event thread.
+
+  </details>
+
+### 👷 Building scripts changes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/9834451911c72b45706e4387e10b9d21fa48fdfc"><code>9834451</code></a> <b>desktop:</b> 🔧 package the desktop app with the Nucleus Gradle plugin</summary>
+
+  > The nucleus.application block takes the place of compose.desktop, with the same settings, so the
+  > existing run and package tasks keep working before the app itself moves to Nucleus.
+
+  </details>
+- [`9f68bdf`](https://github.com/gamerlogue/app/commit/9f68bdf0c25ffb23f6efcdcfef996948c1dcd6ed) **desktop:** 📦 give the .deb the homepage and maintainer electron-builder asks for
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/a2a4f3bb0d213c9946aed1b50e06c20d080f300d"><code>a2a4f3b</code></a> <b>shared:</b> 🔧 expose Navigation 3&#x27;s runtime to the apps</summary>
+
+  > App() takes a NavKey, so desktopApp compiled it without the type (MISSING_DEPENDENCY_CLASS_IN_PARAMETER_WITH_DEFAULT_VALUE).
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/2c11cb81f069ba8c80af06d01579c34074cf2279"><code>2c11cb8</code></a> <b>desktop:</b> 📦 ship the desktop app as a GraalVM native image</summary>
+
+  > The installers now carry a native image instead of a JVM: on Windows the window shows in 0.8 s instead of ~3.4 s, the
+  > app idles at ~200 MB of working set instead of ~385 MB, and the NSIS installer drops from 105 to 59 MB, still with the
+  > update feed and block map.
+  >
+  > The metadata the plugin can't infer was recorded with the tracing agent over a full session (login, backup, service
+  > WebView and sync, tray, update check); the JNA proxies of java-keyring's Windows backend were added by hand, as the
+  > agent misses them. Signed dependency jars are copied without their signatures: Nucleus merges the jars for
+  > native-image but keeps the signature files, which then no longer match and make native-image refuse the jar. CI builds
+  > the packageGraalvm* tasks, with the C toolchain native-image links with on Linux.
+  >
+  > macOS and Linux are built but not yet tried at runtime.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/96f25ff81c2dc5085a4edd62ec06af6f5d24f7db"><code>96f25ff</code></a> <b>gradle:</b> 👷 resolve Maven Central artifacts through Google&#x27;s mirror</summary>
+
+  > Maven Central rate-limits shared CI egress IPs, so the Android and web builds
+  > failed with HTTP 429 on the plugin classpath (org.ow2.asm:asm). Google's mirror
+  > comes first; Maven Central stays as the fallback.
+
+  </details>
+
+### Other changes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/607138f3064a106f933a73604b87d93581b91ad5"><code>607138f</code></a> <b>deps:</b> 🔧 update detekt and detektComposeRules versions</summary>
+
+  > - Upgraded detekt to version 2.0.0-alpha.8
+  > - Upgraded detektComposeRules to version 0.7.0
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/4f003a8a9febd6e32c8ccb76b2c2e34f050882b4"><code>4f003a8</code></a> <b>detekt:</b> 🚨 ignore Kotlin 2.5&#x27;s CAN_BE_VAL false positives</summary>
+
+  > The compiler reports it for vars reassigned in place or written from lambdas; the IDE inspection still flags the real ones.
+
+  </details>
+
+### 🔀 Pull Requests
+
+- [`8c80b38`](https://github.com/gamerlogue/app/commit/8c80b38b0a37b53776cb1eeb3af883bd5a004424) Merge pull request #39 from gamerlogue/release/next
+
 <a name="0.10.0"></a>
 ## [0.10.0](https://github.com/gamerlogue/app/compare/0.9.0...0.10.0)
 
