@@ -138,3 +138,10 @@ Compose:
       - 'LocalNavigationState'
       - 'LocalSharedTransitionScope'
       - 'LocalAppSnackbar'
+compiler:
+  CompilerDiagnostics:
+    ignoreDiagnostic:
+      - 'REDUNDANT_VISIBILITY_MODIFIER'
+      # Kotlin 2.5.0 reports it for vars that are reassigned (SyncQueueTest) or written from lambdas;
+      # the IDE inspection still flags real ones. Re-enable once the compiler stops misreporting.
+      - 'CAN_BE_VAL'
