@@ -552,6 +552,12 @@ object SyncScripts {
         function __glSleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
         async function __glFetchDoc(path) {
             let r = await fetch(path, { credentials: 'include' });
+            // A site behind Cloudflare answers 403 to the first fetches after a navigation, until the clearance
+            // the page load is still obtaining lands (Stash). Give it a moment rather than failing the read.
+            for (let i = 0; i < 3 && r.status === 403; i++) {
+                await __glSleep(2000);
+                r = await fetch(path, { credentials: 'include' });
+            }
             if (!r.ok) { let e = new Error('HTTP ' + r.status + ' ' + path); e.status = r.status; throw e; }
             let doc = new DOMParser().parseFromString(await r.text(), 'text/html');
             // An anti-bot challenge (Anubis) answers 200 with a page of its own: a failure, never an empty page.
