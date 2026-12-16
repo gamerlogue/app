@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
@@ -36,7 +34,6 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -77,10 +74,10 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Rep
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SendW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.VisibilityOffW500Rounded
 import it.maicol07.gamerlogue.data.CommentSchema
+import it.maicol07.gamerlogue.ui.components.ConfirmDialog
 import it.maicol07.gamerlogue.ui.components.GroupedMenu
 import it.maicol07.gamerlogue.ui.components.RichTextFormatToolbar
 import it.maicol07.gamerlogue.ui.theme.Dimens
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val ComposerMaxLines = 6
@@ -144,9 +141,11 @@ fun CommentComposer(state: CommentsViewModel.UiState, viewModel: CommentsViewMod
     }
     if (confirmEdit) {
         ConfirmDialog(
+            icon = Icons.EditW500Rounded,
             title = Res.string.comments__edit_confirm_title,
             message = Res.string.comments__edit_confirm_message,
-            confirm = Res.string.comments__save,
+            confirmLabel = Res.string.comments__save,
+            destructive = false,
             onConfirm = send,
             onDismiss = { confirmEdit = false },
         )
@@ -267,34 +266,6 @@ private fun ComposerMenu(draft: ComposerDraft) = Box {
         )
     }
 }
-
-/** A yes/no question before an action that changes or removes something for everyone. */
-@Composable
-internal fun ConfirmDialog(
-    title: StringResource,
-    message: StringResource,
-    confirm: StringResource,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) = AlertDialog(
-    onDismissRequest = onDismiss,
-    title = { Text(stringResource(title)) },
-    text = { Text(stringResource(message)) },
-    confirmButton = {
-        TextButton(
-            onClick = {
-                onDismiss()
-                onConfirm()
-            },
-            shapes = ButtonDefaults.shapes(),
-        ) { Text(stringResource(confirm)) }
-    },
-    dismissButton = {
-        TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
-            Text(stringResource(Res.string.common_cancel))
-        }
-    },
-)
 
 @Composable
 private fun ComposerChip(label: String, icon: ImageVector, onCancel: () -> Unit) = InputChip(

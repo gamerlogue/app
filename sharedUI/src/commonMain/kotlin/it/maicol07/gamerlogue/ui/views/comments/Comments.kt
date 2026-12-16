@@ -63,6 +63,7 @@ import it.maicol07.gamerlogue.core.PagedState
 import it.maicol07.gamerlogue.data.Comment
 import it.maicol07.gamerlogue.data.InteractionTarget
 import it.maicol07.gamerlogue.extensions.displayTimestamp
+import it.maicol07.gamerlogue.ui.components.ConfirmDialog
 import it.maicol07.gamerlogue.ui.components.layout.loadingItem
 import it.maicol07.gamerlogue.ui.components.social.MarkdownText
 import it.maicol07.gamerlogue.ui.components.social.ReportDialog
@@ -233,9 +234,11 @@ private fun CommentActions(comment: Comment, context: CommentsContext, onReport:
     if (!isMine) CommentAction(Icons.FlagW500Rounded, Res.string.profile__report, loading = false, onClick = onReport)
     if (confirmDelete) {
         ConfirmDialog(
+            icon = Icons.DeleteW500Rounded,
             title = Res.string.comments__delete_confirm_title,
             message = Res.string.comments__delete_confirm_message,
-            confirm = Res.string.comments__delete,
+            confirmLabel = Res.string.comments__delete,
+            destructive = true,
             onConfirm = { context.viewModel.delete(comment) },
             onDismiss = { confirmDelete = false },
         )
