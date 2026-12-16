@@ -134,33 +134,33 @@ private val ActionGap = 2.dp
 fun LinkedServicesView() {
     val navigationState = LocalNavigationState.current
     ScreenScaffold(title = Res.string.settings__linked_services) {
-        LinkedServicesContent(
-            navigateToSync = { service, action ->
-                navigationState.backStack.add(RootNavTree.ServiceSync(service, action))
-            },
-            navigateToHistory = { navigationState.backStack.add(RootNavTree.SyncHistory) },
-        )
+        if (isServiceSyncSupported) {
+            LinkedServicesContent(
+                viewModel = koinViewModel(),
+                navigateToSync = { service, action ->
+                    navigationState.backStack.add(RootNavTree.ServiceSync(service, action))
+                },
+                navigateToHistory = { navigationState.backStack.add(RootNavTree.SyncHistory) },
+            )
+        } else {
+            Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                Text(
+                    stringResource(Res.string.settings__service_web_unsupported),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun LinkedServicesContent(
+internal fun LinkedServicesContent(
+    viewModel: LinkedServicesViewModel,
     navigateToSync: (ExternalService, ServiceSyncAction) -> Unit,
     navigateToHistory: () -> Unit,
 ) {
-    if (!isServiceSyncSupported) {
-        Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-            Text(
-                stringResource(Res.string.settings__service_web_unsupported),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        return
-    }
-
-    val viewModel = koinViewModel<LinkedServicesViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
 
