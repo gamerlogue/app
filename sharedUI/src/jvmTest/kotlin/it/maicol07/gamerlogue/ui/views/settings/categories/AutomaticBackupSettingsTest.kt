@@ -14,11 +14,11 @@ import gamerlogue.sharedui.generated.resources.backup__folder
 import gamerlogue.sharedui.generated.resources.backup__folder_forget
 import gamerlogue.sharedui.generated.resources.backup__folder_none
 import gamerlogue.sharedui.generated.resources.backup__interval
-import gamerlogue.sharedui.generated.resources.backup__interval_daily
 import gamerlogue.sharedui.generated.resources.backup__interval_weekly
 import gamerlogue.sharedui.generated.resources.backup__last_error
 import gamerlogue.sharedui.generated.resources.backup__last_never
 import gamerlogue.sharedui.generated.resources.backup__now
+import gamerlogue.sharedui.generated.resources.common_cancel
 import gamerlogue.sharedui.generated.resources.common_clear
 import gamerlogue.sharedui.generated.resources.common_select
 import io.kotest.core.spec.style.StringSpec
@@ -93,16 +93,17 @@ class AutomaticBackupSettingsTest : StringSpec({
         }
     }
 
-    "clearing the interval dialog keeps the interval as it was" {
+    "an interval cannot be cleared, and cancelling keeps it as it was" {
         runComposeUiTest {
             val events = mutableListOf<String>()
             setContent { Settings(folderName = "Backups", intervalHours = 24, onEvent = { events += it }) }
 
             onNodeWithText(string(Res.string.backup__interval)).performClick()
-            onNodeWithText(string(Res.string.common_clear)).performClick()
+            onNodeWithText(string(Res.string.common_clear)).assertDoesNotExist()
+            onNodeWithText(string(Res.string.common_cancel)).performClick()
 
             events shouldBe emptyList()
-            onNodeWithText(string(Res.string.backup__interval_daily)).assertExists()
+            onNodeWithText(string(Res.string.common_select)).assertDoesNotExist()
         }
     }
 })

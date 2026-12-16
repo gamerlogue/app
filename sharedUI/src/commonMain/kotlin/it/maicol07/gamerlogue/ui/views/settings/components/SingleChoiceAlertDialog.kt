@@ -24,13 +24,19 @@ import gamerlogue.sharedui.generated.resources.common_clear
 import gamerlogue.sharedui.generated.resources.common_select
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * Picks one of [items], confirmed with Select. Closing the dialog, by Cancel or outside it, picks
+ * nothing; [onClear], when given, adds a Clear button that unsets the choice.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun <T> SingleChoiceAlertDialog(
+internal fun <T : Any> SingleChoiceAlertDialog(
     dialogTitle: String,
     selectedItem: T?,
-    onItemSelect: (T?) -> Unit,
     items: List<T>,
+    onItemSelect: (T) -> Unit,
+    onClear: (() -> Unit)?,
+    onDismiss: () -> Unit,
     itemTitle: @Composable (T) -> String,
     itemIcon: (@Composable (T) -> Unit)? = null,
     itemDescription: (T) -> String = { "" },
@@ -38,7 +44,7 @@ internal fun <T> SingleChoiceAlertDialog(
     var userSelectedItem by remember { mutableStateOf(selectedItem) }
 
     AlertDialog(
-        onDismissRequest = { onItemSelect(selectedItem) },
+        onDismissRequest = onDismiss,
         title = { Text(text = dialogTitle) },
         text = {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
@@ -57,34 +63,32 @@ internal fun <T> SingleChoiceAlertDialog(
                 }
             }
         },
-        confirmButton = if (userSelectedItem == null) {
-            {
-                TextButton(
-                    shapes = ButtonDefaults.shapes(),
-                    onClick = { onItemSelect(null) }
-                ) {
+        confirmButton = {
+            val picked = userSelectedItem
+            if (picked == null) {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) {
                     Text(text = stringResource(Res.string.common_cancel))
                 }
-            }
-        } else {
-            {
-                TextButton(
-                    shapes = ButtonDefaults.shapes(),
-                    onClick = { onItemSelect(userSelectedItem) }
-                ) {
+            } else {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = { onItemSelect(picked) }) {
                     Text(text = stringResource(Res.string.common_select))
                 }
             }
         },
-        dismissButton = if (userSelectedItem == null) {
-            null
-        } else {
-            {
-                TextButton(
-                    shapes = ButtonDefaults.shapes(),
-                    onClick = { onItemSelect(null) }
-                ) {
-                    Text(text = stringResource(Res.string.common_clear))
+        dismissButton = when {
+            userSelectedItem == null -> null
+            onClear == null -> {
+                {
+                    TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) {
+                        Text(text = stringResource(Res.string.common_cancel))
+                    }
+                }
+            }
+            else -> {
+                {
+                    TextButton(shapes = ButtonDefaults.shapes(), onClick = onClear) {
+                        Text(text = stringResource(Res.string.common_clear))
+                    }
                 }
             }
         },

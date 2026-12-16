@@ -145,11 +145,13 @@ internal fun AutomaticBackupSettings(
             dialogTitle = stringResource(Res.string.backup__interval),
             items = BackupIntervals,
             selectedItem = intervalHours,
-            // Null is the dialog's way of closing without a pick, which leaves the interval as it was.
             onItemSelect = { hours ->
-                if (hours != null) onIntervalSelect(hours)
+                onIntervalSelect(hours)
                 intervalDialogOpen = false
             },
+            // An interval is always set: there is nothing to clear.
+            onClear = null,
+            onDismiss = { intervalDialogOpen = false },
             itemTitle = { stringResource(it.intervalLabel) },
         )
     }

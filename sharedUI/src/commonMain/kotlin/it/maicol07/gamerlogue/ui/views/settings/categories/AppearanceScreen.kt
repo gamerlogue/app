@@ -234,6 +234,12 @@ private fun LanguageSection(selectedLanguage: String?, onLanguageSelect: (Locale
                 onLanguageSelect(it)
                 languageDialogOpen = false
             },
+            // No language follows the system's.
+            onClear = {
+                onLanguageSelect(null)
+                languageDialogOpen = false
+            },
+            onDismiss = { languageDialogOpen = false },
             itemIcon = { locale ->
                 locale.getFlag()?.let {
                     Image(
