@@ -95,7 +95,8 @@ class SyncRunner(
                     .associate { it.gameId to SyncedReview(uids.getValue(it.gameId), it.local, null) },
             )
         }
-        val pushed = connector.reviewWrite?.let { session.writeBatches(outgoing, it, record) }
+        val fresh = pushes.filter { it.remote.isEmpty }.mapTo(mutableSetOf()) { it.gameId }
+        val pushed = connector.reviewWrite?.let { writeReviews(connector, session, it, outgoing, fresh, record) }
             ?: connector.reviewApiWrite?.takeIf { outgoing.isNotEmpty() }
                 ?.let { write -> session.read(write(outgoing), SyncPhase.WRITING).also { record(outgoing, it) }.size }
             ?: 0
@@ -111,6 +112,23 @@ class SyncRunner(
             sent = outgoing.filterNot { it.name in left }.map { syncGame(it.gameId, games, null, it.name) },
             toConfirm = unsure.map { it.pending() },
         )
+    }
+
+    /**
+     * Writes [outgoing] with [write]; the games with no review on the service yet ([fresh]) go through
+     * [ServiceConnector.reviewCreate] instead, where it has one. Returns how many were written.
+     */
+    private suspend fun writeReviews(
+        connector: ServiceConnector,
+        session: WebSession,
+        write: (List<ReviewChange>) -> WebStep,
+        outgoing: List<ReviewChange>,
+        fresh: Set<Int>,
+        record: suspend (List<ReviewChange>, List<ExternalGameRef>) -> Unit,
+    ): Int {
+        val create = connector.reviewCreate ?: return session.writeBatches(outgoing, write, record)
+        val (created, updated) = outgoing.partition { it.gameId in fresh }
+        return session.writeBatches(created, create, record) + session.writeBatches(updated, write, record)
     }
 
     /** Two-way wishlist sync: pulls the store wishlist, then pushes the backlog games missing from it. */

@@ -18,7 +18,8 @@ import it.maicol07.gamerlogue.services.webRefs
  * Owned games: the community games page server-renders its react-query state (`#valve-ssr-data`), whose
  * `OwnedGames` query carries appid, name and playtime. Wishlist read: appids from the store's
  * `dynamicstore/userdata`, names from the token-less `IStoreBrowseService/GetItems`; wishlist writes use
- * the store endpoint directly. Since 2026-12 Steam hands web pages no WebAPI token, see [TOKEN_PREAMBLE].
+ * the store endpoint directly. Reviews: read from the community's list, updated there, created on the store
+ * ([reviewCreate]). Since 2026-12 Steam hands web pages no WebAPI token, so none of this uses the WebAPI's own calls.
  */
 class SteamConnector : ServiceConnector(
     service = ExternalService.STEAM,
@@ -62,6 +63,7 @@ class SteamConnector : ServiceConnector(
                 COMMUNITY_GAMES,
                 SyncScripts.wrap(
                     """
+        $REVIEWS_READ
         console.log('[GL] steam readOwned at ' + location.href);
         // The games page server-renders its react-query state: the OwnedGames query holds appid, name and playtime.
         // Hydration drops the tag from the live DOM, so read it from a fresh copy of the page.
@@ -84,6 +86,12 @@ class SteamConnector : ServiceConnector(
         out = games.map(g => Object.assign({ uid: String(g.appid), name: g.name || '' },
             g.playtime_forever > 0 ? { playedMinutes: g.playtime_forever } : {}));
         console.log('[GL] steam games=' + out.length);
+        // The user's reviews, best effort: a failure leaves the library read whole. Only the text: a thumb isn't a score.
+        try {
+            let reviews = await __steamReviews();
+            out.forEach(function(ref) { let r = reviews[ref.uid]; if (r && r.text) ref.review = r.text; });
+            console.log('[GL] steam reviews=' + Object.keys(reviews).length);
+        } catch (e) { console.log('[GL] steam reviews err ' + e); }
                     """.trimIndent()
                 )
             )
@@ -129,62 +137,48 @@ class SteamConnector : ServiceConnector(
     // No score, only a thumbs up or down: the sync sends it as `ReviewChange.recommended`, from the user's threshold.
     override val reviewRatingStep: Int? = null
 
-    // The store's own calls: an existing review (found by GetIndividualRecommendations, like the read) is updated with
-    // `userreviews/update/{id}`, keeping its visibility; a new one is posted with `friends/recommendgame`, public as
-    // the store's form makes it. A review needs a text and a thumb. Steam answers `success: 84` when writes come too
-    // fast: wait and try once more.
+    // An existing review is updated on the community, where the read found its id: `userreviews/update/{id}` with only
+    // the text and the thumb keeps its visibility and language. The store can't update one, so new reviews go through
+    // [reviewCreate]. Neither origin can call the other's endpoints.
     override val reviewWrite: (List<ReviewChange>) -> WebStep = { changes ->
+        WebStep(
+            COMMUNITY_REVIEWS,
+            SyncScripts.wrap(
+                """
+                $REVIEWS_READ
+                $REVIEWS_WRITE
+                let mine = await __steamReviews();
+                out = await __steamWriteAll(${changes.reviewsJson()}, async function(c, ping) {
+                    let rec = mine[c.uid];
+                    let up = c.recommended !== null && c.recommended !== undefined ? c.recommended : rec && rec.up;
+                    if (!rec || up === undefined) return false;
+                    return __steamSend('/userreviews/update/' + rec.id,
+                        { review_text: __steamBbcode(c.text), voted_up: String(up), sessionid: window.g_sessionID || '' }, ping);
+                });
+                """.trimIndent()
+            ),
+        )
+    }
+
+    // A new review is posted with the store's own `friends/recommendgame`, public as its form makes it, in the language
+    // the game page's form sets for the account. It needs a thumb.
+    override val reviewCreate: (List<ReviewChange>) -> WebStep = { changes ->
         WebStep(
             HOME,
             SyncScripts.wrap(
                 """
-                $TOKEN_PREAMBLE
-                const changes = ${changes.reviewsJson()};
-                if (!token || !steamid) throw new Error('Steam session is missing');
-                let input = { requests: changes.map(function(c) { return { steamid: steamid, appid: Number(c.uid) }; }) };
-                let mine = {};
-                let rr = await fetch('https://api.steampowered.com/IUserReviewsService/GetIndividualRecommendations/v1/'
-                    + '?access_token=' + encodeURIComponent(token)
-                    + '&input_json=' + encodeURIComponent(JSON.stringify(input)), { credentials: 'omit' });
-                (((rr.ok ? await rr.json() : {}).response || {}).recommendations || [])
-                    .forEach(function(rec) { mine[String(rec.appid)] = rec; });
-                let language = window.g_strLanguage || 'english';
-                async function send(url, body) {
-                    for (let attempt = 0; attempt < 2; attempt++) {
-                        let r = await fetch(url, { method: 'POST', credentials: 'include', body: new URLSearchParams(body) });
-                        let j = r.ok ? await r.json().catch(function() { return {}; }) : {};
-                        if (j.success !== 84) return j.success === 1 || j.success === true;
-                        // Pinged meanwhile, or the step's idle timeout would end it.
-                        for (let s = 0; s < 12; s++) { __glProgress(done, changes.length); await __glSleep(5000); }
-                    }
-                    return false;
-                }
-                out = [];
-                let done = 0;
-                for (const [n, c] of changes.entries()) {
-                    if (__glCancelled()) break;
-                    done = n;
-                    __glProgress(n, changes.length);
-                    let rec = mine[c.uid];
-                    let up = c.recommended !== null && c.recommended !== undefined ? c.recommended : rec && rec.voted_up;
-                    if (!c.text || up === undefined) { __glSkip(c.name, 'REJECTED'); continue; }
-                    // Steam formats with BBCode: bold and italics carried over.
-                    let text = c.text.replace(/\*\*([^*]+)\*\*/g, '[b]${'$'}1[/b]').replace(/\*([^*]+)\*/g, '[i]${'$'}1[/i]');
-                    let ok = rec
-                        ? await send('/userreviews/update/' + rec.recommendationid, {
-                            review_text: text, voted_up: String(up), is_public: String(rec.is_public),
-                            language: rec.language || language, received_compensation: rec.received_compensation ? '1' : '0',
-                            comments_disabled: String(!!rec.comments_disabled), sessionid: window.g_sessionID || '',
-                        })
-                        : await send('/friends/recommendgame', {
-                            appid: c.uid, steamworksappid: c.uid, comment: text, rated_up: String(up), is_public: 'true',
-                            language: language, received_compensation: '0', disable_comments: '0',
-                            sessionid: window.g_sessionID || '',
-                        });
-                    if (ok) out.push({ uid: c.uid, name: c.name, gameId: c.gameId });
-                    else __glSkip(c.name, 'REJECTED');
-                    await __glSleep(2000);
-                }
+                $REVIEWS_WRITE
+                out = await __steamWriteAll(${changes.reviewsJson()}, async function(c, ping) {
+                    if (c.recommended === null || c.recommended === undefined) return false;
+                    let page = new DOMParser().parseFromString(
+                        await (await fetch('/app/' + c.uid + '/', { credentials: 'include' })).text(), 'text/html');
+                    let language = (page.getElementById('ReviewLanguage') || {}).value || 'english';
+                    return __steamSend('/friends/recommendgame', {
+                        appid: c.uid, steamworksappid: c.uid, comment: __steamBbcode(c.text), rated_up: String(c.recommended),
+                        is_public: 'true', language: language, received_compensation: '0', disable_comments: '0',
+                        sessionid: window.g_sessionID || '',
+                    }, ping);
+                });
                 """.trimIndent()
             ),
         )
@@ -227,24 +221,81 @@ class SteamConnector : ServiceConnector(
     private companion object {
         const val HOME = "https://store.steampowered.com/"
         const val COMMUNITY_GAMES = "https://steamcommunity.com/my/games/?tab=all"
+        const val COMMUNITY_REVIEWS = "https://steamcommunity.com/my/recommended/"
 
-        // For the review write: decodes the store WebAPI token (from the site's own pointssummary
-        // endpoint) and the steamid from that token's JWT `sub` claim. Leaves `token` and `steamid` in
-        // scope for the caller. ponytail: since 2026-12 the endpoint serves the points history page and
-        // no store or community page carries a WebAPI token, so this always comes back empty and the
-        // review write fails loudly; reading reviews was dropped from readOwned for the same reason.
-        val TOKEN_PREAMBLE = """
-            function __b64(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return atob(s); }
-            let token = '';
-            try {
-                let cr = await fetch('/pointssummary/ajaxgetasyncconfig', { credentials: 'include' });
-                let cj = await cr.json();
-                token = (cj && cj.data && cj.data.webapi_token) || '';
-            } catch (e) { console.log('[GL] token err ' + e); }
-            console.log('[GL] token=' + (token ? 'ok' : 'empty'));
-            let steamid = '';
-            try { steamid = JSON.parse(__b64(token.split('.')[1])).sub || ''; } catch (e) {}
-            console.log('[GL] steamid=' + steamid);
+        // Defines `__steamReviews()`, run on a community page: the user's reviews by appid, from the community's paged
+        // list, each with its id (the list's per-review controls carry it), thumb and text. Bold and italics come back
+        // as Markdown, the reverse of the write. A text the list hides after Steam's automated check is read from the
+        // review's own page.
+        val REVIEWS_READ = """
+            function __steamMarkdown(el) {
+                if (!el) return '';
+                el.querySelectorAll('br').forEach(function(b) { b.replaceWith('\n'); });
+                el.querySelectorAll('b').forEach(function(b) { b.replaceWith('**' + b.textContent + '**'); });
+                el.querySelectorAll('i').forEach(function(i) { i.replaceWith('*' + i.textContent + '*'); });
+                return el.textContent.trim();
+            }
+            async function __steamDoc(url) {
+                return new DOMParser().parseFromString(await (await fetch(url, { credentials: 'include' })).text(), 'text/html');
+            }
+            async function __steamReviews() {
+                let all = {};
+                // A page past the last lists nothing new.
+                for (let p = 1; p <= 100; p++) {
+                    let found = 0;
+                    for (const box of (await __steamDoc('$COMMUNITY_REVIEWS?p=' + p)).querySelectorAll('.review_box')) {
+                        let link = box.querySelector('.thumb a');
+                        let appid = link && (link.href.match(/recommended\/(\d+)/) || [])[1];
+                        let vis = box.querySelector('input[id^="ReviewVisibility"]');
+                        if (!appid || !vis || all[appid]) continue;
+                        let content = box.querySelector('.content');
+                        if (content && content.classList.contains('failed_content_check')) {
+                            content = (await __steamDoc(link.href)).getElementById('ReviewText');
+                        }
+                        all[appid] = {
+                            id: vis.id.replace('ReviewVisibility', ''),
+                            up: !!box.querySelector('.thumb img[src*="thumbsUp"]'),
+                            text: __steamMarkdown(content),
+                        };
+                        found++;
+                    }
+                    if (!found) break;
+                }
+                return all;
+            }
+        """.trimIndent()
+
+        // Defines `__steamWriteAll(changes, write)`: writes each change that has a text with `write(change, ping)` (true:
+        // written), spaced out, and delivers the written refs. `__steamSend` posts a form and tells whether Steam took it;
+        // it answers `success: 84` when writes come too fast, so it waits (pinging, or the step's idle timeout would end
+        // it) and tries once more. Steam formats with BBCode: bold and italics carried over.
+        val REVIEWS_WRITE = """
+            function __steamBbcode(t) {
+                return t.replace(/\*\*([^*]+)\*\*/g, '[b]${'$'}1[/b]').replace(/\*([^*]+)\*/g, '[i]${'$'}1[/i]');
+            }
+            async function __steamSend(url, body, ping) {
+                for (let attempt = 0; attempt < 2; attempt++) {
+                    let r = await fetch(url, { method: 'POST', credentials: 'include', body: new URLSearchParams(body) });
+                    let j = r.ok ? await r.json().catch(function() { return {}; }) : {};
+                    if (j.success !== 84) return j.success === 1 || j.success === true;
+                    for (let s = 0; s < 12; s++) { ping(); await __glSleep(5000); }
+                }
+                return false;
+            }
+            // An index loop: the community's review pages load Prototype.js, whose `Array.prototype.entries` is no iterator.
+            async function __steamWriteAll(changes, write) {
+                let written = [];
+                for (let n = 0; n < changes.length; n++) {
+                    let c = changes[n];
+                    if (__glCancelled()) break;
+                    let ping = function() { __glProgress(n, changes.length); };
+                    ping();
+                    if (c.text && await write(c, ping)) written.push({ uid: c.uid, name: c.name, gameId: c.gameId });
+                    else __glSkip(c.name, 'REJECTED');
+                    await __glSleep(2000);
+                }
+                return written;
+            }
         """.trimIndent()
     }
 }

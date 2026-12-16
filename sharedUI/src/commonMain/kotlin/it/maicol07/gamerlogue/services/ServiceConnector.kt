@@ -311,6 +311,13 @@ abstract class ServiceConnector(
         @Suppress("SameReturnValue")
         get() = null
 
+    /** For a service that posts new reviews somewhere other than where it updates them (Steam: the store creates, the
+     *  community updates): writes the reviews of games without one there, so [reviewWrite] only updates. Null when
+     *  [reviewWrite] does both. */
+    open val reviewCreate: ((List<ReviewChange>) -> WebStep)?
+        @Suppress("SameReturnValue")
+        get() = null
+
     /** For a service written through its API rather than the WebView: writes the [ReviewChange]s from Kotlin with the
      *  credential its read grabs, delivering a ref per game written; null when [reviewWrite] does it, or nothing. */
     open val reviewApiWrite: ((List<ReviewChange>) -> DataSource<List<ExternalGameRef>>)?
