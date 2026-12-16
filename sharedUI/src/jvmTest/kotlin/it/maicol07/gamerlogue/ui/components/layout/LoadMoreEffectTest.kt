@@ -17,8 +17,6 @@ import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import java.util.concurrent.atomic.AtomicInteger
 
-// The effect also fires once on the very first frame, before the list has any layout (0 items counts as
-// "near the end"), so each test measures the calls made after that frame.
 @OptIn(ExperimentalTestApi::class)
 class LoadMoreEffectTest : StringSpec({
     "a long list asks for more only once scrolled near its end" {
@@ -26,15 +24,14 @@ class LoadMoreEffectTest : StringSpec({
             val state = LazyListState()
             val loads = AtomicInteger()
             setContent { Items(state, count = 100) { loads.incrementAndGet() } }
-            val laidOut = loads.get()
 
             onNode(hasScrollAction()).performScrollToIndex(50)
             waitForIdle()
-            loads.get() shouldBe laidOut
+            loads.get() shouldBe 0
 
             onNode(hasScrollAction()).performScrollToIndex(97)
             waitForIdle()
-            loads.get() shouldBe laidOut + 1
+            loads.get() shouldBe 1
         }
     }
 
@@ -44,12 +41,12 @@ class LoadMoreEffectTest : StringSpec({
             val count = mutableIntStateOf(3)
             val loads = AtomicInteger()
             setContent { Items(state, count = count.intValue) { loads.incrementAndGet() } }
-            val laidOut = loads.get()
+            loads.get() shouldBe 1
 
             count.intValue = 6
             waitForIdle()
 
-            loads.get() shouldBe laidOut + 1
+            loads.get() shouldBe 2
         }
     }
 
@@ -62,12 +59,20 @@ class LoadMoreEffectTest : StringSpec({
                 unrelated.intValue
                 Items(state, count = 3) { loads.incrementAndGet() }
             }
-            val laidOut = loads.get()
 
             unrelated.intValue = 1
             waitForIdle()
 
-            loads.get() shouldBe laidOut
+            loads.get() shouldBe 1
+        }
+    }
+
+    "an empty list leaves the first page to the screen" {
+        runComposeUiTest {
+            val loads = AtomicInteger()
+            setContent { Items(LazyListState(), count = 0) { loads.incrementAndGet() } }
+
+            loads.get() shouldBe 0
         }
     }
 })

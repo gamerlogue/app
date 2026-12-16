@@ -23,7 +23,8 @@ private const val LoadMoreThreshold = 5
 /**
  * Calls [onLoadMore] whenever the list is scrolled within a few items of its end, and again each
  * time the item count changes while it stays there: a first page shorter than the screen would
- * otherwise never ask for the second. The loader decides whether there is anything left to load.
+ * otherwise never ask for the second. An empty list asks for nothing: the first page is the screen's
+ * to load. The loader decides whether there is anything left to load.
  */
 @Composable
 fun LoadMoreEffect(listState: LazyListState, onLoadMore: () -> Unit) {
@@ -32,7 +33,8 @@ fun LoadMoreEffect(listState: LazyListState, onLoadMore: () -> Unit) {
         snapshotFlow {
             val layout = listState.layoutInfo
             val lastVisible = layout.visibleItemsInfo.lastOrNull()?.index ?: 0
-            (lastVisible >= layout.totalItemsCount - LoadMoreThreshold) to layout.totalItemsCount
+            val nearEnd = layout.totalItemsCount > 0 && lastVisible >= layout.totalItemsCount - LoadMoreThreshold
+            nearEnd to layout.totalItemsCount
         }
             .distinctUntilChanged()
             .filter { (nearEnd, _) -> nearEnd }
