@@ -2,7 +2,6 @@ package it.maicol07.gamerlogue.di
 
 import com.russhwolf.settings.ExperimentalSettingsApi
 import com.russhwolf.settings.ObservableSettings
-import com.russhwolf.settings.Settings
 import com.russhwolf.settings.observable.makeObservable
 import it.maicol07.gamerlogue.services.EpicApi
 import it.maicol07.gamerlogue.services.ExternalService
@@ -37,7 +36,7 @@ import org.koin.core.annotation.Single
 object AppModule {
     @OptIn(ExperimentalSettingsApi::class)
     @Single
-    fun provideSettings(): ObservableSettings = Settings().makeObservable()
+    fun provideSettings(): ObservableSettings = platformSettings().makeObservable()
 
     /**
      * Every connector, keyed by the service it declares. Built with `associateBy` rather than a

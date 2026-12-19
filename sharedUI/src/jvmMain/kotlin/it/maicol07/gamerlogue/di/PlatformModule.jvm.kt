@@ -1,5 +1,7 @@
 package it.maicol07.gamerlogue.di
 
+import com.russhwolf.settings.PreferencesSettings
+import com.russhwolf.settings.Settings
 import io.ktor.client.HttpClient
 import it.maicol07.gamerlogue.auth.AuthTokenProvider
 import it.maicol07.gamerlogue.auth.AuthenticationHandler
@@ -21,6 +23,7 @@ import it.maicol07.gamerlogue.services.backup.AppLoopBackupScheduler
 import it.maicol07.gamerlogue.services.backup.BackupScheduler
 import it.maicol07.gamerlogue.services.backup.BackupSecrets
 import it.maicol07.gamerlogue.services.backup.JvmBackupSecrets
+import it.maicol07.gamerlogue.services.isDevBuild
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -30,6 +33,12 @@ import org.koin.core.annotation.Module
 import org.koin.core.annotation.Single
 import org.koin.core.qualifier.named
 import org.koin.core.scope.Scope
+import java.util.prefs.Preferences
+
+// The installed app keeps the preferences root the no-arg Settings() has always used; the dev build gets its own node.
+internal actual fun platformSettings(): Settings = PreferencesSettings(
+    if (isDevBuild) Preferences.userRoot().node("it/maicol07/gamerlogue/dev/settings") else Preferences.userRoot(),
+)
 
 @Module
 @Configuration

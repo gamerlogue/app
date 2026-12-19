@@ -4,9 +4,11 @@ import co.touchlab.kermit.Logger
 import com.github.javakeyring.BackendNotSupportedException
 import com.github.javakeyring.Keyring
 import com.github.javakeyring.PasswordAccessException
+import dev.nucleusframework.core.runtime.NucleusApp
 import java.util.prefs.Preferences
 
-private const val KEYRING_DOMAIN = "it.maicol07.gamerlogue"
+// The app id, so the dev build (`.dev`) keeps its own session.
+private val KEYRING_DOMAIN = NucleusApp.appId
 private const val ACCESS_TOKEN_ACCOUNT = "auth_token"
 private const val REFRESH_TOKEN_ACCOUNT = "auth_refresh_token"
 private const val LEGACY_TOKEN_KEY = "auth_token"
@@ -27,7 +29,8 @@ private const val REFRESH_EXPIRES_AT_KEY = "auth_refresh_expires_at_epoch_millis
  * [Preferences] as a fallback: silently downgrading to plaintext would defeat the point.
  */
 class JvmAuthTokenProvider : AuthTokenProvider() {
-    private val prefs: Preferences = Preferences.userNodeForPackage(JvmAuthTokenProvider::class.java)
+    // `/it/maicol07/gamerlogue/auth`, this package's node, for the installed app; under `…/dev` for the dev build.
+    private val prefs: Preferences = Preferences.userRoot().node(NucleusApp.appId.replace('.', '/') + "/auth")
 
     /** Null when the platform has no usable credential store; every access degrades to in-memory. */
     private val keyring: Keyring? = try {

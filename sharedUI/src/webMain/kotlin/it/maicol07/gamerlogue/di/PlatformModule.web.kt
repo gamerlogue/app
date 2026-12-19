@@ -1,6 +1,7 @@
 package it.maicol07.gamerlogue.di
 
 import androidx.navigation3.runtime.NavKey
+import com.russhwolf.settings.Settings
 import io.ktor.client.HttpClient
 import it.maicol07.gamerlogue.auth.AuthTokenProvider
 import it.maicol07.gamerlogue.auth.AuthenticationHandler
@@ -28,6 +29,8 @@ import org.koin.core.annotation.Module
 import org.koin.core.annotation.Single
 import org.koin.core.qualifier.named
 import org.koin.core.scope.Scope
+
+internal actual fun platformSettings(): Settings = Settings()
 
 @Module
 @Configuration

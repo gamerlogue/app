@@ -119,4 +119,7 @@ nucleus.application {
 // JavaExec task, which needs the same flag.
 tasks.withType<JavaExec>().configureEach {
     jvmArgs("--enable-native-access=ALL-UNNAMED")
+    // Runs from Gradle are the dev build: their own app id gives them their own WebView2 profile and single-instance
+    // lock, and sharedUI's isDevBuild keeps their settings, keyring entries and data folder apart from the installed app.
+    systemProperty("nucleus.app.id", "$appPackageName.dev")
 }

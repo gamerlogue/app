@@ -4,10 +4,12 @@ import co.touchlab.kermit.Logger
 import com.github.javakeyring.BackendNotSupportedException
 import com.github.javakeyring.Keyring
 import com.github.javakeyring.PasswordAccessException
+import dev.nucleusframework.core.runtime.NucleusApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private const val KEYRING_DOMAIN = "it.maicol07.gamerlogue"
+// The app id, so the dev build (`.dev`) keeps its own password.
+private val KEYRING_DOMAIN = NucleusApp.appId
 private const val ACCOUNT = "backup_password"
 
 /**
