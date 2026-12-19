@@ -261,6 +261,7 @@
     <string name="library__completion_main_plus_sides">Main + Sides</string>
     <string name="library__completion_100">100%</string>
     <string name="library__owned">Owned</string>
+    <string name="library__owned_on">Owned on</string>
     <string name="library__edition">Edition</string>
     <string name="library__select_edition">Select edition</string>
     <string name="library__no_edition">No specific edition</string>

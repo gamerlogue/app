@@ -32,6 +32,7 @@ import gamerlogue.sharedui.generated.resources.gamelist__remove_filter
 import gamerlogue.sharedui.generated.resources.gamelist__reset
 import gamerlogue.sharedui.generated.resources.gamelist__user_rating
 import gamerlogue.sharedui.generated.resources.library__end_date
+import gamerlogue.sharedui.generated.resources.library__owned_on
 import gamerlogue.sharedui.generated.resources.library__played_time
 import gamerlogue.sharedui.generated.resources.library__start_date
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
@@ -40,6 +41,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Ref
 import it.maicol07.gamerlogue.extensions.igdb.localizedName
 import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.theme.Dimens
+import it.maicol07.gamerlogue.ui.views.settings.categories.labelRes
 import org.jetbrains.compose.resources.stringResource
 
 private val ChipGap = 8.dp
@@ -134,6 +136,9 @@ private fun libraryChips(filter: GameListFilterState): List<ActiveFilterChip> = 
         }.takeIf { sortField != default.sortField || sortDirection != default.sortDirection },
         completionStatus?.let { chip("completion", stringResource(it.displayName)) { copy(completionStatus = null) } },
         owned?.let { chip("owned", stringResource(it.ownedLabel)) { copy(owned = null) } },
+        ownedOn?.let {
+            chip("owned_on", "${stringResource(Res.string.library__owned_on)} ${stringResource(it.labelRes())}") { copy(ownedOn = null) }
+        },
         chip(
             "rating",
             "${stringResource(Res.string.gamelist__my_rating)} ${scale.format(minRating)}–${scale.format(maxRating)}"

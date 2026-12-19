@@ -262,6 +262,7 @@
     <string name="library__completion_main_plus_sides">Storia + Secondarie</string>
     <string name="library__completion_100">100%</string>
     <string name="library__owned">Posseduto</string>
+    <string name="library__owned_on">Posseduto su</string>
     <string name="library__edition">Edizione</string>
     <string name="library__select_edition">Seleziona edizione</string>
     <string name="library__no_edition">Nessuna edizione specifica</string>

@@ -47,6 +47,7 @@ import gamerlogue.sharedui.generated.resources.gamelist__sort_field
 import gamerlogue.sharedui.generated.resources.library__completion_status
 import gamerlogue.sharedui.generated.resources.library__end_date
 import gamerlogue.sharedui.generated.resources.library__owned
+import gamerlogue.sharedui.generated.resources.library__owned_on
 import gamerlogue.sharedui.generated.resources.library__played_time
 import gamerlogue.sharedui.generated.resources.library__start_date
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
@@ -58,12 +59,17 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Hou
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Inventory2W500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SortW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.StarW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.StorefrontW500Rounded
 import it.maicol07.gamerlogue.data.LibraryEntrySchema.CompletionStatus
+import it.maicol07.gamerlogue.services.ExternalService
+import it.maicol07.gamerlogue.services.ServiceCategory
 import it.maicol07.gamerlogue.ui.components.SingleSelectConnectedButtonGroup
 import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.components.formatDate
 import it.maicol07.gamerlogue.ui.components.pickerMillisToDate
 import it.maicol07.gamerlogue.ui.components.toPickerMillis
+import it.maicol07.gamerlogue.ui.views.settings.categories.icon
+import it.maicol07.gamerlogue.ui.views.settings.categories.labelRes
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -84,6 +90,9 @@ internal val LibrarySortField.label: StringResource
         LibrarySortField.START_DATE -> Res.string.library__start_date
         LibrarySortField.END_DATE -> Res.string.library__end_date
     }
+
+/** The services an import marks games owned on (see `LibraryEntry.ownedOn`). */
+private val StoreServices = ExternalService.entries.filter { it.category == ServiceCategory.PC || it.category == ServiceCategory.CONSOLE }
 
 internal val Boolean.ownedLabel: StringResource
     get() = if (this) Res.string.library__owned else Res.string.gamelist__not_owned
@@ -131,6 +140,17 @@ internal fun LibraryFilterSections(filter: LibraryFilterState, onFilterChange: (
             selected = filter.owned,
             onSelectedChange = { onFilterChange(filter.copy(owned = it)) },
             toggleButtonText = { stringResource(it.ownedLabel) }
+        )
+    }
+
+    FilterCard {
+        FilterSectionHeader(icon = Icons.StorefrontW500Rounded, title = Res.string.library__owned_on)
+        SingleSelectConnectedButtonGroup(
+            options = StoreServices,
+            selected = filter.ownedOn,
+            onSelectedChange = { onFilterChange(filter.copy(ownedOn = it)) },
+            toggleButtonText = { stringResource(it.labelRes()) },
+            toggleButtonIcon = { it.icon() }
         )
     }
 

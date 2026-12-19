@@ -4,6 +4,7 @@ import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.data.LibraryEntrySchema.CompletionStatus
 import it.maicol07.gamerlogue.data.MAX_RATING
 import it.maicol07.gamerlogue.data.MINUTES_PER_HOUR
+import it.maicol07.gamerlogue.services.ExternalService
 import it.maicol07.spraypaintkt.Scope
 import kotlinx.datetime.LocalDate
 import it.maicol07.spraypaintkt.SortDirection as ApiSortDirection
@@ -33,6 +34,7 @@ data class LibraryFilterState(
     val sortDirection: SortDirection = SortDirection.DESC,
     val completionStatus: CompletionStatus? = null,
     val owned: Boolean? = null,
+    val ownedOn: ExternalService? = null,
     val minRating: Float = 0f,
     val maxRating: Float = MaxEntryRating,
     val minPlayedTime: Int? = null,
@@ -53,6 +55,7 @@ fun Scope<LibraryEntry>.applyFilter(filter: LibraryFilterState): Scope<LibraryEn
     )
     filter.completionStatus?.let { where("completion_status", it.name) }
     filter.owned?.let { where("owned", it) }
+    filter.ownedOn?.let { where("owned_on", it.name) }
     if (filter.minRating > 0f) range("rating", "gte", filter.minRating.toInt())
     if (filter.maxRating < MaxEntryRating) range("rating", "lte", filter.maxRating.toInt())
     // The bounds are hours; `played_time` is in minutes.
