@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import at.released.igdbclient.model.Game
 import gamerlogue.sharedui.generated.resources.Res
@@ -89,7 +90,7 @@ fun GameListResults(
     Box(modifier = modifier.fillMaxSize()) {
         LazyVerticalGrid(
             state = gridState,
-            columns = GridCells.Fixed(uiState.columnCount),
+            columns = uiState.columnCount?.let { GridCells.Fixed(it) } ?: AutoColumns,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(Dimens.ScreenPadding),
             horizontalArrangement = Arrangement.spacedBy(Dimens.CardGap),
@@ -179,3 +180,16 @@ private fun NoResults() = EmptyState(
     hint = stringResource(Res.string.gamelist__empty_hint),
     modifier = Modifier.fillMaxWidth().padding(vertical = EmptyStatePadding, horizontal = Dimens.ScreenPadding)
 )
+
+/**
+ * As many columns as the width allows: at least 100 dp wide in a phone-sized container (three columns on the
+ * narrowest, the fixed default used to be three), 140 dp in a wider one, so a desktop window gets bigger covers.
+ */
+private object AutoColumns : GridCells {
+    override fun Density.calculateCrossAxisCellSizes(availableSize: Int, spacing: Int): List<Int> {
+        val minWidth = if (availableSize < WideGridWidth.roundToPx()) 100.dp else 140.dp
+        return with(GridCells.Adaptive(minWidth)) { calculateCrossAxisCellSizes(availableSize, spacing) }
+    }
+}
+
+private val WideGridWidth = 600.dp

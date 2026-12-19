@@ -707,6 +707,7 @@
     <!-- GameList Filter & Grid -->
     <string name="gamelist__filter_title">Filter &amp; Grid</string>
     <string name="gamelist__grid_columns">Grid Columns</string>
+    <string name="gamelist__columns_auto">Automatic</string>
     <plurals name="gamelist__columns_count">
         <item quantity="one">%1$d Column</item>
         <item quantity="other">%1$d Columns</item>

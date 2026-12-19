@@ -158,7 +158,7 @@ internal class GameListFilterActions(
     val onFilterChange: (GameListFilterState) -> Unit,
     val onReset: () -> Unit,
     val onDismiss: () -> Unit,
-    val onColumnCountChange: (Int) -> Unit,
+    val onColumnCountChange: (Int?) -> Unit,
 )
 
 @Composable

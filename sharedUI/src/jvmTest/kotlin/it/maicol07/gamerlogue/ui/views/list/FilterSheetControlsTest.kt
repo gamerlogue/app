@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
 import gamerlogue.sharedui.generated.resources.Res
+import gamerlogue.sharedui.generated.resources.gamelist__columns_auto
 import gamerlogue.sharedui.generated.resources.gamelist__columns_count
 import gamerlogue.sharedui.generated.resources.gamelist__sort_dir_asc
 import gamerlogue.sharedui.generated.resources.gamelist__sort_dir_desc
@@ -55,12 +56,25 @@ class FilterSheetControlsTest : StringSpec({
 
     "dragging the column slider reports whole columns" {
         runComposeUiTest {
-            val counts = mutableListOf<Int>()
+            val counts = mutableListOf<Int?>()
             setContent { Column { GridColumnsSection(columnCount = 3) { counts += it } } }
 
             onNode(Slider).performSemanticsAction(SemanticsActions.SetProgress) { it(5f) }
 
             counts shouldBe listOf(5)
+        }
+    }
+
+    "the stop below one column switches the grid to automatic" {
+        runComposeUiTest {
+            val counts = mutableListOf<Int?>()
+            setContent { Column { GridColumnsSection(columnCount = null) { counts += it } } }
+
+            onNodeWithText(string(Res.string.gamelist__columns_auto)).assertExists()
+            onNode(Slider).performSemanticsAction(SemanticsActions.SetProgress) { it(2f) }
+            onNode(Slider).performSemanticsAction(SemanticsActions.SetProgress) { it(0f) }
+
+            counts shouldBe listOf(2, null)
         }
     }
 
@@ -74,7 +88,7 @@ class FilterSheetControlsTest : StringSpec({
 
             onNodeWithText(pluralString(Res.plurals.gamelist__columns_count, 3, 3)).assertExists()
             onNode(Slider).assertRangeInfoEquals(
-                ProgressBarRangeInfo(3f, MinColumns.toFloat()..MaxColumns.toFloat(), MaxColumns - MinColumns - 1)
+                ProgressBarRangeInfo(3f, (MinColumns - 1).toFloat()..MaxColumns.toFloat(), MaxColumns - MinColumns)
             )
         }
     }

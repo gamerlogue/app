@@ -66,6 +66,7 @@ import gamerlogue.sharedui.generated.resources.game__collections_title
 import gamerlogue.sharedui.generated.resources.game__game_modes_title
 import gamerlogue.sharedui.generated.resources.game__genres_title
 import gamerlogue.sharedui.generated.resources.game__themes_title
+import gamerlogue.sharedui.generated.resources.gamelist__columns_auto
 import gamerlogue.sharedui.generated.resources.gamelist__columns_count
 import gamerlogue.sharedui.generated.resources.gamelist__company_role_developer
 import gamerlogue.sharedui.generated.resources.gamelist__company_role_porting
@@ -609,31 +610,43 @@ fun GameListFilterSheet(
     }
 }
 
-/** Grid column count, one slider stop per column from [MinColumns] to [MaxColumns]. */
+/**
+ * Grid column count, one slider stop per column from [MinColumns] to [MaxColumns], below them the automatic stop
+ * (`null`), which fits as many columns as the width allows.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun GridColumnsSection(columnCount: Int, onColumnCountChange: (Int) -> Unit) = FilterCard {
+internal fun GridColumnsSection(columnCount: Int?, onColumnCountChange: (Int?) -> Unit) = FilterCard {
     FilterSectionHeader(icon = Icons.Grid4x4W500Rounded, title = Res.string.gamelist__grid_columns) {
-        HeaderValue(pluralStringResource(Res.plurals.gamelist__columns_count, columnCount, columnCount))
+        HeaderValue(
+            if (columnCount == null) {
+                stringResource(Res.string.gamelist__columns_auto)
+            } else {
+                pluralStringResource(Res.plurals.gamelist__columns_count, columnCount, columnCount)
+            }
+        )
     }
+    val sliderValue = (columnCount ?: AutoColumnsStop).toFloat()
     val sliderState = remember {
         SliderState(
-            columnCount.toFloat(),
-            steps = MaxColumns - MinColumns - 1,
-            trackRange = MinColumns.toFloat()..MaxColumns.toFloat()
+            sliderValue,
+            steps = MaxColumns - AutoColumnsStop - 1,
+            trackRange = AutoColumnsStop.toFloat()..MaxColumns.toFloat()
         )
     }
     // Follows external changes too, e.g. the reset button.
-    LaunchedEffect(columnCount) { sliderState.value = columnCount.toFloat() }
+    LaunchedEffect(sliderValue) { sliderState.value = sliderValue }
     Slider(
         state = sliderState,
         onValueChange = {
             sliderState.value = it
-            onColumnCountChange(it.toInt())
+            onColumnCountChange(it.toInt().takeIf { count -> count >= MinColumns })
         },
         modifier = Modifier.fillMaxWidth()
     )
 }
+
+private const val AutoColumnsStop = MinColumns - 1
 
 private fun Set<Int>.toggle(id: Int, isChecked: Boolean) = if (isChecked) this + id else this - id
 

@@ -193,7 +193,8 @@ class GameListViewModel(
         val games: List<Game> = emptyList(),
         val loading: Boolean = false,
         val endReached: Boolean = false,
-        val columnCount: Int = 3,
+        /** Fixed grid columns, or `null` to fit as many as the width allows. */
+        val columnCount: Int? = null,
         val filterState: GameListFilterState = GameListFilterState(),
         val showFilterSheet: Boolean = false,
     ) {
@@ -325,8 +326,8 @@ class GameListViewModel(
         }
     }
 
-    fun setColumnCount(count: Int) {
-        update { copy(columnCount = count.coerceIn(MinColumns, MaxColumns)) }
+    fun setColumnCount(count: Int?) {
+        update { copy(columnCount = count?.coerceIn(MinColumns, MaxColumns)) }
     }
 
     fun toggleFilterSheet(show: Boolean) {

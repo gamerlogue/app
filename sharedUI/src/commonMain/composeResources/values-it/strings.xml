@@ -707,6 +707,7 @@
     <!-- GameList Filter & Grid -->
     <string name="gamelist__filter_title">Filtri e Griglia</string>
     <string name="gamelist__grid_columns">Dimensione Griglia</string>
+    <string name="gamelist__columns_auto">Automatica</string>
     <plurals name="gamelist__columns_count">
         <item quantity="one">%1$d Colonna</item>
         <item quantity="many">%1$d Colonne</item>
