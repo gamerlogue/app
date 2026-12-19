@@ -72,51 +72,58 @@ private const val SEGMENTS_WITH_DEVICE_COLORS = 3
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Branch(RootTree::class, metadata = DetailPaneMetadata::class)
 @Composable
-fun AppearanceView() {
-    // Injected in the body, not as a parameter: nav3ksp turns @Branch parameters into nav key
-    // properties, and this is a dependency rather than a navigation argument.
+fun AppearanceView() = ScreenScaffold(title = Res.string.settings__appearance) {
+    Column(
+        Modifier
+            .padding(horizontal = Dimens.ScreenPadding)
+            .verticalScroll(rememberScrollState())
+            .navigationBarsPadding()
+            .padding(bottom = Dimens.ScreenPadding)
+    ) {
+        AppearanceSettings()
+        SettingsGroupHeader(stringResource(Res.string.settings__reviews))
+        ReviewSettings()
+    }
+}
+
+/** Theme, device colors and language, bound to [AppPreferences]; the onboarding shows them too. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun AppearanceSettings() = SegmentedListLayout {
+    // Injected in the body: nav3ksp turns @Branch parameters into nav key properties.
     val preferences = koinInject<AppPreferences>()
     val theme by preferences.theme.collectAsStateWithLifecycle()
     val useDynamicColors by preferences.useDynamicColors.collectAsStateWithLifecycle()
     val language by preferences.language.collectAsStateWithLifecycle()
-    val ratingScale by preferences.ratingScale.collectAsStateWithLifecycle()
-    val reviewMode by preferences.reviewMode.collectAsStateWithLifecycle()
 
     // The device colors row only exists on some platforms, so the segment count follows it.
     val showDynamicColors = getPlatform().supportsDeviceColors()
     val count = if (showDynamicColors) SEGMENTS_WITH_DEVICE_COLORS else SEGMENTS_WITH_DEVICE_COLORS - 1
 
-    ScreenScaffold(title = Res.string.settings__appearance) {
-        Column(
-            Modifier
-                .padding(horizontal = Dimens.ScreenPadding)
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(bottom = Dimens.ScreenPadding)
-        ) {
-            SegmentedListLayout {
-                ThemeSection(
-                    theme = theme,
-                    onThemeSelect = preferences::setTheme,
-                    shapes = ListItemDefaults.segmentedShapes(0, count)
-                )
+    ThemeSection(
+        theme = theme,
+        onThemeSelect = preferences::setTheme,
+        shapes = ListItemDefaults.segmentedShapes(0, count)
+    )
 
-                if (showDynamicColors) {
-                    DynamicColorsSwitch(
-                        useDynamicColors = useDynamicColors,
-                        onDynamicColorsToggle = preferences::setUseDynamicColors,
-                        shapes = ListItemDefaults.segmentedShapes(1, count)
-                    )
-                }
-
-                LanguageSection(language, preferences::setLanguage, ListItemDefaults.segmentedShapes(count - 1, count))
-            }
-            SettingsGroupHeader(stringResource(Res.string.settings__reviews))
-            SegmentedListLayout {
-                ReviewsSection(ratingScale, preferences::setRatingScale, reviewMode, preferences::setReviewMode)
-            }
-        }
+    if (showDynamicColors) {
+        DynamicColorsSwitch(
+            useDynamicColors = useDynamicColors,
+            onDynamicColorsToggle = preferences::setUseDynamicColors,
+            shapes = ListItemDefaults.segmentedShapes(1, count)
+        )
     }
+
+    LanguageSection(language, preferences::setLanguage, ListItemDefaults.segmentedShapes(count - 1, count))
+}
+
+/** Rating scale and review mode, bound to [AppPreferences]; the onboarding shows them too. */
+@Composable
+internal fun ReviewSettings() = SegmentedListLayout {
+    val preferences = koinInject<AppPreferences>()
+    val ratingScale by preferences.ratingScale.collectAsStateWithLifecycle()
+    val reviewMode by preferences.reviewMode.collectAsStateWithLifecycle()
+    ReviewsSection(ratingScale, preferences::setRatingScale, reviewMode, preferences::setReviewMode)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
