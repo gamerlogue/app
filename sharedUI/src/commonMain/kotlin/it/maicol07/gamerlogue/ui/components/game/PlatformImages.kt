@@ -3,12 +3,17 @@ package it.maicol07.gamerlogue.ui.components.game
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import at.released.igdbclient.model.IgdbImageSize
 import at.released.igdbclient.model.Platform
 import at.released.igdbclient.util.igdbImageUrl
+import com.github.michaelbull.result.get
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.JoystickW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.icons.AndroidSimpleIcons
 import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.icons.AppleSimpleIcons
@@ -33,7 +38,11 @@ import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.icons.Stea
 import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.icons.UbisoftSimpleIcons
 import io.github.kingsword09.symbolcraft.symbols.icons.svgl.icons.WindowsSvgl
 import io.github.kingsword09.symbolcraft.symbols.icons.svgl.icons.XboxSvgl
+import it.maicol07.gamerlogue.core.ExceptionReporter
+import it.maicol07.gamerlogue.core.safeRequest
+import it.maicol07.gamerlogue.data.IgdbLookup
 import it.maicol07.gamerlogue.ui.components.RemoteImage
+import org.koin.compose.koinInject
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons as MaterialSymbols
 import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.Icons as SimpleIcons
 import io.github.kingsword09.symbolcraft.symbols.icons.svgl.Icons as SvglIcons
@@ -111,7 +120,8 @@ fun Platform.vectorIcon(): ImageVector? {
 @Composable
 fun Platform.Image(
     modifier: Modifier = Modifier,
-    loadingModifier: Modifier = Modifier
+    loadingModifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     val vector = vectorIcon()
     if (vector != null) {
@@ -119,7 +129,7 @@ fun Platform.Image(
             imageVector = vector,
             contentDescription = name,
             modifier = modifier,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
+            tint = tint
         )
     } else {
         val logoUrl = platform_logo?.let {
@@ -141,8 +151,20 @@ fun Platform.Image(
                 imageVector = MaterialSymbols.JoystickW500Rounded,
                 contentDescription = name,
                 modifier = modifier,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                tint = tint
             )
         }
     }
+}
+
+/** The IGDB platforms of [ids], from the list of every platform [IgdbLookup] fetches once; empty until it loads. */
+@Composable
+fun rememberPlatforms(ids: List<Int>): List<Platform> {
+    val lookup = koinInject<IgdbLookup>()
+    val reporter = koinInject<ExceptionReporter>()
+    val all by produceState(emptyList<Platform>(), ids.isEmpty()) {
+        // No ids, no fetch: most cards have none.
+        if (ids.isNotEmpty()) value = reporter.safeRequest { lookup.platforms() }.get().orEmpty()
+    }
+    return remember(all, ids) { all.filter { it.id.toInt() in ids } }
 }

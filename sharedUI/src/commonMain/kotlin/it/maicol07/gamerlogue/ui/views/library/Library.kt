@@ -36,6 +36,7 @@ import it.maicol07.gamerlogue.extensions.navigationBarsSpacer
 import it.maicol07.gamerlogue.ui.components.EmptyState
 import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.components.game.CoverBadge
+import it.maicol07.gamerlogue.ui.components.game.rememberPlatforms
 import it.maicol07.gamerlogue.ui.components.layout.AppVerticalScrollbar
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.navigation.ListPaneMetadata
@@ -145,12 +146,16 @@ private fun EmptyLibraryState() = Box(Modifier.fillMaxSize(), contentAlignment =
     )
 }
 
-/** The user's rating (a heart, apart from IGDB's star) and play time, as badges on the game's cover. */
+/** The user's rating (a heart, apart from IGDB's star), play time and the platforms owned on, as badges on the game's cover. */
 @Composable
-internal fun LibraryEntry.cardMetadata(): List<CoverBadge> = listOfNotNull(
-    rating?.let { CoverBadge(currentRatingScale().format(it), Icons.FavoriteW500RoundedFill) },
-    playedHours?.let { CoverBadge(stringResource(Res.string.game_card__hours_played, it)) }
-)
+internal fun LibraryEntry.cardMetadata(): List<CoverBadge> {
+    val ownedOn = rememberPlatforms(ownedPlatformsIds)
+    return listOfNotNull(
+        rating?.let { CoverBadge(currentRatingScale().format(it), Icons.FavoriteW500RoundedFill) },
+        playedHours?.let { CoverBadge(stringResource(Res.string.game_card__hours_played, it)) },
+        ownedOn.takeIf { it.isNotEmpty() }?.let { CoverBadge("", platforms = it) },
+    )
+}
 
 /** One distinct expressive shape per status, so a section reads by silhouette as well as by label. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

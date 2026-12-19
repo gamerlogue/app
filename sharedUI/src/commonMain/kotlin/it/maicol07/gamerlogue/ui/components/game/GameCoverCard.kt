@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -97,7 +98,10 @@ fun GameCoverCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         badge.icon?.let { Icon(it, contentDescription = null, modifier = Modifier.size(12.dp)) }
-                        Text(text = badge.text, style = MaterialTheme.typography.labelMedium)
+                        for (platform in badge.platforms) {
+                            platform.Image(Modifier.size(PlatformLogoSize), tint = LocalContentColor.current)
+                        }
+                        if (badge.text.isNotEmpty()) Text(text = badge.text, style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
@@ -123,6 +127,7 @@ fun GameCoverCard(
 }
 
 private const val MetadataScrimAlpha = 0.55f
+private val PlatformLogoSize = 14.dp
 private const val TitleShadowAlpha = 0.6f
 private const val ScrimAlpha = 0.7f
 private const val ScrimStart = 0.35f

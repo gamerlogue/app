@@ -46,6 +46,7 @@ import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.game__open_details
 import gamerlogue.sharedui.generated.resources.library__add_to_library
 import gamerlogue.sharedui.generated.resources.library__edit_in_library
+import gamerlogue.sharedui.generated.resources.library__owned_on
 import gamerlogue.sharedui.generated.resources.lists__add_to_list
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.AddW500Rounded
@@ -54,6 +55,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Edi
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.InfoW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PlayCircleW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PlaylistAddW500Rounded
+import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.extensions.igdb.detailNavKey
 import it.maicol07.gamerlogue.extensions.igdb.isReleased
 import it.maicol07.gamerlogue.extensions.igdb.ratingLabel
@@ -61,6 +63,8 @@ import it.maicol07.gamerlogue.extensions.igdb.releaseDay
 import it.maicol07.gamerlogue.ui.components.RemoteImage
 import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.components.game.CoverAspectRatio
+import it.maicol07.gamerlogue.ui.components.game.Image
+import it.maicol07.gamerlogue.ui.components.game.rememberPlatforms
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import it.maicol07.gamerlogue.ui.views.game.GameDetailViewModel
@@ -138,7 +142,7 @@ internal fun QuickLookContent(
     Modifier.fillMaxWidth().padding(horizontal = Dimens.ScreenPadding).padding(bottom = Dimens.ScreenPadding),
     verticalArrangement = Arrangement.spacedBy(Dimens.SectionGap)
 ) {
-    QuickLookHeader(game, uiState.libraryEntry?.status, Modifier.clickable(onClick = onOpen))
+    QuickLookHeader(game, uiState.libraryEntry, Modifier.clickable(onClick = onOpen))
     game.summary.takeIf(String::isNotBlank)?.let {
         Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = SummaryMaxLines, overflow = TextOverflow.Ellipsis)
     }
@@ -163,9 +167,9 @@ internal fun QuickLookContent(
     }
 }
 
-/** Cover, title, year and platforms, rating, genres and the library status of [game]. */
+/** Cover, title, year and platforms, rating, genres, and the library status of [game] and the platforms it's owned on. */
 @Composable
-private fun QuickLookHeader(game: Game, status: GameLibraryStatus?, modifier: Modifier) = Row(
+private fun QuickLookHeader(game: Game, entry: LibraryEntry?, modifier: Modifier) = Row(
     modifier.fillMaxWidth(),
     horizontalArrangement = Arrangement.spacedBy(Dimens.ScreenPadding)
 ) {
@@ -189,10 +193,17 @@ private fun QuickLookHeader(game: Game, status: GameLibraryStatus?, modifier: Mo
         game.genres.joinToString { it.name }.takeIf(String::isNotBlank)?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        status?.let {
+        entry?.status?.let {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(it.icon, contentDescription = null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
                 Text(stringResource(it.displayName), style = MaterialTheme.typography.labelLarge)
+            }
+        }
+        val ownedOn = rememberPlatforms(entry?.ownedPlatformsIds.orEmpty())
+        if (ownedOn.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(Res.string.library__owned_on), style = MaterialTheme.typography.labelLarge)
+                for (platform in ownedOn) platform.Image(Modifier.size(18.dp))
             }
         }
     }
