@@ -114,7 +114,7 @@ fun SettingsView(
     val scope = rememberCoroutineScope()
     // Only where the app notifies (not the browser): the screen is about notifications.
     val notificationsSupported = koinInject<Reminders>().isSupported
-    val groups = listOf(
+    val groups = listOfNotNull(
         SettingsGroup(
             Res.string.settings__group_app,
             listOfNotNull(
@@ -182,14 +182,13 @@ fun SettingsView(
         SettingsGroup(
             Res.string.settings__group_account,
             accountEntries(
-                isAuthenticated,
                 onLogout = { logoutDialogOpen = true },
                 onExport = {
                     scope.launch { if (viewModel.exportAccount(::saveFile)) snackbar.show(Res.string.account__export_done) }
                 },
                 onDelete = { deleteDialogOpen = true },
             )
-        ),
+        ).takeIf { isAuthenticated },
     )
 
     ScreenScaffold(title = Res.string.nav__settings) {
@@ -239,11 +238,10 @@ fun SettingsView(
     }
 }
 
-/** Sign-out, then the data export and the account deletion, which need a signed-in user. */
+/** Data export, sign-out and account deletion for the signed-in user. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun accountEntries(
-    isAuthenticated: Boolean,
     onLogout: () -> Unit,
     onExport: () -> Unit,
     onDelete: () -> Unit,
@@ -259,7 +257,6 @@ private fun accountEntries(
         onClick = onLogout,
         destructive = true,
     )
-    if (!isAuthenticated) return listOf(logout)
     val export = SettingsEntry(
         title = Res.string.account__export,
         summary = Res.string.account__export_summary,
