@@ -21,7 +21,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +45,7 @@ import it.maicol07.gamerlogue.data.UserListItem
 import it.maicol07.gamerlogue.extensions.allPages
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
+import it.maicol07.gamerlogue.ui.components.layout.AdaptiveModalSheet
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -116,7 +116,7 @@ fun AddToListSheet(gameId: Int, onDismiss: () -> Unit) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var formOpen by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { viewModel.load() }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    AdaptiveModalSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

@@ -20,7 +20,6 @@ import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
@@ -68,6 +67,7 @@ import it.maicol07.gamerlogue.ui.components.ButtonProgress
 import it.maicol07.gamerlogue.ui.components.ConfirmDialog
 import it.maicol07.gamerlogue.ui.components.SingleSelectConnectedButtonGroup
 import it.maicol07.gamerlogue.ui.components.TooltipBox
+import it.maicol07.gamerlogue.ui.components.layout.AdaptiveModalSheet
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -129,7 +129,7 @@ fun GameAddEditLibrarySheet(
         }
     }
 
-    ModalBottomSheet(onDismiss, sheetState = sheetState) {
+    AdaptiveModalSheet(onDismiss, sheetState = sheetState) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()

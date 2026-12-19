@@ -1,0 +1,99 @@
+package it.maicol07.gamerlogue.ui.components.layout
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Surface
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.window.core.layout.WindowSizeClass
+
+private val SideSheetWidth = 400.dp
+private val SideSheetCorner = 16.dp
+
+/**
+ * A [ModalBottomSheet] on compact windows, a modal side sheet at the end edge from the medium width up, where a
+ * sheet rising from the bottom leaves most of the window empty.
+ *
+ * The side sheet does not attach [sheetState], so `sheetState.hide()` returns at once there: callers that hide
+ * before dismissing keep working, without the exit animation.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AdaptiveModalSheet(
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    sheetState: SheetState = rememberBottomSheetState(SheetValue.Hidden),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val wide = currentWindowAdaptiveInfoV2().windowSizeClass
+        .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    if (wide) {
+        ModalSideSheet(onDismissRequest, modifier, content)
+    } else {
+        ModalBottomSheet(onDismissRequest = onDismissRequest, modifier = modifier, sheetState = sheetState) {
+            content()
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ModalSideSheet(
+    onDismissRequest: () -> Unit,
+    modifier: Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val currentOnDismiss by rememberUpdatedState(onDismissRequest)
+    val visible = remember { MutableTransitionState(false).apply { targetState = true } }
+    // Slides out before leaving: the dismissal is reported once the exit animation ends.
+    LaunchedEffect(visible.isIdle, visible.currentState) {
+        if (visible.isIdle && !visible.currentState && !visible.targetState) currentOnDismiss()
+    }
+    val dismiss = { visible.targetState = false }
+    // The platform dialog draws the scrim; the transparent box behind the sheet takes the taps outside it.
+    Dialog(onDismissRequest = dismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null, onClick = dismiss))
+            AnimatedVisibility(
+                visibleState = visible,
+                modifier = Modifier.align(Alignment.CenterEnd),
+                enter = slideInHorizontally { it },
+                exit = slideOutHorizontally { it },
+            ) {
+                Surface(
+                    modifier = Modifier.fillMaxHeight().width(SideSheetWidth),
+                    shape = RoundedCornerShape(topStart = SideSheetCorner, bottomStart = SideSheetCorner),
+                    color = BottomSheetDefaults.ContainerColor,
+                ) {
+                    Column(Modifier.padding(top = SideSheetCorner), content = content)
+                }
+            }
+        }
+    }
+}

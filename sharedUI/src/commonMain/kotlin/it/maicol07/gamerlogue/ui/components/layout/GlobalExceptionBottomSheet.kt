@@ -18,7 +18,6 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.SheetValue
@@ -102,7 +101,7 @@ fun GlobalExceptionBottomSheet(
         onHidden()
     }
 
-    ModalBottomSheet({ reporter.dismissSheet() }, sheetState = sheetState) {
+    AdaptiveModalSheet({ reporter.dismissSheet() }, sheetState = sheetState) {
         Column(
             modifier = Modifier
                 .padding(horizontal = 24.dp)

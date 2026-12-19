@@ -20,7 +20,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
@@ -65,6 +64,7 @@ import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.components.game.CoverAspectRatio
 import it.maicol07.gamerlogue.ui.components.game.Image
 import it.maicol07.gamerlogue.ui.components.game.rememberPlatforms
+import it.maicol07.gamerlogue.ui.components.layout.AdaptiveModalSheet
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import it.maicol07.gamerlogue.ui.views.game.GameDetailViewModel
@@ -115,7 +115,7 @@ fun GameQuickLookSheet(game: Game, onDismiss: () -> Unit) {
     }
 
     if (sheetOpen) {
-        ModalBottomSheet(onDismissRequest = { sheetOpen = false }, sheetState = sheetState) {
+        AdaptiveModalSheet(onDismissRequest = { sheetOpen = false }, sheetState = sheetState) {
             QuickLookContent(
                 game = uiState.game ?: game,
                 uiState = uiState,

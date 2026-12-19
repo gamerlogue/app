@@ -13,7 +13,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -41,6 +40,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Clo
 import it.maicol07.gamerlogue.extensions.expressiveShape
 import it.maicol07.gamerlogue.extensions.getDisplayLanguage
 import it.maicol07.gamerlogue.extensions.getFlag
+import it.maicol07.gamerlogue.ui.components.layout.AdaptiveModalSheet
 import org.jetbrains.compose.resources.stringResource
 
 // IGDB language support type ids.
@@ -63,7 +63,7 @@ private data class LanguageSupportRow(
 fun LanguagesBottomSheet(
     game: Game,
     onDismissRequest: () -> Unit = { }
-) = ModalBottomSheet(
+) = AdaptiveModalSheet(
     onDismissRequest = onDismissRequest,
     sheetState = rememberBottomSheetState(
         SheetValue.Hidden,

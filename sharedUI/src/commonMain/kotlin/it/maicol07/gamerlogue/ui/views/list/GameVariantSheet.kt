@@ -15,7 +15,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
@@ -38,6 +37,7 @@ import gamerlogue.sharedui.generated.resources.game_category__unknown
 import it.maicol07.gamerlogue.extensions.igdb.gameCategoryStringResource
 import it.maicol07.gamerlogue.services.GameMatcher
 import it.maicol07.gamerlogue.ui.components.HintCard
+import it.maicol07.gamerlogue.ui.components.layout.AdaptiveModalSheet
 import it.maicol07.gamerlogue.ui.views.library.components.EditionCover
 import it.maicol07.gamerlogue.ui.views.settings.components.SettingsGroupHeader
 import kotlinx.coroutines.Job
@@ -94,7 +94,7 @@ private fun GameVariantSheet(
     variants: List<Game>?,
     onPick: (Game) -> Unit,
     onDismissRequest: () -> Unit,
-) = ModalBottomSheet(
+) = AdaptiveModalSheet(
     onDismissRequest = onDismissRequest,
     // A fixed top margin: by default the content pads the status bar minus the sheet's offset, so a sheet almost as
     // tall as the screen changes height while dragged and its anchors snap it back under the finger, again and again.
@@ -106,7 +106,7 @@ private fun GameVariantSheet(
 ) {
     if (variants == null) {
         Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
-        return@ModalBottomSheet
+        return@AdaptiveModalSheet
     }
     val (editions, others) = variants.partition { it.version_parent != null }
     // DLCs, expansions, expanded games, remasters…: each under its own type, in IGDB's type order.

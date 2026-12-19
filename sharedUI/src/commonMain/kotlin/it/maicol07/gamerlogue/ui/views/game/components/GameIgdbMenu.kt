@@ -20,7 +20,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
@@ -49,6 +48,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Ope
 import it.maicol07.gamerlogue.extensions.openURL
 import it.maicol07.gamerlogue.ui.components.ButtonIcon
 import it.maicol07.gamerlogue.ui.components.GroupedMenu
+import it.maicol07.gamerlogue.ui.components.layout.AdaptiveModalSheet
 import org.jetbrains.compose.resources.stringResource
 
 private val InfoIconContainerSize = 72.dp
@@ -109,7 +109,7 @@ private fun igdbEditUrl(igdbUrl: String) = "${igdbUrl.trimEnd('/')}/edit"
 /** Explains that the data comes from IGDB and can be fixed there, with the same two links. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun IgdbInfoSheet(igdbUrl: String, onDismissRequest: () -> Unit) = ModalBottomSheet(onDismissRequest) {
+private fun IgdbInfoSheet(igdbUrl: String, onDismissRequest: () -> Unit) = AdaptiveModalSheet(onDismissRequest) {
     val uriHandler = LocalUriHandler.current
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp).navigationBarsPadding(),

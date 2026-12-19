@@ -13,7 +13,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
@@ -30,6 +29,7 @@ import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
 import it.maicol07.gamerlogue.extensions.igdb.displayDate
 import it.maicol07.gamerlogue.extensions.igdb.localizedName
 import it.maicol07.gamerlogue.ui.components.game.Image
+import it.maicol07.gamerlogue.ui.components.layout.AdaptiveModalSheet
 import it.maicol07.gamerlogue.ui.views.list.GameListPreset
 import it.maicol07.gamerlogue.ui.views.list.GameListPresetType
 import org.jetbrains.compose.resources.stringResource
@@ -40,7 +40,7 @@ fun ReleaseDatesBottomSheet(
     game: Game,
     onPlatformClick: (GameListPreset) -> Unit,
     onDismissRequest: () -> Unit
-) = ModalBottomSheet(
+) = AdaptiveModalSheet(
     onDismissRequest = onDismissRequest,
     sheetState = rememberBottomSheetState(
         SheetValue.Hidden,

@@ -27,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -65,6 +64,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Pau
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PlayCircleW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SearchW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.StarShineW500Rounded
+import it.maicol07.gamerlogue.ui.components.layout.AdaptiveModalSheet
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -113,7 +113,7 @@ internal fun EmojiPickerSheet(onPick: (String) -> Unit, onDismiss: () -> Unit) {
     val query = rememberTextFieldState()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var playing by rememberSaveable { mutableStateOf(true) }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    AdaptiveModalSheet(onDismissRequest = onDismiss) {
         Column(Modifier.navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(Dimens.ItemGap)) {
             TextField(
                 state = query,

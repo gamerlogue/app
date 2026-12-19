@@ -38,7 +38,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
@@ -91,6 +90,7 @@ import it.maicol07.gamerlogue.data.UserSchema
 import it.maicol07.gamerlogue.extensions.openURL
 import it.maicol07.gamerlogue.ui.components.game.GameBannerImage
 import it.maicol07.gamerlogue.ui.components.game.Image
+import it.maicol07.gamerlogue.ui.components.layout.AdaptiveModalSheet
 import it.maicol07.gamerlogue.ui.components.layout.LocalAppSnackbar
 import it.maicol07.gamerlogue.ui.components.user.UserAvatar
 import it.maicol07.gamerlogue.ui.theme.Dimens
@@ -124,7 +124,7 @@ internal fun EditProfileSheet(
         viewModel.discard()
         onDismiss()
     }
-    ModalBottomSheet(onDismissRequest = close, sheetState = sheetState) {
+    AdaptiveModalSheet(onDismissRequest = close, sheetState = sheetState) {
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
@@ -362,7 +362,7 @@ private fun BannerEditor(state: EditProfileViewModel.UiState, onChoose: () -> Un
 @Composable
 private fun PlatformsSheet(state: EditProfileViewModel.UiState, onToggle: (Int) -> Unit, onDismiss: () -> Unit) {
     val query = rememberTextFieldState()
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    AdaptiveModalSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = Dimens.ScreenPadding).navigationBarsPadding()) {
             TextField(
                 state = query,
@@ -409,7 +409,7 @@ private fun BannerImagesSheet(
     options: List<BannerOption>,
     onSelect: (BannerOption) -> Unit,
     onDismiss: () -> Unit,
-) = ModalBottomSheet(onDismissRequest = onDismiss) {
+) = AdaptiveModalSheet(onDismissRequest = onDismiss) {
     Column(
         Modifier.padding(horizontal = Dimens.ScreenPadding).navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(Dimens.ItemGap)
