@@ -24,6 +24,7 @@ import it.maicol07.gamerlogue.core.LibraryChanges
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.data.ProfileApi
 import it.maicol07.gamerlogue.services.connectors.BackloggdConnector
+import it.maicol07.gamerlogue.ui.defaultPreferences
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import it.maicol07.gamerlogue.ui.views.settings.categories.ImportHandoff
 import it.maicol07.gamerlogue.ui.views.settings.categories.ImportMode
@@ -110,6 +111,7 @@ class LibrarySyncSnapshotTest : StringSpec({
                 LibraryChanges(),
                 ProfileApi(),
                 WishlistSyncState(testSyncStorage()),
+                defaultPreferences(),
             )
             val connector = BackloggdConnector()
             ImportHandoff.put(connector.service, listOf(ExternalGameRef("2")))
@@ -158,6 +160,7 @@ class LibrarySyncSnapshotTest : StringSpec({
                 writtenMethods shouldBe listOf(HttpMethod.Post, HttpMethod.Patch)
                 snapshot.single().gameId shouldBe 1
                 snapshot.single().editionsIds shouldBe listOf(9, 10, 11)
+                snapshot.single().ownedOn shouldBe listOf(connector.service.name)
                 snapshot.single().status shouldBe GameLibraryStatus.COMPLETED
                 snapshot.single().owned shouldBe true
                 owned.editionsIds shouldBe listOf(9)

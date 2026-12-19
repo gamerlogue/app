@@ -34,6 +34,7 @@ import it.maicol07.gamerlogue.services.WishlistSyncState
 import it.maicol07.gamerlogue.services.connectors.BackloggdConnector
 import it.maicol07.gamerlogue.services.connectors.BackloggeryConnector
 import it.maicol07.gamerlogue.services.testSyncStorage
+import it.maicol07.gamerlogue.ui.defaultPreferences
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -118,6 +119,7 @@ class LibraryImportViewModelTest : StringSpec({
                     LibraryChanges(),
                     ProfileApi(),
                     WishlistSyncState(testSyncStorage(Dispatchers.Main)),
+                    defaultPreferences(),
                 )
                 val tracker = TrackerSync(testSyncStorage(Dispatchers.Main), matcher, library)
                 ImportHandoff.put(connector.service, emptyList())
@@ -173,6 +175,7 @@ class LibraryImportViewModelTest : StringSpec({
             LibraryChanges(),
             ProfileApi(),
             WishlistSyncState(testSyncStorage(Dispatchers.Main)),
+            defaultPreferences(),
         )
         val tracker = TrackerSync(testSyncStorage(Dispatchers.Main), matcher, library)
         tracker.forget(connector.service)

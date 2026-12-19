@@ -27,6 +27,7 @@ import it.maicol07.gamerlogue.services.TrackerSync
 import it.maicol07.gamerlogue.services.WishlistSyncState
 import it.maicol07.gamerlogue.services.settingsKey
 import it.maicol07.gamerlogue.services.testSyncStorage
+import it.maicol07.gamerlogue.ui.defaultPreferences
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -49,7 +50,7 @@ private class Device(val settings: ObservableSettings = MapSettings(), val stora
         val reporter = ExceptionReporter()
         val matcher = GameMatcher(NoIgdb(), reporter, matchMemory)
         val wishlist = WishlistSyncState(storage)
-        val librarySync = LibrarySync(matcher, reporter, LibraryChanges(), ProfileApi(), wishlist)
+        val librarySync = LibrarySync(matcher, reporter, LibraryChanges(), ProfileApi(), wishlist, defaultPreferences())
         backups = BackupManager(
             settings,
             storage,

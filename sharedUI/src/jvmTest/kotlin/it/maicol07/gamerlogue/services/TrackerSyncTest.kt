@@ -21,6 +21,7 @@ import it.maicol07.gamerlogue.services.connectors.BackloggdConnector
 import it.maicol07.gamerlogue.services.connectors.StashConnector
 import it.maicol07.gamerlogue.ui.components.SyncPhase
 import it.maicol07.gamerlogue.ui.components.WebSession
+import it.maicol07.gamerlogue.ui.defaultPreferences
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import kotlinx.coroutines.test.runTest
 import okio.Buffer
@@ -56,6 +57,7 @@ class TrackerSyncTest : StringSpec({
                 LibraryChanges(),
                 ProfileApi(),
                 WishlistSyncState(testSyncStorage()),
+                defaultPreferences(),
             )
         )
     }
@@ -139,6 +141,7 @@ class TrackerSyncTest : StringSpec({
                     LibraryChanges(),
                     ProfileApi(),
                     WishlistSyncState(testSyncStorage()),
+                    defaultPreferences(),
                 )
                 val tracker = TrackerSync(testSyncStorage(), matcher, library)
                 tracker.record(ExternalService.BACKLOGGD, mapOf(1 to SyncedGame("u1", GameLibraryStatus.PLAYING)))

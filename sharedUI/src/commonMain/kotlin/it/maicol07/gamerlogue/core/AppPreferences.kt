@@ -10,6 +10,7 @@ import it.maicol07.gamerlogue.isAndroidEmulator
 import it.maicol07.gamerlogue.ui.components.RatingScale
 import it.maicol07.gamerlogue.ui.components.ReviewMode
 import it.maicol07.gamerlogue.ui.theme.AppTheme
+import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import it.maicol07.gamerlogue.ui.views.settings.utils.SettingsKeys
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -75,6 +76,11 @@ class AppPreferences(private val settings: ObservableSettings) {
         settings.getBooleanOrNullStateFlow(scope, SettingsKeys.UPDATE_PRERELEASES.name)
             .mapState { it ?: true }
 
+    /** The status of an owned game an import adds with no play time: [ownedImportStatuses], out of the backlog by default. */
+    val ownedImportStatus: StateFlow<GameLibraryStatus> =
+        settings.getStringOrNullStateFlow(scope, SettingsKeys.OWNED_IMPORT_STATUS.name)
+            .mapState { name -> ownedImportStatuses.find { it.name == name } ?: GameLibraryStatus.OWNED }
+
     val igdbApiUrl: StateFlow<String> = combine(serverUrl, igdbApiUrlOverride, ::resolveIgdbApiUrl)
         .stateIn(scope, SharingStarted.Eagerly, resolveIgdbApiUrl(serverUrl.value, igdbApiUrlOverride.value))
 
@@ -125,6 +131,8 @@ class AppPreferences(private val settings: ObservableSettings) {
 
     fun setReviewMode(mode: ReviewMode) = settings.putString(SettingsKeys.REVIEW_MODE.name, mode.name)
 
+    fun setOwnedImportStatus(status: GameLibraryStatus) = settings.putString(SettingsKeys.OWNED_IMPORT_STATUS.name, status.name)
+
     /** Null restores [DEFAULT_SERVER_URL]. */
     fun setServerUrl(url: String?) = putOrRemove(SettingsKeys.SERVER_URL, url)
 
@@ -170,6 +178,9 @@ class AppPreferences(private val settings: ObservableSettings) {
     private fun <T, R> StateFlow<T>.mapState(transform: (T) -> R): StateFlow<R> =
         map(transform).stateIn(scope, SharingStarted.Eagerly, transform(value))
 }
+
+/** The choices of [AppPreferences.ownedImportStatus]. */
+val ownedImportStatuses = listOf(GameLibraryStatus.OWNED, GameLibraryStatus.BACKLOG)
 
 const val OFFICIAL_SERVER_URL = "https://gamerlogue.maicol07.it"
 

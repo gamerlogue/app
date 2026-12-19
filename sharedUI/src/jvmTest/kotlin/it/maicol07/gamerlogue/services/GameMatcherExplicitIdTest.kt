@@ -20,6 +20,7 @@ import it.maicol07.gamerlogue.data.ProfileApi
 import it.maicol07.gamerlogue.services.connectors.BackloggeryConnector
 import it.maicol07.gamerlogue.ui.components.SyncPhase
 import it.maicol07.gamerlogue.ui.components.WebSession
+import it.maicol07.gamerlogue.ui.defaultPreferences
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import it.maicol07.gamerlogue.ui.views.settings.categories.ImportHandoff
 import it.maicol07.gamerlogue.ui.views.settings.categories.ImportMode
@@ -73,6 +74,7 @@ class GameMatcherExplicitIdTest : StringSpec({
                 LibraryChanges(),
                 ProfileApi(),
                 WishlistSyncState(testSyncStorage(Dispatchers.Main)),
+                defaultPreferences(),
             )
             val connector = BackloggeryConnector()
             ImportHandoff.put(
@@ -118,6 +120,7 @@ class GameMatcherExplicitIdTest : StringSpec({
                     LibraryChanges(),
                     ProfileApi(),
                     WishlistSyncState(testSyncStorage(Dispatchers.Main)),
+                    defaultPreferences(),
                 )
                 val tracker = TrackerSync(testSyncStorage(Dispatchers.Main), matcher, library)
                 tracker.record(
@@ -257,6 +260,7 @@ class GameMatcherExplicitIdTest : StringSpec({
                 LibraryChanges(),
                 ProfileApi(),
                 WishlistSyncState(testSyncStorage()),
+                defaultPreferences(),
             )
             val tracker = TrackerSync(testSyncStorage(), matcher, library)
             tracker.record(ExternalService.BACKLOGGERY, mapOf(7 to SyncedGame("bg-100", GameLibraryStatus.BACKLOG)))

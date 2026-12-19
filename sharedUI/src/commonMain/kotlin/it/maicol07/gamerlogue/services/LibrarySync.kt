@@ -4,6 +4,7 @@ import at.released.igdbclient.model.Game
 import co.touchlab.kermit.Logger
 import com.github.michaelbull.result.get
 import com.github.michaelbull.result.getError
+import it.maicol07.gamerlogue.core.AppPreferences
 import it.maicol07.gamerlogue.core.ExceptionReporter
 import it.maicol07.gamerlogue.core.LibraryChange
 import it.maicol07.gamerlogue.core.LibraryChanges
@@ -151,6 +152,7 @@ class LibrarySync(
     private val libraryChanges: LibraryChanges,
     private val profileApi: ProfileApi,
     val wishlistState: WishlistSyncState,
+    private val preferences: AppPreferences,
 ) {
     /** Entries imported by the reviewed wishlist flow before its outgoing WebView step. */
     val pendingWishlistImports: MutableMap<ExternalService, WishlistResult> = mutableMapOf()
@@ -214,10 +216,11 @@ class LibrarySync(
         }
     }
 
-    /** Persist confirmed IGDB [games] as owned. Existing entries keep their status/ratings and only
-     *  gain `owned=true`; a new one becomes an owned backlog item, or a played one when the store says it has play
-     *  time ([played]: game ids). [connector] derives `platformsIds`
-     *  (see [platformIdsFor]) for newly created entries. Returns how many saved successfully. */
+    /** Persist confirmed IGDB [games] as owned on the [connector]'s service. Existing entries keep their
+     *  status/ratings and only gain `owned=true` and the service in `ownedOn`; a new one gets
+     *  [AppPreferences.ownedImportStatus], or PLAYING when the store says it has play time ([played]: game ids).
+     *  [connector] derives `platformsIds` (see [platformIdsFor]) for newly created entries. Returns how many saved
+     *  successfully. */
     suspend fun importOwned(
         connector: ServiceConnector,
         games: List<Game>,
@@ -227,14 +230,18 @@ class LibrarySync(
     ): Int {
         val entries = snapshot ?: allEntries().toMutableList()
         val existing = entries.associateBy { it.gameId }
+        val unplayedStatus = preferences.ownedImportStatus.value
         return persistEach(games, entries, onSaved) { game ->
             LibraryEntry.quickDraft(
                 game,
                 existing[game.baseGameId]?.status
-                    ?: if (game.baseGameId in played) GameLibraryStatus.PLAYING else GameLibraryStatus.BACKLOG,
+                    ?: if (game.baseGameId in played) GameLibraryStatus.PLAYING else unplayedStatus,
                 existing = existing[game.baseGameId]?.detachedCopy(::LibraryEntry),
                 platformsIds = connector.platformIdsFor(game),
-            ).apply { owned = true }
+            ).apply {
+                owned = true
+                ownedOn = (ownedOn + connector.service.name).distinct()
+            }
         }.size
     }
 

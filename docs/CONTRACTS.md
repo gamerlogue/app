@@ -145,6 +145,7 @@ Existing endpoints, attributes, filters and sorts are unchanged. Additions:
 | `comments_count` | int | no | comments on the review, replies excluded, minus those by users in a block with the caller |
 | `rating_details` | object? | yes | `{"<key>": {"rating": int, "review": string}}`. Keys: `gameplay`, `story`, `cast`, `technical`, `audio`, `longevity` or a free, non-blank title. `rating` integer 0–100 (`"50"` and `50.5` are `422`); `review` required, `""` or `null` both read back as `""`; no other fields. A JSON list is `422`. Empty (`{}`, `[]`, `null`) reads back as `null`, hence missing — never `[]` |
 | `status` | adds `OWNED` | yes | owned with no intent to play it yet: outside the backlog. `status_counts` gains the key |
+| `owned_on` | string[] | yes | connected services (client names, e.g. `STEAM`) whose import found the game owned; default `[]`; items ≤ 32 chars, distinct; `null` is `422` |
 
 ### Filters and sort
 

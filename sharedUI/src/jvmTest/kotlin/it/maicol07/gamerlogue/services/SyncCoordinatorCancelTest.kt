@@ -15,6 +15,7 @@ import it.maicol07.gamerlogue.data.ProfileApi
 import it.maicol07.gamerlogue.services.connectors.BackloggeryConnector
 import it.maicol07.gamerlogue.ui.components.SyncPhase
 import it.maicol07.gamerlogue.ui.components.WebSession
+import it.maicol07.gamerlogue.ui.defaultPreferences
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -52,7 +53,7 @@ class SyncCoordinatorCancelTest : StringSpec({
         val reporter = ExceptionReporter()
         val matcher = GameMatcher(NoIgdb(), reporter, MatchMemory(testSyncStorage(dispatcher)))
         val wishlistState = WishlistSyncState(testSyncStorage(dispatcher))
-        val library = LibrarySync(matcher, reporter, LibraryChanges(), ProfileApi(), wishlistState)
+        val library = LibrarySync(matcher, reporter, LibraryChanges(), ProfileApi(), wishlistState, defaultPreferences())
         val tracker = TrackerSync(testSyncStorage(dispatcher), matcher, library)
         // Synced once before, so its library sync runs unattended.
         tracker.record(ExternalService.BACKLOGGERY, mapOf(42 to SyncedGame("bg-1", GameLibraryStatus.BACKLOG)))

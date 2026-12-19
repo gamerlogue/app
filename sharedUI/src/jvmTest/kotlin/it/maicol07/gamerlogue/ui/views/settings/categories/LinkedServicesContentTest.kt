@@ -136,7 +136,14 @@ private class Rig {
         )
         val reporter = ExceptionReporter()
         val matcher = GameMatcher(NoIgdb, reporter, MatchMemory(testSyncStorage()))
-        val library = LibrarySync(matcher, reporter, LibraryChanges(), ProfileApi(), WishlistSyncState(testSyncStorage()))
+        val library = LibrarySync(
+            matcher,
+            reporter,
+            LibraryChanges(),
+            ProfileApi(),
+            WishlistSyncState(testSyncStorage()),
+            defaultPreferences(),
+        )
         val tracker = TrackerSync(testSyncStorage(), matcher, library)
         val reviews = ReviewSyncState(testSyncStorage())
         val runner = SyncRunner(connectors, settings, library, tracker, matcher, reviews)
