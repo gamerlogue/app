@@ -333,6 +333,15 @@
     <string name="updates__changelog_prerelease">Pre-release</string>
     <string name="updates__changelog_no_notes">Questa versione non ha note di rilascio.</string>
     <string name="updates__changelog_empty">Nessuna versione</string>
+    <string name="install__title">Scarica l'app Gamerlogue</string>
+    <string name="install__summary">Installa Gamerlogue su questo dispositivo</string>
+    <string name="install__android">Gamerlogue è anche un'app Android: installala da Google Play o scarica l'APK dalle release.</string>
+    <string name="install__desktop">Gamerlogue è anche un'app desktop per Windows, macOS e Linux: scarica dalle release il programma di installazione per il tuo sistema.</string>
+    <string name="install__ios">Aggiungi Gamerlogue alla schermata Home per aprirla come un'app:\n\n1. Tocca il pulsante Condividi del browser.\n2. Scegli “Aggiungi alla schermata Home”.\n3. Tocca “Aggiungi”.</string>
+    <string name="install__pwa">Installa Gamerlogue dal menu del browser per aprirla come un'app: cerca “Installa app” o “Aggiungi alla schermata Home”.</string>
+    <string name="install__play_store">Google Play</string>
+    <string name="install__apk">APK</string>
+    <string name="install__download">Scarica</string>
     <string name="updates__changelog_empty_hint">Attiva le versioni pre-release per vedere le build beta pubblicate finora.</string>
     <string name="settings__linked_services_disclaimer">Accedi dalla pagina del servizio. Collegamenti e credenziali restano salvati solo su questo dispositivo e non vengono mai inviati altrove.</string>
     <string name="settings__linked_services_hint">Collega un account per importare la libreria e tenere sincronizzati wishlist e stati di gioco. Tocca un tracker collegato per vederne le opzioni: l'interruttore attiva la sincronizzazione automatica, il pulsante ▶ sincronizza subito dopo aver rivisto le modifiche.</string>

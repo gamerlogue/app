@@ -38,6 +38,8 @@ actual fun applyAppLanguage(tag: String?) {
 
 actual val isAndroidEmulator = false
 
+actual val installableApp: InstallableApp? = null
+
 @Composable
 actual fun LocalNetworkAccess(serverUrl: String) = Unit
 

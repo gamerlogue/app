@@ -41,6 +41,7 @@ import it.maicol07.gamerlogue.services.SyncScheduler
 import it.maicol07.gamerlogue.services.backup.BackupSchedule
 import it.maicol07.gamerlogue.services.backup.BackupScheduler
 import it.maicol07.gamerlogue.ui.components.AppUpdateDialog
+import it.maicol07.gamerlogue.ui.components.InstallAppDialog
 import it.maicol07.gamerlogue.ui.components.WhatsNewDialog
 import it.maicol07.gamerlogue.ui.components.layout.AppScaffold
 import it.maicol07.gamerlogue.ui.components.layout.GlobalExceptionBottomSheet
@@ -116,6 +117,7 @@ fun App(
                             GlobalErrorHost()
                             WhatsNewHost()
                             UpdateCheckHost()
+                            InstallPromptHost()
                             ReviewPromptHost()
                             WrappedPromptHost(navigationState.backStack::add)
                             AppShortcutsEffect()
@@ -213,6 +215,20 @@ private fun UpdateCheckHost() {
         opened = update
     }
     opened?.let { AppUpdateDialog(it, onDismiss = { opened = null }) }
+}
+
+// Web only: invites to install the app at startup until closed once; Settings → Updates keeps the invite.
+@Composable
+private fun InstallPromptHost() {
+    val app = installableApp ?: return
+    val preferences = koinInject<AppPreferences>()
+    var open by remember { mutableStateOf(!preferences.installPromptDismissed) }
+    if (open) {
+        InstallAppDialog(app) {
+            preferences.installPromptDismissed = true
+            open = false
+        }
+    }
 }
 
 // A game just completed is when a rating is most likely positive. No throttling of our own: the store's quota

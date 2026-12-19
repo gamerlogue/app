@@ -37,6 +37,15 @@ expect fun applyAppLanguage(tag: String?)
 /** Whether the app runs on an Android emulator, which reaches the host machine through `10.0.2.2`. */
 expect val isAndroidEmulator: Boolean
 
+/** What a web visitor's device can install in place of the browser tab: [PWA] where no native build runs. */
+enum class InstallableApp { ANDROID, DESKTOP, IOS_PWA, PWA }
+
+/**
+ * The app the device running the web app can install; null outside the web, and where the web app, installed,
+ * already runs on its own (iOS and the [InstallableApp.PWA] systems, which have no native build).
+ */
+expect val installableApp: InstallableApp?
+
 /**
  * Asks for the platform's local network permission while [serverUrl] points at a LAN host, which the OS would
  * otherwise block. No-op where the platform has no such permission.

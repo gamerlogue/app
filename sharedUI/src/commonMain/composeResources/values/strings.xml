@@ -335,6 +335,15 @@
     <string name="updates__changelog_prerelease">Pre-release</string>
     <string name="updates__changelog_no_notes">This release has no notes.</string>
     <string name="updates__changelog_empty">No release yet</string>
+    <string name="install__title">Get the Gamerlogue app</string>
+    <string name="install__summary">Install Gamerlogue on this device</string>
+    <string name="install__android">Gamerlogue is also an Android app: install it from Google Play, or download the APK from the releases.</string>
+    <string name="install__desktop">Gamerlogue is also a desktop app for Windows, macOS and Linux: download the installer for your system from the releases.</string>
+    <string name="install__ios">Add Gamerlogue to the Home Screen to open it like an app:\n\n1. Tap the Share button in the browser.\n2. Choose “Add to Home Screen”.\n3. Tap “Add”.</string>
+    <string name="install__pwa">Install Gamerlogue from the browser menu to open it like an app: look for “Install app” or “Add to Home Screen”.</string>
+    <string name="install__play_store">Google Play</string>
+    <string name="install__apk">APK</string>
+    <string name="install__download">Download</string>
     <string name="updates__changelog_empty_hint">Turn on pre-release versions to see the beta builds published so far.</string>
     <string name="settings__linked_services_disclaimer">You sign in on the service's own page. Links and credentials stay saved on this device only and are never sent anywhere else.</string>
     <string name="settings__linked_services_hint">Link an account to import its library and keep wishlists and game statuses in sync. Tap a linked tracker to see its options: the switch turns automatic sync on, the ▶ button syncs now after you review the changes.</string>

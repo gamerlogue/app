@@ -50,6 +50,24 @@ actual fun applyAppLanguage(tag: String?) {
 
 actual val isAndroidEmulator = false
 
+// iPadOS reports itself as a Mac, told apart by its touch screen. Android's user agent also says Linux, so it goes
+// first; ChromeOS runs the Android app. A web app already installed (standalone) needs no invite to install itself.
+private fun devicePlatform(): String = js(
+    """(/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
+        ? (navigator.standalone || matchMedia('(display-mode: standalone)').matches ? '' : 'ios')
+        : /Android|CrOS/.test(navigator.userAgent) ? 'android'
+        : /Windows|Macintosh|Linux/.test(navigator.userAgent) ? 'desktop'
+        : matchMedia('(display-mode: standalone)').matches ? '' : 'pwa'"""
+)
+
+actual val installableApp: InstallableApp? = when (devicePlatform()) {
+    "ios" -> InstallableApp.IOS_PWA
+    "android" -> InstallableApp.ANDROID
+    "desktop" -> InstallableApp.DESKTOP
+    "pwa" -> InstallableApp.PWA
+    else -> null
+}
+
 @Composable
 actual fun LocalNetworkAccess(serverUrl: String) = Unit
 

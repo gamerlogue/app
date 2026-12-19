@@ -1,0 +1,89 @@
+package it.maicol07.gamerlogue.ui.components
+
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalUriHandler
+import gamerlogue.sharedui.generated.resources.Res
+import gamerlogue.sharedui.generated.resources.common_ok
+import gamerlogue.sharedui.generated.resources.install__android
+import gamerlogue.sharedui.generated.resources.install__apk
+import gamerlogue.sharedui.generated.resources.install__desktop
+import gamerlogue.sharedui.generated.resources.install__download
+import gamerlogue.sharedui.generated.resources.install__ios
+import gamerlogue.sharedui.generated.resources.install__play_store
+import gamerlogue.sharedui.generated.resources.install__pwa
+import gamerlogue.sharedui.generated.resources.install__title
+import gamerlogue.sharedui.generated.resources.updates__later
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.DownloadW500Rounded
+import it.maicol07.gamerlogue.InstallableApp
+import it.maicol07.gamerlogue.core.GitHubReleases
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+
+private const val PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=it.maicol07.gamerlogue"
+
+// Not /releases/latest: GitHub leaves pre-releases out of it, and every release so far is one.
+private const val RELEASES_URL = "https://github.com/${GitHubReleases.OWNER}/${GitHubReleases.REPO}/releases"
+
+/**
+ * Invites a web visitor to install [app]: Google Play or the APK on Android (and ChromeOS), the installers on the
+ * desktop, and where there is no native build the steps to install the web app (Safari's on iOS, the browser menu's
+ * elsewhere). Opening a link also closes it.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun InstallAppDialog(app: InstallableApp, onDismiss: () -> Unit) {
+    val uriHandler = LocalUriHandler.current
+
+    @Composable
+    fun LinkButton(label: StringResource, url: String) = TextButton(
+        onClick = {
+            uriHandler.openUri(url)
+            onDismiss()
+        },
+        shapes = ButtonDefaults.shapes(),
+    ) { Text(stringResource(label)) }
+
+    @Composable
+    fun DismissButton(label: StringResource) =
+        TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(label)) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            when (app) {
+                InstallableApp.ANDROID -> {
+                    LinkButton(Res.string.install__apk, RELEASES_URL)
+                    LinkButton(Res.string.install__play_store, PLAY_STORE_URL)
+                }
+                InstallableApp.DESKTOP -> LinkButton(Res.string.install__download, RELEASES_URL)
+                InstallableApp.IOS_PWA, InstallableApp.PWA -> DismissButton(Res.string.common_ok)
+            }
+        },
+        dismissButton = {
+            if (app == InstallableApp.ANDROID || app == InstallableApp.DESKTOP) {
+                DismissButton(Res.string.updates__later)
+            }
+        },
+        icon = { Icon(Icons.DownloadW500Rounded, null) },
+        title = { Text(stringResource(Res.string.install__title)) },
+        text = {
+            Text(
+                stringResource(
+                    when (app) {
+                        InstallableApp.ANDROID -> Res.string.install__android
+                        InstallableApp.DESKTOP -> Res.string.install__desktop
+                        InstallableApp.IOS_PWA -> Res.string.install__ios
+                        InstallableApp.PWA -> Res.string.install__pwa
+                    }
+                )
+            )
+        },
+    )
+}

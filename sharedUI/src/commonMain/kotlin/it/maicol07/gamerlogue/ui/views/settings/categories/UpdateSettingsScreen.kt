@@ -25,6 +25,8 @@ import com.alorma.compose.settings.ui.expressive.SettingsMenuLink
 import com.alorma.compose.settings.ui.expressive.SettingsSwitch
 import com.github.michaelbull.result.get
 import gamerlogue.sharedui.generated.resources.Res
+import gamerlogue.sharedui.generated.resources.install__summary
+import gamerlogue.sharedui.generated.resources.install__title
 import gamerlogue.sharedui.generated.resources.settings__changelog
 import gamerlogue.sharedui.generated.resources.settings__changelog_summary
 import gamerlogue.sharedui.generated.resources.settings__group_updates
@@ -36,6 +38,7 @@ import gamerlogue.sharedui.generated.resources.updates__prereleases_summary
 import gamerlogue.sharedui.generated.resources.updates__up_to_date
 import io.github.fopwoc.nav3ksp.annotation.Branch
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.DownloadW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.KeyboardArrowRightW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.NewsstandW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.RocketW500Rounded
@@ -49,7 +52,9 @@ import it.maicol07.gamerlogue.core.rememberAppUpdater
 import it.maicol07.gamerlogue.core.safeRequest
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
+import it.maicol07.gamerlogue.installableApp
 import it.maicol07.gamerlogue.ui.components.AppUpdateDialog
+import it.maicol07.gamerlogue.ui.components.InstallAppDialog
 import it.maicol07.gamerlogue.ui.components.SectionIcon
 import it.maicol07.gamerlogue.ui.components.layout.LocalAppSnackbar
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
@@ -83,8 +88,28 @@ fun UpdateSettingsView() {
     val checkOnStart by preferences.checkUpdatesOnStart.collectAsStateWithLifecycle()
     val prereleases by preferences.updatePrereleases.collectAsStateWithLifecycle()
     var found by remember { mutableStateOf<AppUpdate?>(null) }
+    var installOpen by remember { mutableStateOf(false) }
 
     val entries = buildList<@Composable (ListItemShapes) -> Unit> {
+        if (installableApp != null) {
+            add { shapes ->
+                SettingsMenuLink(
+                    title = { Text(stringResource(Res.string.install__title)) },
+                    subtitle = { Text(stringResource(Res.string.install__summary)) },
+                    onClick = { installOpen = true },
+                    icon = {
+                        SectionIcon(
+                            Icons.DownloadW500Rounded,
+                            MaterialShapes.Arch,
+                            colors.primaryContainer,
+                            colors.onPrimaryContainer,
+                        )
+                    },
+                    shapes = shapes,
+                    colors = ListItemDefaults.expressiveSegmentedColors(),
+                )
+            }
+        }
         if (updater != null) {
             add { shapes ->
                 SettingsMenuLink(
@@ -181,4 +206,5 @@ fun UpdateSettingsView() {
         }
     }
     found?.let { AppUpdateDialog(it, onDismiss = { found = null }) }
+    if (installOpen) installableApp?.let { InstallAppDialog(it, onDismiss = { installOpen = false }) }
 }

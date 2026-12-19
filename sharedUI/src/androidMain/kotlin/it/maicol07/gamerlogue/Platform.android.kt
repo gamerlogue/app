@@ -90,6 +90,8 @@ actual fun deviceSeedColor(): Color? {
 // ponytail: covers the official emulator images (ranchu, and goldfish on old ones), not third-party emulators.
 actual val isAndroidEmulator = Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish"
 
+actual val installableApp: InstallableApp? = null
+
 // From API 37 Local Network Protections block LAN destinations (RFC 1918, link-local, ULA, mDNS) for apps that do
 // not hold ACCESS_LOCAL_NETWORK, so a local backend times out without it. Only debug builds declare the permission.
 @Composable

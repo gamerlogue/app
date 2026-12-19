@@ -147,6 +147,11 @@ class AppPreferences(private val settings: ObservableSettings) {
             if (value == null) settings.remove(key) else settings.putInt(key, value)
         }
 
+    /** Whether the web app's invite to install the app was closed, so it no longer shows at startup. */
+    var installPromptDismissed: Boolean
+        get() = settings.getBoolean(SettingsKeys.INSTALL_PROMPT_DISMISSED.name, false)
+        set(value) = settings.putBoolean(SettingsKeys.INSTALL_PROMPT_DISMISSED.name, value)
+
     private fun putOrRemove(key: SettingsKeys, value: String?) =
         if (value == null) settings.remove(key.name) else settings.putString(key.name, value)
 
