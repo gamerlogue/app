@@ -77,6 +77,11 @@ class AddToLibrarySheetViewModel(
             )
         }
     }
+
+    /** The platforms (ids) the game is owned on, unlike [ownedPlatforms]: the user's own hardware. */
+    val ownedOnPlatforms = mutableStateListOf<Long>().apply {
+        addAll(existingEntry?.ownedPlatformsIds.orEmpty().map(Int::toLong))
+    }
     var startDate by mutableStateOf(existingEntry?.startLocalDate)
     var endDate by mutableStateOf(existingEntry?.endLocalDate)
 
@@ -126,6 +131,27 @@ class AddToLibrarySheetViewModel(
             selectedPlatforms.remove(platform)
         } else {
             selectedPlatforms.add(platform)
+        }
+    }
+
+    /** Owning the game on [platform] owns the game and selects the platform too. */
+    fun toggleOwnedOnPlatform(platform: Platform) {
+        if (!ownedOnPlatforms.remove(platform.id)) {
+            ownedOnPlatforms.add(platform.id)
+            owned = true
+            if (platform !in selectedPlatforms) selectedPlatforms.add(platform)
+        }
+    }
+
+    /**
+     * A game no longer owned is owned on no platform either. One newly owned, with a single platform selected (such
+     * as the one preselected from the profile) and owned on none yet, is owned on that platform.
+     */
+    fun changeOwned(value: Boolean) {
+        owned = value
+        when {
+            !value -> ownedOnPlatforms.clear()
+            ownedOnPlatforms.isEmpty() -> selectedPlatforms.singleOrNull()?.let { ownedOnPlatforms.add(it.id) }
         }
     }
 
@@ -184,6 +210,7 @@ class AddToLibrarySheetViewModel(
         entry.owned = owned
         entry.editionsIds = selectedEditions.toList()
         entry.platformsIds = selectedPlatforms.map { it.id.toInt() }
+        entry.ownedPlatformsIds = ownedOnPlatforms.map { it.toInt() }
         // Date columns: sent as a plain `yyyy-MM-dd`, the calendar day the user picked.
         entry.startDate = if (isBacklog) null else startDate?.toString()
         entry.endDate = if (isBacklog || isPlayingOrPaused) null else endDate?.toString()
@@ -210,6 +237,7 @@ class AddToLibrarySheetViewModel(
         owned = owned,
         editions = selectedEditions.toSet(),
         platforms = selectedPlatforms.map { it.id }.toSet(),
+        ownedOn = ownedOnPlatforms.toSet(),
         startDate = startDate,
         endDate = endDate,
         playedTime = playedTime.text.toString(),
@@ -223,6 +251,7 @@ class AddToLibrarySheetViewModel(
         val owned: Boolean,
         val editions: Set<Int>,
         val platforms: Set<Long>,
+        val ownedOn: Set<Long>,
         val startDate: LocalDate?,
         val endDate: LocalDate?,
         val playedTime: String,

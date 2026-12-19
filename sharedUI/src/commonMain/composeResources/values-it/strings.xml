@@ -287,7 +287,8 @@
     <string name="library__completion_status_description">Indica quanto dei contenuti del gioco hai completato.</string>
     <string name="library__owned_description">Indica se possiedi una copia di questo gioco.</string>
     <string name="library__edition_description">Seleziona le edizioni del gioco che possiedi o a cui hai giocato.</string>
-    <string name="library__platforms_description">Seleziona le piattaforme su cui giochi a questo titolo.</string>
+    <string name="library__platforms_description">Seleziona le piattaforme su cui giochi a questo titolo e segna quelle su cui lo possiedi.</string>
+    <string name="library__owned_on_platform">Posseduto su questa piattaforma</string>
     <string name="library__dates_description">Registra le date in cui hai iniziato e terminato di giocare.</string>
     <string name="library__played_time_description">Inserisci il numero totale di ore trascorse a giocare.</string>
     <string name="library__rating_description">Valuta la tua esperienza complessiva da 0 a %1$d.</string>
@@ -909,7 +910,7 @@
     <string name="comments__editing">Modifica del commento</string>
     <string name="comments__replying_to">Risposta a %1$s</string>
     <string name="comments__rejected">Il commento è stato rifiutato: controlla la lunghezza.</string>
-    <string name="library__platform_owned">La possiedi</string>
+    <string name="library__platform_owned">Nel tuo profilo</string>
     <string name="library__review_spoiler">La recensione contiene spoiler</string>
     <string name="library__write_review">Scrivi una recensione</string>
     <string name="library__edit_review">Modifica recensione</string>

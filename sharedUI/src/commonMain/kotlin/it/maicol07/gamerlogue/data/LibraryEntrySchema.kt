@@ -32,6 +32,10 @@ interface LibraryEntrySchema {
     /** The [it.maicol07.gamerlogue.services.ExternalService] names whose import found the game owned there. */
     @Attr val ownedOn: List<String>
         get() = emptyList()
+
+    /** The IGDB platforms the game is owned on, unlike [platformsIds]: the ones it is played on. */
+    @Attr val ownedPlatformsIds: List<Int>
+        get() = emptyList()
     @Attr val startDate: String?
     @Attr val endDate: String?
     @Attr val playedTime: Int? // in minutes

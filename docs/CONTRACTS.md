@@ -146,6 +146,7 @@ Existing endpoints, attributes, filters and sorts are unchanged. Additions:
 | `rating_details` | object? | yes | `{"<key>": {"rating": int, "review": string}}`. Keys: `gameplay`, `story`, `cast`, `technical`, `audio`, `longevity` or a free, non-blank title. `rating` integer 0–100 (`"50"` and `50.5` are `422`); `review` required, `""` or `null` both read back as `""`; no other fields. A JSON list is `422`. Empty (`{}`, `[]`, `null`) reads back as `null`, hence missing — never `[]` |
 | `status` | adds `OWNED` | yes | owned with no intent to play it yet: outside the backlog. `status_counts` gains the key |
 | `owned_on` | string[] | yes | connected services (client names, e.g. `STEAM`) whose import found the game owned; default `[]`; items ≤ 32 chars, distinct; `null` is `422` |
+| `owned_platforms_ids` | int[] | yes | IGDB platforms the user owns the game on; default `[]`; positive, distinct; `null` is `422`. Unlike `platforms_ids` (the platforms of the entry) it says where the game is owned |
 
 ### Filters and sort
 

@@ -5,6 +5,7 @@ import at.released.igdbclient.IgdbEndpoint
 import at.released.igdbclient.IgdbWebhookApi
 import at.released.igdbclient.apicalypse.ApicalypseQuery
 import at.released.igdbclient.model.Game
+import at.released.igdbclient.model.Platform
 import com.russhwolf.settings.PreferencesSettings
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -75,6 +76,39 @@ class AddToLibrarySheetViewModelTest : StringSpec({
             viewModel.error.shouldNotBeNull()
             savedEntry shouldBe false
             viewModel.saveLoading shouldBe false
+        }
+    }
+
+    "owning the game on a platform owns it and selects the platform; not owning it clears them" {
+        runTest {
+            val pc = Platform(id = 6L, name = "PC (Microsoft Windows)")
+            val game = Game(id = 1L, first_release_date = Instant.EPOCH, platforms = listOf(pc))
+            val viewModel = AddToLibrarySheetViewModel(game = game, existingEntry = null, ownedPlatformIds = emptyList())
+
+            viewModel.toggleOwnedOnPlatform(pc)
+
+            viewModel.owned shouldBe true
+            viewModel.selectedPlatforms shouldBe listOf(pc)
+            viewModel.ownedOnPlatforms shouldBe listOf(6L)
+
+            viewModel.changeOwned(false)
+
+            viewModel.ownedOnPlatforms shouldBe emptyList()
+            viewModel.selectedPlatforms shouldBe listOf(pc)
+        }
+    }
+
+    "owning the game with the profile's platform preselected owns it there" {
+        runTest {
+            val pc = Platform(id = 6L, name = "PC (Microsoft Windows)")
+            val ps5 = Platform(id = 167L, name = "PlayStation 5")
+            val game = Game(id = 1L, first_release_date = Instant.EPOCH, platforms = listOf(pc, ps5))
+            val viewModel = AddToLibrarySheetViewModel(game = game, existingEntry = null, ownedPlatformIds = listOf(167))
+
+            viewModel.changeOwned(true)
+
+            viewModel.selectedPlatforms shouldBe listOf(ps5)
+            viewModel.ownedOnPlatforms shouldBe listOf(167L)
         }
     }
 })

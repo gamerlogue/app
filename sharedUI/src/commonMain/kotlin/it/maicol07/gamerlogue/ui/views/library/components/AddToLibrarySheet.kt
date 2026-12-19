@@ -144,7 +144,7 @@ fun GameAddEditLibrarySheet(
                 OwnedSwitch(
                     owned = viewModel.owned,
                     enabled = viewModel.released || viewModel.owned,
-                    onOwnedChange = { viewModel.owned = it }
+                    onOwnedChange = viewModel::changeOwned
                 )
             }
             item {
@@ -162,6 +162,10 @@ fun GameAddEditLibrarySheet(
                     selected = viewModel.selectedPlatforms,
                     owned = viewModel.ownedPlatforms,
                     onToggle = viewModel::togglePlatformSelection,
+                    ownedOn = viewModel.ownedOnPlatforms,
+                    // Like the owned switch: an unreleased game isn't owned yet, unless it already is.
+                    ownedOnEnabled = viewModel.released || viewModel.owned,
+                    onToggleOwnedOn = viewModel::toggleOwnedOnPlatform,
                 )
             }
             if (!isBacklog) {

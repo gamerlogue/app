@@ -25,14 +25,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
@@ -67,6 +70,7 @@ import gamerlogue.sharedui.generated.resources.library__end_date
 import gamerlogue.sharedui.generated.resources.library__hours
 import gamerlogue.sharedui.generated.resources.library__owned
 import gamerlogue.sharedui.generated.resources.library__owned_description
+import gamerlogue.sharedui.generated.resources.library__owned_on_platform
 import gamerlogue.sharedui.generated.resources.library__platform_owned
 import gamerlogue.sharedui.generated.resources.library__platforms
 import gamerlogue.sharedui.generated.resources.library__platforms_description
@@ -83,6 +87,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Che
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.DevicesW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.HourglassW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Inventory2W500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Inventory2W500RoundedFill
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.KeyboardArrowDownW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.KeyboardArrowRightW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.RateReviewW500Rounded
@@ -94,6 +99,7 @@ import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.ui.components.DatePickerFieldDialog
 import it.maicol07.gamerlogue.ui.components.NumericField
 import it.maicol07.gamerlogue.ui.components.RemoteImage
+import it.maicol07.gamerlogue.ui.components.TooltipBox
 import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.components.game.Image
 import it.maicol07.gamerlogue.ui.components.game.bottomScrim
@@ -323,13 +329,16 @@ internal fun EditionCover(game: Game, label: String, selected: Boolean, onClick:
 
 private const val HALF_TURN_DEGREES = 180f
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun LazyItemScope.PlatformSection(
     platforms: List<Platform>,
     selected: List<Platform>,
     owned: Set<Long>,
     onToggle: (Platform) -> Unit,
+    ownedOn: List<Long>,
+    ownedOnEnabled: Boolean,
+    onToggleOwnedOn: (Platform) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(
@@ -371,6 +380,21 @@ internal fun LazyItemScope.PlatformSection(
                     ) {
                         Checkbox(checked = checked, onCheckedChange = { onToggle(platform) })
                         platform.Image(Modifier.height(24.dp))
+                    }
+                },
+                trailingContent = {
+                    val label = stringResource(Res.string.library__owned_on_platform)
+                    TooltipBox(tooltip = { PlainTooltip { Text(label) } }) {
+                        IconToggleButton(
+                            checked = platform.id in ownedOn,
+                            onCheckedChange = { onToggleOwnedOn(platform) },
+                            enabled = ownedOnEnabled || platform.id in ownedOn,
+                        ) {
+                            Icon(
+                                if (platform.id in ownedOn) Icons.Inventory2W500RoundedFill else Icons.Inventory2W500Rounded,
+                                contentDescription = label,
+                            )
+                        }
                     }
                 },
             ) {

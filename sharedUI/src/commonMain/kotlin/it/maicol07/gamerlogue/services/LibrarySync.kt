@@ -217,10 +217,9 @@ class LibrarySync(
     }
 
     /** Persist confirmed IGDB [games] as owned on the [connector]'s service. Existing entries keep their
-     *  status/ratings and only gain `owned=true` and the service in `ownedOn`; a new one gets
-     *  [AppPreferences.ownedImportStatus], or PLAYING when the store says it has play time ([played]: game ids).
-     *  [connector] derives `platformsIds` (see [platformIdsFor]) for newly created entries. Returns how many saved
-     *  successfully. */
+     *  status/ratings and only gain `owned=true`, the service in `ownedOn` and its platforms (see [platformIdsFor]) in
+     *  `ownedPlatformsIds`; a new one gets [AppPreferences.ownedImportStatus], or PLAYING when the store says it has
+     *  play time ([played]: game ids), and those platforms as `platformsIds` too. Returns how many saved successfully. */
     suspend fun importOwned(
         connector: ServiceConnector,
         games: List<Game>,
@@ -232,15 +231,17 @@ class LibrarySync(
         val existing = entries.associateBy { it.gameId }
         val unplayedStatus = preferences.ownedImportStatus.value
         return persistEach(games, entries, onSaved) { game ->
+            val platforms = connector.platformIdsFor(game)
             LibraryEntry.quickDraft(
                 game,
                 existing[game.baseGameId]?.status
                     ?: if (game.baseGameId in played) GameLibraryStatus.PLAYING else unplayedStatus,
                 existing = existing[game.baseGameId]?.detachedCopy(::LibraryEntry),
-                platformsIds = connector.platformIdsFor(game),
+                platformsIds = platforms,
             ).apply {
                 owned = true
                 ownedOn = (ownedOn + connector.service.name).distinct()
+                ownedPlatformsIds = (ownedPlatformsIds + platforms).distinct()
             }
         }.size
     }
