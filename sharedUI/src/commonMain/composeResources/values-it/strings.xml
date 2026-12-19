@@ -1243,4 +1243,6 @@
     <string name="onboarding__notifications_text">Ricevi notifiche sulle uscite del tuo backlog, sugli eventi che segui e sulle sincronizzazioni.</string>
     <string name="onboarding__notifications_action">Consenti notifiche</string>
     <string name="onboarding__notifications_on">Notifiche attive</string>
+    <string name="settings__onboarding">Tour di benvenuto</string>
+    <string name="settings__onboarding_summary">Rivedi l’introduzione</string>
 </resources>

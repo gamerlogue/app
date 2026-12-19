@@ -1232,4 +1232,6 @@
     <string name="onboarding__notifications_text">Get notified about releases in your backlog, the events you follow and your syncs.</string>
     <string name="onboarding__notifications_action">Allow notifications</string>
     <string name="onboarding__notifications_on">Notifications are on</string>
+    <string name="settings__onboarding">Welcome tour</string>
+    <string name="settings__onboarding_summary">Show the introduction again</string>
 </resources>
