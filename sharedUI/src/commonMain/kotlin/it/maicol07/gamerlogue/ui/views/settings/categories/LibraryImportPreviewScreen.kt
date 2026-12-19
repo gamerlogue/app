@@ -291,14 +291,18 @@ private fun LibraryImportPreviewContent(
         }
 
         if (uiState.matching) {
-            val progress by animateFloatAsState(
-                if (uiState.total > 0) uiState.processed.toFloat() / uiState.total else 0f,
-                MaterialTheme.motionScheme.defaultEffectsSpec(),
-            )
-            LinearWavyProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            )
+            val modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+            // The store-id lookups resolve no row until they all return, so there's no progress to show yet.
+            if (uiState.processed == 0) {
+                LinearWavyProgressIndicator(modifier)
+            } else {
+                val progress by animateFloatAsState(
+                    uiState.processed.toFloat() / uiState.total,
+                    MaterialTheme.motionScheme.defaultEffectsSpec(),
+                )
+                // The default amplitude flattens the wave below 10%, where a large import sits for a while.
+                LinearWavyProgressIndicator(progress = { progress }, modifier = modifier, amplitude = { 1f })
+            }
         }
 
         LazyColumn(
