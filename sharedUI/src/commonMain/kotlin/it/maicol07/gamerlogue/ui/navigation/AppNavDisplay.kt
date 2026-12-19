@@ -18,6 +18,7 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
+import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -67,7 +68,6 @@ fun AppNavDisplay(
         calculatePaneScaffoldDirective(windowAdaptiveInfo)
             .copy(horizontalPartitionSpacerSize = 0.dp)
     }
-    val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>(directive = directive)
     val motion = MaterialTheme.motionScheme
 
     SharedTransitionLayout {
@@ -90,6 +90,11 @@ fun AppNavDisplay(
             }
         }
         val entries = entriesByStack.getValue(navigationState.currentRoot)
+        // A list with nothing open beside it takes the whole window instead of a pane next to an empty one.
+        val listOnTop = entries.last().metadata.values.any { it::class == ListPaneRole }
+        val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>(
+            directive = if (listOnTop) directive.copy(maxHorizontalPartitions = 1) else directive
+        )
 
         CompositionLocalProvider(LocalSharedTransitionScope provides sharedScope) {
             NavDisplay(
@@ -113,6 +118,10 @@ fun AppNavDisplay(
         }
     }
 }
+
+// List and detail panes share the metadata key; the pane role is the value's type.
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+private val ListPaneRole = ListDetailSceneStrategy.listPane().values.single()::class
 
 /**
  * Keeps a leaving entry from taking taps meant for the incoming one. On pop the leaving screen stays on

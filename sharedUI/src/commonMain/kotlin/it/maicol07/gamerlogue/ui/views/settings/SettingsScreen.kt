@@ -78,7 +78,7 @@ import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
 import it.maicol07.gamerlogue.ui.components.layout.readableWidth
 import it.maicol07.gamerlogue.ui.components.saveFile
-import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
+import it.maicol07.gamerlogue.ui.navigation.ListPaneMetadata
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
 import it.maicol07.gamerlogue.ui.navigation.RootTree
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
@@ -106,7 +106,7 @@ private data class SettingsEntry(
 )
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Branch(RootTree::class, metadata = DetailPaneMetadata::class)
+@Branch(RootTree::class, metadata = ListPaneMetadata::class)
 @Composable
 fun SettingsView(
     viewModel: SettingsViewModel = koinInject()

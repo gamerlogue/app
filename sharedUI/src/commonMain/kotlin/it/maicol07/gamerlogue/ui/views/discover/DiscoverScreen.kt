@@ -68,8 +68,8 @@ import it.maicol07.gamerlogue.ui.components.SectionIcon
 import it.maicol07.gamerlogue.ui.components.layout.AppVerticalScrollbar
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
 import it.maicol07.gamerlogue.ui.components.search.GameSearchButton
-import it.maicol07.gamerlogue.ui.navigation.DiscoverPaneMetadata
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
+import it.maicol07.gamerlogue.ui.navigation.NoPaneMetadata
 import it.maicol07.gamerlogue.ui.navigation.RootTree
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
 import it.maicol07.gamerlogue.ui.theme.Dimens
@@ -92,7 +92,9 @@ internal val CardPressedCorner = 32.dp
 private val SectionSpacing = 28.dp
 private const val PLACEHOLDER_COUNT = 4
 
-@Branch(RootTree::class, metadata = DiscoverPaneMetadata::class)
+// No pane: a dashboard rather than a list, it keeps the whole window and what it opens replaces it. Narrowing it
+// beside a detail resizes its carousels mid shared-element transition, which crashes (Place called twice).
+@Branch(RootTree::class, metadata = NoPaneMetadata::class)
 @Composable
 fun DiscoverView(
     viewModel: DiscoverViewModel = koinViewModel(),
