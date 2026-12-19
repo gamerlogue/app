@@ -78,10 +78,22 @@ class AppPreferences(private val settings: ObservableSettings) {
     val igdbApiUrl: StateFlow<String> = combine(serverUrl, igdbApiUrlOverride, ::resolveIgdbApiUrl)
         .stateIn(scope, SharingStarted.Eagerly, resolveIgdbApiUrl(serverUrl.value, igdbApiUrlOverride.value))
 
+    /** Whether the welcome onboarding was finished or skipped; Settings sets it back to show it again. */
+    val onboardingDone: StateFlow<Boolean> =
+        settings.getBooleanOrNullStateFlow(scope, SettingsKeys.ONBOARDING_DONE.name)
+            .mapState { it ?: false }
+
     init {
         // The stored language has to reach the platform before the first strings are resolved.
         applyAppLanguage(language.value)
+        // ponytail: an install that already stored any setting predates the onboarding, so it skips it. One that
+        // never stored one (only possible on local/dev builds, which skip the last seen version) sees it once.
+        if (!settings.hasKey(SettingsKeys.ONBOARDING_DONE.name) && SettingsKeys.entries.any { settings.hasKey(it.name) }) {
+            setOnboardingDone(true)
+        }
     }
+
+    fun setOnboardingDone(done: Boolean) = settings.putBoolean(SettingsKeys.ONBOARDING_DONE.name, done)
 
     fun setTheme(theme: AppTheme) {
         val isDark = theme.isDark

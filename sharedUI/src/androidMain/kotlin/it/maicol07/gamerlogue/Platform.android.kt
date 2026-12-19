@@ -19,13 +19,17 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
 import com.stoyanvuchev.systemuibarstweaker.rememberSystemUIBarsTweaker
+import it.maicol07.gamerlogue.core.canPostNotifications
 import java.net.Inet6Address
 
 @Composable
@@ -120,6 +124,14 @@ actual fun NotificationPermission(signedIn: Boolean) {
             launcher.launch(permission)
         }
     }
+}
+
+@Composable
+actual fun rememberNotificationPermissionRequest(): (() -> Unit)? {
+    val context = LocalContext.current
+    var granted by remember { mutableStateOf(canPostNotifications(context)) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
+    return if (granted) null else ({ launcher.launch(Manifest.permission.POST_NOTIFICATIONS) })
 }
 
 // IPv6 unique local addresses, fc00::/7: InetAddress.isSiteLocalAddress only knows the deprecated fec0::/10.

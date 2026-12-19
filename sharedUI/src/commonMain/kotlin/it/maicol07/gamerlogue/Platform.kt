@@ -59,3 +59,7 @@ expect fun LocalNetworkAccess(serverUrl: String)
  */
 @Composable
 expect fun NotificationPermission(signedIn: Boolean)
+
+/** Asks for the permission to post notifications; null where the platform needs none or it is already granted. */
+@Composable
+expect fun rememberNotificationPermissionRequest(): (() -> Unit)?

@@ -7,9 +7,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -55,6 +57,7 @@ import it.maicol07.gamerlogue.ui.navigation.rememberAppNavigationState
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
 import it.maicol07.gamerlogue.ui.theme.AppTheme
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
+import it.maicol07.gamerlogue.ui.views.onboarding.OnboardingHost
 import kotlinx.coroutines.flow.filter
 import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
@@ -79,6 +82,8 @@ fun App(
     onDestinationConsume: () -> Unit = {},
 ) {
     val navigationState = rememberAppNavigationState()
+    // Above the language key, which a language picked in the onboarding changes; read only by the onboarding.
+    var onboardingPage by rememberSaveable { mutableIntStateOf(0) }
 
     KoinApplication(koinConfiguration<KoinApp>()) {
         CompositionLocalProvider(LocalNavigationState provides navigationState) {
@@ -110,18 +115,21 @@ fun App(
             val language by koinInject<AppPreferences>().language.collectAsStateWithLifecycle()
             key(language) {
                 AppTheme {
-                    AppScaffold {
-                        Box(Modifier.padding(it)) {
-                            AppNavDisplay(navigationState)
+                    Box {
+                        AppScaffold {
+                            Box(Modifier.padding(it)) {
+                                AppNavDisplay(navigationState)
 
-                            GlobalErrorHost()
-                            WhatsNewHost()
-                            UpdateCheckHost()
-                            InstallPromptHost()
-                            ReviewPromptHost()
-                            WrappedPromptHost(navigationState.backStack::add)
-                            AppShortcutsEffect()
+                                GlobalErrorHost()
+                                WhatsNewHost()
+                                UpdateCheckHost()
+                                InstallPromptHost()
+                                ReviewPromptHost()
+                                WrappedPromptHost(navigationState.backStack::add)
+                                AppShortcutsEffect()
+                            }
                         }
+                        OnboardingHost(page = { onboardingPage }, onPageChange = { onboardingPage = it })
                     }
                 }
             }
@@ -135,7 +143,9 @@ private fun PushNotificationsHost() {
     val session by koinInject<AuthTokenProvider>().session.collectAsStateWithLifecycle()
     // Asked once something would notify: a signed-in user's pushes and syncs, or an event followed signed out.
     val followsEvents by koinInject<Reminders>().followedEvents.collectAsStateWithLifecycle()
-    NotificationPermission(session.isAuthenticated || followsEvents.isNotEmpty())
+    // Not during the onboarding, which has its own page to ask.
+    val onboardingDone by koinInject<AppPreferences>().onboardingDone.collectAsStateWithLifecycle()
+    NotificationPermission(onboardingDone && (session.isAuthenticated || followsEvents.isNotEmpty()))
     val pushNotifications = koinInject<PushNotifications>()
     LaunchedEffect(pushNotifications) { pushNotifications.run() }
 }

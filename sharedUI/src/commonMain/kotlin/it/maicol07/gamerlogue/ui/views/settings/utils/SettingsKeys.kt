@@ -16,4 +16,5 @@ enum class SettingsKeys {
     LAST_SEEN_VERSION,
     LAST_WRAPPED_YEAR,
     INSTALL_PROMPT_DISMISSED,
+    ONBOARDING_DONE,
 }
