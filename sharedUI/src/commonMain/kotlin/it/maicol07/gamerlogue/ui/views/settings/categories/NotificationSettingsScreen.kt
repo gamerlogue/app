@@ -51,6 +51,7 @@ import it.maicol07.gamerlogue.services.gamesNavKey
 import it.maicol07.gamerlogue.ui.components.SectionIcon
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
+import it.maicol07.gamerlogue.ui.components.layout.readableWidth
 import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
 import it.maicol07.gamerlogue.ui.navigation.RootTree
@@ -87,6 +88,7 @@ fun NotificationSettingsView() {
             Modifier
                 .padding(horizontal = Dimens.ScreenPadding)
                 .verticalScroll(rememberScrollState())
+                .readableWidth()
                 .navigationBarsPadding()
                 .padding(bottom = Dimens.ScreenPadding)
         ) {

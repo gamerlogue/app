@@ -3,6 +3,7 @@ package it.maicol07.gamerlogue.ui.views.profile
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +32,7 @@ import gamerlogue.sharedui.generated.resources.profile__tab_stats
 import it.maicol07.gamerlogue.extensions.navigationBarsSpacer
 import it.maicol07.gamerlogue.ui.components.layout.AppVerticalScrollbar
 import it.maicol07.gamerlogue.ui.components.layout.LoadMoreEffect
+import it.maicol07.gamerlogue.ui.components.layout.ReadableWidthLayout
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import kotlinx.coroutines.launch
@@ -75,9 +77,11 @@ private fun TabPage(
     LaunchedEffect(tab) { viewModels.ensureLoaded(tab) }
     LoadMoreEffect(listState) { viewModels.loadMore(tab) }
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-            tabContent(tab, userId, uiState, viewModels, data, onNavigate)
-            navigationBarsSpacer()
+        ReadableWidthLayout { side ->
+            LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = side)) {
+                tabContent(tab, userId, uiState, viewModels, data, onNavigate)
+                navigationBarsSpacer()
+            }
         }
         AppVerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
     }

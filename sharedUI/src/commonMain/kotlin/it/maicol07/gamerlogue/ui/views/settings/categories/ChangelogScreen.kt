@@ -44,6 +44,7 @@ import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
 import it.maicol07.gamerlogue.ui.components.EmptyState
 import it.maicol07.gamerlogue.ui.components.layout.ExpandArrow
+import it.maicol07.gamerlogue.ui.components.layout.ReadableWidthLayout
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
 import it.maicol07.gamerlogue.ui.components.layout.rememberCollapsibleHeaderShapes
@@ -73,14 +74,16 @@ fun ChangelogView() {
                 hint = stringResource(Res.string.updates__changelog_empty_hint),
                 modifier = Modifier.fillMaxSize().padding(Dimens.ScreenPadding),
             )
-            else -> LazyColumn(
-                Modifier.fillMaxSize().navigationBarsPadding(),
-                contentPadding = PaddingValues(Dimens.ScreenPadding),
-                verticalArrangement = Arrangement.spacedBy(Dimens.ItemGap),
-            ) {
-                items(uiState.releases, key = AppRelease::tagName) { release ->
-                    // The newest release is the one the user came to read, so it starts open.
-                    ReleaseSection(release, startOpen = release == uiState.releases.first())
+            else -> ReadableWidthLayout { side ->
+                LazyColumn(
+                    Modifier.fillMaxSize().navigationBarsPadding(),
+                    contentPadding = PaddingValues(horizontal = Dimens.ScreenPadding + side, vertical = Dimens.ScreenPadding),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.ItemGap),
+                ) {
+                    items(uiState.releases, key = AppRelease::tagName) { release ->
+                        // The newest release is the one the user came to read, so it starts open.
+                        ReleaseSection(release, startOpen = release == uiState.releases.first())
+                    }
                 }
             }
         }

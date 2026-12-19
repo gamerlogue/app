@@ -78,6 +78,7 @@ import it.maicol07.gamerlogue.ui.components.EmptyState
 import it.maicol07.gamerlogue.ui.components.SectionIcon
 import it.maicol07.gamerlogue.ui.components.TooltipBox
 import it.maicol07.gamerlogue.ui.components.layout.ExpandArrow
+import it.maicol07.gamerlogue.ui.components.layout.ReadableWidthLayout
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.collapsibleSection
 import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
@@ -184,65 +185,67 @@ private fun HistoryList(
         .groupBy { it.service to it.kind }.mapValues { (_, serviceRuns) -> serviceRuns.first() }
     // Grouped here: the day label is localized, which the list's scope cannot read.
     val byDay = runs.groupBy { it.startedAt.format(DAY) }
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            start = Dimens.ScreenPadding,
-            end = Dimens.ScreenPadding,
-            bottom = Dimens.ScreenPadding
-        ),
-        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-    ) {
-        itemsIndexed(activities, key = { _, activity -> activity.key }) { i, activity ->
-            SyncActivityItem(
-                activity,
-                ListItemDefaults.segmentedShapes(i, activities.size),
-                onCancel = viewModel::cancelCurrent,
-                onCancelManual = viewModel::cancelManual,
-                onSkip = viewModel::skip,
-            )
-        }
-        byDay.forEach { (day, dayRuns) ->
-            item(key = "day-$day") {
-                Text(
-                    day,
-                    style = MaterialTheme.typography.titleSmallEmphasized,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = Dimens.SectionGap, start = 4.dp),
+    ReadableWidthLayout { side ->
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = Dimens.ScreenPadding + side,
+                end = Dimens.ScreenPadding + side,
+                bottom = Dimens.ScreenPadding
+            ),
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+        ) {
+            itemsIndexed(activities, key = { _, activity -> activity.key }) { i, activity ->
+                SyncActivityItem(
+                    activity,
+                    ListItemDefaults.segmentedShapes(i, activities.size),
+                    onCancel = viewModel::cancelCurrent,
+                    onCancelManual = viewModel::cancelManual,
+                    onSkip = viewModel::skip,
                 )
             }
-            dayRuns.forEach { run ->
-                val latestRun = latestOf[run.service to run.kind] ?: run
-                val isLatest = run.id == latestRun.id
-                val open = toggled[run.id] ?: run.needsLook(isLatest)
-                collapsibleSection(
-                    key = run.id,
-                    rows = run.details(latestRun, openGroups.keys),
-                    rowKey = { it.key },
-                    expanded = open,
-                    header = { shapes, modifier ->
-                        RunHeader(
-                            run,
-                            open,
-                            shapes,
-                            onHelp = { onHelp(run) },
-                            onToggle = { toggled[run.id] = !open },
-                            modifier = modifier,
-                        )
-                    },
-                ) { detail, position, count ->
-                    DetailItem(
-                        detail,
-                        stringResource(run.service.labelRes()),
-                        ListItemDefaults.segmentedShapes(position, count),
-                        onToggle = { key -> if (openGroups.remove(key) == null) openGroups[key] = true },
-                        onOpen = onOpen,
-                        answers = answersFor(run),
+            byDay.forEach { (day, dayRuns) ->
+                item(key = "day-$day") {
+                    Text(
+                        day,
+                        style = MaterialTheme.typography.titleSmallEmphasized,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = Dimens.SectionGap, start = 4.dp),
                     )
                 }
+                dayRuns.forEach { run ->
+                    val latestRun = latestOf[run.service to run.kind] ?: run
+                    val isLatest = run.id == latestRun.id
+                    val open = toggled[run.id] ?: run.needsLook(isLatest)
+                    collapsibleSection(
+                        key = run.id,
+                        rows = run.details(latestRun, openGroups.keys),
+                        rowKey = { it.key },
+                        expanded = open,
+                        header = { shapes, modifier ->
+                            RunHeader(
+                                run,
+                                open,
+                                shapes,
+                                onHelp = { onHelp(run) },
+                                onToggle = { toggled[run.id] = !open },
+                                modifier = modifier,
+                            )
+                        },
+                    ) { detail, position, count ->
+                        DetailItem(
+                            detail,
+                            stringResource(run.service.labelRes()),
+                            ListItemDefaults.segmentedShapes(position, count),
+                            onToggle = { key -> if (openGroups.remove(key) == null) openGroups[key] = true },
+                            onOpen = onOpen,
+                            answers = answersFor(run),
+                        )
+                    }
+                }
             }
+            navigationBarsSpacer()
         }
-        navigationBarsSpacer()
     }
 }
 

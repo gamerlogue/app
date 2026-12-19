@@ -5,7 +5,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -67,7 +69,9 @@ import it.maicol07.gamerlogue.extensions.userReviews
 import it.maicol07.gamerlogue.ui.components.EmptyState
 import it.maicol07.gamerlogue.ui.components.RatingBadge
 import it.maicol07.gamerlogue.ui.components.game.CoverImage
+import it.maicol07.gamerlogue.ui.components.layout.AppVerticalScrollbar
 import it.maicol07.gamerlogue.ui.components.layout.LoadMoreEffect
+import it.maicol07.gamerlogue.ui.components.layout.ReadableWidthLayout
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
 import it.maicol07.gamerlogue.ui.components.reviewSectionTitle
@@ -206,28 +210,31 @@ private fun ReviewDetailBody(entryId: String, viewModel: ReviewDetailViewModel, 
                 val listState = rememberLazyListState()
                 LaunchedEffect(Unit) { commentsViewModel.roots.ensureLoaded() }
                 LoadMoreEffect(listState, commentsViewModel.roots::loadMore)
-                LazyColumn(state = listState, modifier = Modifier.weight(1f)) {
-                    item(key = "review") {
-                        ReviewContent(
-                            entry = entry,
-                            game = uiState.game,
-                            like = uiState.like,
-                            liking = uiState.liking,
-                            isMine = isMine,
-                            onLike = viewModel::toggleLike,
-                            onGameClick = { uiState.game?.let { navigationState.backStack.add(it.detailNavKey) } },
-                            onUserClick = {
-                                viewModel.ownerId?.let {
-                                    navigationState.backStack.add(
-                                        RootNavTree.UserProfile(it)
-                                    )
-                                }
-                            },
-                        )
+                ReadableWidthLayout(Modifier.weight(1f)) { side ->
+                    LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = side)) {
+                        item(key = "review") {
+                            ReviewContent(
+                                entry = entry,
+                                game = uiState.game,
+                                like = uiState.like,
+                                liking = uiState.liking,
+                                isMine = isMine,
+                                onLike = viewModel::toggleLike,
+                                onGameClick = { uiState.game?.let { navigationState.backStack.add(it.detailNavKey) } },
+                                onUserClick = {
+                                    viewModel.ownerId?.let {
+                                        navigationState.backStack.add(
+                                            RootNavTree.UserProfile(it)
+                                        )
+                                    }
+                                },
+                            )
+                        }
+                        commentsSection(roots, commentsState, commentsViewModel, viewModel.ownerId) {
+                            navigationState.backStack.add(RootNavTree.UserProfile(it))
+                        }
                     }
-                    commentsSection(roots, commentsState, commentsViewModel, viewModel.ownerId) {
-                        navigationState.backStack.add(RootNavTree.UserProfile(it))
-                    }
+                    AppVerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                 }
                 CommentComposer(commentsState, commentsViewModel)
             }

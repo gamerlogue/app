@@ -76,6 +76,7 @@ import it.maicol07.gamerlogue.ui.components.SectionIcon
 import it.maicol07.gamerlogue.ui.components.layout.LocalAppSnackbar
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
+import it.maicol07.gamerlogue.ui.components.layout.readableWidth
 import it.maicol07.gamerlogue.ui.components.saveFile
 import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
@@ -211,6 +212,7 @@ fun SettingsView(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
+                .readableWidth()
                 .navigationBarsPadding()
                 .padding(horizontal = Dimens.ScreenPadding)
                 // The last group would otherwise sit against the navigation bar.

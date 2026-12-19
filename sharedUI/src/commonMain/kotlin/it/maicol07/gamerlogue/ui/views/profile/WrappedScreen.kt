@@ -62,6 +62,7 @@ import it.maicol07.gamerlogue.data.minutesToHours
 import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.components.game.CoverImage
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
+import it.maicol07.gamerlogue.ui.components.layout.readableWidth
 import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
 import it.maicol07.gamerlogue.ui.navigation.RootTree
@@ -126,7 +127,7 @@ private fun WrappedPager(wrapped: UserWrapped, state: WrappedViewModel.UiState) 
                 modifier = Modifier.fillMaxSize(),
             ) {
                 Column(
-                    modifier = Modifier.verticalScroll(rememberScrollState()).padding(Dimens.ScreenPadding * 2),
+                    modifier = Modifier.verticalScroll(rememberScrollState()).readableWidth().padding(Dimens.ScreenPadding * 2),
                     verticalArrangement = Arrangement.spacedBy(Dimens.ScreenPadding),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) { pages[page]() }

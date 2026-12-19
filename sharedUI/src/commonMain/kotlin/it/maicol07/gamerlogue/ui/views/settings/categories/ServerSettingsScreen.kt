@@ -68,6 +68,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Web
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.ui.components.SectionIcon
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
+import it.maicol07.gamerlogue.ui.components.layout.readableWidth
 import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
 import it.maicol07.gamerlogue.ui.navigation.RootTree
 import it.maicol07.gamerlogue.ui.theme.Dimens
@@ -88,6 +89,7 @@ fun ServerSettingsView(viewModel: ServerSettingsViewModel = koinViewModel()) {
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
+                .readableWidth()
                 .navigationBarsPadding()
                 .padding(horizontal = Dimens.ScreenPadding)
                 // The last field would otherwise sit against the navigation bar.

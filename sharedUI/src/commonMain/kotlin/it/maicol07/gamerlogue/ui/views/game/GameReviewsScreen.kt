@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -34,7 +35,9 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Rat
 import it.maicol07.gamerlogue.extensions.navigationBarsSpacer
 import it.maicol07.gamerlogue.ui.components.EmptyState
 import it.maicol07.gamerlogue.ui.components.RatingBadge
+import it.maicol07.gamerlogue.ui.components.layout.AppVerticalScrollbar
 import it.maicol07.gamerlogue.ui.components.layout.LoadMoreEffect
+import it.maicol07.gamerlogue.ui.components.layout.ReadableWidthLayout
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.loadingItem
 import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
@@ -60,30 +63,33 @@ fun GameReviewsView(gameId: Int) = ScreenScaffold(title = Res.string.game__revie
         val listState = rememberLazyListState()
         LaunchedEffect(Unit) { viewModel.reviews.ensureLoaded() }
         LoadMoreEffect(listState, viewModel.reviews::loadMore)
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(Dimens.ScreenPadding),
-            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
-        ) {
-            stats?.let { item(key = "stats") { ReviewStatsCard(it) } }
-            itemsIndexed(state.items, key = { _, entry -> "review-${entry.id}" }) { index, entry ->
-                GameReviewItem(
-                    entry = entry,
-                    title = entry.user?.displayName.orEmpty(),
-                    shapes = ListItemDefaults.segmentedShapes(index, state.items.size),
-                    onClick = {
-                        navigationState.backStack.add(RootNavTree.ReviewDetail(entry.id.orEmpty(), entry.userId))
-                    }
-                )
-            }
-            loadingItem(state.loading)
-            if (state.isEmpty) {
-                item(key = "empty") {
-                    EmptyState(Icons.RateReviewW500Rounded, stringResource(Res.string.game__reviews_empty), hint = null)
+        ReadableWidthLayout { side ->
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = Dimens.ScreenPadding + side, vertical = Dimens.ScreenPadding),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+            ) {
+                stats?.let { item(key = "stats") { ReviewStatsCard(it) } }
+                itemsIndexed(state.items, key = { _, entry -> "review-${entry.id}" }) { index, entry ->
+                    GameReviewItem(
+                        entry = entry,
+                        title = entry.user?.displayName.orEmpty(),
+                        shapes = ListItemDefaults.segmentedShapes(index, state.items.size),
+                        onClick = {
+                            navigationState.backStack.add(RootNavTree.ReviewDetail(entry.id.orEmpty(), entry.userId))
+                        }
+                    )
                 }
+                loadingItem(state.loading)
+                if (state.isEmpty) {
+                    item(key = "empty") {
+                        EmptyState(Icons.RateReviewW500Rounded, stringResource(Res.string.game__reviews_empty), hint = null)
+                    }
+                }
+                navigationBarsSpacer()
             }
-            navigationBarsSpacer()
+            AppVerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
         }
     }
 }

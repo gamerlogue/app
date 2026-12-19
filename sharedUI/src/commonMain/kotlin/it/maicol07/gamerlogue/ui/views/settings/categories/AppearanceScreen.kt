@@ -57,6 +57,7 @@ import it.maicol07.gamerlogue.ui.components.ReviewMode
 import it.maicol07.gamerlogue.ui.components.SectionIcon
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
+import it.maicol07.gamerlogue.ui.components.layout.readableWidth
 import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
 import it.maicol07.gamerlogue.ui.navigation.RootTree
 import it.maicol07.gamerlogue.ui.theme.AppTheme
@@ -77,6 +78,7 @@ fun AppearanceView() = ScreenScaffold(title = Res.string.settings__appearance) {
         Modifier
             .padding(horizontal = Dimens.ScreenPadding)
             .verticalScroll(rememberScrollState())
+            .readableWidth()
             .navigationBarsPadding()
             .padding(bottom = Dimens.ScreenPadding)
     ) {

@@ -1,6 +1,7 @@
 package it.maicol07.gamerlogue.ui.views.social
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +34,7 @@ import it.maicol07.gamerlogue.extensions.navigationBarsSpacer
 import it.maicol07.gamerlogue.ui.components.EmptyState
 import it.maicol07.gamerlogue.ui.components.layout.AppVerticalScrollbar
 import it.maicol07.gamerlogue.ui.components.layout.LoadMoreEffect
+import it.maicol07.gamerlogue.ui.components.layout.ReadableWidthLayout
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.loadingItem
 import it.maicol07.gamerlogue.ui.navigation.ListPaneMetadata
@@ -58,10 +60,12 @@ fun ActivityFeedView() {
             LaunchedEffect(Unit) { viewModel.activities.ensureLoaded() }
             LoadMoreEffect(listState, viewModel.activities::loadMore)
             Box(Modifier.fillMaxSize()) {
-                LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-                    activityItems(activities, games, navigationState.backStack::add)
-                    if (activities.isEmptyOfKnownVerbs) item { FeedEmptyState() }
-                    navigationBarsSpacer()
+                ReadableWidthLayout { side ->
+                    LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = side)) {
+                        activityItems(activities, games, navigationState.backStack::add)
+                        if (activities.isEmptyOfKnownVerbs) item { FeedEmptyState() }
+                        navigationBarsSpacer()
+                    }
                 }
                 AppVerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
             }

@@ -59,6 +59,7 @@ import it.maicol07.gamerlogue.ui.components.SectionIcon
 import it.maicol07.gamerlogue.ui.components.event.EventStatusPill
 import it.maicol07.gamerlogue.ui.components.event.FeaturedEvent
 import it.maicol07.gamerlogue.ui.components.layout.AppVerticalScrollbar
+import it.maicol07.gamerlogue.ui.components.layout.ReadableWidthLayout
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.navigation.ListPaneMetadata
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
@@ -105,30 +106,32 @@ fun EventListView(
             uiState.upcoming.isEmpty() && uiState.past.isEmpty() ->
                 EventsStatus(Res.string.events__empty, onRetry = null, modifier = Modifier.fillMaxSize())
             else -> Box {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = Dimens.ScreenPadding, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-                ) {
-                    upcomingSection(uiState.upcoming, onEventClick)
-                    pastSection(uiState.past, onEventClick)
-                    if (uiState.loadingMorePast) {
-                        item(key = "loading-more") {
-                            Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                                LoadingIndicator()
+                ReadableWidthLayout { side ->
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(horizontal = Dimens.ScreenPadding + side, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                    ) {
+                        upcomingSection(uiState.upcoming, onEventClick)
+                        pastSection(uiState.past, onEventClick)
+                        if (uiState.loadingMorePast) {
+                            item(key = "loading-more") {
+                                Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                                    LoadingIndicator()
+                                }
                             }
                         }
-                    }
-                    if (uiState.pastPageError) {
-                        item(key = "page-error") {
-                            PageError(
-                                onRetry = { viewModel.loadMorePast() },
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp).animateItem(),
-                            )
+                        if (uiState.pastPageError) {
+                            item(key = "page-error") {
+                                PageError(
+                                    onRetry = { viewModel.loadMorePast() },
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp).animateItem(),
+                                )
+                            }
                         }
+                        navigationBarsSpacer()
                     }
-                    navigationBarsSpacer()
                 }
                 AppVerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
             }

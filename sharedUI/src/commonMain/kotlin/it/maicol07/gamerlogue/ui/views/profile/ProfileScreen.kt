@@ -1,5 +1,6 @@
 package it.maicol07.gamerlogue.ui.views.profile
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -40,6 +41,7 @@ import it.maicol07.gamerlogue.extensions.navigationBarsSpacer
 import it.maicol07.gamerlogue.ui.components.imageviewer.isShareSupported
 import it.maicol07.gamerlogue.ui.components.imageviewer.rememberShareUrl
 import it.maicol07.gamerlogue.ui.components.layout.AppTopBar
+import it.maicol07.gamerlogue.ui.components.layout.ReadableWidthLayout
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.social.ReportDialog
 import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
@@ -187,12 +189,18 @@ private fun ProfileContent(
             )
         },
     ) {
-        LazyColumn(state = listState, modifier = Modifier.fillMaxSize().nestedScroll(headerFirst)) {
-            uiState.user?.let { user ->
-                headerItem(userId, user, uiState, viewModels.profile, navigationState.backStack::add)
+        ReadableWidthLayout { side ->
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize().nestedScroll(headerFirst),
+                contentPadding = PaddingValues(horizontal = side),
+            ) {
+                uiState.user?.let { user ->
+                    headerItem(userId, user, uiState, viewModels.profile, navigationState.backStack::add)
+                }
+                profileBody(userId, uiState, viewModels, navigationState.backStack::add)
+                navigationBarsSpacer()
             }
-            profileBody(userId, uiState, viewModels, navigationState.backStack::add)
-            navigationBarsSpacer()
         }
     }
 }

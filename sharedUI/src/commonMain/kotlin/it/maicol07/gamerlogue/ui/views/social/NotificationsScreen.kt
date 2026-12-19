@@ -1,6 +1,7 @@
 package it.maicol07.gamerlogue.ui.views.social
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,6 +56,7 @@ import it.maicol07.gamerlogue.extensions.navigationBarsSpacer
 import it.maicol07.gamerlogue.ui.components.EmptyState
 import it.maicol07.gamerlogue.ui.components.layout.AppVerticalScrollbar
 import it.maicol07.gamerlogue.ui.components.layout.LoadMoreEffect
+import it.maicol07.gamerlogue.ui.components.layout.ReadableWidthLayout
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.loadingItem
 import it.maicol07.gamerlogue.ui.components.user.UserAvatar
@@ -96,17 +98,19 @@ fun NotificationsView(viewModel: NotificationsViewModel = koinViewModel()) {
                 return@AuthenticatedContent
             }
             Box(Modifier.fillMaxSize()) {
-                LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-                    itemsIndexed(
-                        state.items,
-                        key = { _, notification -> "notification-${notification.id}" }
-                    ) { index, notification ->
-                        NotificationRow(notification, index, state.items.size) {
-                            viewModel.open(notification, navigationState.backStack::add)
+                ReadableWidthLayout { side ->
+                    LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = side)) {
+                        itemsIndexed(
+                            state.items,
+                            key = { _, notification -> "notification-${notification.id}" }
+                        ) { index, notification ->
+                            NotificationRow(notification, index, state.items.size) {
+                                viewModel.open(notification, navigationState.backStack::add)
+                            }
                         }
+                        loadingItem(state.loading)
+                        navigationBarsSpacer()
                     }
-                    loadingItem(state.loading)
-                    navigationBarsSpacer()
                 }
                 AppVerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
             }
