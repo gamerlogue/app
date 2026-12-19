@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
@@ -88,7 +89,12 @@ fun GameSearchButton(
                 }
             )
             // The disabled field swallows nothing, so an overlay turns the whole bar into the button.
-            Box(Modifier.matchParentSize().clickable(onClick = onClick))
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .clip(SearchBarDefaults.inputFieldShape)
+                    .clickable(onClick = onClick)
+            )
         }
     }
 }
