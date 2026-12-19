@@ -313,6 +313,7 @@
 
     <!-- Settings -->
     <string name="nav__settings">Settings</string>
+    <string name="nav__get_app">Get the app</string>
     <string name="settings__linked_services">Linked Services</string>
     <string name="settings__appearance">Appearance</string>
     <string name="settings__appearance_summary">Theme, device colors, language, reviews</string>

@@ -311,6 +311,7 @@
 
     <!-- Settings -->
     <string name="nav__settings">Impostazioni</string>
+    <string name="nav__get_app">Ottieni l'app</string>
     <string name="settings__linked_services">Servizi collegati</string>
     <string name="settings__appearance">Aspetto</string>
     <string name="settings__appearance_summary">Tema, colori del dispositivo, lingua, recensioni</string>

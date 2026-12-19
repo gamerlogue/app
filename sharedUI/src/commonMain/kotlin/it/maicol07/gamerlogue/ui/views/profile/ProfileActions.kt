@@ -10,6 +10,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,14 +34,19 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Mor
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SettingsW500Rounded
 import it.maicol07.gamerlogue.ui.components.GroupedMenu
 import it.maicol07.gamerlogue.ui.components.layout.NotificationsAction
+import it.maicol07.gamerlogue.ui.components.layout.appNavigationSuiteType
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
+/** Hidden beside the rail, which keeps Settings at its bottom. */
 @Composable
-internal fun SettingsAction(onClick: () -> Unit) = IconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
-    Icon(Icons.SettingsW500Rounded, contentDescription = stringResource(Res.string.nav__settings))
+internal fun SettingsAction(onClick: () -> Unit) {
+    if (appNavigationSuiteType() == NavigationSuiteType.NavigationRail) return
+    IconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
+        Icon(Icons.SettingsW500Rounded, contentDescription = stringResource(Res.string.nav__settings))
+    }
 }
 
 /**

@@ -4,21 +4,31 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.material3.NavigationRailDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuite
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldLayout
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldValue
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import gamerlogue.sharedui.generated.resources.Res
@@ -34,6 +44,8 @@ import it.maicol07.gamerlogue.core.LibraryChanges
 import it.maicol07.gamerlogue.core.UnreadNotifications
 import it.maicol07.gamerlogue.core.safeRequest
 import it.maicol07.gamerlogue.extensions.recreated
+import it.maicol07.gamerlogue.installableApp
+import it.maicol07.gamerlogue.ui.components.InstallAppDialog
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
 import it.maicol07.gamerlogue.ui.navigation.showsNavigationSuite
 import org.jetbrains.compose.resources.StringResource
@@ -50,7 +62,7 @@ fun AppScaffold(
     content: @Composable (PaddingValues) -> Unit
 ) {
     val navigationState = LocalNavigationState.current
-    val layoutType = NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfoV2())
+    val layoutType = appNavigationSuiteType()
     val showNavigation = navigationState.backStack.last().showsNavigationSuite
     // Seeded from the current destination, otherwise the suite would animate out on a cold start
     // landing on a destination that hides it.
@@ -64,6 +76,7 @@ fun AppScaffold(
     val unreadCount by unreadNotifications.count.collectAsStateWithLifecycle()
     val libraryChanges = koinInject<LibraryChanges>()
     val reporter = koinInject<ExceptionReporter>()
+    var installOpen by remember { mutableStateOf(false) }
     NavigationBarContrastEnforced(!showNavigation)
     // The user's own library edits, wherever they come from, get a confirmation; a sync's writes don't.
     LaunchedEffect(libraryChanges) {
@@ -94,20 +107,48 @@ fun AppScaffold(
     LaunchedEffect(signedIn, navigationState.backStack.last()) {
         if (signedIn) unreadNotifications.refreshIfStale()
     }
-    NavigationSuiteScaffold(
-        navigationSuiteItems = { appNavigationItems(navigationState, if (signedIn) unreadCount else 0) },
-        layoutType = layoutType,
-        state = navigationSuiteState,
+    val badge = if (signedIn) unreadCount else 0
+    // The layout rather than NavigationSuiteScaffold: its rail has no slot for the items kept at the bottom.
+    Surface(
+        color = NavigationSuiteScaffoldDefaults.containerColor,
+        contentColor = NavigationSuiteScaffoldDefaults.contentColor,
     ) {
-        CompositionLocalProvider(LocalAppSnackbar provides snackbar) {
-            Scaffold(
-                snackbarHost = { snackbar.Host() },
-                content = content,
-                contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            )
+        NavigationSuiteScaffoldLayout(
+            navigationSuite = {
+                if (layoutType == NavigationSuiteType.NavigationRail) {
+                    AppNavigationRail(navigationState, badge, installableApp?.let { { installOpen = true } })
+                } else {
+                    NavigationSuite(layoutType = layoutType) { appNavigationItems(navigationState, badge) }
+                }
+            },
+            layoutType = layoutType,
+            state = navigationSuiteState,
+        ) {
+            val navigationInsets = when {
+                navigationSuiteState.currentValue == NavigationSuiteScaffoldValue.Hidden &&
+                    !navigationSuiteState.isAnimating -> WindowInsets(0, 0, 0, 0)
+                layoutType == NavigationSuiteType.NavigationRail ->
+                    NavigationRailDefaults.windowInsets.only(WindowInsetsSides.Start)
+                else -> NavigationBarDefaults.windowInsets.only(WindowInsetsSides.Bottom)
+            }
+            Box(Modifier.consumeWindowInsets(navigationInsets)) {
+                CompositionLocalProvider(LocalAppSnackbar provides snackbar) {
+                    Scaffold(
+                        snackbarHost = { snackbar.Host() },
+                        content = content,
+                        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                    )
+                }
+            }
         }
     }
+    if (installOpen) installableApp?.let { InstallAppDialog(it, onDismiss = { installOpen = false }) }
 }
+
+/** Bar or rail, from the window size; shared so screens can drop what the rail already offers. */
+@Composable
+fun appNavigationSuiteType(): NavigationSuiteType =
+    NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfoV2())
 
 /**
  * Per-screen chrome: an [AppTopBar] (with title, back button and the shared global-error action)
