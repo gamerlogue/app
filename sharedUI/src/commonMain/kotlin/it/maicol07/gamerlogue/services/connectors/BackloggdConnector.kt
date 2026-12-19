@@ -113,7 +113,8 @@ class BackloggdConnector : ServiceConnector(ExternalService.BACKLOGGD, host = "b
     // with a sub-status (completed=0, abandoned=2, shelved=4). The new shelf is switched on before the old one is
     // switched off, so a game is never left on none (which drops its log); a move between played sub-statuses only
     // patches it.
-    override val syncStatuses = GameLibraryStatus.entries.toSet()
+    // OWNED has no counterpart on this tracker: such a game stays out of the sync.
+    override val syncStatuses = GameLibraryStatus.entries.toSet() - GameLibraryStatus.OWNED
 
     // A completed log is the story; "mastered" is 100%. There is no level in between.
     override val syncCompletions = setOf(CompletionStatus.MAIN_STORY, CompletionStatus.FULL_100)

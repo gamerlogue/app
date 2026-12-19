@@ -203,7 +203,8 @@ class BackloggeryConnector :
         """.trimIndent()
     )
 
-    override val syncStatuses = GameLibraryStatus.entries.toSet()
+    // OWNED has no counterpart on this tracker: such a game stays out of the sync.
+    override val syncStatuses = GameLibraryStatus.entries.toSet() - GameLibraryStatus.OWNED
 
     // The site's editor: fetch the full entry, change status/priority, send it back with the previous
     // status/ownership. The review comes HTML-escaped from fetch_gameinfo and the editor unescapes it before

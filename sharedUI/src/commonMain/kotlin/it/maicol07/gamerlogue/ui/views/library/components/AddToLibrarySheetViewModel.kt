@@ -173,7 +173,7 @@ class AddToLibrarySheetViewModel(
     }
 
     private fun getEntryToSave(): LibraryEntry {
-        val isBacklog = selectedStatus == GameLibraryStatus.BACKLOG
+        val isBacklog = selectedStatus?.isUnplayed == true
         val isPlayingOrPaused = selectedStatus == GameLibraryStatus.PLAYING || selectedStatus == GameLibraryStatus.PAUSED
 
         val entry = existingEntry ?: LibraryEntry()
@@ -231,6 +231,11 @@ class AddToLibrarySheetViewModel(
 
     private companion object {
         const val EDITIONS_LIMIT = 50
-        val UNRATED_STATUSES = setOf(GameLibraryStatus.BACKLOG, GameLibraryStatus.PLAYING, GameLibraryStatus.PAUSED)
+        val UNRATED_STATUSES = setOf(
+            GameLibraryStatus.BACKLOG,
+            GameLibraryStatus.OWNED,
+            GameLibraryStatus.PLAYING,
+            GameLibraryStatus.PAUSED,
+        )
     }
 }

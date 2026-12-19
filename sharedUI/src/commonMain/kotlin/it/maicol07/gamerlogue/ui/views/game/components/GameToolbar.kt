@@ -88,9 +88,9 @@ internal fun backlogToggleText(current: GameLibraryStatus?): StringResource =
 internal fun playingToggleText(current: GameLibraryStatus?): StringResource =
     if (current == GameLibraryStatus.PLAYING) Res.string.library__remove_from_playing else Res.string.library__add_to_playing
 
-/** The backlog toggle only adds a game not in the library yet, or removes it from the backlog. */
+/** The backlog toggle only adds a game not in the library yet or in the collection, or removes it from the backlog. */
 internal fun canToggleBacklog(current: GameLibraryStatus?): Boolean =
-    current == null || current == GameLibraryStatus.BACKLOG
+    current == null || current == GameLibraryStatus.BACKLOG || current == GameLibraryStatus.OWNED
 
 /** Like [canToggleBacklog], but an unreleased game cannot be playing. */
 internal fun canTogglePlaying(current: GameLibraryStatus?, released: Boolean): Boolean =

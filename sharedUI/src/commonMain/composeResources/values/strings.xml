@@ -244,6 +244,7 @@
     <string name="library__section_paused">Paused</string>
     <string name="library__section_abandoned">Abandoned</string>
     <string name="library__section_backlog">Backlog</string>
+    <string name="library__section_owned">Collection</string>
 
     <string name="library__empty_all">Your library is empty. Add games to get started!</string>
 

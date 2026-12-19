@@ -82,7 +82,7 @@ fun LibraryEntry.Companion.currentUserEntriesForGames(gameIds: List<Number>): Sc
 /**
  * Build (without persisting) a quick library entry for [game] with [status]. The owner is never set:
  * the server assigns it from the authenticated token and rejects a client-sent `user` relationship.
- * Reuses [existing] when present so an update keeps the same id. [platformsIds] (derived from the
+ * Reuses [existing] when present so an update keeps the same id and ownership. [platformsIds] (derived from the
  * store connector) is applied only when the entry has none yet, so a re-import never clobbers a
  * platform selection the user made by hand in the add/edit sheet.
  */
@@ -96,7 +96,7 @@ fun LibraryEntry.Companion.quickDraft(
     if (game.version_parent != null) {
         editionsIds = (runCatching { editionsIds }.getOrDefault(emptyList()) + game.id.toInt()).distinct()
     }
-    owned = false
+    if (existing == null) owned = false
     this.status = status
     // platformsIds throws NoSuchElementException on a never-set attribute rather than defaulting
     // to an empty list, so treat "not found" the same as "empty" here.

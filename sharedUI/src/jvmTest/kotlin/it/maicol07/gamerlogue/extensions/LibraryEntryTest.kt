@@ -48,6 +48,13 @@ class LibraryEntryTest : StringSpec({
         draft.status shouldBe GameLibraryStatus.BACKLOG
     }
 
+    "quickDraft keeps the existing entry's ownership" {
+        val existing = LibraryEntry().apply { owned = true }
+
+        LibraryEntry.quickDraft(Game(id = 1L), GameLibraryStatus.BACKLOG, existing = existing).owned shouldBe true
+        LibraryEntry.quickDraft(Game(id = 1L), GameLibraryStatus.BACKLOG).owned shouldBe false
+    }
+
     "entries of several games are filtered as an indexed game_id array" {
         val scope = LibraryEntry.currentUserEntriesForGames(listOf(1942L, 7L))
 

@@ -135,7 +135,8 @@ class InfiniteBacklogConnector :
         )
 
     // Every status of ours has a status + completion pair, the same ones the library read maps back.
-    override val syncStatuses = GameLibraryStatus.entries.toSet()
+    // OWNED has no counterpart on this tracker: such a game stays out of the sync.
+    override val syncStatuses = GameLibraryStatus.entries.toSet() - GameLibraryStatus.OWNED
 
     // `campaignCompleted` and `completed`: the site has no level for the side content alone.
     override val syncCompletions = setOf(CompletionStatus.MAIN_STORY, CompletionStatus.FULL_100)

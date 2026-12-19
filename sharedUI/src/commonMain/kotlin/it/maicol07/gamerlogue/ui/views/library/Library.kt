@@ -161,4 +161,5 @@ private val GameLibraryStatus.iconShape: RoundedPolygon
         GameLibraryStatus.PAUSED -> MaterialShapes.Cookie6Sided
         GameLibraryStatus.ABANDONED -> MaterialShapes.Cookie4Sided
         GameLibraryStatus.BACKLOG -> MaterialShapes.SoftBurst
+        GameLibraryStatus.OWNED -> MaterialShapes.Gem
     }

@@ -98,7 +98,7 @@ fun GameAddEditLibrarySheet(
     onDelete: () -> Unit = {},
 ) {
     val status = viewModel.selectedStatus
-    val isBacklog = status == GameLibraryStatus.BACKLOG
+    val isBacklog = status?.isUnplayed == true
     val isPlayingOrPaused = status == GameLibraryStatus.PLAYING || status == GameLibraryStatus.PAUSED
     val isEditing = existingData != null
 
