@@ -85,6 +85,8 @@ nucleus.application {
         // an update downloads just the blocks that changed.
         targetFormats(TargetFormat.Dmg, TargetFormat.Nsis, TargetFormat.Deb)
         packageName = appPackageName
+        // The name in the Start menu, on the shortcuts and in the installer; without it they show packageName.
+        appName = "Gamerlogue"
         packageVersion = distributionVersion
         homepage = "https://gamerlogue.maicol07.it"
 
