@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import co.touchlab.kermit.Logger
 import com.github.panpf.sketch.SubcomposeAsyncImage
@@ -17,6 +18,7 @@ import com.github.panpf.sketch.rememberAsyncImageState
 import com.github.panpf.sketch.request.ComposableImageRequest
 import com.github.panpf.sketch.request.ImageRequest
 import com.github.panpf.sketch.request.LoadState
+import com.github.panpf.sketch.util.Size
 
 /** [url]'s image; a failed load shows [failure], or nothing without one. */
 @Composable
@@ -32,6 +34,10 @@ fun RemoteImage(
     RemoteImage(
         ComposableImageRequest(url) {
             crossfade()
+            // Sketch's default resize keeps fewer pixels than the view (power-of-two subsampling), so a
+            // cropped banner or a zoomed image is drawn upscaled and jagged. IGDB images are small enough
+            // to decode whole and let FilterQuality.High downscale them.
+            size(Size.Origin)
             resultCachePolicy(
                 CachePolicy.DISABLED
             ) // Disable to avoid nosuchmetoderror. @see https://github.com/panpf/sketch/issues/295
@@ -68,6 +74,9 @@ fun RemoteImage(
         contentDescription = contentDescription,
         contentScale = contentScale,
         alignment = alignment,
+        // Skia's default bilinear sampling aliases large downscales (desktop draws IGDB images far below
+        // their size); High uses mipmaps.
+        filterQuality = FilterQuality.High,
         loading = {
             Box(
                 modifier = loadingModifier.background(MaterialTheme.colorScheme.secondaryContainer),
