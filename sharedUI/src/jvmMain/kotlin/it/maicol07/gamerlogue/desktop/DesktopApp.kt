@@ -203,7 +203,6 @@ private fun NucleusApplicationScope.DesktopAppShell(args: Array<String>, icon: P
     SyncTray(
         icon = icon,
         onOpen = { windowOpen = true },
-        onOpenDestination = openDestination,
         onQuit = ::exitApplication,
     )
     BackgroundSyncWindow()
