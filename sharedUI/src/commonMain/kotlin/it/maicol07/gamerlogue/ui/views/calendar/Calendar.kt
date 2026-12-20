@@ -3,6 +3,7 @@ package it.maicol07.gamerlogue.ui.views.calendar
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,12 +12,15 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.DatePicker
@@ -34,6 +38,7 @@ import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -89,6 +94,7 @@ import it.maicol07.gamerlogue.ui.views.auth.isAuthenticated
 import it.maicol07.gamerlogue.ui.views.list.ActiveFilterChips
 import it.maicol07.gamerlogue.ui.views.list.FilterButton
 import it.maicol07.gamerlogue.ui.views.list.FilterSheetScope
+import it.maicol07.gamerlogue.ui.views.list.GameListFilterPanel
 import it.maicol07.gamerlogue.ui.views.list.GameListFilterSheet
 import it.maicol07.gamerlogue.ui.views.list.hasActiveFilters
 import kotlinx.datetime.LocalDate
@@ -126,53 +132,111 @@ fun Calendar() = if (isAuthenticated()) {
     }
 }
 
+private val CALENDAR_SIDEBAR_BREAKPOINT = 1100.dp
+private val CALENDAR_SIDEBAR_WIDTH = 360.dp
+
 @Composable
 private fun CalendarScreen(viewModel: CalendarViewModel = koinViewModel()) {
     val navigationState = LocalNavigationState.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val filterOptions by viewModel.filterOptions.state.collectAsStateWithLifecycle()
 
-    ScreenScaffold(
-        title = Res.string.nav__calendar,
-        actions = {
-            JumpToDayButton(onDaySelect = viewModel::jumpTo)
-            FilterButton(
-                hasActiveFilters = uiState.filterState.hasActiveFilters,
-                onClick = { viewModel.toggleFilterSheet(true) }
-            )
-        }
-    ) {
-        Column(Modifier.fillMaxSize()) {
-            AnimatedVisibility(visible = uiState.filterState.hasActiveFilters) {
-                ActiveFilterChips(
-                    filterState = uiState.filterState,
-                    knownOptions = filterOptions.knownOptions,
-                    preset = null,
-                    onFilterChange = viewModel::updateFilter,
-                    onReset = viewModel::resetFilter,
-                    modifier = Modifier.padding(top = 8.dp)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val canDockSidebar = maxWidth >= CALENDAR_SIDEBAR_BREAKPOINT
+        ScreenScaffold(
+            title = Res.string.nav__calendar,
+            actions = {
+                if (!canDockSidebar) JumpToDayButton(onDaySelect = viewModel::jumpTo)
+                FilterButton(
+                    hasActiveFilters = uiState.filterState.hasActiveFilters || (canDockSidebar && uiState.showFilterSheet),
+                    onClick = { viewModel.toggleFilterSheet(!uiState.showFilterSheet) }
                 )
             }
-            CalendarTimeline(
-                uiState = uiState,
-                onGameClick = { navigationState.backStack.add(it.detailNavKey) },
-                onLoadMore = viewModel::onLoadMore,
-                onScrolledToTarget = viewModel::onScrolledToTarget,
-                modifier = Modifier.weight(1f)
+        ) {
+            Row(Modifier.fillMaxSize()) {
+                Column(Modifier.weight(1f).fillMaxHeight()) {
+                    AnimatedVisibility(visible = uiState.filterState.hasActiveFilters) {
+                        ActiveFilterChips(
+                            filterState = uiState.filterState,
+                            knownOptions = filterOptions.knownOptions,
+                            preset = null,
+                            onFilterChange = viewModel::updateFilter,
+                            onReset = viewModel::resetFilter,
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
+                    }
+                    CalendarTimeline(
+                        uiState = uiState,
+                        onGameClick = { navigationState.backStack.add(it.detailNavKey) },
+                        onLoadMore = viewModel::onLoadMore,
+                        onScrolledToTarget = viewModel::onScrolledToTarget,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                if (canDockSidebar) {
+                    VerticalDivider()
+                    if (uiState.showFilterSheet) {
+                        GameListFilterPanel(
+                            filterState = uiState.filterState,
+                            scope = FilterSheetScope.CALENDAR,
+                            options = filterOptions,
+                            onFilterSearch = viewModel.filterOptions::search,
+                            onFilterChange = viewModel::updateFilter,
+                            onReset = viewModel::resetFilter,
+                            modifier = Modifier.width(CALENDAR_SIDEBAR_WIDTH).fillMaxHeight().padding(top = Dimens.ScreenPadding),
+                        )
+                    } else {
+                        DockedCalendarPicker(
+                            onDaySelect = viewModel::jumpTo,
+                            modifier = Modifier.width(CALENDAR_SIDEBAR_WIDTH).fillMaxHeight(),
+                        )
+                    }
+                }
+            }
+        }
+
+        if (!canDockSidebar && uiState.showFilterSheet) {
+            GameListFilterSheet(
+                filterState = uiState.filterState,
+                scope = FilterSheetScope.CALENDAR,
+                options = filterOptions,
+                onFilterSearch = viewModel.filterOptions::search,
+                onFilterChange = viewModel::updateFilter,
+                onReset = viewModel::resetFilter,
+                onDismiss = { viewModel.toggleFilterSheet(false) }
             )
         }
     }
+}
 
-    if (uiState.showFilterSheet) {
-        GameListFilterSheet(
-            filterState = uiState.filterState,
-            scope = FilterSheetScope.CALENDAR,
-            options = filterOptions,
-            onFilterSearch = viewModel.filterOptions::search,
-            onFilterChange = viewModel::updateFilter,
-            onReset = viewModel::resetFilter,
-            onDismiss = { viewModel.toggleFilterSheet(false) }
-        )
+/** Always-visible date picker for jumping straight to a release day on wide screens. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DockedCalendarPicker(onDaySelect: (LocalDate) -> Unit, modifier: Modifier) {
+    val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
+    val initialMillis = remember(today) { today.toPickerMillis() }
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = initialMillis,
+        yearRange = today.year..DatePickerDefaults.YearRange.last,
+        selectableDates = remember(today) {
+            object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long) = pickerMillisToDate(utcTimeMillis) >= today
+
+                override fun isSelectableYear(year: Int) = year >= today.year
+            }
+        }
+    )
+    val currentOnDaySelect by rememberUpdatedState(onDaySelect)
+    var lastHandled by remember { mutableStateOf<Long?>(initialMillis) }
+    LaunchedEffect(state.selectedDateMillis) {
+        val selected = state.selectedDateMillis ?: return@LaunchedEffect
+        if (selected != lastHandled) {
+            lastHandled = selected
+            currentOnDaySelect(pickerMillisToDate(selected))
+        }
+    }
+    Column(modifier.verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+        DatePicker(state = state, title = null, showModeToggle = false)
     }
 }
 

@@ -2,15 +2,21 @@ package it.maicol07.gamerlogue.ui.views.list
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -18,6 +24,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,6 +74,8 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 private val ChipRowPadding = 8.dp
+private val FILTER_SIDEBAR_BREAKPOINT = 1200.dp
+private val FILTER_SIDEBAR_WIDTH = 360.dp
 
 @Branch(RootTree::class, metadata = ListPaneMetadata::class)
 @Composable
@@ -102,58 +111,83 @@ fun GameListView(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val filterOptions by viewModel.filterOptions.state.collectAsStateWithLifecycle()
     val filterActions = rememberFilterActions(viewModel)
-    ScreenScaffold(
-        topBar = {
-            // Lines the search field up with the grid below it, which stops at the same width.
-            Box(Modifier.browseWidth()) {
-                GameListSearchBar(
-                    placeholder = eventName
-                        ?: preset?.name
-                        ?: stringResource(libraryStatus?.displayName ?: Res.string.search__global_hint),
-                    query = uiState.filterState.searchQuery,
-                    onQueryChange = viewModel::setSearchQuery,
-                    onSearch = viewModel::submitSearchQuery,
-                    onBack = navigationState::navigateBack,
-                    // A pick that already searches a title shows its results instead of the keyboard.
-                    autoFocus = pick != null && pick.query == null,
-                    trailingActions = {
-                        FilterButton(
-                            hasActiveFilters = uiState.filterState.hasActiveFilters,
-                            onClick = { viewModel.toggleFilterSheet(true) }
-                        )
-                    }
-                )
+    val filterScope = if (libraryStatus != null) FilterSheetScope.LIBRARY else FilterSheetScope.GAMES
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val canDockFilters = maxWidth >= FILTER_SIDEBAR_BREAKPOINT
+        ScreenScaffold(
+            topBar = {
+                // Lines the search field up with the grid below it, which stops at the same width.
+                Box(Modifier.browseWidth()) {
+                    GameListSearchBar(
+                        placeholder = eventName
+                            ?: preset?.name
+                            ?: stringResource(libraryStatus?.displayName ?: Res.string.search__global_hint),
+                        query = uiState.filterState.searchQuery,
+                        onQueryChange = viewModel::setSearchQuery,
+                        onSearch = viewModel::submitSearchQuery,
+                        onBack = navigationState::navigateBack,
+                        // A pick that already searches a title shows its results instead of the keyboard.
+                        autoFocus = pick != null && pick.query == null,
+                        trailingActions = {
+                            FilterButton(
+                                hasActiveFilters = uiState.filterState.hasActiveFilters || (canDockFilters && uiState.showFilterSheet),
+                                onClick = { viewModel.toggleFilterSheet(!uiState.showFilterSheet) }
+                            )
+                        }
+                    )
+                }
             }
-        }
-    ) {
-        GameListBody(
-            uiState,
-            filterOptions,
-            filterActions,
-            viewModel::onLoadMore,
-            section,
-            uiState.filterState.sortField.takeIf { libraryStatus == null },
-            preset,
-            selected.toSet(),
-            pick?.hint(),
-        ) { game ->
-            when {
-                pick == null -> navigationState.backStack.add(game.detailNavKey)
-                pick.variants && !pick.multiple -> pickVariant(game)
-                else -> pickGame(game.id.toInt(), pick, selected, onSelect = { selected = it }) {
-                    finishPick(pick.request, it)
+        ) {
+            Row(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    GameListBody(
+                        uiState,
+                        filterOptions,
+                        filterActions,
+                        viewModel::onLoadMore,
+                        section,
+                        uiState.filterState.sortField.takeIf { libraryStatus == null },
+                        preset,
+                        selected.toSet(),
+                        pick?.hint(),
+                    ) { game ->
+                        when {
+                            pick == null -> navigationState.backStack.add(game.detailNavKey)
+                            pick.variants && !pick.multiple -> pickVariant(game)
+                            else -> pickGame(game.id.toInt(), pick, selected, onSelect = { selected = it }) {
+                                finishPick(pick.request, it)
+                            }
+                        }
+                    }
+                    pick?.let { PickConfirmButton(selected.size) { finishPick(it.request, selected) } }
+                }
+                AnimatedVisibility(
+                    visible = canDockFilters && uiState.showFilterSheet,
+                    enter = expandHorizontally() + fadeIn(),
+                    exit = shrinkHorizontally() + fadeOut(),
+                ) {
+                    Row(Modifier.fillMaxHeight()) {
+                        VerticalDivider()
+                        GameListFilterPanel(
+                            filterState = uiState.filterState,
+                            scope = filterScope,
+                            options = filterOptions,
+                            onFilterSearch = filterActions.onFilterSearch,
+                            onFilterChange = filterActions.onFilterChange,
+                            onReset = filterActions.onReset,
+                            modifier = Modifier.width(FILTER_SIDEBAR_WIDTH).fillMaxHeight().padding(top = Dimens.ScreenPadding),
+                        ) {
+                            GridColumnsSection(uiState.columnCount, filterActions.onColumnCountChange)
+                        }
+                    }
                 }
             }
         }
-        pick?.let { PickConfirmButton(selected.size) { finishPick(it.request, selected) } }
-    }
 
-    GameListFilters(
-        uiState,
-        filterOptions,
-        filterActions,
-        if (libraryStatus != null) FilterSheetScope.LIBRARY else FilterSheetScope.GAMES
-    )
+        if (!canDockFilters) {
+            GameListFilters(uiState, filterOptions, filterActions, filterScope)
+        }
+    }
 }
 
 /** What the filters can do to the list, so the composables showing them don't hold the ViewModel. */
