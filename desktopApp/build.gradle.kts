@@ -66,6 +66,7 @@ dependencies {
     implementation(libs.compose.resources)
     implementation(libs.nucleus.application)
     implementation(libs.sketch)
+    implementation(libs.zoomimage.compose)
 }
 
 nucleus.application {

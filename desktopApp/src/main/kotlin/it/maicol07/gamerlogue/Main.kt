@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.rememberWindowState
 import com.github.panpf.sketch.util.setMainThreadChecker
+import com.github.panpf.zoomimage.util.setMainThreadChecker as setZoomMainThreadChecker
 import dev.nucleusframework.application.SingleInstanceRestoreEffect
 import dev.nucleusframework.application.Window
 import dev.nucleusframework.application.nucleusApplication
@@ -22,10 +23,12 @@ import org.jetbrains.compose.resources.painterResource
 private val WindowMinSize = DpSize(350.dp, 200.dp)
 
 fun main(args: Array<String>) {
-    // Sketch takes the AWT event thread for the UI one; under Nucleus the UI runs on the thread calling
-    // nucleusApplication, and Sketch refuses to load any image off it.
+    // Sketch and ZoomImage take the AWT event thread for the UI one; under Nucleus the UI runs on the
+    // thread calling nucleusApplication, and both refuse to work off it.
     val uiThread = Thread.currentThread()
-    setMainThreadChecker { Thread.currentThread() === uiThread }
+    val isUiThread = { Thread.currentThread() === uiThread }
+    setMainThreadChecker(isUiThread)
+    setZoomMainThreadChecker(isUiThread)
 
     nucleusApplication(args) {
         var visible by remember { mutableStateOf(true) }
