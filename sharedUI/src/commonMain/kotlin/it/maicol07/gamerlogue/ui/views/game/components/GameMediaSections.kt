@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -109,7 +108,6 @@ import it.maicol07.gamerlogue.ui.components.game.CoverBadge
 import it.maicol07.gamerlogue.ui.components.game.GameBannerImage
 import it.maicol07.gamerlogue.ui.components.game.GameCoverCard
 import it.maicol07.gamerlogue.ui.components.imageviewer.FullscreenImageViewer
-import it.maicol07.gamerlogue.ui.components.layout.ReadableWidth
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import it.maicol07.gamerlogue.ui.views.discover.SeeAllButton
 import it.maicol07.gamerlogue.ui.views.list.GameListPreset
@@ -239,8 +237,6 @@ internal fun GameDescription(game: Game) {
 /** Long text in a card, clamped to a few lines with a toggle when it does not fit. */
 @Composable
 private fun ExpandableText(text: String) = Surface(
-    // Prose stops at a readable measure even where the page around it is wider.
-    modifier = Modifier.widthIn(max = ReadableWidth),
     color = MaterialTheme.colorScheme.surfaceContainerLow,
     shape = MaterialTheme.shapes.extraLarge
 ) {
