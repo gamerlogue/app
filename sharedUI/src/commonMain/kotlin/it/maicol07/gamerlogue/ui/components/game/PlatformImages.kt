@@ -160,11 +160,12 @@ fun Platform.Image(
 /** The IGDB platforms of [ids], from the list of every platform [IgdbLookup] fetches once; empty until it loads. */
 @Composable
 fun rememberPlatforms(ids: List<Int>): List<Platform> {
+    // No ids, no lookup or fetch: most cards have none.
+    if (ids.isEmpty()) return emptyList()
     val lookup = koinInject<IgdbLookup>()
     val reporter = koinInject<ExceptionReporter>()
-    val all by produceState(emptyList<Platform>(), ids.isEmpty()) {
-        // No ids, no fetch: most cards have none.
-        if (ids.isNotEmpty()) value = reporter.safeRequest { lookup.platforms() }.get().orEmpty()
+    val all by produceState(emptyList<Platform>()) {
+        value = reporter.safeRequest { lookup.platforms() }.get().orEmpty()
     }
     return remember(all, ids) { all.filter { it.id.toInt() in ids } }
 }
