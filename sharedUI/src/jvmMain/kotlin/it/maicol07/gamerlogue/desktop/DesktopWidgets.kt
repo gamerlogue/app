@@ -25,7 +25,7 @@ import dev.nucleusframework.widget.fillMaxWidth
 import dev.nucleusframework.widget.widgets
 import it.maicol07.gamerlogue.core.LibraryChanges
 import it.maicol07.gamerlogue.services.WidgetGames
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import org.koin.compose.koinInject
 import org.koin.mp.KoinPlatform
@@ -151,7 +151,7 @@ private fun GameListWidgetContent(
                         if (showReleaseDate) {
                             game.first_release_date?.let { ts ->
                                 val date = Instant.fromEpochSeconds(ts.getEpochSecond())
-                                    .toLocalDateTime(TimeZone.currentSystemDefault()).date
+                                    .toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date
                                 Text(
                                     text = date.toString(),
                                     style = TextStyle(fontSize = TextSize.Small, color = WidgetColor.Subtle),

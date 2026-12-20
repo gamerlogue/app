@@ -61,6 +61,7 @@ import it.maicol07.gamerlogue.ui.components.game.GameCoverCard
 import it.maicol07.gamerlogue.ui.components.pressMorphShape
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.pluralStringResource
@@ -284,7 +285,7 @@ private fun releaseCountdown(game: Game): String {
     val release = game.first_release_date ?: return releaseDate.displayDate()
     // IGDB release dates are midnight UTC, so the UTC calendar day is the release day.
     val releaseDay = Instant.fromEpochSeconds(release.getEpochSecond()).toLocalDateTime(TimeZone.UTC).date
-    val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+    val today = Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date
     return when (val days = today.daysUntil(releaseDay)) {
         0 -> stringResource(Res.string.home__release_today)
         1 -> stringResource(Res.string.home__release_tomorrow)

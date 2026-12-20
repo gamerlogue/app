@@ -98,7 +98,7 @@ import it.maicol07.gamerlogue.ui.views.list.GameListFilterPanel
 import it.maicol07.gamerlogue.ui.views.list.GameListFilterSheet
 import it.maicol07.gamerlogue.ui.views.list.hasActiveFilters
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atTime
 import kotlinx.datetime.todayIn
 import org.jetbrains.compose.resources.stringResource
@@ -213,7 +213,7 @@ private fun CalendarScreen(viewModel: CalendarViewModel = koinViewModel()) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DockedCalendarPicker(onDaySelect: (LocalDate) -> Unit, modifier: Modifier) {
-    val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
+    val today = remember { Clock.System.todayIn(TimeZoneContext.System.currentTimeZone()) }
     val initialMillis = remember(today) { today.toPickerMillis() }
     val state = rememberDatePickerState(
         initialSelectedDateMillis = initialMillis,
@@ -261,7 +261,7 @@ private fun JumpToDayButton(onDaySelect: (LocalDate) -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun JumpToDayDialog(onDismiss: () -> Unit, onDaySelect: (LocalDate) -> Unit) {
-    val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
+    val today = remember { Clock.System.todayIn(TimeZoneContext.System.currentTimeZone()) }
     val state = rememberDatePickerState(
         initialSelectedDateMillis = today.toPickerMillis(),
         yearRange = today.year..DatePickerDefaults.YearRange.last,
@@ -301,7 +301,7 @@ private fun CalendarTimeline(
 ) {
     val listState = rememberLazyListState()
     val rows = remember(uiState.games) { uiState.games.groupByReleaseDay().toTimelineRows() }
-    val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
+    val today = remember { Clock.System.todayIn(TimeZoneContext.System.currentTimeZone()) }
     var monthHeaderHeight by remember { mutableIntStateOf(0) }
 
     // Read in a snapshotFlow rather than as effect keys, so scrolling does not recompose the list.

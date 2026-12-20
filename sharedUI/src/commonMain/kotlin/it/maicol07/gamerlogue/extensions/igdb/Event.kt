@@ -7,6 +7,7 @@ import at.released.igdbclient.model.Event
 import com.raedghazal.kotlinx_datetime_ext.LocalDateTimeFormatter
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
@@ -28,16 +29,16 @@ fun Event.dateRangeLabel(locale: Locale = LocalLocale.current): String {
  */
 @Composable
 fun Event.dateTimeRangeLabel(locale: Locale = LocalLocale.current): String {
-    val start = start_time?.let { format(it.getEpochSecond(), DateTimePattern, TimeZone.currentSystemDefault(), locale) }
+    val start = start_time?.let { format(it.getEpochSecond(), DateTimePattern, TimeZoneContext.System.currentTimeZone(), locale) }
         ?: return "TBA"
-    val end = end_time?.let { format(it.getEpochSecond(), DateTimePattern, TimeZone.currentSystemDefault(), locale) }
+    val end = end_time?.let { format(it.getEpochSecond(), DateTimePattern, TimeZoneContext.System.currentTimeZone(), locale) }
     return if (end == null) start else "$start - $end"
 }
 
 /** A start stored as epoch seconds, like [dateTimeRangeLabel]'s start, for events kept without their [Event]. */
 @Composable
 fun eventStartLabel(epochSeconds: Long, locale: Locale = LocalLocale.current): String =
-    format(epochSeconds, DateTimePattern, TimeZone.currentSystemDefault(), locale)
+    format(epochSeconds, DateTimePattern, TimeZoneContext.System.currentTimeZone(), locale)
 
 /** The year the event starts in, in UTC like [dateRangeLabel], or null when it has no date. */
 fun Event.startYear(): Int? =

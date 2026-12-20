@@ -86,7 +86,7 @@ import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
 import it.maicol07.gamerlogue.ui.navigation.RootTree
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
 import it.maicol07.gamerlogue.ui.theme.Dimens
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -355,7 +355,7 @@ private const val TIME = "HH:mm"
 private fun Long.format(pattern: String): String = LocalDateTimeFormatter.ofPattern(
     pattern,
     com.raedghazal.kotlinx_datetime_ext.Locale.forLanguageTag(LocalLocale.current.toLanguageTag()),
-).format(Instant.fromEpochMilliseconds(this).toLocalDateTime(TimeZone.currentSystemDefault()))
+).format(Instant.fromEpochMilliseconds(this).toLocalDateTime(TimeZoneContext.System.currentTimeZone()))
 
 /** What [SyncHistoryViewModel] says goes on, waits or is planned, as [syncActivities] lists it. */
 @Composable

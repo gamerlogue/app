@@ -16,7 +16,8 @@ import it.maicol07.gamerlogue.ui.pluralString
 import it.maicol07.gamerlogue.ui.string
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalTime
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.atTime
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
@@ -83,7 +84,7 @@ private fun hoursFromNow(hours: Int): Instant =
 
 /** Noon local time, so the day count cannot slip across midnight while the test runs. */
 private fun noonInDays(days: Int): Instant {
-    val zone = TimeZone.currentSystemDefault()
-    val noon = Clock.System.todayIn(zone).plus(DatePeriod(days = days)).atTime(LocalTime(12, 0)).toInstant(zone)
+    val zone = TimeZoneContext.System.currentTimeZone()
+    val noon = Clock.System.todayIn(zone).plus(DatePeriod(days = days)).atTime(LocalTime(12, 0)).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
     return Instant.ofEpochSecond(noon.epochSeconds)
 }

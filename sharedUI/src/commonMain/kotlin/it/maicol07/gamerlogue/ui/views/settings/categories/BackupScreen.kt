@@ -106,7 +106,7 @@ import it.maicol07.gamerlogue.ui.theme.Dimens
 import it.maicol07.gamerlogue.ui.views.auth.isAuthenticated
 import it.maicol07.gamerlogue.ui.views.settings.components.SettingsGroupHeader
 import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -392,7 +392,7 @@ internal fun RestoreDialog(
     val scope = rememberCoroutineScope()
     val password = remember { TextFieldState() }
     var wrongPassword by remember { mutableStateOf(false) }
-    val date = createdAt.toLocalDateTime(TimeZone.currentSystemDefault()).date
+    val date = createdAt.toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date
 
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },

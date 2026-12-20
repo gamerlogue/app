@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalTime
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.io.IOException
 import kotlinx.serialization.Serializable
@@ -136,7 +136,7 @@ class Reminders(
         val due = events.values.filter { it.startsAt - EVENT_LEAD.inWholeSeconds <= now + EARLY_SLACK }
         if (due.isEmpty()) return
         for (event in due.filter { now < it.startsAt + LATE_LIMIT.inWholeSeconds }) {
-            val local = Instant.fromEpochSeconds(event.startsAt).toLocalDateTime(TimeZone.currentSystemDefault())
+            val local = Instant.fromEpochSeconds(event.startsAt).toLocalDateTime(TimeZoneContext.System.currentTimeZone())
             val time = LocalTime(local.hour, local.minute).toString()
             val text = if (now < event.startsAt) Res.string.reminders__event_starts else Res.string.reminders__event_started
             notifier.notify(

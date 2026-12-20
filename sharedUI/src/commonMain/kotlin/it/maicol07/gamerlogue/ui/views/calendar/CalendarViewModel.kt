@@ -30,6 +30,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.todayIn
 import org.koin.core.annotation.KoinViewModel
@@ -213,7 +214,7 @@ private fun ApicalypseQueryBuilder.timelineQuery() {
 /** Releases from today's start on, matching [filter]. */
 private fun ApicalypseQueryBuilderWhereBuilder.upcoming(filter: GameListFilterState) {
     // IGDB stores release days as UTC midnights: today's releases start at today's UTC midnight.
-    val today = Clock.System.todayIn(TimeZone.currentSystemDefault()).atStartOfDayIn(TimeZone.UTC).epochSeconds
+    val today = Clock.System.todayIn(TimeZoneContext.System.currentTimeZone()).atStartOfDayIn(TimeZone.UTC).epochSeconds
     Game.field.first_release_date greaterThanOrEqual today
     applyFilters(filter)
 }

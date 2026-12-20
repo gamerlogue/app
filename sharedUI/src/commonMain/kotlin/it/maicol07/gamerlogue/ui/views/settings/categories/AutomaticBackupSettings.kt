@@ -48,7 +48,7 @@ import it.maicol07.gamerlogue.ui.components.SectionIcon
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
 import it.maicol07.gamerlogue.ui.views.settings.components.SettingsGroupHeader
 import it.maicol07.gamerlogue.ui.views.settings.components.SingleChoiceAlertDialog
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
@@ -164,7 +164,7 @@ private fun BackupRun?.summary(): String = when {
     error != null -> stringResource(Res.string.backup__last_error, error)
     atEpochMillis != null -> stringResource(
         Res.string.backup__last_run,
-        Instant.fromEpochMilliseconds(atEpochMillis).toLocalDateTime(TimeZone.currentSystemDefault()).toString(),
+        Instant.fromEpochMilliseconds(atEpochMillis).toLocalDateTime(TimeZoneContext.System.currentTimeZone()).toString(),
     )
     else -> stringResource(Res.string.backup__last_never)
 }

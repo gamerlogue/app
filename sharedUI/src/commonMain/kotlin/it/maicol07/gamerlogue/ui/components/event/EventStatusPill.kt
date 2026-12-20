@@ -15,7 +15,7 @@ import gamerlogue.sharedui.generated.resources.events__live_now
 import gamerlogue.sharedui.generated.resources.home__release_in_days
 import gamerlogue.sharedui.generated.resources.home__release_today
 import gamerlogue.sharedui.generated.resources.home__release_tomorrow
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.pluralStringResource
@@ -42,7 +42,7 @@ fun EventStatusPill(event: Event) {
     }
     if (start < now.epochSeconds) return
 
-    val timeZone = TimeZone.currentSystemDefault()
+    val timeZone = TimeZoneContext.System.currentTimeZone()
     val days = now.toLocalDateTime(timeZone).date
         .daysUntil(Instant.fromEpochSeconds(start).toLocalDateTime(timeZone).date)
     val label = when (days) {

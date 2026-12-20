@@ -15,7 +15,7 @@ import it.maicol07.gamerlogue.services.backup.BackupSection
 import it.maicol07.gamerlogue.services.backup.InvalidBackupException
 import it.maicol07.gamerlogue.services.backup.WrongPasswordException
 import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import org.koin.core.annotation.KoinViewModel
 import kotlin.time.Clock
@@ -111,7 +111,7 @@ class BackupViewModel(
      * when reading the account's sections failed (reported as any other request).
      */
     suspend fun export(save: suspend (bytes: ByteArray, fileName: String) -> Boolean): Boolean = busy {
-        val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+        val today = Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date
         val password = secrets.readPassword()
         val bytes = reporter.safeRequest { backups.export(state.exportSections, password) }.get()
             ?: return@busy false

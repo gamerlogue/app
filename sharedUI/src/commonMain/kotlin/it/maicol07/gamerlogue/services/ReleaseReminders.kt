@@ -29,6 +29,7 @@ import it.maicol07.spraypaintkt.JsonApiException
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
@@ -92,7 +93,7 @@ class ReleaseReminders(
 ) {
     /** False when the backend or IGDB didn't answer, so the caller tries again later. */
     suspend fun check(): Boolean {
-        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val today = Clock.System.todayIn(TimeZoneContext.System.currentTimeZone())
         val last = settings.getStringOrNull(DAY_KEY)?.let(LocalDate::parse)
         if (!auth.session.value.isAuthenticated || last == today) return true
         val from = last?.takeIf { it.daysUntil(today) <= MAX_CATCH_UP_DAYS }?.plus(DatePeriod(days = 1)) ?: today

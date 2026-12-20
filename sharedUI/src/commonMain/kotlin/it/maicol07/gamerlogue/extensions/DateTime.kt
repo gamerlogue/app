@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.intl.Locale
 import com.raedghazal.kotlinx_datetime_ext.LocalDateTimeFormatter
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
@@ -19,5 +19,5 @@ fun displayTimestamp(iso: String?, locale: Locale = LocalLocale.current): String
         "dd/MM/yyyy",
         com.raedghazal.kotlinx_datetime_ext.Locale.forLanguageTag(locale.toLanguageTag())
     )
-    return formatter.format(instant.toLocalDateTime(TimeZone.currentSystemDefault()))
+    return formatter.format(instant.toLocalDateTime(TimeZoneContext.System.currentTimeZone()))
 }

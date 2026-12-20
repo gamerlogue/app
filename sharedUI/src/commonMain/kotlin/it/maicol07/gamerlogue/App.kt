@@ -68,7 +68,7 @@ import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import it.maicol07.gamerlogue.ui.views.onboarding.OnboardingHost
 import kotlinx.coroutines.flow.filter
 import kotlinx.datetime.Month
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.todayIn
 import org.koin.compose.KoinApplication
 import org.koin.compose.koinInject
@@ -322,7 +322,7 @@ private fun WrappedPromptHost(onOpen: (NavKey) -> Unit) {
     val snackbar = LocalAppSnackbar.current
     val currentOnOpen by rememberUpdatedState(onOpen)
     LaunchedEffect(userId) {
-        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val today = Clock.System.todayIn(TimeZoneContext.System.currentTimeZone())
         val year = when (today.month) {
             Month.DECEMBER -> today.year
             Month.JANUARY -> today.year - 1
