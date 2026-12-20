@@ -4,7 +4,6 @@ import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -29,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntryDecorator
@@ -124,29 +122,19 @@ fun AppNavDisplay(
 private val ListPaneRole = ListDetailSceneStrategy.listPane().values.single()::class
 
 /**
- * Keeps a leaving entry from taking taps meant for the incoming one. On pop the leaving screen stays on
- * top until the whole transition settles, long after it has faded out: input is swallowed while it is
- * still visible, then it is left unplaced (still composed) so hit testing skips it.
+ * Keeps a leaving entry from taking taps meant for the incoming one: on pop the leaving screen stays on top
+ * until the whole transition settles, long after it has faded out, so it swallows every pointer event from
+ * the moment it starts leaving.
+ *
+ * It must not skip placing the faded-out entry to take it out of hit testing: inside the shared-transition
+ * lookahead scope a conditionally placed child makes the lookahead and approach passes disagree, and a
+ * shared element under it then throws ("Place was called on a node which was placed already", or "replace
+ * called on unplaced item") on any relayout mid transition, a window resize among them.
  */
 private val BlockExitingInputDecorator = NavEntryDecorator<NavKey> { entry ->
-    val transition = LocalNavAnimatedContentScope.current.transition
-    val motion = MaterialTheme.motionScheme
-    // Same spec as the exit fade in sharedAxisX/fadeThrough, so it reaches 0 when the screen vanishes.
-    val exitAlpha = transition.animateFloat({ motion.fastEffectsSpec() }) {
-        if (it == EnterExitState.PostExit) 0f else 1f
-    }
-    val exiting = transition.targetState == EnterExitState.PostExit
-    Layout(
-        content = {
-            Box(if (exiting) Modifier.pointerInput(Unit) { consumeAllPointerEvents() } else Modifier) {
-                entry.Content()
-            }
-        }
-    ) { measurables, constraints ->
-        val placeable = measurables.single().measure(constraints)
-        layout(placeable.width, placeable.height) {
-            if (exitAlpha.value > 0f) placeable.place(0, 0)
-        }
+    val exiting = LocalNavAnimatedContentScope.current.transition.targetState == EnterExitState.PostExit
+    Box(if (exiting) Modifier.pointerInput(Unit) { consumeAllPointerEvents() } else Modifier) {
+        entry.Content()
     }
 }
 
