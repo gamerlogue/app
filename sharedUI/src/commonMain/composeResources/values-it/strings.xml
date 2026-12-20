@@ -315,7 +315,7 @@
     <string name="settings__linked_services">Servizi collegati</string>
     <string name="settings__appearance">Aspetto</string>
     <string name="settings__appearance_summary">Tema, colori del dispositivo, lingua</string>
-    <string name="settings__reviews_summary">Scala dei voti, tipo di recensione</string>
+    <string name="settings__reviews_summary">Scala dei voti, tipo di recensione, pesi delle sezioni</string>
     <string name="settings__linked_services_summary">Steam, PlayStation, Xbox e altri</string>
     <string name="settings__group_app">App</string>
     <string name="settings__group_account">Account</string>
@@ -937,10 +937,10 @@
     <string name="library__remove_reviewed_message">Il voto e la recensione vengono eliminati, insieme ai loro like e commenti. Non si può annullare.</string>
     <string name="library__remove_reviewed_confirm">Rimuovi</string>
     <string name="library__overall_rating">Voto complessivo</string>
-    <string name="library__rating_average_description">La media delle sezioni della recensione.</string>
+    <string name="library__rating_average_description">La media pesata delle sezioni della recensione.</string>
     <string name="library__review_sections">Recensione dettagliata</string>
     <string name="library__review_sections_description">Valuta e descrivi ogni aspetto del gioco: il voto complessivo è la loro
-        media.
+        media pesata.
     </string>
     <string name="library__review_custom_section">Sezione personalizzata</string>
     <string name="library__review_add_section">Aggiungi sezione</string>
@@ -951,6 +951,10 @@
     <string name="review_aspect__technical">Comparto tecnico</string>
     <string name="review_aspect__audio">Audio e colonna sonora</string>
     <string name="review_aspect__longevity">Longevità</string>
+    <string name="review_weight__title">Pesi delle sezioni</string>
+    <string name="review_weight__equal">Stesso peso per tutte le sezioni</string>
+    <string name="review_weight__description">Il peso indica quanto una sezione conta nel voto complessivo: una sezione all'80% conta il doppio di una al 40%.</string>
+    <string name="review_weight__value">Peso: %1$d%</string>
     <string name="settings__reviews">Recensioni</string>
     <string name="settings__rating_scale">Scala dei voti</string>
     <string name="settings__review_mode">Tipo di recensione</string>

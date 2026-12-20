@@ -19,6 +19,20 @@ class ReviewSectionsTest : StringSpec({
         )
     }
 
+    "a section's weight is read when it is there" {
+        val entry = LibraryEntry().apply {
+            ratingDetails = mapOf("gameplay" to mapOf("rating" to 80, "review" to "", "weight" to 70))
+        }
+
+        entry.reviewSections shouldBe listOf(ReviewSection("gameplay", 80.0, "", 70))
+    }
+
+    "the overall rating weighs each section by its weight" {
+        weightedRating(listOf(90f to 80f, 60f to 40f)) shouldBe 80f
+        weightedRating(listOf(90f to 0f, 60f to 0f)) shouldBe 75f
+        weightedRating(emptyList()) shouldBe null
+    }
+
     "an empty rating_details sent as a JSON array yields no sections" {
         LibraryEntry().apply { ratingDetails = emptyList<Any>() }.reviewSections shouldBe emptyList()
     }

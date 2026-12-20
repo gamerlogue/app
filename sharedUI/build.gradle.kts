@@ -318,6 +318,7 @@ symbolCraft {
         "android_wifi_3_bar_alert",
         "arrow_back",
         "arrow_forward",
+        "balance",
         "book_4",
         "bookmark",
         "business_center",

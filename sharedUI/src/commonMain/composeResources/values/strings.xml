@@ -317,7 +317,7 @@
     <string name="settings__linked_services">Linked Services</string>
     <string name="settings__appearance">Appearance</string>
     <string name="settings__appearance_summary">Theme, device colors, language</string>
-    <string name="settings__reviews_summary">Rating scale, review type</string>
+    <string name="settings__reviews_summary">Rating scale, review type, section weights</string>
     <string name="settings__linked_services_summary">Steam, PlayStation, Xbox and more</string>
     <string name="settings__group_app">App</string>
     <string name="settings__group_account">Account</string>
@@ -934,10 +934,10 @@
     <string name="library__remove_reviewed_message">The rating and the review are deleted, along with their likes and comments. This can't be undone.</string>
     <string name="library__remove_reviewed_confirm">Remove</string>
     <string name="library__overall_rating">Overall rating</string>
-    <string name="library__rating_average_description">The average of the sections of the review.</string>
+    <string name="library__rating_average_description">The weighted average of the sections of the review.</string>
     <string name="library__review_sections">Detailed review</string>
     <string name="library__review_sections_description">Rate and describe each aspect of the game: the overall rating is their
-        average.
+        weighted average.
     </string>
     <string name="library__review_custom_section">Custom section</string>
     <string name="library__review_add_section">Add section</string>
@@ -948,6 +948,10 @@
     <string name="review_aspect__technical">Technical</string>
     <string name="review_aspect__audio">Sound &amp; music</string>
     <string name="review_aspect__longevity">Longevity</string>
+    <string name="review_weight__title">Section weights</string>
+    <string name="review_weight__equal">Same weight for every section</string>
+    <string name="review_weight__description">The weight is how much a section counts in the overall rating: a section at 80% counts twice as much as one at 40%.</string>
+    <string name="review_weight__value">Weight: %1$d%</string>
     <string name="settings__reviews">Reviews</string>
     <string name="settings__rating_scale">Rating scale</string>
     <string name="settings__review_mode">Review type</string>

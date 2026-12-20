@@ -1,5 +1,6 @@
 package it.maicol07.gamerlogue.ui.views.library
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -87,9 +88,13 @@ import gamerlogue.sharedui.generated.resources.library__review_spoiler
 import gamerlogue.sharedui.generated.resources.library__save
 import gamerlogue.sharedui.generated.resources.library__section_review
 import gamerlogue.sharedui.generated.resources.review__not_available
+import gamerlogue.sharedui.generated.resources.review_weight__description
+import gamerlogue.sharedui.generated.resources.review_weight__equal
+import gamerlogue.sharedui.generated.resources.review_weight__value
 import io.github.fopwoc.nav3ksp.annotation.Branch
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.AddW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.BalanceW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.CheckW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.CloseW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.OpenInNewW500Rounded
@@ -99,11 +104,13 @@ import it.maicol07.gamerlogue.core.AppPreferences
 import it.maicol07.gamerlogue.core.BaseViewModel
 import it.maicol07.gamerlogue.core.LibraryChange
 import it.maicol07.gamerlogue.core.LibraryChanges
+import it.maicol07.gamerlogue.data.DEFAULT_SECTION_WEIGHT
 import it.maicol07.gamerlogue.data.IgdbLookup
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.data.MAX_RATING
 import it.maicol07.gamerlogue.data.ReviewAspect
 import it.maicol07.gamerlogue.data.ReviewSection
+import it.maicol07.gamerlogue.data.weightedRating
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.navigationBarsSpacer
 import it.maicol07.gamerlogue.ui.components.EmptyState
@@ -157,10 +164,14 @@ class ReviewEditorViewModel(@InjectedParam private val entryId: String) : BaseVi
     val sections = mutableStateListOf<SectionDraft>()
     val customSectionTitle = TextFieldState()
 
-    /** The sections' mean in a detailed review that has them, the slider's value otherwise. */
+    /** Starts as the setting; a review saved with sections then keeps its own choice. */
+    var equalWeights by mutableStateOf(preferences.equalSectionWeights.value)
+    private val defaultWeights = preferences.sectionWeights.value
+
+    /** The sections' weighted mean in a detailed review that has them, the slider's value otherwise. */
     val overallRating: Float?
-        get() = if (detailedReview && sections.isNotEmpty()) {
-            sections.map { it.rating }.average().toFloat()
+        get() = if (detailedReview) {
+            weightedRating(sections.map { it.rating to if (equalWeights) 1f else it.weight }) ?: rating
         } else {
             rating
         }
@@ -172,7 +183,10 @@ class ReviewEditorViewModel(@InjectedParam private val entryId: String) : BaseVi
                 rating = loaded.rating?.toFloat()
                 review.setMarkdown(loaded.review.orEmpty())
                 reviewSpoiler = loaded.reviewSpoiler
-                loaded.reviewSections.forEach { sections.add(SectionDraft(it)) }
+                val saved = loaded.reviewSections
+                // Sections saved without weights were weighed the same, as before weights existed.
+                if (saved.isNotEmpty()) equalWeights = saved.all { it.weight == null }
+                saved.forEach { sections.add(SectionDraft(it, it.weight ?: defaultWeight(it.key))) }
                 game = safeRequest { lookup.games(listOf(loaded.gameId)) }.get()?.get(loaded.gameId)
             }
             entry = loaded
@@ -183,9 +197,11 @@ class ReviewEditorViewModel(@InjectedParam private val entryId: String) : BaseVi
     /** Adds a section unless [key] is blank or already there. */
     fun addSection(key: String) {
         if (key.isNotBlank() && sections.none { it.key == key }) {
-            sections.add(SectionDraft(key, DEFAULT_SECTION_RATING, ""))
+            sections.add(SectionDraft(key, DEFAULT_SECTION_RATING, "", defaultWeight(key)))
         }
     }
+
+    private fun defaultWeight(key: String): Int = ReviewAspect.of(key)?.let(defaultWeights::get) ?: DEFAULT_SECTION_WEIGHT
 
     fun addCustomSection() {
         addSection(customSectionTitle.text.toString().trim())
@@ -199,7 +215,8 @@ class ReviewEditorViewModel(@InjectedParam private val entryId: String) : BaseVi
         entry.rating = overallRating?.roundToInt()
         // A basic review leaves the sections of an earlier detailed one untouched.
         if (detailedReview) {
-            entry.ratingDetails = sections.associate { it.key to it.toAttribute() }.ifEmpty { null }
+            // Equal weights are saved as none, the shape every review had before weights.
+            entry.ratingDetails = sections.associate { it.key to it.toAttribute(withWeight = !equalWeights) }.ifEmpty { null }
         }
         entry.review = review.toMarkdown()
         entry.reviewSpoiler = reviewSpoiler && entry.hasReview
@@ -217,14 +234,20 @@ class ReviewEditorViewModel(@InjectedParam private val entryId: String) : BaseVi
 }
 
 /** A detailed review's section while it is edited. */
-class SectionDraft(val key: String, rating: Float, review: String) {
-    constructor(section: ReviewSection) : this(section.key, section.rating?.toFloat() ?: 0f, section.review)
+class SectionDraft(val key: String, rating: Float, review: String, weight: Int) {
+    constructor(section: ReviewSection, weight: Int) :
+        this(section.key, section.rating?.toFloat() ?: 0f, section.review, weight)
 
     var rating by mutableFloatStateOf(rating)
+    var weight by mutableFloatStateOf(weight.toFloat())
     val review = RichTextState().setMarkdown(review)
 
     /** The `rating_details` value of this section; its text is Markdown, like the review's. */
-    fun toAttribute(): Map<String, Any> = mapOf("rating" to rating.roundToInt(), "review" to review.toMarkdown())
+    fun toAttribute(withWeight: Boolean): Map<String, Any> = buildMap {
+        put("rating", rating.roundToInt())
+        put("review", review.toMarkdown())
+        if (withWeight) put("weight", weight.roundToInt())
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -365,10 +388,14 @@ private fun LazyListScope.editorRatingAndSections(viewModel: ReviewEditorViewMod
         item(key = "sections-title") {
             SectionTitle(Res.string.library__review_sections, Res.string.library__review_sections_description)
         }
+        item(key = "equal-weights") {
+            EqualWeightsSwitch(viewModel.equalWeights, onCheckedChange = { viewModel.equalWeights = it })
+        }
         items(viewModel.sections, key = { "section-${it.key}" }) { section ->
             val motion = MaterialTheme.motionScheme
             SectionCard(
                 section = section,
+                showWeight = !viewModel.equalWeights,
                 onRemove = { viewModel.sections.remove(section) },
                 modifier = Modifier.animateItem(
                     fadeInSpec = motion.defaultEffectsSpec(),
@@ -466,7 +493,23 @@ private fun SectionTitle(title: StringResource, description: StringResource) = C
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SectionCard(section: SectionDraft, onRemove: () -> Unit, modifier: Modifier) = Card(
+private fun EqualWeightsSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) = SegmentedListLayout {
+    SegmentedListItem(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        shapes = ListItemDefaults.segmentedShapes(0, 1),
+        colors = ListItemDefaults.expressiveSegmentedColors(),
+        leadingContent = { Icon(Icons.BalanceW500Rounded, contentDescription = null) },
+        supportingContent = { Text(stringResource(Res.string.review_weight__description)) },
+        trailingContent = { Switch(checked = checked, onCheckedChange = onCheckedChange) }
+    ) {
+        Text(stringResource(Res.string.review_weight__equal))
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SectionCard(section: SectionDraft, showWeight: Boolean, onRemove: () -> Unit, modifier: Modifier) = Card(
     modifier = modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.large,
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
@@ -497,6 +540,17 @@ private fun SectionCard(section: SectionDraft, onRemove: () -> Unit, modifier: M
             }
         }
         RatingSlider(section.rating, onValueChange = { section.rating = it })
+        AnimatedVisibility(showWeight) {
+            Column {
+                Text(
+                    stringResource(Res.string.review_weight__value, section.weight.roundToInt()),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                // ponytail: the weight shares the rating's 0–100 slider, MAX_SECTION_WEIGHT == MAX_RATING.
+                RatingSlider(section.weight, onValueChange = { section.weight = it })
+            }
+        }
         RichTextField(
             state = section.review,
             label = stringResource(Res.string.library__section_review, reviewSectionTitle(section.key)),

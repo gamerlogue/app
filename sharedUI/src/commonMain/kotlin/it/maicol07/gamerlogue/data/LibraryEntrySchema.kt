@@ -42,7 +42,7 @@ interface LibraryEntrySchema {
     @Attr val rating: Number? // 0-MAX_RATING
 
     /**
-     * A detailed review's sections as `{key: {rating, review}}`; read them through [reviewSections].
+     * A detailed review's sections as `{key: {rating, review, weight?}}`; read them through [reviewSections].
      * Untyped because the server sends an empty one as a JSON array (`[]`).
      */
     @Attr val ratingDetails: Any?
@@ -73,7 +73,12 @@ interface LibraryEntrySchema {
     val reviewSections: List<ReviewSection>
         get() = (ratingDetails as? Map<*, *>).orEmpty().mapNotNull { (key, value) ->
             if (key !is String || value !is Map<*, *>) return@mapNotNull null
-            ReviewSection(key, (value["rating"] as? Number)?.toDouble(), (value["review"] as? String).orEmpty())
+            ReviewSection(
+                key,
+                (value["rating"] as? Number)?.toDouble(),
+                (value["review"] as? String).orEmpty(),
+                (value["weight"] as? Number)?.toInt()
+            )
         }
 
     enum class CompletionStatus(val displayName: StringResource) {

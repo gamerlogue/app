@@ -34,7 +34,7 @@ data class BackupLibraryEntry(
 )
 
 @Serializable
-data class BackupReviewSection(val rating: Double?, val review: String)
+data class BackupReviewSection(val rating: Double?, val review: String, val weight: Int? = null)
 
 @Serializable
 data class BackupList(
@@ -151,7 +151,7 @@ internal fun LibraryEntry.toBackup(): BackupLibraryEntry = BackupLibraryEntry(
     endDate = endDate,
     playedTime = playedTime,
     rating = rating?.toInt(),
-    reviewSections = reviewSections.associate { it.key to BackupReviewSection(it.rating, it.review) },
+    reviewSections = reviewSections.associate { it.key to BackupReviewSection(it.rating, it.review, it.weight) },
     review = review,
     reviewSpoiler = orDefault(false) { reviewSpoiler },
 )
@@ -171,7 +171,13 @@ internal fun BackupLibraryEntry.applyTo(entry: LibraryEntry) {
     entry.playedTime = playedTime
     entry.rating = rating
     entry.ratingDetails = reviewSections
-        .mapValues { (_, section) -> mapOf("rating" to section.rating?.roundToInt(), "review" to section.review) }
+        .mapValues { (_, section) ->
+            buildMap {
+                put("rating", section.rating?.roundToInt())
+                put("review", section.review)
+                section.weight?.let { put("weight", it) }
+            }
+        }
         .ifEmpty { null }
     entry.review = review
     entry.reviewSpoiler = reviewSpoiler

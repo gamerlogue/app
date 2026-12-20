@@ -6,6 +6,7 @@ import com.russhwolf.settings.ObservableSettings
 import com.russhwolf.settings.coroutines.getBooleanOrNullStateFlow
 import com.russhwolf.settings.coroutines.getStringOrNullStateFlow
 import it.maicol07.gamerlogue.applyAppLanguage
+import it.maicol07.gamerlogue.data.ReviewAspect
 import it.maicol07.gamerlogue.isAndroidEmulator
 import it.maicol07.gamerlogue.ui.components.RatingScale
 import it.maicol07.gamerlogue.ui.components.ReviewMode
@@ -71,6 +72,22 @@ class AppPreferences(private val settings: ObservableSettings) {
     val reviewMode: StateFlow<ReviewMode> =
         settings.getStringOrNullStateFlow(scope, SettingsKeys.REVIEW_MODE.name)
             .mapState { name -> ReviewMode.entries.find { it.name == name } ?: ReviewMode.BASIC }
+
+    /** The weight each predefined section starts with in a new review, stored as `key:weight` pairs. */
+    val sectionWeights: StateFlow<Map<ReviewAspect, Int>> =
+        settings.getStringOrNullStateFlow(scope, SettingsKeys.SECTION_WEIGHTS.name)
+            .mapState { stored ->
+                val weights = stored.orEmpty().split(',').mapNotNull { pair ->
+                    val (key, weight) = pair.split(':').takeIf { it.size == 2 } ?: return@mapNotNull null
+                    ReviewAspect.of(key)?.let { aspect -> weight.toIntOrNull()?.let { aspect to it } }
+                }.toMap()
+                ReviewAspect.entries.associateWith { weights[it] ?: it.defaultWeight }
+            }
+
+    /** Whether a new review weighs every section the same; each review can still switch it. */
+    val equalSectionWeights: StateFlow<Boolean> =
+        settings.getBooleanOrNullStateFlow(scope, SettingsKeys.EQUAL_SECTION_WEIGHTS.name)
+            .mapState { it ?: false }
 
     val checkUpdatesOnStart: StateFlow<Boolean> =
         settings.getBooleanOrNullStateFlow(scope, SettingsKeys.CHECK_UPDATES_ON_START.name)
@@ -138,6 +155,13 @@ class AppPreferences(private val settings: ObservableSettings) {
     fun setRatingScale(scale: RatingScale) = settings.putString(SettingsKeys.RATING_SCALE.name, scale.name)
 
     fun setReviewMode(mode: ReviewMode) = settings.putString(SettingsKeys.REVIEW_MODE.name, mode.name)
+
+    fun setSectionWeight(aspect: ReviewAspect, weight: Int) = settings.putString(
+        SettingsKeys.SECTION_WEIGHTS.name,
+        (sectionWeights.value + (aspect to weight)).entries.joinToString(",") { "${it.key.key}:${it.value}" }
+    )
+
+    fun setEqualSectionWeights(equal: Boolean) = settings.putBoolean(SettingsKeys.EQUAL_SECTION_WEIGHTS.name, equal)
 
     fun setContentWidth(width: ContentWidth) = settings.putString(SettingsKeys.CONTENT_WIDTH.name, width.name)
 

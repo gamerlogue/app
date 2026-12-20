@@ -48,6 +48,7 @@ import gamerlogue.sharedui.generated.resources.library__review_sections
 import gamerlogue.sharedui.generated.resources.profile__report
 import gamerlogue.sharedui.generated.resources.review__not_available
 import gamerlogue.sharedui.generated.resources.review__title
+import gamerlogue.sharedui.generated.resources.review_weight__value
 import io.github.fopwoc.nav3ksp.annotation.Branch
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.EditW500Rounded
@@ -394,6 +395,13 @@ private fun ReviewSections(entry: LibraryEntry) {
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(Dimens.ItemGap)) {
                         Text(reviewSectionTitle(section.key), style = MaterialTheme.typography.titleMedium)
+                        section.weight?.let {
+                            Text(
+                                stringResource(Res.string.review_weight__value, it),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         section.rating?.let { RatingMeter(it) }
                     }
                 }
