@@ -32,9 +32,6 @@ import gamerlogue.sharedui.generated.resources.settings__appearance
 import gamerlogue.sharedui.generated.resources.settings__content_width
 import gamerlogue.sharedui.generated.resources.settings__dynamic_colors
 import gamerlogue.sharedui.generated.resources.settings__language
-import gamerlogue.sharedui.generated.resources.settings__rating_scale
-import gamerlogue.sharedui.generated.resources.settings__review_mode
-import gamerlogue.sharedui.generated.resources.settings__reviews
 import gamerlogue.sharedui.generated.resources.settings__theme
 import io.github.fopwoc.nav3ksp.annotation.Branch
 import io.github.kdroidfilter.platformtools.getPlatform
@@ -43,8 +40,6 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Con
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.DevicesW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.LanguageW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.OpenInNewW500Rounded
-import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.RateReviewW500Rounded
-import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.StarW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.WandStarsW500Rounded
 import it.maicol07.gamerlogue.BuildConfig
 import it.maicol07.gamerlogue.appLanguageSettingsOpener
@@ -54,8 +49,6 @@ import it.maicol07.gamerlogue.extensions.getDisplayLanguage
 import it.maicol07.gamerlogue.extensions.getFlag
 import it.maicol07.gamerlogue.extensions.supportsDeviceColors
 import it.maicol07.gamerlogue.extensions.supportsSystemAppLanguage
-import it.maicol07.gamerlogue.ui.components.RatingScale
-import it.maicol07.gamerlogue.ui.components.ReviewMode
 import it.maicol07.gamerlogue.ui.components.SectionIcon
 import it.maicol07.gamerlogue.ui.components.layout.ContentWidth
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
@@ -65,7 +58,6 @@ import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
 import it.maicol07.gamerlogue.ui.navigation.RootTree
 import it.maicol07.gamerlogue.ui.theme.AppTheme
 import it.maicol07.gamerlogue.ui.theme.Dimens
-import it.maicol07.gamerlogue.ui.views.settings.components.SettingsGroupHeader
 import it.maicol07.gamerlogue.ui.views.settings.components.SingleChoiceAlertDialog
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -86,8 +78,6 @@ fun AppearanceView() = ScreenScaffold(title = Res.string.settings__appearance) {
             .padding(bottom = Dimens.ScreenPadding)
     ) {
         AppearanceSettings()
-        SettingsGroupHeader(stringResource(Res.string.settings__reviews))
-        ReviewSettings()
     }
 }
 
@@ -127,60 +117,6 @@ internal fun AppearanceSettings() = SegmentedListLayout {
     )
 
     LanguageSection(language, preferences::setLanguage, ListItemDefaults.segmentedShapes(count - 1, count))
-}
-
-/** Rating scale and review mode, bound to [AppPreferences]; the onboarding shows them too. */
-@Composable
-internal fun ReviewSettings() = SegmentedListLayout {
-    val preferences = koinInject<AppPreferences>()
-    val ratingScale by preferences.ratingScale.collectAsStateWithLifecycle()
-    val reviewMode by preferences.reviewMode.collectAsStateWithLifecycle()
-    ReviewsSection(ratingScale, preferences::setRatingScale, reviewMode, preferences::setReviewMode)
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun ReviewsSection(
-    ratingScale: RatingScale,
-    onRatingScaleSelect: (RatingScale) -> Unit,
-    reviewMode: ReviewMode,
-    onReviewModeSelect: (ReviewMode) -> Unit
-) {
-    SettingsButtonGroup(
-        title = { Text(stringResource(Res.string.settings__rating_scale)) },
-        items = RatingScale.entries,
-        selectedItem = ratingScale,
-        onItemSelected = onRatingScaleSelect,
-        icon = {
-            SectionIcon(
-                Icons.StarW500Rounded,
-                MaterialShapes.Cookie4Sided,
-                MaterialTheme.colorScheme.primaryContainer,
-                MaterialTheme.colorScheme.onPrimaryContainer
-            )
-        },
-        itemTitleMap = { "1–${it.max}" },
-        colors = ListItemDefaults.expressiveSegmentedColors(),
-        shapes = ListItemDefaults.segmentedShapes(0, 2)
-    )
-    val modeStrings = ReviewMode.entries.associateWith { stringResource(it.label) }
-    SettingsButtonGroup(
-        title = { Text(stringResource(Res.string.settings__review_mode)) },
-        items = ReviewMode.entries,
-        selectedItem = reviewMode,
-        onItemSelected = onReviewModeSelect,
-        icon = {
-            SectionIcon(
-                Icons.RateReviewW500Rounded,
-                MaterialShapes.Clover4Leaf,
-                MaterialTheme.colorScheme.tertiaryContainer,
-                MaterialTheme.colorScheme.onTertiaryContainer
-            )
-        },
-        itemTitleMap = { modeStrings.getValue(it) },
-        colors = ListItemDefaults.expressiveSegmentedColors(),
-        shapes = ListItemDefaults.segmentedShapes(1, 2)
-    )
 }
 
 /** Whether pages stay capped and centered on a wide window or fill it. */

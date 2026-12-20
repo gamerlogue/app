@@ -56,6 +56,8 @@ import gamerlogue.sharedui.generated.resources.settings__notifications
 import gamerlogue.sharedui.generated.resources.settings__notifications_summary
 import gamerlogue.sharedui.generated.resources.settings__onboarding
 import gamerlogue.sharedui.generated.resources.settings__onboarding_summary
+import gamerlogue.sharedui.generated.resources.settings__reviews
+import gamerlogue.sharedui.generated.resources.settings__reviews_summary
 import gamerlogue.sharedui.generated.resources.settings__server
 import gamerlogue.sharedui.generated.resources.settings__server_summary
 import gamerlogue.sharedui.generated.resources.settings__updates_summary
@@ -69,6 +71,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Lin
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.LogoutW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.NotificationsW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PaletteW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.RateReviewW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.RocketW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SettingsBackupRestoreW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SystemUpdateW500Rounded
@@ -139,6 +142,15 @@ fun SettingsView(
                     colors.primaryContainer,
                     colors.onPrimaryContainer,
                     { backStack.add(RootNavTree.Appearance) },
+                ),
+                SettingsEntry(
+                    Res.string.settings__reviews,
+                    Res.string.settings__reviews_summary,
+                    Icons.RateReviewW500Rounded,
+                    MaterialShapes.Cookie4Sided,
+                    colors.tertiaryContainer,
+                    colors.onTertiaryContainer,
+                    { backStack.add(RootNavTree.ReviewSettings) },
                 ),
                 SettingsEntry(
                     Res.string.settings__notifications,

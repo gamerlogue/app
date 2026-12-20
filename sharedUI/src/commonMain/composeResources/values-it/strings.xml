@@ -314,7 +314,8 @@
     <string name="nav__get_app">Ottieni l'app</string>
     <string name="settings__linked_services">Servizi collegati</string>
     <string name="settings__appearance">Aspetto</string>
-    <string name="settings__appearance_summary">Tema, colori del dispositivo, lingua, recensioni</string>
+    <string name="settings__appearance_summary">Tema, colori del dispositivo, lingua</string>
+    <string name="settings__reviews_summary">Scala dei voti, tipo di recensione</string>
     <string name="settings__linked_services_summary">Steam, PlayStation, Xbox e altri</string>
     <string name="settings__group_app">App</string>
     <string name="settings__group_account">Account</string>
