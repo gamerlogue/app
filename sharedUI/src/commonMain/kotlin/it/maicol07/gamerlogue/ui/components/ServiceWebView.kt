@@ -36,12 +36,14 @@ import it.maicol07.gamerlogue.services.parseWriteResult
 import it.maicol07.gamerlogue.services.unwrapBridgeReply
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.jetbrains.compose.resources.stringResource
+import kotlin.coroutines.resume
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
@@ -161,8 +163,8 @@ interface ServiceBrowser {
 
     fun loadUrl(url: String)
 
-    /** Runs [script] in the page, fire-and-forget: results come back through the JS bridge. */
-    fun evaluate(script: String)
+    /** Runs [script] in the page; [onResult] receives the evaluation result when the caller needs it. */
+    fun evaluate(script: String, onResult: (String?) -> Unit = {})
 }
 
 /** The single WebView instance plus the composable slot that renders it. */
@@ -285,6 +287,7 @@ class ServiceWebViewSession internal constructor(
         private set
     var awaitingLogin by mutableStateOf(false)
         private set
+    private var awaitingChallenge by mutableStateOf(false)
     val log = mutableStateListOf<SyncPhase>()
 
     override val skips = mutableListOf<SkippedWrite>()
@@ -346,12 +349,12 @@ class ServiceWebViewSession internal constructor(
 
     /**
      * The WebView must be interactive while we're waiting for the user to sign in — the whole [awaitLogin]
-     * window (incl. 2FA / passkey "choose another method" pages). It is NOT
-     * keyed off the URL: multistep logins (e.g. Nintendo's 2FA) leave the "login"/"signin" path, which
-     * used to flip the WebView to passive "working" mid-login and block the user from finishing sign-in.
+     * window (incl. 2FA / passkey "choose another method" pages) — or while an anti-bot challenge (e.g.
+     * Cloudflare) is on screen. It is NOT keyed off the URL: multistep logins (e.g. Nintendo's 2FA) leave
+     * the "login"/"signin" path, and Cloudflare serves its check at the target URL itself.
      */
     val loginRequired: Boolean
-        get() = awaitingLogin
+        get() = awaitingLogin || awaitingChallenge
 
     /** Id of the step currently running; replies echoing another id (a timed-out script's) are dropped. */
     private var stepId = 0
@@ -411,12 +414,14 @@ class ServiceWebViewSession internal constructor(
             var injectedOn: String? = null
             while (true) {
                 val url = browser.lastLoadedUrl
-                if (url != null && connector.isLoggedIn(url)) return@withTimeoutOrNull true
+                if (url != null && !browser.isLoading && !isChallenge() && connector.isLoggedIn(url)) {
+                    return@withTimeoutOrNull true
+                }
                 // Once a page has loaded, kick off or finish the store's sign-in flow there (e.g. PSN: click the
                 // header sign-in button; OpenCritic: keep the session its popup-only callback page hands over).
                 // Fire-and-forget and a no-op where it has nothing to do.
                 val newPage = url != null && url != injectedOn
-                if (trigger != null && newPage && !browser.isLoading) {
+                if (trigger != null && newPage && !browser.isLoading && !isChallenge()) {
                     browser.evaluate(trigger)
                     injectedOn = url
                 }
@@ -459,6 +464,7 @@ class ServiceWebViewSession internal constructor(
             browser.loadUrl(step.url)
             awaitLoaded(from)
         }
+        awaitChallenge()
         // Only replies arriving while this step's script runs complete it: not ones from the page load.
         stepId++
         pending = deferred
@@ -497,12 +503,45 @@ class ServiceWebViewSession internal constructor(
         delay(SETTLE_DELAY.milliseconds)
     }
 
+    /**
+     * If the loaded page is an anti-bot challenge (e.g. Cloudflare serving its check at the requested URL),
+     * reveal the WebView so the user can pass it and wait until the real page has replaced it.
+     */
+    private suspend fun awaitChallenge() {
+        if (!browser.isLoading && !isChallenge()) return
+        Logger.i(tag = TAG) { "challenge detected on ${browser.lastLoadedUrl}, awaiting clearance…" }
+        awaitingChallenge = true
+        try {
+            withTimeoutOrNull(LOGIN_TIMEOUT.milliseconds) {
+                while (true) {
+                    while (browser.isLoading || isChallenge()) delay(POLL_INTERVAL.milliseconds)
+                    delay(SETTLE_DELAY.milliseconds)
+                    if (!browser.isLoading && !isChallenge()) break
+                }
+            }
+        } finally {
+            awaitingChallenge = false
+        }
+        Logger.i(tag = TAG) { "challenge cleared on ${browser.lastLoadedUrl}" }
+    }
+
+    private suspend fun isChallenge(): Boolean =
+        withTimeoutOrNull(CHALLENGE_CHECK_TIMEOUT.milliseconds) {
+            suspendCancellableCoroutine { cont ->
+                browser.evaluate(SyncScripts.CHALLENGE_CHECK) { result ->
+                    val normalized = result?.trim('"')
+                    if (cont.isActive) cont.resume(normalized == "true" || normalized == "1")
+                }
+            }
+        } ?: false
+
     private companion object {
         const val TAG = "ServiceWebView"
         const val POLL_INTERVAL = 300L
         const val SETTLE_DELAY = 600L
         const val LOAD_TIMEOUT = 30_000L
         const val LOAD_START_TIMEOUT = 5_000L
+        const val CHALLENGE_CHECK_TIMEOUT = 2_000L
         const val SCRIPT_TIMEOUT = 25_000L
         const val LOGIN_TIMEOUT = 300_000L
         const val RESET_CANCEL = "window.__glCancel = false;"

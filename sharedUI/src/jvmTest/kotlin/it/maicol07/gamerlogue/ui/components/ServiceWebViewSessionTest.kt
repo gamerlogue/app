@@ -1,0 +1,89 @@
+package it.maicol07.gamerlogue.ui.components
+
+import com.russhwolf.settings.PreferencesSettings
+import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.shouldBe
+import it.maicol07.gamerlogue.services.DataSource
+import it.maicol07.gamerlogue.services.ServiceConnector
+import it.maicol07.gamerlogue.services.SyncScripts
+import it.maicol07.gamerlogue.services.WebStep
+import it.maicol07.gamerlogue.services.connectors.StashConnector
+import it.maicol07.gamerlogue.services.settingsKey
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.runTest
+import java.util.prefs.Preferences
+
+private class FakeBrowser(
+    override var lastLoadedUrl: String? = null,
+    override var isLoading: Boolean = false,
+    var challenge: Boolean = false,
+) : ServiceBrowser {
+    val injectedScripts = mutableListOf<String>()
+    var onScript: ((String) -> Unit)? = null
+
+    override fun loadUrl(url: String) {
+        lastLoadedUrl = url
+    }
+
+    override fun evaluate(script: String, onResult: (String?) -> Unit) {
+        if (script == SyncScripts.CHALLENGE_CHECK) {
+            onResult(if (challenge) "true" else "false")
+            return
+        }
+        injectedScripts += script
+        onScript?.invoke(script)
+        onResult(null)
+    }
+}
+
+private fun stashConnector(handle: String): StashConnector {
+    val node = Preferences.userRoot().node("gamerlogue/test/stash-webview/${System.nanoTime()}")
+    val settings = PreferencesSettings(node)
+    val connector = StashConnector(settings)
+    settings.putString(connector.service.settingsKey(ServiceConnector.HANDLE_KEY), handle)
+    return connector
+}
+
+class ServiceWebViewSessionTest : StringSpec({
+    "awaitLogin waits for Cloudflare challenge to clear on the target URL" {
+        runTest {
+            val connector = stashConnector("player")
+            val browser = FakeBrowser(lastLoadedUrl = connector.loginUrl, isLoading = false, challenge = true)
+            val session = ServiceWebViewSession(browser, bridgeBootstrap = "")
+
+            val login = async { session.awaitLogin(connector) }
+            delay(1_000)
+            login.isCompleted shouldBe false
+            session.loginRequired shouldBe true
+
+            browser.challenge = false
+            login.await()
+            session.loginDone shouldBe true
+            session.loginRequired shouldBe false
+        }
+    }
+
+    "read waits for a Cloudflare challenge before injecting the step script" {
+        runTest {
+            val browser = FakeBrowser(lastLoadedUrl = "https://stash.games/users/player/", challenge = true)
+            val session = ServiceWebViewSession(browser, bridgeBootstrap = "")
+            browser.onScript = { script ->
+                val token = Regex("""__glToken = (\d+)""").find(script)?.groupValues?.get(1)
+                if (token != null) session.deliver("""{"token":$token,"out":"ok"}""")
+            }
+
+            val step = WebStep("https://stash.games/users/player/games/", "out = 'ok';")
+            val read = async { session.read(DataSource.Web(step) { it }, SyncPhase.READING) }
+            delay(1_000)
+            read.isCompleted shouldBe false
+            session.loginRequired shouldBe true
+            browser.injectedScripts shouldBe emptyList()
+
+            browser.challenge = false
+            read.await() shouldBe "\"ok\""
+            session.loginRequired shouldBe false
+            browser.injectedScripts.size shouldBe 1
+        }
+    }
+})

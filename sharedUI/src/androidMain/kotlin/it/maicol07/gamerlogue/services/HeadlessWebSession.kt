@@ -143,9 +143,8 @@ class HeadlessWebSession(context: Context) : WebSession {
         }
     }
 
-    // Cloudflare's challenge page defines `_cf_chl_opt`; its title is localized, so it can't be matched.
     private suspend fun isChallenge(): Boolean = suspendCancellableCoroutine { cont ->
-        webView.evaluateJavascript("typeof window._cf_chl_opt !== 'undefined'") { cont.resume(it == "true") }
+        webView.evaluateJavascript(SyncScripts.CHALLENGE_CHECK) { cont.resume(it?.trim('"') == "true") }
     }
 
     /** Navigate + inject [step], then await its raw bridge JSON (null after [SCRIPT_TIMEOUT] of silence). */

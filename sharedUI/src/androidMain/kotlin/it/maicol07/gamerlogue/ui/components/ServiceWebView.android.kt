@@ -35,7 +35,8 @@ private class ComposeWebViewBrowser(
 
     override fun loadUrl(url: String) = controller.loadUrl(url)
 
-    override fun evaluate(script: String) = controller.evaluateJavascript(script) {}
+    override fun evaluate(script: String, onResult: (String?) -> Unit) =
+        controller.evaluateJavascript(script) { onResult(it) }
 }
 
 @Composable

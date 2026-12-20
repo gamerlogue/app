@@ -38,7 +38,8 @@ private class NucleusWebViewBrowser(
 
     override fun loadUrl(url: String) = navigator.loadUrl(url, emptyMap())
 
-    override fun evaluate(script: String) = navigator.evaluateJavaScript(script) {}
+    override fun evaluate(script: String, onResult: (String?) -> Unit) =
+        navigator.evaluateJavaScript(script) { onResult(it) }
 }
 
 // ponytail: no page console here (Nucleus exposes none), so the screen's technical details get no `[GL]` lines on

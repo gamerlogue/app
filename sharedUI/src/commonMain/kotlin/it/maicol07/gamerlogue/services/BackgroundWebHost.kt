@@ -65,8 +65,10 @@ internal class UnattendedSession(
         // One WebView serves every service of a run, so it may still be on the previous one's page: open this one's
         // sign-in page, which a stored session moves past by itself.
         // ponytail: a headless session loads it once more in its own awaitLogin; a second or so per service.
-        session.read(DataSource.Web(WebStep(connector.loginUrl, SyncScripts.wrap("")), parse = {}), SyncPhase.LOGGED_IN)
-        withTimeoutOrNull(LOGIN_WAIT) { session.awaitLogin(connector) } ?: throw LoginRequiredException(connector.service)
+        withTimeoutOrNull(LOGIN_WAIT) {
+            session.read(DataSource.Web(WebStep(connector.loginUrl, SyncScripts.wrap("")), parse = {}), SyncPhase.LOGGED_IN)
+            session.awaitLogin(connector)
+        } ?: throw LoginRequiredException(connector.service)
     }
 
     override suspend fun confirmPush(games: List<LibrarySync.OutgoingGame>): List<LibrarySync.OutgoingGame> = emptyList()

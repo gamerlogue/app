@@ -522,6 +522,10 @@ object SyncScripts {
     /** Bridge method scripts call (via [HELPERS]' `__glSkip`) to report a `{name, reason}` game they didn't write. */
     const val SKIP_METHOD = "glSkip"
 
+    /** True on an anti-bot challenge page (Cloudflare's `_cf_chl_opt` / challenge containers, or Anubis). */
+    const val CHALLENGE_CHECK = "typeof window._cf_chl_opt !== 'undefined' || " +
+        "document.querySelector('#challenge-running, #challenge-stage, #anubis_challenge') !== null"
+
     /** Default polling budget of the wait helpers: tries × interval ≈ 15s, under the Kotlin script timeout. */
     private const val DEFAULT_TRIES = 30
     private const val POLL_MS = 500

@@ -81,7 +81,8 @@ class StashConnector(private val settings: ObservableSettings) :
             profileUrl: $profileUrlJs,
         };
                 """.trimIndent()
-            )
+            ),
+            reload = false,
         )
     )
 
