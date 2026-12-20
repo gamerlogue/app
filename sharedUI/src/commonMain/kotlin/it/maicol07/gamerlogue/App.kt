@@ -46,6 +46,9 @@ import it.maicol07.gamerlogue.services.backup.BackupScheduler
 import it.maicol07.gamerlogue.ui.components.AppUpdateDialog
 import it.maicol07.gamerlogue.ui.components.InstallAppDialog
 import it.maicol07.gamerlogue.ui.components.WhatsNewDialog
+import it.maicol07.gamerlogue.ui.components.imageviewer.FullscreenOverlayHost
+import it.maicol07.gamerlogue.ui.components.imageviewer.FullscreenOverlayState
+import it.maicol07.gamerlogue.ui.components.imageviewer.LocalFullscreenOverlay
 import it.maicol07.gamerlogue.ui.components.layout.AppScaffold
 import it.maicol07.gamerlogue.ui.components.layout.GlobalExceptionBottomSheet
 import it.maicol07.gamerlogue.ui.components.layout.LocalAppSnackbar
@@ -162,9 +165,11 @@ fun AppUi(
         val language by koinInject<AppPreferences>().language.collectAsStateWithLifecycle()
         val contentWidth by koinInject<AppPreferences>().contentWidth.collectAsStateWithLifecycle()
         key(language) {
+            val fullscreenOverlay = remember { FullscreenOverlayState() }
             AppTheme {
                 CompositionLocalProvider(
                     LocalContentWidth provides contentWidth,
+                    LocalFullscreenOverlay provides fullscreenOverlay,
                 ) {
                     Box {
                         AppScaffold {
@@ -181,6 +186,7 @@ fun AppUi(
                             }
                         }
                         OnboardingHost(page = onboardingPage, onPageChange = onOnboardingPageChange)
+                        FullscreenOverlayHost(fullscreenOverlay)
                     }
                 }
             }

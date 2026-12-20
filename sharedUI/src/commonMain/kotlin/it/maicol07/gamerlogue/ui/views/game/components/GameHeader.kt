@@ -140,25 +140,34 @@ private fun HeaderGallery(
     initialPage: Int,
     onDismiss: () -> Unit
 ) {
-    val viewerImage: @Composable (Int, Modifier) -> Unit = { index, modifier ->
-        if (coverId != null && index == 0) {
-            RemoteImage(
-                igdbImageUrl(coverId, IgdbImageSize.H1080P),
-                contentDescription = gameName,
-                modifier = modifier.aspectRatio(CoverAspectRatio)
-            )
-        } else {
-            // 1080p like the cover above: zooming in enlarges the decoded bitmap.
-            GameBannerImage(images[index], modifier.aspectRatio(Ratio169), size = IgdbImageSize.H1080P)
-        }
-    }
     FullscreenImageViewer(
         imagesCount = images.size,
         imageUrl = { page -> igdbImageUrl(images[page], IgdbImageSize.H1080P) },
         initialPage = initialPage,
         onDismissRequest = onDismiss,
-        imageContent = { index, modifier -> viewerImage(index, modifier) },
-        thumbnailContent = viewerImage
+        imageContent = { index, modifier ->
+            if (coverId != null && index == 0) {
+                RemoteImage(
+                    igdbImageUrl(coverId, IgdbImageSize.H1080P),
+                    contentDescription = gameName,
+                    modifier = modifier.aspectRatio(CoverAspectRatio)
+                )
+            } else {
+                // 1080p like the cover above: zooming in enlarges the decoded bitmap.
+                GameBannerImage(images[index], modifier.aspectRatio(Ratio169), size = IgdbImageSize.H1080P)
+            }
+        },
+        thumbnailContent = { index, modifier ->
+            if (coverId != null && index == 0) {
+                RemoteImage(
+                    igdbImageUrl(coverId, IgdbImageSize.COVER_BIG),
+                    contentDescription = gameName,
+                    modifier = modifier.aspectRatio(CoverAspectRatio)
+                )
+            } else {
+                GameBannerImage(images[index], modifier.aspectRatio(Ratio169), size = IgdbImageSize.SCREENSHOT_MEDIUM)
+            }
+        }
     )
 }
 

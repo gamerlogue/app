@@ -176,7 +176,9 @@ internal fun GameMedia(game: Game) {
             imageContent = { page, modifier ->
                 GameBannerImage(images[page], modifier.aspectRatio(Ratio169), size = IgdbImageSize.H1080P)
             },
-            thumbnailContent = { page, modifier -> GameBannerImage(images[page], modifier.aspectRatio(Ratio169)) }
+            thumbnailContent = { page, modifier ->
+                GameBannerImage(images[page], modifier.aspectRatio(Ratio169), size = IgdbImageSize.SCREENSHOT_MEDIUM)
+            }
         )
     }
 }
