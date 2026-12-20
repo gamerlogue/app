@@ -104,14 +104,6 @@ private fun connectedShapes(index: Int, lastIndex: Int): ToggleButtonShapes = wh
 }
 
 /**
- * One connected row of plain action buttons, for options that act (open a link) rather than select:
- * the ones that don't fit move to a menu behind a tonal overflow button, which then closes the row
- * as its trailing piece.
- *
- * Never give it a minimum width (e.g. `fillMaxWidth`): ButtonGroup keeps it while measuring the
- * overflow button and crashes with maxWidth < minWidth.
- */
-/**
  * ButtonGroup measures its overflow indicator only in the pass that overflows. While a pane animates its
  * bounds, the approach pass gets narrower constraints than the lookahead one: it overflows alone and
  * places an indicator never measured in lookahead ("LookaheadDelegate has not been measured yet").
@@ -127,6 +119,14 @@ private fun Modifier.overflowLikeLookahead() = approachLayout(
     }
 }
 
+/**
+ * One connected row of plain action buttons, for options that act (open a link) rather than select:
+ * the ones that don't fit move to a menu behind a tonal overflow button, which then closes the row
+ * as its trailing piece.
+ *
+ * Never give it a minimum width (e.g. `fillMaxWidth`): ButtonGroup keeps it while measuring the
+ * overflow button and crashes with maxWidth < minWidth.
+ */
 @Composable
 fun <T> ConnectedActionButtonGroup(
     options: List<T>,

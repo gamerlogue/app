@@ -414,14 +414,15 @@ class ServiceWebViewSession internal constructor(
             var injectedOn: String? = null
             while (true) {
                 val url = browser.lastLoadedUrl
-                if (url != null && !browser.isLoading && !isChallenge() && connector.isLoggedIn(url)) {
+                val settled = url != null && !browser.isLoading && !isChallenge()
+                if (settled && connector.isLoggedIn(url)) {
                     return@withTimeoutOrNull true
                 }
                 // Once a page has loaded, kick off or finish the store's sign-in flow there (e.g. PSN: click the
                 // header sign-in button; OpenCritic: keep the session its popup-only callback page hands over).
                 // Fire-and-forget and a no-op where it has nothing to do.
                 val newPage = url != null && url != injectedOn
-                if (trigger != null && newPage && !browser.isLoading && !isChallenge()) {
+                if (trigger != null && newPage && settled) {
                     browser.evaluate(trigger)
                     injectedOn = url
                 }
