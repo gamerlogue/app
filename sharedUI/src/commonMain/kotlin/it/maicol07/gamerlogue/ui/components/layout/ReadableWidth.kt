@@ -1,7 +1,7 @@
 package it.maicol07.gamerlogue.ui.components.layout
 
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -27,13 +27,14 @@ val BrowseMaxWidth = 1600.dp
 
 /**
  * For lazy lists, whose items only narrow through their content padding: [content] gets the side padding that
- * centers them in [max], zero on narrower containers.
+ * centers them in [max], zero on narrower containers. Its scope also carries the container's own width, for
+ * content that lays itself out differently once there is room (see the game detail's two columns).
  */
 @Composable
 fun ReadableWidthLayout(
     modifier: Modifier = Modifier,
     max: Dp = ReadableWidth,
-    content: @Composable BoxScope.(sidePadding: Dp) -> Unit
+    content: @Composable BoxWithConstraintsScope.(sidePadding: Dp) -> Unit
 ) = BoxWithConstraints(modifier) {
     content(((maxWidth - max) / 2).coerceAtLeast(0.dp))
 }

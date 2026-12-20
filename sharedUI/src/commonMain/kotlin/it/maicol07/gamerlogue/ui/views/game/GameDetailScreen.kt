@@ -58,6 +58,7 @@ import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
 import it.maicol07.gamerlogue.ui.navigation.RootTree
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
+import it.maicol07.gamerlogue.ui.views.game.components.DetailTwoColumnWidth
 import it.maicol07.gamerlogue.ui.views.game.components.GameDetailLoadingCover
 import it.maicol07.gamerlogue.ui.views.game.components.GameIgdbMenu
 import it.maicol07.gamerlogue.ui.views.game.components.GameLibrarySheets
@@ -135,6 +136,8 @@ fun GameDetailView(
                             isLoadingSiteScores = uiState.isLoadingSiteScores,
                             subscriptions = uiState.subscriptions,
                             ownEntry = uiState.libraryEntry,
+                            // Measured on the pane, not the window: beside a list the detail is narrower.
+                            twoColumns = maxWidth >= DetailTwoColumnWidth,
                             onReviewClick = {
                                 navigationState.backStack.add(RootNavTree.ReviewDetail(it.id.orEmpty(), it.userId))
                             },
