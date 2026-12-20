@@ -36,7 +36,7 @@ fun RemoteImage(
             crossfade()
             // Sketch's default resize keeps fewer pixels than the view (power-of-two subsampling), so a
             // cropped banner or a zoomed image is drawn upscaled and jagged. IGDB images are small enough
-            // to decode whole and let FilterQuality.High downscale them.
+            // to decode whole and let FilterQuality.Medium downscale them.
             size(Size.Origin)
             resultCachePolicy(
                 CachePolicy.DISABLED
@@ -75,8 +75,8 @@ fun RemoteImage(
         contentScale = contentScale,
         alignment = alignment,
         // Skia's default bilinear sampling aliases large downscales (desktop draws IGDB images far below
-        // their size); High uses mipmaps.
-        filterQuality = FilterQuality.High,
+        // their size); Medium uses mipmaps without High's per-frame bicubic cost.
+        filterQuality = FilterQuality.Medium,
         loading = {
             Box(
                 modifier = loadingModifier.background(MaterialTheme.colorScheme.secondaryContainer),
