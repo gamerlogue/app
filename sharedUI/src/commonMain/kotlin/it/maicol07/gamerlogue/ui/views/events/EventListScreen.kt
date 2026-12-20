@@ -12,6 +12,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ContainedLoadingIndicator
@@ -59,6 +65,7 @@ import it.maicol07.gamerlogue.ui.components.SectionIcon
 import it.maicol07.gamerlogue.ui.components.event.EventStatusPill
 import it.maicol07.gamerlogue.ui.components.event.FeaturedEvent
 import it.maicol07.gamerlogue.ui.components.layout.AppVerticalScrollbar
+import it.maicol07.gamerlogue.ui.components.layout.BrowseMaxWidth
 import it.maicol07.gamerlogue.ui.components.layout.ReadableWidthLayout
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.navigation.ListPaneMetadata
@@ -73,6 +80,8 @@ import org.koin.core.parameter.parametersOf
 /** Thumbnail of an event logo in the list; 16:9 like the logo itself. */
 private val ThumbWidth = 96.dp
 private val ThumbHeight = 54.dp
+private val EVENTS_GRID_WIDTH = 840.dp
+private val EVENT_CARD_MIN_WIDTH = 340.dp
 
 /**
  * The full events list: the next event featured, the other upcoming ones, then the previous ones
@@ -86,16 +95,7 @@ fun EventListView(
 ) {
     val navigationState = LocalNavigationState.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val listState = rememberLazyListState()
-
     val onEventClick: (Event) -> Unit = { navigationState.backStack.add(it.gamesNavKey) }
-
-    // Reads the scroll position in a snapshotFlow, not in composition, so scrolling does not
-    // recompose the screen; restarted per page so a page that still fits on screen chains the next.
-    LaunchedEffect(listState, uiState.past.size) {
-        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
-            .collect { viewModel.onLoadMore(it) }
-    }
 
     ScreenScaffold(title = Res.string.nav__events) {
         when {
@@ -105,36 +105,185 @@ fun EventListView(
             uiState.error -> EventsStatus(Res.string.events__error, { viewModel.load() }, Modifier.fillMaxSize())
             uiState.upcoming.isEmpty() && uiState.past.isEmpty() ->
                 EventsStatus(Res.string.events__empty, onRetry = null, modifier = Modifier.fillMaxSize())
-            else -> Box {
-                ReadableWidthLayout { side ->
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(horizontal = Dimens.ScreenPadding + side, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-                    ) {
-                        upcomingSection(uiState.upcoming, onEventClick)
-                        pastSection(uiState.past, onEventClick)
-                        if (uiState.loadingMorePast) {
-                            item(key = "loading-more") {
-                                Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                                    LoadingIndicator()
-                                }
-                            }
+            else -> ReadableWidthLayout(Modifier.fillMaxSize(), max = BrowseMaxWidth) { browseSide ->
+                if (maxWidth >= EVENTS_GRID_WIDTH) {
+                    EventGrid(uiState, viewModel::onLoadMore, viewModel::loadMorePast, browseSide, onEventClick)
+                } else {
+                    EventList(uiState, viewModel::onLoadMore, viewModel::loadMorePast, onEventClick)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun EventList(
+    uiState: EventsViewModel.UiState,
+    onLoadMore: (Int) -> Unit,
+    onRetryPast: () -> Unit,
+    onEventClick: (Event) -> Unit,
+) {
+    val listState = rememberLazyListState()
+    val currentOnLoadMore by androidx.compose.runtime.rememberUpdatedState(onLoadMore)
+    // Reads the scroll position in a snapshotFlow, not in composition, so scrolling does not
+    // recompose the screen; restarted per page so a page that still fits on screen chains the next.
+    LaunchedEffect(listState, uiState.past.size) {
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
+            .collect { currentOnLoadMore(it) }
+    }
+    Box(Modifier.fillMaxSize()) {
+        ReadableWidthLayout { side ->
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = Dimens.ScreenPadding + side, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+            ) {
+                upcomingSection(uiState.upcoming, onEventClick)
+                pastSection(uiState.past, onEventClick)
+                if (uiState.loadingMorePast) {
+                    item(key = "loading-more") {
+                        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                            LoadingIndicator()
                         }
-                        if (uiState.pastPageError) {
-                            item(key = "page-error") {
-                                PageError(
-                                    onRetry = { viewModel.loadMorePast() },
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp).animateItem(),
-                                )
-                            }
-                        }
-                        navigationBarsSpacer()
                     }
                 }
-                AppVerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+                if (uiState.pastPageError) {
+                    item(key = "page-error") {
+                        PageError(
+                            onRetry = onRetryPast,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp).animateItem(),
+                        )
+                    }
+                }
+                navigationBarsSpacer()
             }
+        }
+        AppVerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun EventGrid(
+    uiState: EventsViewModel.UiState,
+    onLoadMore: (Int) -> Unit,
+    onRetryPast: () -> Unit,
+    sidePadding: androidx.compose.ui.unit.Dp,
+    onEventClick: (Event) -> Unit,
+) {
+    val gridState = rememberLazyGridState()
+    val currentOnLoadMore by androidx.compose.runtime.rememberUpdatedState(onLoadMore)
+    LaunchedEffect(gridState, uiState.past.size) {
+        snapshotFlow { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
+            .collect { currentOnLoadMore(it) }
+    }
+    val fullSpan: (androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan) = {
+        GridItemSpan(maxLineSpan)
+    }
+    Box(Modifier.fillMaxSize()) {
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(EVENT_CARD_MIN_WIDTH),
+            state = gridState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = Dimens.ScreenPadding + sidePadding, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.ItemGap),
+            verticalArrangement = Arrangement.spacedBy(Dimens.ItemGap),
+        ) {
+            upcomingGridSection(uiState.upcoming, fullSpan, onEventClick)
+            pastGridSection(uiState.past, fullSpan, onEventClick)
+            if (uiState.loadingMorePast) {
+                item(key = "loading-more", span = fullSpan) {
+                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                        LoadingIndicator()
+                    }
+                }
+            }
+            if (uiState.pastPageError) {
+                item(key = "page-error", span = fullSpan) {
+                    PageError(
+                        onRetry = onRetryPast,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp).animateItem(),
+                    )
+                }
+            }
+            navigationBarsSpacer()
+        }
+        AppVerticalScrollbar(gridState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private fun LazyGridScope.upcomingGridSection(
+    events: List<Event>,
+    fullSpan: androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan,
+    onEventClick: (Event) -> Unit,
+) {
+    val featured = events.firstOrNull() ?: return
+    item(key = "header-upcoming", span = fullSpan) {
+        EventSectionHeader(
+            title = Res.string.events__upcoming,
+            iconShape = MaterialShapes.Flower,
+            iconContainerColor = MaterialTheme.colorScheme.tertiary,
+            iconColor = MaterialTheme.colorScheme.onTertiary,
+            modifier = Modifier.animateItem(),
+        )
+    }
+    item(key = featured.id, span = fullSpan) {
+        FeaturedEvent(featured, onEventClick, Modifier.padding(bottom = Dimens.ItemGap).animateItem())
+    }
+    eventCards(events.drop(1), onEventClick)
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private fun LazyGridScope.pastGridSection(
+    events: List<Event>,
+    fullSpan: androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan,
+    onEventClick: (Event) -> Unit,
+) {
+    if (events.isEmpty()) return
+    item(key = "header-past", span = fullSpan) {
+        EventSectionHeader(
+            title = Res.string.events__past,
+            iconShape = MaterialShapes.Clover4Leaf,
+            iconContainerColor = MaterialTheme.colorScheme.secondary,
+            iconColor = MaterialTheme.colorScheme.onSecondary,
+            modifier = Modifier.animateItem(),
+        )
+    }
+    events.groupBy { it.startYear() }.forEach { (year, group) ->
+        item(key = "year-$year", span = fullSpan) { YearHeader(year) }
+        eventCards(group, onEventClick)
+    }
+}
+
+private fun LazyGridScope.eventCards(events: List<Event>, onEventClick: (Event) -> Unit) =
+    items(events, key = { it.id }) { event ->
+        EventGridCard(event, onClick = { onEventClick(event) }, modifier = Modifier.animateItem())
+    }
+
+@Composable
+private fun EventGridCard(event: Event, onClick: () -> Unit, modifier: Modifier) = Surface(
+    onClick = onClick,
+    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    shape = MaterialTheme.shapes.large,
+    modifier = modifier.fillMaxWidth(),
+) {
+    Row(
+        modifier = Modifier.padding(Dimens.ScreenPadding),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.ItemGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        EventThumb(event)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(event.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                event.dateRangeLabel(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            EventStatusPill(event)
         }
     }
 }

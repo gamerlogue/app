@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,20 +17,30 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,10 +68,16 @@ import gamerlogue.sharedui.generated.resources.wrapped__top_rated
 import io.github.fopwoc.nav3ksp.annotation.Branch
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.AndroidWifi3BarAlertW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.ArrowBackW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.ArrowForwardW500Rounded
 import it.maicol07.gamerlogue.data.UserWrapped
 import it.maicol07.gamerlogue.data.minutesToHours
+import it.maicol07.gamerlogue.extensions.navigationBarsSpacer
 import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.components.game.CoverImage
+import it.maicol07.gamerlogue.ui.components.layout.AppVerticalScrollbar
+import it.maicol07.gamerlogue.ui.components.layout.BrowseMaxWidth
+import it.maicol07.gamerlogue.ui.components.layout.ReadableWidthLayout
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.readableWidth
 import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
@@ -70,6 +87,7 @@ import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import it.maicol07.gamerlogue.ui.views.auth.AuthenticatedContent
 import it.maicol07.gamerlogue.ui.views.calendar.format
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -83,8 +101,9 @@ private val DotSize = 8.dp
 private const val MAX_COMPLETED_COVERS = 12
 private const val MUTED_ALPHA = 0.3f
 private const val MIN_BAR_FRACTION = 0.02f
+private val WRAPPED_GRID_WIDTH = 900.dp
 
-/** [userId]'s [year] in review, one story page at a time. */
+/** [userId]'s [year] in review: a bento dashboard on wide screens, story pages on narrow ones. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Branch(RootTree::class, metadata = DetailPaneMetadata::class)
 @Composable
@@ -97,20 +116,72 @@ fun WrappedView(userId: String, year: Int) {
             when {
                 state.loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator() }
                 wrapped == null -> ProfileMessage(Icons.AndroidWifi3BarAlertW500Rounded, Res.string.profile__load_error, null)
-                else -> WrappedPager(wrapped, state)
+                else -> WrappedContent(wrapped, state)
             }
         }
     }
 }
 
 @Composable
-private fun WrappedPager(wrapped: UserWrapped, state: WrappedViewModel.UiState) {
+private fun WrappedContent(wrapped: UserWrapped, state: WrappedViewModel.UiState) {
     val navigationState = LocalNavigationState.current
     val openGame: (Game) -> Unit = { game ->
         navigationState.backStack.add(RootNavTree.GameDetail(game.id.toInt(), game.cover?.image_id, game.name))
     }
     val pages = wrappedPages(wrapped, state, openGame)
+    ReadableWidthLayout(Modifier.fillMaxSize(), max = BrowseMaxWidth) { browseSide ->
+        if (maxWidth >= WRAPPED_GRID_WIDTH) {
+            WrappedGrid(pages, browseSide)
+        } else {
+            WrappedPager(pages)
+        }
+    }
+}
+
+@Composable
+private fun WrappedGrid(
+    pages: List<@Composable ColumnScope.() -> Unit>,
+    sidePadding: androidx.compose.ui.unit.Dp,
+) {
+    val gridState = rememberLazyGridState()
+    val colors = MaterialTheme.colorScheme.run { listOf(primaryContainer, tertiaryContainer, secondaryContainer) }
+    Box(Modifier.fillMaxSize()) {
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            state = gridState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = Dimens.ScreenPadding + sidePadding, vertical = Dimens.ScreenPadding),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.SectionGap),
+            verticalArrangement = Arrangement.spacedBy(Dimens.SectionGap),
+        ) {
+            itemsIndexed(
+                pages,
+                span = { index, _ -> GridItemSpan(if (index == 0) maxLineSpan else 1) },
+            ) { index, page ->
+                Surface(
+                    color = colors[index % colors.size],
+                    shape = MaterialTheme.shapes.extraLarge,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(Dimens.ScreenPadding * 2),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.ScreenPadding),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) { page() }
+                }
+            }
+            navigationBarsSpacer()
+        }
+        AppVerticalScrollbar(gridState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun WrappedPager(pages: List<@Composable ColumnScope.() -> Unit>) {
     val pagerState = rememberPagerState { pages.size }
+    val scope = rememberCoroutineScope()
+    val colors = MaterialTheme.colorScheme.run { listOf(primaryContainer, tertiaryContainer, secondaryContainer) }
     Column(Modifier.fillMaxSize()) {
         HorizontalPager(
             state = pagerState,
@@ -118,9 +189,6 @@ private fun WrappedPager(wrapped: UserWrapped, state: WrappedViewModel.UiState) 
             pageSpacing = Dimens.ItemGap,
             modifier = Modifier.weight(1f),
         ) { page ->
-            val colors = MaterialTheme.colorScheme.run {
-                listOf(primaryContainer, tertiaryContainer, secondaryContainer)
-            }
             Surface(
                 color = colors[page % colors.size],
                 shape = MaterialTheme.shapes.extraLarge,
@@ -135,12 +203,29 @@ private fun WrappedPager(wrapped: UserWrapped, state: WrappedViewModel.UiState) 
         }
         Row(
             horizontalArrangement = Arrangement.spacedBy(Dimens.ItemGap),
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = Dimens.ScreenPadding),
         ) {
+            IconButton(
+                onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
+                enabled = pagerState.currentPage > 0,
+                shapes = IconButtonDefaults.shapes(),
+            ) { Icon(Icons.ArrowBackW500Rounded, contentDescription = null) }
             repeat(pages.size) { index ->
                 val color = if (index == pagerState.currentPage) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-                Box(Modifier.size(DotSize).background(color, CircleShape))
+                Box(
+                    Modifier
+                        .size(DotSize)
+                        .clip(CircleShape)
+                        .background(color)
+                        .clickable { scope.launch { pagerState.animateScrollToPage(index) } }
+                )
             }
+            IconButton(
+                onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
+                enabled = pagerState.currentPage < pages.lastIndex,
+                shapes = IconButtonDefaults.shapes(),
+            ) { Icon(Icons.ArrowForwardW500Rounded, contentDescription = null) }
         }
     }
 }
