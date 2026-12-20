@@ -48,6 +48,7 @@ import it.maicol07.gamerlogue.ui.components.WhatsNewDialog
 import it.maicol07.gamerlogue.ui.components.layout.AppScaffold
 import it.maicol07.gamerlogue.ui.components.layout.GlobalExceptionBottomSheet
 import it.maicol07.gamerlogue.ui.components.layout.LocalAppSnackbar
+import it.maicol07.gamerlogue.ui.components.layout.LocalContentWidth
 import it.maicol07.gamerlogue.ui.components.layout.SnackbarAction
 import it.maicol07.gamerlogue.ui.navigation.AppNavDisplay
 import it.maicol07.gamerlogue.ui.navigation.BrowserHistoryEffect
@@ -113,23 +114,26 @@ fun App(
             // so the Koin root survives; the cost is that navigation restarts at the root, which is
             // also what Android does on its own when AppCompat recreates the activity.
             val language by koinInject<AppPreferences>().language.collectAsStateWithLifecycle()
+            val contentWidth by koinInject<AppPreferences>().contentWidth.collectAsStateWithLifecycle()
             key(language) {
                 AppTheme {
-                    Box {
-                        AppScaffold {
-                            Box(Modifier.padding(it)) {
-                                AppNavDisplay(navigationState)
+                    CompositionLocalProvider(LocalContentWidth provides contentWidth) {
+                        Box {
+                            AppScaffold {
+                                Box(Modifier.padding(it)) {
+                                    AppNavDisplay(navigationState)
 
-                                GlobalErrorHost()
-                                WhatsNewHost()
-                                UpdateCheckHost()
-                                InstallPromptHost()
-                                ReviewPromptHost()
-                                WrappedPromptHost(navigationState.backStack::add)
-                                AppShortcutsEffect()
+                                    GlobalErrorHost()
+                                    WhatsNewHost()
+                                    UpdateCheckHost()
+                                    InstallPromptHost()
+                                    ReviewPromptHost()
+                                    WrappedPromptHost(navigationState.backStack::add)
+                                    AppShortcutsEffect()
+                                }
                             }
+                            OnboardingHost(page = { onboardingPage }, onPageChange = { onboardingPage = it })
                         }
-                        OnboardingHost(page = { onboardingPage }, onPageChange = { onboardingPage = it })
                     }
                 }
             }

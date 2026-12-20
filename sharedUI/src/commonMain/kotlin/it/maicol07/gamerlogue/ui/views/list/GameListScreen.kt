@@ -9,11 +9,8 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -50,8 +47,8 @@ import it.maicol07.gamerlogue.extensions.igdb.ratingLabel
 import it.maicol07.gamerlogue.ui.components.HintCard
 import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.components.game.CoverBadge
-import it.maicol07.gamerlogue.ui.components.layout.BrowseMaxWidth
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
+import it.maicol07.gamerlogue.ui.components.layout.browseWidth
 import it.maicol07.gamerlogue.ui.components.layout.snackbarObstacle
 import it.maicol07.gamerlogue.ui.components.search.GameListSearchBar
 import it.maicol07.gamerlogue.ui.navigation.ListPaneMetadata
@@ -108,7 +105,7 @@ fun GameListView(
     ScreenScaffold(
         topBar = {
             // Lines the search field up with the grid below it, which stops at the same width.
-            Box(Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = BrowseMaxWidth)) {
+            Box(Modifier.browseWidth()) {
                 GameListSearchBar(
                     placeholder = eventName
                         ?: preset?.name

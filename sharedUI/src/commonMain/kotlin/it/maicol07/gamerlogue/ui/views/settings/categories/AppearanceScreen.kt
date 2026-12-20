@@ -29,6 +29,7 @@ import com.alorma.compose.settings.ui.expressive.SettingsMenuLink
 import com.alorma.compose.settings.ui.expressive.SettingsSwitch
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.settings__appearance
+import gamerlogue.sharedui.generated.resources.settings__content_width
 import gamerlogue.sharedui.generated.resources.settings__dynamic_colors
 import gamerlogue.sharedui.generated.resources.settings__language
 import gamerlogue.sharedui.generated.resources.settings__rating_scale
@@ -39,6 +40,7 @@ import io.github.fopwoc.nav3ksp.annotation.Branch
 import io.github.kdroidfilter.platformtools.getPlatform
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.ContrastW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.DevicesW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.LanguageW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.OpenInNewW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.RateReviewW500Rounded
@@ -55,6 +57,7 @@ import it.maicol07.gamerlogue.extensions.supportsSystemAppLanguage
 import it.maicol07.gamerlogue.ui.components.RatingScale
 import it.maicol07.gamerlogue.ui.components.ReviewMode
 import it.maicol07.gamerlogue.ui.components.SectionIcon
+import it.maicol07.gamerlogue.ui.components.layout.ContentWidth
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
 import it.maicol07.gamerlogue.ui.components.layout.readableWidth
@@ -67,8 +70,8 @@ import it.maicol07.gamerlogue.ui.views.settings.components.SingleChoiceAlertDial
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
-/** Theme, device colors and language rows. */
-private const val SEGMENTS_WITH_DEVICE_COLORS = 3
+/** Theme, device colors, content width and language rows. */
+private const val SEGMENTS_WITH_DEVICE_COLORS = 4
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Branch(RootTree::class, metadata = DetailPaneMetadata::class)
@@ -97,6 +100,7 @@ internal fun AppearanceSettings() = SegmentedListLayout {
     val theme by preferences.theme.collectAsStateWithLifecycle()
     val useDynamicColors by preferences.useDynamicColors.collectAsStateWithLifecycle()
     val language by preferences.language.collectAsStateWithLifecycle()
+    val contentWidth by preferences.contentWidth.collectAsStateWithLifecycle()
 
     // The device colors row only exists on some platforms, so the segment count follows it.
     val showDynamicColors = getPlatform().supportsDeviceColors()
@@ -115,6 +119,12 @@ internal fun AppearanceSettings() = SegmentedListLayout {
             shapes = ListItemDefaults.segmentedShapes(1, count)
         )
     }
+
+    ContentWidthSection(
+        contentWidth = contentWidth,
+        onContentWidthSelect = preferences::setContentWidth,
+        shapes = ListItemDefaults.segmentedShapes(count - 2, count)
+    )
 
     LanguageSection(language, preferences::setLanguage, ListItemDefaults.segmentedShapes(count - 1, count))
 }
@@ -170,6 +180,35 @@ private fun ReviewsSection(
         itemTitleMap = { modeStrings.getValue(it) },
         colors = ListItemDefaults.expressiveSegmentedColors(),
         shapes = ListItemDefaults.segmentedShapes(1, 2)
+    )
+}
+
+/** Whether pages stay capped and centered on a wide window or fill it. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ContentWidthSection(
+    contentWidth: ContentWidth,
+    onContentWidthSelect: (ContentWidth) -> Unit,
+    shapes: ListItemShapes
+) {
+    val labels = ContentWidth.entries.associateWith { stringResource(it.label) }
+
+    SettingsButtonGroup(
+        title = { Text(stringResource(Res.string.settings__content_width)) },
+        items = ContentWidth.entries,
+        selectedItem = contentWidth,
+        onItemSelected = onContentWidthSelect,
+        icon = {
+            SectionIcon(
+                Icons.DevicesW500Rounded,
+                MaterialShapes.Cookie4Sided,
+                MaterialTheme.colorScheme.primaryContainer,
+                MaterialTheme.colorScheme.onPrimaryContainer
+            )
+        },
+        itemTitleMap = { labels.getValue(it) },
+        colors = ListItemDefaults.expressiveSegmentedColors(),
+        shapes = shapes
     )
 }
 

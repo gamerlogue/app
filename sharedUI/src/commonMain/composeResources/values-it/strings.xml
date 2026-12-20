@@ -488,6 +488,9 @@
     <string name="sync__period_off">Mai</string>
     <string name="sync__period_hours">%1$d h</string>
     <string name="settings__theme">Tema</string>
+    <string name="settings__content_width">Larghezza contenuto</string>
+    <string name="settings__content_width_fixed">Fissa</string>
+    <string name="settings__content_width_fluid">Fluida</string>
     <string name="settings__language">Lingua</string>
     <string name="settings__dynamic_colors">Usa i colori del dispositivo</string>
     <string name="settings__theme_light">Chiaro</string>

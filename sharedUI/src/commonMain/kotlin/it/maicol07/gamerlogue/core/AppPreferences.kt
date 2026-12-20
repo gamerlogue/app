@@ -9,6 +9,7 @@ import it.maicol07.gamerlogue.applyAppLanguage
 import it.maicol07.gamerlogue.isAndroidEmulator
 import it.maicol07.gamerlogue.ui.components.RatingScale
 import it.maicol07.gamerlogue.ui.components.ReviewMode
+import it.maicol07.gamerlogue.ui.components.layout.ContentWidth
 import it.maicol07.gamerlogue.ui.theme.AppTheme
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import it.maicol07.gamerlogue.ui.views.settings.utils.SettingsKeys
@@ -31,8 +32,10 @@ import org.koin.core.annotation.Single
  * App-scoped rather than tied to a screen: [AppTheme] is applied above the navigation host, which
  * has no ViewModel store of its own.
  */
+// One getter and one setter per preference: splitting the class would only scatter the key names.
 @OptIn(ExperimentalSettingsApi::class)
 @Single
+@Suppress("TooManyFunctions")
 class AppPreferences(private val settings: ObservableSettings) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -59,6 +62,11 @@ class AppPreferences(private val settings: ObservableSettings) {
     val ratingScale: StateFlow<RatingScale> =
         settings.getStringOrNullStateFlow(scope, SettingsKeys.RATING_SCALE.name)
             .mapState { name -> RatingScale.entries.find { it.name == name } ?: RatingScale.TEN }
+
+    /** How far a page's content spreads on a wide window; see [ContentWidth]. */
+    val contentWidth: StateFlow<ContentWidth> =
+        settings.getStringOrNullStateFlow(scope, SettingsKeys.CONTENT_WIDTH.name)
+            .mapState { name -> ContentWidth.entries.find { it.name == name } ?: ContentWidth.FIXED }
 
     val reviewMode: StateFlow<ReviewMode> =
         settings.getStringOrNullStateFlow(scope, SettingsKeys.REVIEW_MODE.name)
@@ -130,6 +138,8 @@ class AppPreferences(private val settings: ObservableSettings) {
     fun setRatingScale(scale: RatingScale) = settings.putString(SettingsKeys.RATING_SCALE.name, scale.name)
 
     fun setReviewMode(mode: ReviewMode) = settings.putString(SettingsKeys.REVIEW_MODE.name, mode.name)
+
+    fun setContentWidth(width: ContentWidth) = settings.putString(SettingsKeys.CONTENT_WIDTH.name, width.name)
 
     fun setOwnedImportStatus(status: GameLibraryStatus) = settings.putString(SettingsKeys.OWNED_IMPORT_STATUS.name, status.name)
 

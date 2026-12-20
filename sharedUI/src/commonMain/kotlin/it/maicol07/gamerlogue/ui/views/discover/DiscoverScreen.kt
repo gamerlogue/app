@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -68,8 +66,8 @@ import it.maicol07.gamerlogue.extensions.igdb.gamesNavKey
 import it.maicol07.gamerlogue.extensions.navigationBarsSpacer
 import it.maicol07.gamerlogue.ui.components.SectionIcon
 import it.maicol07.gamerlogue.ui.components.layout.AppVerticalScrollbar
-import it.maicol07.gamerlogue.ui.components.layout.BrowseMaxWidth
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
+import it.maicol07.gamerlogue.ui.components.layout.browseWidth
 import it.maicol07.gamerlogue.ui.components.search.GameSearchButton
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
 import it.maicol07.gamerlogue.ui.navigation.NoPaneMetadata
@@ -119,7 +117,7 @@ fun DiscoverView(
             state = listState,
             // Carousels and the hero would keep stretching with the window: past this the hero turns into a
             // thin strip of cropped artwork and a section runs wider than the eye follows.
-            modifier = Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = BrowseMaxWidth),
+            modifier = Modifier.browseWidth(),
             verticalArrangement = Arrangement.spacedBy(SectionSpacing),
             contentPadding = PaddingValues(bottom = Dimens.ScreenPadding)
         ) {
@@ -175,7 +173,7 @@ private fun FloatingSearchBar(listState: LazyListState, searchBar: @Composable (
     )
     // The band spans the window so it covers the status bar, the field inside lines up with the page.
     Box(Modifier.fillMaxWidth().background(background)) {
-        Box(Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = BrowseMaxWidth)) { searchBar() }
+        Box(Modifier.browseWidth()) { searchBar() }
     }
 }
 

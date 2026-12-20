@@ -490,6 +490,9 @@
     <string name="sync__period_off">Off</string>
     <string name="sync__period_hours">%1$d h</string>
     <string name="settings__theme">Theme</string>
+    <string name="settings__content_width">Content width</string>
+    <string name="settings__content_width_fixed">Fixed</string>
+    <string name="settings__content_width_fluid">Fluid</string>
     <string name="settings__language">Language</string>
     <string name="settings__dynamic_colors">Use device colors</string>
     <string name="settings__theme_light">Light</string>

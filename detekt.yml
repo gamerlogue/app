@@ -138,6 +138,7 @@ Compose:
       - 'LocalNavigationState'
       - 'LocalSharedTransitionScope'
       - 'LocalAppSnackbar'
+      - 'LocalContentWidth'
 compiler:
   CompilerDiagnostics:
     ignoreDiagnostic:

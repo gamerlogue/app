@@ -18,4 +18,5 @@ enum class SettingsKeys {
     INSTALL_PROMPT_DISMISSED,
     ONBOARDING_DONE,
     OWNED_IMPORT_STATUS,
+    CONTENT_WIDTH,
 }
