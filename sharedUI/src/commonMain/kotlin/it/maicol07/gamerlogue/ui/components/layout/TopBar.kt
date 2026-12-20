@@ -95,7 +95,7 @@ fun AppTopBar(
         },
         actions = {
             actions()
-            if (!LocalWindowTitleBar.current) {
+            if (LocalWindowTitleBar.current == null) {
                 SyncStatusAction(navigationState)
                 GlobalErrorAction()
             }

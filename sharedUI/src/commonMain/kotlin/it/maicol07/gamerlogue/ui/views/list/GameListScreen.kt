@@ -54,6 +54,8 @@ import it.maicol07.gamerlogue.extensions.igdb.ratingLabel
 import it.maicol07.gamerlogue.ui.components.HintCard
 import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.components.game.CoverBadge
+import it.maicol07.gamerlogue.ui.components.layout.BindWindowTitleBarSearch
+import it.maicol07.gamerlogue.ui.components.layout.LocalWindowTitleBar
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.browseWidth
 import it.maicol07.gamerlogue.ui.components.layout.snackbarObstacle
@@ -112,29 +114,47 @@ fun GameListView(
     val filterOptions by viewModel.filterOptions.state.collectAsStateWithLifecycle()
     val filterActions = rememberFilterActions(viewModel)
     val filterScope = if (libraryStatus != null) FilterSheetScope.LIBRARY else FilterSheetScope.GAMES
+    val hasWindowTitleBar = LocalWindowTitleBar.current != null
+    val searchPlaceholder = eventName
+        ?: preset?.name
+        ?: stringResource(libraryStatus?.displayName ?: Res.string.search__global_hint)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val canDockFilters = maxWidth >= FILTER_SIDEBAR_BREAKPOINT
+        if (hasWindowTitleBar) {
+            BindWindowTitleBarSearch(
+                placeholder = searchPlaceholder,
+                query = uiState.filterState.searchQuery,
+                onQueryChange = viewModel::setSearchQuery,
+                onSearch = viewModel::submitSearchQuery,
+                trailingActions = {
+                    FilterButton(
+                        hasActiveFilters = uiState.filterState.hasActiveFilters || (canDockFilters && uiState.showFilterSheet),
+                        onClick = { viewModel.toggleFilterSheet(!uiState.showFilterSheet) },
+                    )
+                },
+            )
+        }
         ScreenScaffold(
             topBar = {
-                // Lines the search field up with the grid below it, which stops at the same width.
-                Box(Modifier.browseWidth()) {
-                    GameListSearchBar(
-                        placeholder = eventName
-                            ?: preset?.name
-                            ?: stringResource(libraryStatus?.displayName ?: Res.string.search__global_hint),
-                        query = uiState.filterState.searchQuery,
-                        onQueryChange = viewModel::setSearchQuery,
-                        onSearch = viewModel::submitSearchQuery,
-                        onBack = navigationState::navigateBack,
-                        // A pick that already searches a title shows its results instead of the keyboard.
-                        autoFocus = pick != null && pick.query == null,
-                        trailingActions = {
-                            FilterButton(
-                                hasActiveFilters = uiState.filterState.hasActiveFilters || (canDockFilters && uiState.showFilterSheet),
-                                onClick = { viewModel.toggleFilterSheet(!uiState.showFilterSheet) }
-                            )
-                        }
-                    )
+                if (!hasWindowTitleBar) {
+                    // Lines the search field up with the grid below it, which stops at the same width.
+                    Box(Modifier.browseWidth()) {
+                        GameListSearchBar(
+                            placeholder = searchPlaceholder,
+                            query = uiState.filterState.searchQuery,
+                            onQueryChange = viewModel::setSearchQuery,
+                            onSearch = viewModel::submitSearchQuery,
+                            onBack = navigationState::navigateBack,
+                            // A pick that already searches a title shows its results instead of the keyboard.
+                            autoFocus = pick != null && pick.query == null,
+                            trailingActions = {
+                                FilterButton(
+                                    hasActiveFilters = uiState.filterState.hasActiveFilters || (canDockFilters && uiState.showFilterSheet),
+                                    onClick = { viewModel.toggleFilterSheet(!uiState.showFilterSheet) }
+                                )
+                            }
+                        )
+                    }
                 }
             }
         ) {

@@ -52,6 +52,7 @@ import it.maicol07.gamerlogue.ui.components.layout.LocalAppSnackbar
 import it.maicol07.gamerlogue.ui.components.layout.LocalContentWidth
 import it.maicol07.gamerlogue.ui.components.layout.LocalWindowTitleBar
 import it.maicol07.gamerlogue.ui.components.layout.SnackbarAction
+import it.maicol07.gamerlogue.ui.components.layout.WindowTitleBarState
 import it.maicol07.gamerlogue.ui.navigation.AppNavDisplay
 import it.maicol07.gamerlogue.ui.navigation.AppNavigationState
 import it.maicol07.gamerlogue.ui.navigation.BrowserHistoryEffect
@@ -131,11 +132,11 @@ fun AppUi(
     onAuthCallbackConsume: () -> Unit = {},
     openDestination: NavKey? = null,
     onDestinationConsume: () -> Unit = {},
-    hasWindowTitleBar: Boolean = false,
+    windowTitleBar: WindowTitleBarState? = null,
 ) {
     CompositionLocalProvider(
         LocalNavigationState provides navigationState,
-        LocalWindowTitleBar provides hasWindowTitleBar,
+        LocalWindowTitleBar provides windowTitleBar,
     ) {
         AuthHandler(authCallbackUri, onAuthCallbackConsume)
         LocalNetworkAccess(koinInject<AppPreferences>().serverUrl.collectAsStateWithLifecycle().value)

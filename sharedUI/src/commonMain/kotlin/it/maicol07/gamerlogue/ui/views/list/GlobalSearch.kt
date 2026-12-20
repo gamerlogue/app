@@ -42,6 +42,8 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Gro
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.JoystickW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SearchW500Rounded
 import it.maicol07.gamerlogue.extensions.igdb.detailNavKey
+import it.maicol07.gamerlogue.ui.components.layout.BindWindowTitleBarSearch
+import it.maicol07.gamerlogue.ui.components.layout.LocalWindowTitleBar
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.search.GameListSearchBar
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
@@ -74,22 +76,40 @@ internal fun GlobalSearch(viewModel: GameListViewModel) {
     val userQuery by userSearch.query.collectAsStateWithLifecycle()
     var scope by rememberSaveable { mutableStateOf(SearchScope.GAMES) }
     val users = scope == SearchScope.USERS
+    val hasWindowTitleBar = LocalWindowTitleBar.current != null
+    val placeholder = stringResource(if (users) Res.string.profile__search_users else Res.string.search__global_hint)
+    val query = if (users) userQuery else uiState.filterState.searchQuery
+    val onQueryChange: (String) -> Unit = if (users) userSearch::setQuery else viewModel::setSearchQuery
+    val onSearch: (String) -> Unit = if (users) userSearch::setQuery else viewModel::submitSearchQuery
+    if (hasWindowTitleBar) {
+        BindWindowTitleBarSearch(
+            placeholder = placeholder,
+            query = query,
+            onQueryChange = onQueryChange,
+            onSearch = onSearch,
+            trailingActions = {
+                AnimatedVisibility(!users) {
+                    FilterButton(uiState.filterState.hasActiveFilters) { viewModel.toggleFilterSheet(true) }
+                }
+            },
+        )
+    }
     ScreenScaffold(
         topBar = {
-            GameListSearchBar(
-                placeholder = stringResource(
-                    if (users) Res.string.profile__search_users else Res.string.search__global_hint
-                ),
-                query = if (users) userQuery else uiState.filterState.searchQuery,
-                onQueryChange = if (users) userSearch::setQuery else viewModel::setSearchQuery,
-                onSearch = if (users) userSearch::setQuery else viewModel::submitSearchQuery,
-                onBack = navigationState::navigateBack,
-                trailingActions = {
-                    AnimatedVisibility(!users) {
-                        FilterButton(uiState.filterState.hasActiveFilters) { viewModel.toggleFilterSheet(true) }
+            if (!hasWindowTitleBar) {
+                GameListSearchBar(
+                    placeholder = placeholder,
+                    query = query,
+                    onQueryChange = onQueryChange,
+                    onSearch = onSearch,
+                    onBack = navigationState::navigateBack,
+                    trailingActions = {
+                        AnimatedVisibility(!users) {
+                            FilterButton(uiState.filterState.hasActiveFilters) { viewModel.toggleFilterSheet(true) }
+                        }
                     }
-                }
-            )
+                )
+            }
         }
     ) {
         Column(Modifier.fillMaxSize()) {

@@ -38,9 +38,9 @@ import dev.nucleusframework.hidpi.applyLinuxHiDpiScale
 import dev.nucleusframework.launcher.windows.WindowsJumpListManager
 import dev.nucleusframework.widget.ExperimentalNucleusWidgetApi
 import dev.nucleusframework.widget.isWidgetHostOnly
-import dev.nucleusframework.window.TitleBarLayoutPolicy
 import dev.nucleusframework.window.material.MaterialDecoratedWindow
 import dev.nucleusframework.window.material.MaterialTitleBar
+import dev.nucleusframework.window.noWindowDrag
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.common__back
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
@@ -55,7 +55,8 @@ import it.maicol07.gamerlogue.services.SyncTrigger
 import it.maicol07.gamerlogue.ui.components.layout.GlobalErrorAction
 import it.maicol07.gamerlogue.ui.components.layout.NotificationsAction
 import it.maicol07.gamerlogue.ui.components.layout.SyncStatusAction
-import it.maicol07.gamerlogue.ui.components.layout.WindowTitleBarSearchButton
+import it.maicol07.gamerlogue.ui.components.layout.WindowTitleBarSearchField
+import it.maicol07.gamerlogue.ui.components.layout.WindowTitleBarState
 import it.maicol07.gamerlogue.ui.navigation.rememberAppNavigationState
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
 import it.maicol07.gamerlogue.ui.theme.AppTheme
@@ -97,6 +98,7 @@ private fun NucleusApplicationScope.DesktopAppShell(args: Array<String>, icon: P
     val navigationState = rememberAppNavigationState()
     var onboardingPage by rememberSaveable { mutableIntStateOf(0) }
     val windowState = rememberWindowState(width = WINDOW_DEFAULT_WIDTH, height = WINDOW_DEFAULT_HEIGHT)
+    val titleBarState = remember { WindowTitleBarState() }
 
     val auth = koinInject<AuthTokenProvider>()
     val coordinator = koinInject<SyncCoordinator>()
@@ -135,7 +137,7 @@ private fun NucleusApplicationScope.DesktopAppShell(args: Array<String>, icon: P
             ) {
                 DesktopTaskbarProgressEffect(nucleusWindow)
                 Column(Modifier.fillMaxSize()) {
-                    MaterialTitleBar(layoutPolicy = TitleBarLayoutPolicy.FillCenter) {
+                    MaterialTitleBar {
                         Row(
                             modifier = Modifier.align(Alignment.Start).padding(start = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -157,13 +159,18 @@ private fun NucleusApplicationScope.DesktopAppShell(args: Array<String>, icon: P
                             Text("Gamerlogue", style = MaterialTheme.typography.titleSmall)
                         }
 
-                        WindowTitleBarSearchButton(
-                            onClick = {
-                                navigationState.backStack.add(
-                                    RootNavTree.GameList(null, null, null, null, null, null, null)
-                                )
+                        WindowTitleBarSearchField(
+                            state = titleBarState,
+                            onOpenGlobalSearch = {
+                                val target = RootNavTree.GameList(null, null, null, null, null, null, null)
+                                if (navigationState.backStack.lastOrNull() != target) {
+                                    navigationState.backStack.add(target)
+                                }
                             },
-                            modifier = Modifier.align(Alignment.CenterHorizontally).padding(horizontal = 8.dp),
+                            modifier = Modifier
+                                .align(Alignment.CenterHorizontally)
+                                .padding(horizontal = 8.dp)
+                                .noWindowDrag(),
                         )
 
                         Row(
@@ -185,7 +192,7 @@ private fun NucleusApplicationScope.DesktopAppShell(args: Array<String>, icon: P
                             onOnboardingPageChange = { onboardingPage = it },
                             openDestination = pendingDestination,
                             onDestinationConsume = { pendingDestination = null },
-                            hasWindowTitleBar = true,
+                            windowTitleBar = titleBarState,
                         )
                     }
                 }

@@ -150,7 +150,7 @@ fun DiscoverView(
             navigationBarsSpacer()
         }
         AppVerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
-        if (!LocalWindowTitleBar.current) {
+        if (LocalWindowTitleBar.current == null) {
             FloatingSearchBar(listState) {
                 GameSearchButton(
                     placeholder = stringResource(Res.string.search__global_hint),
