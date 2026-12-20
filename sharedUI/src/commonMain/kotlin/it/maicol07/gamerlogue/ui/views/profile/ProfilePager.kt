@@ -22,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.profile__tab_activity
@@ -31,7 +32,9 @@ import gamerlogue.sharedui.generated.resources.profile__tab_reviews
 import gamerlogue.sharedui.generated.resources.profile__tab_stats
 import it.maicol07.gamerlogue.extensions.navigationBarsSpacer
 import it.maicol07.gamerlogue.ui.components.layout.AppVerticalScrollbar
+import it.maicol07.gamerlogue.ui.components.layout.BrowseMaxWidth
 import it.maicol07.gamerlogue.ui.components.layout.LoadMoreEffect
+import it.maicol07.gamerlogue.ui.components.layout.ReadableWidth
 import it.maicol07.gamerlogue.ui.components.layout.ReadableWidthLayout
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
 import it.maicol07.gamerlogue.ui.theme.Dimens
@@ -63,6 +66,8 @@ internal fun ProfilePager(
     }
 }
 
+private val STATS_TWO_COLUMN_WIDTH = 760.dp
+
 /** A tab's own list, loading when it first shows, even half-swiped in. */
 @Composable
 private fun TabPage(
@@ -76,10 +81,12 @@ private fun TabPage(
     val listState = rememberLazyListState()
     LaunchedEffect(tab) { viewModels.ensureLoaded(tab) }
     LoadMoreEffect(listState) { viewModels.loadMore(tab) }
+    val maxWidthCap = if (tab == ProfileTab.STATS) BrowseMaxWidth else ReadableWidth
     Box(Modifier.fillMaxSize()) {
-        ReadableWidthLayout { side ->
+        ReadableWidthLayout(max = maxWidthCap) { side ->
+            val wideStats = maxWidth >= STATS_TWO_COLUMN_WIDTH
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = side)) {
-                tabContent(tab, userId, uiState, viewModels, data, onNavigate)
+                tabContent(tab, userId, uiState, viewModels, data, wideStats, onNavigate)
                 navigationBarsSpacer()
             }
         }
@@ -93,6 +100,7 @@ private fun LazyListScope.tabContent(
     uiState: ProfileViewModel.UiState,
     viewModels: ProfileViewModels,
     data: ProfileTabsData,
+    wideStats: Boolean,
     onNavigate: (NavKey) -> Unit,
 ) = when (tab) {
     ProfileTab.ACTIVITY -> activityTab(data.activities, data.activityGames, onNavigate)
@@ -104,7 +112,9 @@ private fun LazyListScope.tabContent(
         onCreate = { form -> viewModels.lists.create(form) { onNavigate(RootNavTree.UserListDetail(it)) } },
         onNavigate = onNavigate,
     )
-    ProfileTab.STATS -> statsTab(data.stats, viewModels.stats::selectYear) { onNavigate(RootNavTree.Wrapped(userId, it)) }
+    ProfileTab.STATS -> statsTab(data.stats, wideStats, viewModels.stats::selectYear) {
+        onNavigate(RootNavTree.Wrapped(userId, it))
+    }
 }
 
 /** The profile's sections. */

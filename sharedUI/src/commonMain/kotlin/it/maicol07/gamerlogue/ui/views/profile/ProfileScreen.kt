@@ -1,12 +1,23 @@
 package it.maicol07.gamerlogue.ui.views.profile
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -23,6 +34,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
@@ -41,6 +53,7 @@ import it.maicol07.gamerlogue.extensions.navigationBarsSpacer
 import it.maicol07.gamerlogue.ui.components.imageviewer.isShareSupported
 import it.maicol07.gamerlogue.ui.components.imageviewer.rememberShareUrl
 import it.maicol07.gamerlogue.ui.components.layout.AppTopBar
+import it.maicol07.gamerlogue.ui.components.layout.BrowseMaxWidth
 import it.maicol07.gamerlogue.ui.components.layout.ReadableWidthLayout
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.social.ReportDialog
@@ -159,6 +172,9 @@ private fun ProfileTopBar(
     }
 )
 
+private val PROFILE_TWO_COLUMN_WIDTH = 1000.dp
+private val PROFILE_SIDEBAR_WIDTH = 360.dp
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ProfileContent(
@@ -167,15 +183,7 @@ private fun ProfileContent(
     viewModels: ProfileViewModels,
 ) {
     val navigationState = LocalNavigationState.current
-    val listState = rememberLazyListState()
     val pullState = rememberPullToRefreshState()
-    // Scrolling the content up first scrolls the header away, and only then the tab's own list.
-    val headerFirst = remember(listState) {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource) =
-                if (available.y < 0) Offset(0f, -listState.dispatchRawDelta(-available.y)) else Offset.Zero
-        }
-    }
     PullToRefreshBox(
         isRefreshing = uiState.refreshing,
         onRefresh = viewModels::refresh,
@@ -189,18 +197,95 @@ private fun ProfileContent(
             )
         },
     ) {
-        ReadableWidthLayout { side ->
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize().nestedScroll(headerFirst),
-                contentPadding = PaddingValues(horizontal = side),
-            ) {
-                uiState.user?.let { user ->
-                    headerItem(userId, user, uiState, viewModels.profile, navigationState.backStack::add)
-                }
-                profileBody(userId, uiState, viewModels, navigationState.backStack::add)
-                navigationBarsSpacer()
+        ReadableWidthLayout(Modifier.fillMaxSize(), max = BrowseMaxWidth) { browseSide ->
+            val user = uiState.user
+            if (maxWidth >= PROFILE_TWO_COLUMN_WIDTH && user != null) {
+                TwoColumnProfileContent(
+                    userId = userId,
+                    user = user,
+                    uiState = uiState,
+                    viewModels = viewModels,
+                    onNavigate = navigationState.backStack::add,
+                    modifier = Modifier.fillMaxSize().padding(horizontal = browseSide),
+                )
+            } else {
+                SingleColumnProfileContent(userId, uiState, viewModels, navigationState.backStack::add)
             }
+        }
+    }
+}
+
+@Composable
+private fun TwoColumnProfileContent(
+    userId: String,
+    user: User,
+    uiState: ProfileViewModel.UiState,
+    viewModels: ProfileViewModels,
+    onNavigate: (NavKey) -> Unit,
+    modifier: Modifier,
+) = Row(modifier) {
+    Column(
+        Modifier
+            .width(PROFILE_SIDEBAR_WIDTH)
+            .fillMaxHeight()
+            .verticalScroll(rememberScrollState())
+    ) {
+        ProfileHeader(
+            user = user,
+            state = uiState,
+            onToggleFollow = viewModels.profile::toggleFollow,
+            onConnections = { kind -> onNavigate(RootNavTree.UserConnections(userId, kind)) },
+        )
+        Spacer(Modifier.navigationBarsPadding())
+    }
+    VerticalDivider()
+    Box(Modifier.weight(1f).fillMaxHeight()) {
+        ProfileStatusOrPager(userId, uiState, viewModels, onNavigate)
+    }
+}
+
+@Composable
+private fun ProfileStatusOrPager(
+    userId: String,
+    uiState: ProfileViewModel.UiState,
+    viewModels: ProfileViewModels,
+    onNavigate: (NavKey) -> Unit,
+) {
+    when {
+        uiState.loading -> ProfileLoading()
+        uiState.blocked -> ProfileBlocked(canUnblock = uiState.blockedByMe, onUnblock = viewModels.profile::unblock)
+        uiState.failed -> ProfileLoadError(onRetry = viewModels.profile::load)
+        uiState.contentHidden -> ProfileMessage(Icons.LockW500Rounded, Res.string.profile__private, Res.string.profile__private_hint)
+        else -> ProfilePager(userId, uiState, viewModels, onNavigate, Modifier.fillMaxSize())
+    }
+}
+
+@Composable
+private fun SingleColumnProfileContent(
+    userId: String,
+    uiState: ProfileViewModel.UiState,
+    viewModels: ProfileViewModels,
+    onNavigate: (NavKey) -> Unit,
+) {
+    val listState = rememberLazyListState()
+    // Scrolling the content up first scrolls the header away, and only then the tab's own list.
+    val headerFirst = remember(listState) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource) =
+                if (available.y < 0) Offset(0f, -listState.dispatchRawDelta(-available.y)) else Offset.Zero
+        }
+    }
+    ReadableWidthLayout { side ->
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize().nestedScroll(headerFirst),
+            contentPadding = PaddingValues(horizontal = side),
+        ) {
+            uiState.user?.let { user ->
+                headerItem(userId, user, uiState, viewModels.profile, onNavigate)
+            }
+            profileBody(userId, uiState, viewModels, onNavigate)
+            navigationBarsSpacer()
         }
     }
 }

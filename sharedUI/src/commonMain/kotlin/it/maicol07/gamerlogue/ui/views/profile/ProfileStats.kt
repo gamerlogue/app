@@ -76,6 +76,7 @@ internal val TileMinWidth = 140.dp
 /** Year filter, the year's Wrapped, headline numbers, ratings, platforms and completions per year. */
 internal fun LazyListScope.statsTab(
     state: ProfileStatsViewModel.UiState,
+    wide: Boolean,
     onSelectYear: (Int?) -> Unit,
     onOpenWrapped: (Int) -> Unit,
 ) {
@@ -96,39 +97,63 @@ internal fun LazyListScope.statsTab(
             item { ProfileMessage(Icons.AndroidWifi3BarAlertW500Rounded, Res.string.profile__load_error, null) }
         }
         else -> {
-            item(key = "stats-tiles") { StatTiles(stats) }
-            if (stats.ratingHistogram.any { it > 0 }) {
-                item(key = "stats-ratings") {
-                    ProfileSection(Res.string.stats__ratings) { RatingsCard(stats) }
-                }
-            }
-            if (stats.platforms.isNotEmpty()) {
-                item(key = "stats-platforms") {
-                    ProfileSection(Res.string.stats__platforms) {
-                        Bars(
-                            stats.platforms.sortedByDescending { it.entriesCount }.map { platform ->
-                                (state.platforms[platform.platformId]?.name ?: "#${platform.platformId}") to platform.entriesCount
-                            }
-                        )
-                        Text(
-                            stringResource(Res.string.stats__platforms_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = Dimens.ScreenPadding)
-                        )
-                    }
-                }
-            }
-            if (state.year == null && stats.completedByYear.isNotEmpty()) {
-                item(key = "stats-years-completed") {
-                    ProfileSection(Res.string.stats__completed_by_year) {
-                        Bars(stats.completedByYear.entries.sortedByDescending { it.key }.map { it.key to it.value })
-                    }
-                }
-            }
+            item(key = "stats-tiles") { StatTiles(stats, wide) }
+            statsCharts(stats, state, wide)
         }
     }
 }
+
+private fun LazyListScope.statsCharts(stats: UserStats, state: ProfileStatsViewModel.UiState, wide: Boolean) {
+    val hasRatings = stats.ratingHistogram.any { it > 0 }
+    val hasPlatforms = stats.platforms.isNotEmpty()
+    val hasCompletedByYear = state.year == null && stats.completedByYear.isNotEmpty()
+    val hasSecondaryCharts = hasPlatforms || hasCompletedByYear
+    if (wide && hasRatings && hasSecondaryCharts) {
+        item(key = "stats-charts-row") {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.ItemGap)) {
+                Column(Modifier.weight(1f)) {
+                    ProfileSection(Res.string.stats__ratings) { RatingsCard(stats) }
+                }
+                Column(Modifier.weight(1f)) {
+                    if (hasPlatforms) PlatformsStatsSection(stats, state)
+                    if (hasCompletedByYear) CompletedByYearSection(stats)
+                }
+            }
+        }
+    } else {
+        if (hasRatings) {
+            item(key = "stats-ratings") { ProfileSection(Res.string.stats__ratings) { RatingsCard(stats) } }
+        }
+        if (hasPlatforms) {
+            item(key = "stats-platforms") { PlatformsStatsSection(stats, state) }
+        }
+        if (hasCompletedByYear) {
+            item(key = "stats-years-completed") { CompletedByYearSection(stats) }
+        }
+    }
+}
+
+@Composable
+private fun PlatformsStatsSection(stats: UserStats, state: ProfileStatsViewModel.UiState) =
+    ProfileSection(Res.string.stats__platforms) {
+        Bars(
+            stats.platforms.sortedByDescending { it.entriesCount }.map { platform ->
+                (state.platforms[platform.platformId]?.name ?: "#${platform.platformId}") to platform.entriesCount
+            }
+        )
+        Text(
+            stringResource(Res.string.stats__platforms_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = Dimens.ScreenPadding)
+        )
+    }
+
+@Composable
+private fun CompletedByYearSection(stats: UserStats) =
+    ProfileSection(Res.string.stats__completed_by_year) {
+        Bars(stats.completedByYear.entries.sortedByDescending { it.key }.map { it.key to it.value })
+    }
 
 @Composable
 private fun YearChips(state: ProfileStatsViewModel.UiState, onSelectYear: (Int?) -> Unit) = Row(
@@ -147,13 +172,15 @@ private fun YearChips(state: ProfileStatsViewModel.UiState, onSelectYear: (Int?)
     }
 }
 
+private const val WIDE_TILES_PER_ROW = 4
+
 /** The headline numbers: hours, completed and owned games, reviews; the average rating heads [RatingsCard]. */
 @Composable
-private fun StatTiles(stats: UserStats) = FlowRow(
+private fun StatTiles(stats: UserStats, wide: Boolean) = FlowRow(
     modifier = Modifier.fillMaxWidth().padding(Dimens.ScreenPadding),
     horizontalArrangement = Arrangement.spacedBy(Dimens.ItemGap),
     verticalArrangement = Arrangement.spacedBy(Dimens.ItemGap),
-    maxItemsInEachRow = 2,
+    maxItemsInEachRow = if (wide) WIDE_TILES_PER_ROW else 2,
 ) {
     val tileModifier = Modifier.weight(1f).widthIn(min = TileMinWidth)
     StatTile(minutesToHours(stats.totalPlayedTime).toString(), stringResource(Res.string.stats__hours), tileModifier)
