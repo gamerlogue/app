@@ -80,9 +80,10 @@ fun GameBannerImage(
     loadingModifier: Modifier = Modifier,
     sharedKey: Any? = null,
     // Crop: the detail banner has a fixed height, so a wide window would stretch the image.
-    contentScale: ContentScale = ContentScale.Crop
+    contentScale: ContentScale = ContentScale.Crop,
+    size: IgdbImageSize = IgdbImageSize.SCREENSHOT_HUGE,
 ) = RemoteImage(
-    igdbImageUrl(imageId, IgdbImageSize.SCREENSHOT_HUGE),
+    igdbImageUrl(imageId, size),
     contentDescription = stringResource(Res.string.game__artwork_image),
     contentScale = contentScale,
     modifier = Modifier.sharedGameElement(sharedKey).then(modifier),

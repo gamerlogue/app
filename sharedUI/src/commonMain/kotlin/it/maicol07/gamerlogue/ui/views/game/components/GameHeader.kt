@@ -148,7 +148,8 @@ private fun HeaderGallery(
                 modifier = modifier.aspectRatio(CoverAspectRatio)
             )
         } else {
-            GameBannerImage(images[index], modifier.aspectRatio(Ratio169))
+            // 1080p like the cover above: zooming in enlarges the decoded bitmap.
+            GameBannerImage(images[index], modifier.aspectRatio(Ratio169), size = IgdbImageSize.H1080P)
         }
     }
     FullscreenImageViewer(

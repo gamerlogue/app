@@ -172,7 +172,10 @@ internal fun GameMedia(game: Game) {
             imageUrl = { page -> igdbImageUrl(images[page], IgdbImageSize.H1080P) },
             initialPage = initialViewerIndex,
             onDismissRequest = { showViewer = false },
-            imageContent = { page, modifier -> GameBannerImage(images[page], modifier.aspectRatio(Ratio169)) },
+            // 1080p: zooming in enlarges the decoded bitmap, so start from the largest IGDB size.
+            imageContent = { page, modifier ->
+                GameBannerImage(images[page], modifier.aspectRatio(Ratio169), size = IgdbImageSize.H1080P)
+            },
             thumbnailContent = { page, modifier -> GameBannerImage(images[page], modifier.aspectRatio(Ratio169)) }
         )
     }
