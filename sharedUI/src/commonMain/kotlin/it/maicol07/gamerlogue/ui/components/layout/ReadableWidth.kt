@@ -20,11 +20,20 @@ val ReadableWidth = 840.dp
 fun Modifier.readableWidth(): Modifier = fillMaxWidth().wrapContentWidth().widthIn(max = ReadableWidth)
 
 /**
+ * The widest a browsing page of artwork — carousels, a hero, a grid of covers — grows before it is
+ * centered. Wider than [ReadableWidth]: these pages are scanned, not read line by line.
+ */
+val BrowseMaxWidth = 1600.dp
+
+/**
  * For lazy lists, whose items only narrow through their content padding: [content] gets the side padding that
- * centers them in [ReadableWidth], zero on narrower containers.
+ * centers them in [max], zero on narrower containers.
  */
 @Composable
-fun ReadableWidthLayout(modifier: Modifier = Modifier, content: @Composable BoxScope.(sidePadding: Dp) -> Unit) =
-    BoxWithConstraints(modifier) {
-        content(((maxWidth - ReadableWidth) / 2).coerceAtLeast(0.dp))
-    }
+fun ReadableWidthLayout(
+    modifier: Modifier = Modifier,
+    max: Dp = ReadableWidth,
+    content: @Composable BoxScope.(sidePadding: Dp) -> Unit
+) = BoxWithConstraints(modifier) {
+    content(((maxWidth - max) / 2).coerceAtLeast(0.dp))
+}

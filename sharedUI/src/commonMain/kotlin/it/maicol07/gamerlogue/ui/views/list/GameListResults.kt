@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -51,6 +53,7 @@ import it.maicol07.gamerlogue.ui.components.game.CoverAspectRatio
 import it.maicol07.gamerlogue.ui.components.game.CoverBadge
 import it.maicol07.gamerlogue.ui.components.game.GameCoverCard
 import it.maicol07.gamerlogue.ui.components.layout.AppVerticalScrollbar
+import it.maicol07.gamerlogue.ui.components.layout.BrowseMaxWidth
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import org.jetbrains.compose.resources.stringResource
 
@@ -91,7 +94,8 @@ fun GameListResults(
         LazyVerticalGrid(
             state = gridState,
             columns = uiState.columnCount?.let { GridCells.Fixed(it) } ?: AutoColumns,
-            modifier = Modifier.fillMaxSize(),
+            // Centered past the cap: a grid spanning a 4K window turns covers into a wall of thumbnails.
+            modifier = Modifier.fillMaxHeight().fillMaxWidth().wrapContentWidth().widthIn(max = BrowseMaxWidth),
             contentPadding = PaddingValues(Dimens.ScreenPadding),
             horizontalArrangement = Arrangement.spacedBy(Dimens.CardGap),
             verticalArrangement = Arrangement.spacedBy(Dimens.CardGap)

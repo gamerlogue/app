@@ -1,6 +1,7 @@
 package it.maicol07.gamerlogue.ui.views.game
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -51,6 +52,8 @@ import it.maicol07.gamerlogue.ui.components.game.GameTopBar
 import it.maicol07.gamerlogue.ui.components.imageviewer.isShareSupported
 import it.maicol07.gamerlogue.ui.components.imageviewer.rememberShareUrl
 import it.maicol07.gamerlogue.ui.components.layout.AppVerticalScrollbar
+import it.maicol07.gamerlogue.ui.components.layout.BrowseMaxWidth
+import it.maicol07.gamerlogue.ui.components.layout.ReadableWidthLayout
 import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
 import it.maicol07.gamerlogue.ui.navigation.RootTree
@@ -106,38 +109,43 @@ fun GameDetailView(
             game != null -> {
                 var expanded by remember { mutableStateOf(true) }
                 val listState = rememberLazyListState()
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize()
-                        .floatingToolbarVerticalNestedScroll(
-                            expanded = expanded,
-                            onExpand = { expanded = true },
-                            onCollapse = { expanded = false },
-                        ),
-                ) {
-                    gameDetailContent(
-                        game,
-                        editions = uiState.editions,
-                        standaloneContent = uiState.standaloneContent,
-                        timeToBeat = uiState.timeToBeat,
-                        hltbTimes = uiState.hltbTimes,
-                        isLoadingHltb = uiState.isLoadingHltb,
-                        reviews = uiState.reviews,
-                        reviewStats = uiState.reviewStats,
-                        siteScores = uiState.siteScores,
-                        isLoadingSiteScores = uiState.isLoadingSiteScores,
-                        subscriptions = uiState.subscriptions,
-                        ownEntry = uiState.libraryEntry,
-                        onReviewClick = {
-                            navigationState.backStack.add(RootNavTree.ReviewDetail(it.id.orEmpty(), it.userId))
-                        },
-                        onAllReviewsClick = { navigationState.backStack.add(RootNavTree.GameReviews(game.baseGameId)) },
-                        onTitleVisibilityChange = { titleVisible = it },
-                        onGameClick = { navigationState.backStack.add(it.detailNavKey) },
-                        onPresetClick = {
-                            navigationState.backStack.add(RootNavTree.GameList(null, null, null, it, null, null, null))
-                        }
-                    )
+                // Browse-wide rather than readable-wide: the page is mostly artwork, a cover and carousels.
+                // The prose sections cap themselves (see GameDescription).
+                ReadableWidthLayout(max = BrowseMaxWidth) { side ->
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize()
+                            .floatingToolbarVerticalNestedScroll(
+                                expanded = expanded,
+                                onExpand = { expanded = true },
+                                onCollapse = { expanded = false },
+                            ),
+                        contentPadding = PaddingValues(horizontal = side),
+                    ) {
+                        gameDetailContent(
+                            game,
+                            editions = uiState.editions,
+                            standaloneContent = uiState.standaloneContent,
+                            timeToBeat = uiState.timeToBeat,
+                            hltbTimes = uiState.hltbTimes,
+                            isLoadingHltb = uiState.isLoadingHltb,
+                            reviews = uiState.reviews,
+                            reviewStats = uiState.reviewStats,
+                            siteScores = uiState.siteScores,
+                            isLoadingSiteScores = uiState.isLoadingSiteScores,
+                            subscriptions = uiState.subscriptions,
+                            ownEntry = uiState.libraryEntry,
+                            onReviewClick = {
+                                navigationState.backStack.add(RootNavTree.ReviewDetail(it.id.orEmpty(), it.userId))
+                            },
+                            onAllReviewsClick = { navigationState.backStack.add(RootNavTree.GameReviews(game.baseGameId)) },
+                            onTitleVisibilityChange = { titleVisible = it },
+                            onGameClick = { navigationState.backStack.add(it.detailNavKey) },
+                            onPresetClick = {
+                                navigationState.backStack.add(RootNavTree.GameList(null, null, null, it, null, null, null))
+                            }
+                        )
+                    }
                 }
                 AppVerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                 GameToolbar(

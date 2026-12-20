@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -66,6 +68,7 @@ import it.maicol07.gamerlogue.extensions.igdb.gamesNavKey
 import it.maicol07.gamerlogue.extensions.navigationBarsSpacer
 import it.maicol07.gamerlogue.ui.components.SectionIcon
 import it.maicol07.gamerlogue.ui.components.layout.AppVerticalScrollbar
+import it.maicol07.gamerlogue.ui.components.layout.BrowseMaxWidth
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
 import it.maicol07.gamerlogue.ui.components.search.GameSearchButton
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
@@ -114,6 +117,9 @@ fun DiscoverView(
     Box {
         LazyColumn(
             state = listState,
+            // Carousels and the hero would keep stretching with the window: past this the hero turns into a
+            // thin strip of cropped artwork and a section runs wider than the eye follows.
+            modifier = Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = BrowseMaxWidth),
             verticalArrangement = Arrangement.spacedBy(SectionSpacing),
             contentPadding = PaddingValues(bottom = Dimens.ScreenPadding)
         ) {
@@ -167,7 +173,10 @@ private fun FloatingSearchBar(listState: LazyListState, searchBar: @Composable (
         targetValue = if (heroScrolledAway) MaterialTheme.colorScheme.surface else Color.Transparent,
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()
     )
-    Box(Modifier.fillMaxWidth().background(background)) { searchBar() }
+    // The band spans the window so it covers the status bar, the field inside lines up with the page.
+    Box(Modifier.fillMaxWidth().background(background)) {
+        Box(Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = BrowseMaxWidth)) { searchBar() }
+    }
 }
 
 private fun LazyListScope.discoverSection(
