@@ -63,7 +63,11 @@ fun AppScaffold(
 ) {
     val navigationState = LocalNavigationState.current
     val layoutType = appNavigationSuiteType()
-    val showNavigation = navigationState.backStack.last().showsNavigationSuite
+    // Immersive destinations hide the bar to give the flow the whole screen; a rail costs a strip of width
+    // a wide window can spare, and those destinations show up beside a list there, where losing the rail
+    // would leave the window without navigation at all.
+    val showNavigation = navigationState.backStack.last().showsNavigationSuite ||
+        layoutType == NavigationSuiteType.NavigationRail
     // Seeded from the current destination, otherwise the suite would animate out on a cold start
     // landing on a destination that hides it.
     val navigationSuiteState = rememberNavigationSuiteScaffoldState(
