@@ -132,6 +132,7 @@ kotlin {
             // Backup encryption: JDK on Android/desktop, WebCrypto on the web.
             implementation(libs.cryptography.core)
             implementation(libs.cryptography.provider.optimal)
+            implementation(libs.nucleus.share)
         }
 
         commonTest.dependencies {

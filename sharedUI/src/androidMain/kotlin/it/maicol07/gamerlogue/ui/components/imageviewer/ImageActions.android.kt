@@ -2,7 +2,6 @@ package it.maicol07.gamerlogue.ui.components.imageviewer
 
 import android.Manifest
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -14,19 +13,6 @@ import androidx.core.content.ContextCompat
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.saveImageToGallery
 import kotlinx.coroutines.CompletableDeferred
-
-actual val isShareSupported: Boolean = true
-
-@Composable
-actual fun rememberShareUrl(): (url: String) -> Unit {
-    val context = LocalContext.current
-    return remember(context) {
-        { url ->
-            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url)
-            context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }
-    }
-}
 
 /** The pending storage-permission answer, completed by the launcher callback. */
 private class PermissionRequest {

@@ -1,16 +1,34 @@
 package it.maicol07.gamerlogue.ui.components.imageviewer
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import co.touchlab.kermit.Logger
+import dev.nucleusframework.share.ShareSheet
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.readRawBytes
+import it.maicol07.gamerlogue.extensions.runCatchingCancellable
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 
 /** Whether the platform has a native share sheet; elsewhere the viewer offers "copy link" alone. */
-expect val isShareSupported: Boolean
+val isShareSupported: Boolean get() = ShareSheet.isSupported
 
-/** Opens the platform share sheet with the image [url][String]. */
+/** Opens the platform share sheet with the given [url][String] via Nucleus's unified KMP ShareSheet. */
 @Composable
-expect fun rememberShareUrl(): (url: String) -> Unit
+fun rememberShareUrl(): (url: String) -> Unit {
+    val scope = rememberCoroutineScope()
+    return remember(scope) {
+        { url ->
+            // UNDISPATCHED preserves the browser user-gesture context required by navigator.share on the web.
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                runCatchingCancellable { ShareSheet.share { url(url) } }
+                    .onFailure { Logger.w(it) { "Share failed for $url" } }
+            }
+        }
+    }
+}
 
 /**
  * Saves image bytes as the given file name where the platform keeps user images: the gallery on
