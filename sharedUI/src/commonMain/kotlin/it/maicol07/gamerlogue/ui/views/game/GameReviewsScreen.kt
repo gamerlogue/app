@@ -1,6 +1,7 @@
 package it.maicol07.gamerlogue.ui.views.game
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -8,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -36,6 +39,7 @@ import it.maicol07.gamerlogue.extensions.navigationBarsSpacer
 import it.maicol07.gamerlogue.ui.components.EmptyState
 import it.maicol07.gamerlogue.ui.components.RatingBadge
 import it.maicol07.gamerlogue.ui.components.layout.AppVerticalScrollbar
+import it.maicol07.gamerlogue.ui.components.layout.BrowseMaxWidth
 import it.maicol07.gamerlogue.ui.components.layout.LoadMoreEffect
 import it.maicol07.gamerlogue.ui.components.layout.ReadableWidthLayout
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
@@ -52,6 +56,9 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
+private val REVIEWS_TWO_COLUMN_WIDTH = 1000.dp
+private val REVIEWS_SIDEBAR_WIDTH = 340.dp
+
 @Branch(RootTree::class, metadata = DetailPaneMetadata::class)
 @Composable
 fun GameReviewsView(gameId: Int) = ScreenScaffold(title = Res.string.game__reviews_title) {
@@ -63,33 +70,70 @@ fun GameReviewsView(gameId: Int) = ScreenScaffold(title = Res.string.game__revie
         val listState = rememberLazyListState()
         LaunchedEffect(Unit) { viewModel.reviews.ensureLoaded() }
         LoadMoreEffect(listState, viewModel.reviews::loadMore)
-        ReadableWidthLayout { side ->
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = Dimens.ScreenPadding + side, vertical = Dimens.ScreenPadding),
-                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
-            ) {
-                stats?.let { item(key = "stats") { ReviewStatsCard(it) } }
-                itemsIndexed(state.items, key = { _, entry -> "review-${entry.id}" }) { index, entry ->
-                    GameReviewItem(
-                        entry = entry,
-                        title = entry.user?.displayName.orEmpty(),
-                        shapes = ListItemDefaults.segmentedShapes(index, state.items.size),
-                        onClick = {
-                            navigationState.backStack.add(RootNavTree.ReviewDetail(entry.id.orEmpty(), entry.userId))
+        val onReviewClick: (String, String?) -> Unit = { id, userId ->
+            navigationState.backStack.add(RootNavTree.ReviewDetail(id, userId))
+        }
+        ReadableWidthLayout(Modifier.fillMaxSize(), max = BrowseMaxWidth) { browseSide ->
+            val currentStats = stats
+            if (maxWidth >= REVIEWS_TWO_COLUMN_WIDTH && currentStats != null) {
+                Row(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = browseSide + Dimens.ScreenPadding),
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.SectionGap),
+                ) {
+                    Column(Modifier.width(REVIEWS_SIDEBAR_WIDTH).padding(top = Dimens.ScreenPadding)) {
+                        ReviewStatsCard(currentStats)
+                    }
+                    Box(Modifier.weight(1f).fillMaxHeight()) {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(vertical = Dimens.ScreenPadding),
+                            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                        ) {
+                            gameReviewItems(state.items, state.loading, state.isEmpty, onReviewClick)
+                            navigationBarsSpacer()
                         }
-                    )
-                }
-                loadingItem(state.loading)
-                if (state.isEmpty) {
-                    item(key = "empty") {
-                        EmptyState(Icons.RateReviewW500Rounded, stringResource(Res.string.game__reviews_empty), hint = null)
+                        AppVerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                     }
                 }
-                navigationBarsSpacer()
+            } else {
+                ReadableWidthLayout(Modifier.fillMaxSize()) { side ->
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(horizontal = Dimens.ScreenPadding + side, vertical = Dimens.ScreenPadding),
+                        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                    ) {
+                        currentStats?.let { item(key = "stats") { ReviewStatsCard(it) } }
+                        gameReviewItems(state.items, state.loading, state.isEmpty, onReviewClick)
+                        navigationBarsSpacer()
+                    }
+                    AppVerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+                }
             }
-            AppVerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private fun LazyListScope.gameReviewItems(
+    items: List<it.maicol07.gamerlogue.data.LibraryEntry>,
+    loading: Boolean,
+    isEmpty: Boolean,
+    onReviewClick: (String, String?) -> Unit,
+) {
+    itemsIndexed(items, key = { _, entry -> "review-${entry.id}" }) { index, entry ->
+        GameReviewItem(
+            entry = entry,
+            title = entry.user?.displayName.orEmpty(),
+            shapes = ListItemDefaults.segmentedShapes(index, items.size),
+            onClick = { onReviewClick(entry.id.orEmpty(), entry.userId) },
+        )
+    }
+    loadingItem(loading)
+    if (isEmpty) {
+        item(key = "empty") {
+            EmptyState(Icons.RateReviewW500Rounded, stringResource(Res.string.game__reviews_empty), hint = null)
         }
     }
 }

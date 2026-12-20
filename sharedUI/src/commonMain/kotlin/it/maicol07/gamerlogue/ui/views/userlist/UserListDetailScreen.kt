@@ -17,11 +17,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -41,6 +43,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleFloatingActionButton
 import androidx.compose.material3.ToggleFloatingActionButtonDefaults
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -90,8 +93,11 @@ import it.maicol07.gamerlogue.extensions.navigationBarsSpacer
 import it.maicol07.gamerlogue.ui.components.EmptyState
 import it.maicol07.gamerlogue.ui.components.layout.AppSnackbar
 import it.maicol07.gamerlogue.ui.components.layout.AppTopBar
+import it.maicol07.gamerlogue.ui.components.layout.AppVerticalScrollbar
+import it.maicol07.gamerlogue.ui.components.layout.BrowseMaxWidth
 import it.maicol07.gamerlogue.ui.components.layout.LoadMoreEffect
 import it.maicol07.gamerlogue.ui.components.layout.LocalAppSnackbar
+import it.maicol07.gamerlogue.ui.components.layout.ReadableWidthLayout
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.SnackbarAction
 import it.maicol07.gamerlogue.ui.components.layout.snackbarObstacle
@@ -123,6 +129,8 @@ private const val HalfOpen = 0.5f
 
 /** Room under the last comment, so the floating button never covers it. */
 private val FabClearance = 96.dp
+private val LIST_TWO_COLUMN_WIDTH = 1000.dp
+private val LIST_COMMENTS_WIDTH = 420.dp
 
 @Branch(RootTree::class, metadata = DetailPaneMetadata::class)
 @Composable
@@ -197,50 +205,121 @@ private fun ListContent(
     commentsViewModel: CommentsViewModel,
     roots: PagedState<Comment>,
     commentsState: CommentsViewModel.UiState,
+) = Column(Modifier.fillMaxSize()) {
+    val navigationState = LocalNavigationState.current
+    BusyBar(state.busy)
+    LaunchedEffect(Unit) { commentsViewModel.roots.ensureLoaded() }
+    val onAddGames: () -> Unit = {
+        val pick = GamePick(addGamesRequest(list.id.orEmpty()), multiple = true)
+        navigationState.backStack.add(RootNavTree.GameList(null, null, null, null, null, null, pick))
+    }
+    ReadableWidthLayout(Modifier.weight(1f).fillMaxWidth(), max = BrowseMaxWidth) { browseSide ->
+        if (maxWidth >= LIST_TWO_COLUMN_WIDTH) {
+            TwoColumnListContent(
+                list = list,
+                state = state,
+                viewModel = viewModel,
+                commentsViewModel = commentsViewModel,
+                roots = roots,
+                commentsState = commentsState,
+                onAddGames = onAddGames,
+                modifier = Modifier.fillMaxSize().padding(horizontal = browseSide),
+            )
+        } else {
+            SingleColumnListContent(
+                list = list,
+                state = state,
+                viewModel = viewModel,
+                commentsViewModel = commentsViewModel,
+                roots = roots,
+                commentsState = commentsState,
+                onAddGames = onAddGames,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TwoColumnListContent(
+    list: UserList,
+    state: UserListDetailViewModel.UiState,
+    viewModel: UserListDetailViewModel,
+    commentsViewModel: CommentsViewModel,
+    roots: PagedState<Comment>,
+    commentsState: CommentsViewModel.UiState,
+    onAddGames: () -> Unit,
+    modifier: Modifier,
+) = Row(modifier) {
+    val navigationState = LocalNavigationState.current
+    val itemsListState = rememberLazyListState()
+    val reorderState = rememberListReorderState(itemsListState, state, viewModel)
+    val commentsListState = rememberLazyListState()
+    LoadMoreEffect(commentsListState, commentsViewModel.roots::loadMore)
+    Box(Modifier.weight(1f).fillMaxHeight()) {
+        LazyColumn(
+            state = itemsListState,
+            contentPadding = PaddingValues(bottom = if (state.isOwner) FabClearance else Dimens.ScreenPadding),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            listHeaderAndItems(list, state, viewModel, reorderState, navigationState.backStack::add)
+            navigationBarsSpacer()
+        }
+        AppVerticalScrollbar(itemsListState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+        if (state.isOwner) {
+            ExtendedFloatingActionButton(
+                onClick = onAddGames,
+                icon = { Icon(Icons.PlaylistAddW500Rounded, contentDescription = null) },
+                text = { Text(stringResource(Res.string.lists__add_games)) },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .navigationBarsPadding()
+                    .snackbarObstacle()
+                    .padding(Dimens.ScreenPadding),
+            )
+        }
+    }
+    VerticalDivider()
+    Column(Modifier.width(LIST_COMMENTS_WIDTH).fillMaxHeight()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            LazyColumn(state = commentsListState, modifier = Modifier.fillMaxSize()) {
+                commentsSection(roots, commentsState, commentsViewModel, list.userId) {
+                    navigationState.backStack.add(RootNavTree.UserProfile(it))
+                }
+            }
+            AppVerticalScrollbar(commentsListState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+        }
+        CommentComposer(commentsState, commentsViewModel)
+    }
+}
+
+@Composable
+private fun SingleColumnListContent(
+    list: UserList,
+    state: UserListDetailViewModel.UiState,
+    viewModel: UserListDetailViewModel,
+    commentsViewModel: CommentsViewModel,
+    roots: PagedState<Comment>,
+    commentsState: CommentsViewModel.UiState,
+    onAddGames: () -> Unit,
 ) = Box(Modifier.fillMaxSize()) {
     val navigationState = LocalNavigationState.current
     Column(Modifier.fillMaxSize()) {
-        BusyBar(state.busy)
         val listState = rememberLazyListState()
-        // Only item rows move: the header and the comments around them are not drop targets.
-        val reorderState = rememberReorderableLazyListState(listState) { from, to ->
-            if (state.tierRows != null) {
-                viewModel.reorderTierRow(from.key as String, to.key as String)
-                return@rememberReorderableLazyListState
-            }
-            val fromId = itemId(from.key)
-            val toId = itemId(to.key)
-            if (fromId != null && toId != null) viewModel.reorder(fromId, toId)
-        }
-        LaunchedEffect(Unit) { commentsViewModel.roots.ensureLoaded() }
+        val reorderState = rememberListReorderState(listState, state, viewModel)
         LoadMoreEffect(listState, commentsViewModel.roots::loadMore)
-        LazyColumn(
-            state = listState,
-            contentPadding = PaddingValues(bottom = FabClearance),
-            modifier = Modifier.weight(1f)
-        ) {
-            item(key = "list-header") {
-                ListHeader(list, state, onLike = viewModel::toggleLike) {
-                    list.userId?.let { navigationState.backStack.add(RootNavTree.UserProfile(it)) }
+        ReadableWidthLayout(Modifier.weight(1f).fillMaxWidth()) { side ->
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(start = side, end = side, bottom = FabClearance),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                listHeaderAndItems(list, state, viewModel, reorderState, navigationState.backStack::add)
+                commentsSection(roots, commentsState, commentsViewModel, list.userId) {
+                    navigationState.backStack.add(RootNavTree.UserProfile(it))
                 }
+                navigationBarsSpacer()
             }
-            if (state.items.isEmpty()) {
-                item(key = "list-empty") {
-                    EmptyState(
-                        Icons.FormatListBulletedW500Rounded,
-                        stringResource(Res.string.lists__no_games),
-                        hint = null,
-                        modifier = Modifier.fillMaxWidth().padding(Dimens.ScreenPadding)
-                    )
-                }
-            }
-            val openGame: (Game) -> Unit = { game -> navigationState.backStack.add(game.detailNavKey) }
-            val rows = state.tierRows
-            if (rows == null) listItems(list, state, viewModel, reorderState, openGame) else tierItems(rows, state, viewModel, reorderState, openGame)
-            commentsSection(roots, commentsState, commentsViewModel, list.userId) {
-                navigationState.backStack.add(RootNavTree.UserProfile(it))
-            }
-            navigationBarsSpacer()
+            AppVerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
         }
         AnimatedVisibility(
             commentsState.composing,
@@ -254,15 +333,51 @@ private fun ListContent(
         exit = scaleOut() + fadeOut(),
         modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().snackbarObstacle(),
     ) {
-        ListFab(
-            isOwner = state.isOwner,
-            onAddGames = {
-                val pick = GamePick(addGamesRequest(list.id.orEmpty()), multiple = true)
-                navigationState.backStack.add(RootNavTree.GameList(null, null, null, null, null, null, pick))
-            },
-            onComment = commentsViewModel::startNew,
-        )
+        ListFab(isOwner = state.isOwner, onAddGames = onAddGames, onComment = commentsViewModel::startNew)
     }
+}
+
+@Composable
+private fun rememberListReorderState(
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    state: UserListDetailViewModel.UiState,
+    viewModel: UserListDetailViewModel,
+) = rememberReorderableLazyListState(listState) { from, to ->
+    // Only item rows move: the header and the comments around them are not drop targets.
+    if (state.tierRows != null) {
+        viewModel.reorderTierRow(from.key as String, to.key as String)
+        return@rememberReorderableLazyListState
+    }
+    val fromId = itemId(from.key)
+    val toId = itemId(to.key)
+    if (fromId != null && toId != null) viewModel.reorder(fromId, toId)
+}
+
+private fun LazyListScope.listHeaderAndItems(
+    list: UserList,
+    state: UserListDetailViewModel.UiState,
+    viewModel: UserListDetailViewModel,
+    reorderState: ReorderableLazyListState,
+    onNavigate: (androidx.navigation3.runtime.NavKey) -> Unit,
+) {
+    item(key = "list-header") {
+        ListHeader(list, state, onLike = viewModel::toggleLike) {
+            list.userId?.let { onNavigate(RootNavTree.UserProfile(it)) }
+        }
+    }
+    if (state.items.isEmpty()) {
+        item(key = "list-empty") {
+            EmptyState(
+                Icons.FormatListBulletedW500Rounded,
+                stringResource(Res.string.lists__no_games),
+                hint = null,
+                modifier = Modifier.fillMaxWidth().padding(Dimens.ScreenPadding)
+            )
+        }
+    }
+    val openGame: (Game) -> Unit = { game -> onNavigate(game.detailNavKey) }
+    val rows = state.tierRows
+    if (rows == null) listItems(list, state, viewModel, reorderState, openGame) else tierItems(rows, state, viewModel, reorderState, openGame)
 }
 
 /** A wavy bar across the top while a change to the whole list is sent. */

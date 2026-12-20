@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,7 +18,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
@@ -47,6 +50,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -109,6 +113,9 @@ import it.maicol07.gamerlogue.ui.components.RichTextField
 import it.maicol07.gamerlogue.ui.components.TooltipBox
 import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.components.game.CoverImage
+import it.maicol07.gamerlogue.ui.components.layout.AppVerticalScrollbar
+import it.maicol07.gamerlogue.ui.components.layout.BrowseMaxWidth
+import it.maicol07.gamerlogue.ui.components.layout.ReadableWidthLayout
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
 import it.maicol07.gamerlogue.ui.components.layout.snackbarObstacle
@@ -254,66 +261,132 @@ fun ReviewEditorView(entryId: String) {
     }
 }
 
+private val EDITOR_TWO_COLUMN_WIDTH = 1000.dp
+
 /** A lazy list, so that sections slide in and out with [animateItem] as they are added and removed. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ReviewEditorContent(viewModel: ReviewEditorViewModel) {
-    val motion = MaterialTheme.motionScheme
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().imePadding(),
-        // The floating toolbar sits over the end of the list.
-        contentPadding = PaddingValues(
-            start = Dimens.ScreenPadding,
-            top = Dimens.ScreenPadding,
-            end = Dimens.ScreenPadding,
-            bottom = ToolbarClearance
-        ),
-        verticalArrangement = Arrangement.spacedBy(Dimens.SectionGap)
-    ) {
-        viewModel.game?.let { game -> item(key = "header") { EditorHeader(game) } }
-        item(key = "rating") {
-            RatingCard(
-                rating = viewModel.rating,
-                overallRating = viewModel.overallRating,
-                averaged = viewModel.detailedReview && viewModel.sections.isNotEmpty(),
-                onRatingChange = { viewModel.rating = it },
+    ReadableWidthLayout(Modifier.fillMaxSize(), max = BrowseMaxWidth) { browseSide ->
+        if (maxWidth >= EDITOR_TWO_COLUMN_WIDTH) {
+            Row(Modifier.fillMaxSize().imePadding().padding(horizontal = browseSide)) {
+                val leftState = rememberLazyListState()
+                val rightState = rememberLazyListState()
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    LazyColumn(
+                        state = leftState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = Dimens.ScreenPadding,
+                            top = Dimens.ScreenPadding,
+                            end = Dimens.ScreenPadding,
+                            bottom = ToolbarClearance,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.SectionGap),
+                    ) {
+                        editorRatingAndSections(viewModel)
+                        navigationBarsSpacer()
+                    }
+                    AppVerticalScrollbar(leftState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+                }
+                VerticalDivider()
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    LazyColumn(
+                        state = rightState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = Dimens.ScreenPadding,
+                            top = Dimens.ScreenPadding,
+                            end = Dimens.ScreenPadding,
+                            bottom = ToolbarClearance,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.SectionGap),
+                    ) {
+                        item(key = "text") {
+                            ReviewTextSection(
+                                detailed = viewModel.detailedReview,
+                                review = viewModel.review,
+                                spoiler = viewModel.reviewSpoiler,
+                                onSpoilerChange = { viewModel.reviewSpoiler = it },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        navigationBarsSpacer()
+                    }
+                    AppVerticalScrollbar(rightState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+                }
+            }
+        } else {
+            val motion = MaterialTheme.motionScheme
+            val listState = rememberLazyListState()
+            ReadableWidthLayout(Modifier.fillMaxSize()) { side ->
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize().imePadding(),
+                    // The floating toolbar sits over the end of the list.
+                    contentPadding = PaddingValues(
+                        start = Dimens.ScreenPadding + side,
+                        top = Dimens.ScreenPadding,
+                        end = Dimens.ScreenPadding + side,
+                        bottom = ToolbarClearance,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.SectionGap),
+                ) {
+                    editorRatingAndSections(viewModel)
+                    item(key = "text") {
+                        ReviewTextSection(
+                            detailed = viewModel.detailedReview,
+                            review = viewModel.review,
+                            spoiler = viewModel.reviewSpoiler,
+                            onSpoilerChange = { viewModel.reviewSpoiler = it },
+                            modifier = Modifier.animateItem(placementSpec = motion.defaultSpatialSpec()),
+                        )
+                    }
+                    navigationBarsSpacer()
+                }
+                AppVerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private fun LazyListScope.editorRatingAndSections(viewModel: ReviewEditorViewModel) {
+    viewModel.game?.let { game -> item(key = "header") { EditorHeader(game) } }
+    item(key = "rating") {
+        RatingCard(
+            rating = viewModel.rating,
+            overallRating = viewModel.overallRating,
+            averaged = viewModel.detailedReview && viewModel.sections.isNotEmpty(),
+            onRatingChange = { viewModel.rating = it },
+        )
+    }
+    if (viewModel.detailedReview) {
+        item(key = "sections-title") {
+            SectionTitle(Res.string.library__review_sections, Res.string.library__review_sections_description)
+        }
+        items(viewModel.sections, key = { "section-${it.key}" }) { section ->
+            val motion = MaterialTheme.motionScheme
+            SectionCard(
+                section = section,
+                onRemove = { viewModel.sections.remove(section) },
+                modifier = Modifier.animateItem(
+                    fadeInSpec = motion.defaultEffectsSpec(),
+                    placementSpec = motion.defaultSpatialSpec(),
+                    fadeOutSpec = motion.fastEffectsSpec(),
+                ),
             )
         }
-        if (viewModel.detailedReview) {
-            item(key = "sections-title") {
-                SectionTitle(Res.string.library__review_sections, Res.string.library__review_sections_description)
-            }
-            items(viewModel.sections, key = { "section-${it.key}" }) { section ->
-                SectionCard(
-                    section = section,
-                    onRemove = { viewModel.sections.remove(section) },
-                    modifier = Modifier.animateItem(
-                        fadeInSpec = motion.defaultEffectsSpec(),
-                        placementSpec = motion.defaultSpatialSpec(),
-                        fadeOutSpec = motion.fastEffectsSpec()
-                    )
-                )
-            }
-            item(key = "add-section") {
-                AddSectionCard(
-                    missingAspects = ReviewAspect.entries.filter { aspect -> viewModel.sections.none { it.key == aspect.key } },
-                    customTitle = viewModel.customSectionTitle,
-                    onAdd = viewModel::addSection,
-                    onAddCustom = viewModel::addCustomSection,
-                    modifier = Modifier.animateItem(placementSpec = motion.defaultSpatialSpec()),
-                )
-            }
-        }
-        item(key = "text") {
-            ReviewTextSection(
-                detailed = viewModel.detailedReview,
-                review = viewModel.review,
-                spoiler = viewModel.reviewSpoiler,
-                onSpoilerChange = { viewModel.reviewSpoiler = it },
+        item(key = "add-section") {
+            val motion = MaterialTheme.motionScheme
+            AddSectionCard(
+                missingAspects = ReviewAspect.entries.filter { aspect -> viewModel.sections.none { it.key == aspect.key } },
+                customTitle = viewModel.customSectionTitle,
+                onAdd = viewModel::addSection,
+                onAddCustom = viewModel::addCustomSection,
                 modifier = Modifier.animateItem(placementSpec = motion.defaultSpatialSpec()),
             )
         }
-        navigationBarsSpacer()
     }
 }
 

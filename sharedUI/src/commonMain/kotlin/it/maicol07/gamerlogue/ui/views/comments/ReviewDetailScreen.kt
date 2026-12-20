@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -65,11 +66,13 @@ import it.maicol07.gamerlogue.extensions.displayTimestamp
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.fetchPage
 import it.maicol07.gamerlogue.extensions.igdb.detailNavKey
+import it.maicol07.gamerlogue.extensions.navigationBarsSpacer
 import it.maicol07.gamerlogue.extensions.userReviews
 import it.maicol07.gamerlogue.ui.components.EmptyState
 import it.maicol07.gamerlogue.ui.components.RatingBadge
 import it.maicol07.gamerlogue.ui.components.game.CoverImage
 import it.maicol07.gamerlogue.ui.components.layout.AppVerticalScrollbar
+import it.maicol07.gamerlogue.ui.components.layout.BrowseMaxWidth
 import it.maicol07.gamerlogue.ui.components.layout.LoadMoreEffect
 import it.maicol07.gamerlogue.ui.components.layout.ReadableWidthLayout
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
@@ -191,6 +194,9 @@ fun ReviewDetailView(entryId: String, userId: String?) {
     }
 }
 
+private val REVIEW_TWO_COLUMN_WIDTH = 1000.dp
+private val REVIEW_COMMENTS_WIDTH = 420.dp
+
 @Composable
 private fun ReviewDetailBody(entryId: String, viewModel: ReviewDetailViewModel, isMine: Boolean) {
     AuthenticatedContent {
@@ -206,37 +212,75 @@ private fun ReviewDetailBody(entryId: String, viewModel: ReviewDetailViewModel, 
             entry == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 EmptyState(Icons.RateReviewW500Rounded, stringResource(Res.string.review__not_available), hint = null)
             }
-            else -> Column(Modifier.fillMaxSize()) {
-                val listState = rememberLazyListState()
+            else -> {
                 LaunchedEffect(Unit) { commentsViewModel.roots.ensureLoaded() }
-                LoadMoreEffect(listState, commentsViewModel.roots::loadMore)
-                ReadableWidthLayout(Modifier.weight(1f)) { side ->
-                    LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = side)) {
-                        item(key = "review") {
-                            ReviewContent(
-                                entry = entry,
-                                game = uiState.game,
-                                like = uiState.like,
-                                liking = uiState.liking,
-                                isMine = isMine,
-                                onLike = viewModel::toggleLike,
-                                onGameClick = { uiState.game?.let { navigationState.backStack.add(it.detailNavKey) } },
-                                onUserClick = {
-                                    viewModel.ownerId?.let {
-                                        navigationState.backStack.add(
-                                            RootNavTree.UserProfile(it)
-                                        )
+                val onGameClick: () -> Unit = { uiState.game?.let { navigationState.backStack.add(it.detailNavKey) } }
+                val onUserClick: () -> Unit = {
+                    viewModel.ownerId?.let { navigationState.backStack.add(RootNavTree.UserProfile(it)) }
+                }
+                val reviewBlock: @Composable () -> Unit = {
+                    ReviewContent(
+                        entry = entry,
+                        game = uiState.game,
+                        like = uiState.like,
+                        liking = uiState.liking,
+                        isMine = isMine,
+                        onLike = viewModel::toggleLike,
+                        onGameClick = onGameClick,
+                        onUserClick = onUserClick,
+                    )
+                }
+                ReadableWidthLayout(Modifier.fillMaxSize(), max = BrowseMaxWidth) { browseSide ->
+                    if (maxWidth >= REVIEW_TWO_COLUMN_WIDTH) {
+                        Row(Modifier.fillMaxSize().padding(horizontal = browseSide)) {
+                            val reviewListState = rememberLazyListState()
+                            ReadableWidthLayout(Modifier.weight(1f).fillMaxHeight()) { reviewSide ->
+                                LazyColumn(
+                                    state = reviewListState,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(horizontal = reviewSide),
+                                ) {
+                                    item(key = "review") { reviewBlock() }
+                                    navigationBarsSpacer()
+                                }
+                                AppVerticalScrollbar(reviewListState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+                            }
+                            VerticalDivider()
+                            Column(Modifier.width(REVIEW_COMMENTS_WIDTH).fillMaxHeight()) {
+                                val commentsStateList = rememberLazyListState()
+                                LoadMoreEffect(commentsStateList, commentsViewModel.roots::loadMore)
+                                Box(Modifier.weight(1f).fillMaxWidth()) {
+                                    LazyColumn(state = commentsStateList, modifier = Modifier.fillMaxSize()) {
+                                        commentsSection(roots, commentsState, commentsViewModel, viewModel.ownerId) {
+                                            navigationState.backStack.add(RootNavTree.UserProfile(it))
+                                        }
                                     }
-                                },
-                            )
+                                    AppVerticalScrollbar(commentsStateList, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+                                }
+                                CommentComposer(commentsState, commentsViewModel)
+                            }
                         }
-                        commentsSection(roots, commentsState, commentsViewModel, viewModel.ownerId) {
-                            navigationState.backStack.add(RootNavTree.UserProfile(it))
+                    } else {
+                        Column(Modifier.fillMaxSize()) {
+                            val listState = rememberLazyListState()
+                            LoadMoreEffect(listState, commentsViewModel.roots::loadMore)
+                            ReadableWidthLayout(Modifier.weight(1f)) { side ->
+                                LazyColumn(
+                                    state = listState,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(horizontal = side),
+                                ) {
+                                    item(key = "review") { reviewBlock() }
+                                    commentsSection(roots, commentsState, commentsViewModel, viewModel.ownerId) {
+                                        navigationState.backStack.add(RootNavTree.UserProfile(it))
+                                    }
+                                }
+                                AppVerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+                            }
+                            CommentComposer(commentsState, commentsViewModel)
                         }
                     }
-                    AppVerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                 }
-                CommentComposer(commentsState, commentsViewModel)
             }
         }
     }
