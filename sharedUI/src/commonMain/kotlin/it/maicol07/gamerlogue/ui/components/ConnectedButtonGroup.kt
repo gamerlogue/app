@@ -22,9 +22,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.approachLayout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.CheckW500Rounded
 
@@ -107,6 +111,22 @@ private fun connectedShapes(index: Int, lastIndex: Int): ToggleButtonShapes = wh
  * Never give it a minimum width (e.g. `fillMaxWidth`): ButtonGroup keeps it while measuring the
  * overflow button and crashes with maxWidth < minWidth.
  */
+/**
+ * ButtonGroup measures its overflow indicator only in the pass that overflows. While a pane animates its
+ * bounds, the approach pass gets narrower constraints than the lookahead one: it overflows alone and
+ * places an indicator never measured in lookahead ("LookaheadDelegate has not been measured yet").
+ * Capping the approach width at the lookahead one makes both passes pick the same items; minWidth stays
+ * 0 (see [ConnectedActionButtonGroup]). The group may overhang its slot while the pane catches up.
+ */
+private fun Modifier.overflowLikeLookahead() = approachLayout(
+    isMeasurementApproachInProgress = { false },
+) { measurable, constraints ->
+    val placeable = measurable.measure(Constraints(maxWidth = lookaheadSize.width, maxHeight = constraints.maxHeight))
+    layout(constraints.constrainWidth(placeable.width), constraints.constrainHeight(placeable.height)) {
+        placeable.place(0, 0)
+    }
+}
+
 @Composable
 fun <T> ConnectedActionButtonGroup(
     options: List<T>,
@@ -123,7 +143,7 @@ fun <T> ConnectedActionButtonGroup(
             colors = IconButtonDefaults.filledTonalIconButtonColors()
         )
     },
-    modifier = modifier,
+    modifier = modifier.overflowLikeLookahead(),
     horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
 ) {
     for ((index, option) in options.withIndex()) {
