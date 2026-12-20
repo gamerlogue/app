@@ -13,6 +13,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,6 +41,9 @@ import gamerlogue.sharedui.generated.resources.auth__logout_confirm_message
 import gamerlogue.sharedui.generated.resources.nav__settings
 import gamerlogue.sharedui.generated.resources.settings__appearance
 import gamerlogue.sharedui.generated.resources.settings__appearance_summary
+import gamerlogue.sharedui.generated.resources.settings__autolaunch
+import gamerlogue.sharedui.generated.resources.settings__autolaunch_blocked
+import gamerlogue.sharedui.generated.resources.settings__autolaunch_summary
 import gamerlogue.sharedui.generated.resources.settings__backup
 import gamerlogue.sharedui.generated.resources.settings__backup_summary
 import gamerlogue.sharedui.generated.resources.settings__group_account
@@ -69,6 +73,8 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Roc
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SettingsBackupRestoreW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SystemUpdateW500Rounded
 import it.maicol07.gamerlogue.core.AppPreferences
+import it.maicol07.gamerlogue.core.AutoLaunchControl
+import it.maicol07.gamerlogue.core.autoLaunchControl
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
 import it.maicol07.gamerlogue.services.Reminders
@@ -224,6 +230,10 @@ fun SettingsView(
                     group.entries.forEachIndexed { index, entry -> SettingsEntryItem(entry, index, group.entries.size) }
                 }
             }
+            val autoLaunch = remember { autoLaunchControl() }
+            if (autoLaunch != null) {
+                AutoLaunchSettingSection(autoLaunch)
+            }
         }
     }
 
@@ -336,4 +346,48 @@ private fun SettingsEntryItem(entry: SettingsEntry, index: Int, count: Int) {
         shapes = ListItemDefaults.expressiveSegmentedShapes(index, count),
         colors = ListItemDefaults.expressiveSegmentedColors(contentColor = contentColor),
     )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AutoLaunchSettingSection(autoLaunch: AutoLaunchControl) {
+    var enabled by remember { mutableStateOf(autoLaunch.isEnabled) }
+    val blocked = autoLaunch.isBlockedBySystem
+    val toggle: (Boolean) -> Unit = { target ->
+        if (blocked) {
+            autoLaunch.openSystemSettings()
+        } else if (autoLaunch.setEnabled(target)) {
+            enabled = autoLaunch.isEnabled
+        }
+    }
+    SegmentedListLayout(Modifier.padding(top = Dimens.ScreenPadding)) {
+        SettingsMenuLink(
+            title = { Text(stringResource(Res.string.settings__autolaunch)) },
+            subtitle = {
+                Text(
+                    stringResource(
+                        if (blocked) Res.string.settings__autolaunch_blocked else Res.string.settings__autolaunch_summary
+                    )
+                )
+            },
+            onClick = { toggle(!enabled) },
+            icon = {
+                SectionIcon(
+                    Icons.RocketW500Rounded,
+                    MaterialShapes.Cookie4Sided,
+                    MaterialTheme.colorScheme.primaryContainer,
+                    MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            },
+            action = {
+                Switch(
+                    checked = enabled,
+                    onCheckedChange = { toggle(it) },
+                    enabled = !blocked,
+                )
+            },
+            shapes = ListItemDefaults.expressiveSegmentedShapes(0, 1),
+            colors = ListItemDefaults.expressiveSegmentedColors(),
+        )
+    }
 }

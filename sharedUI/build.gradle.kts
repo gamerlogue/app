@@ -151,6 +151,7 @@ kotlin {
             implementation(libs.compose.ui.test)
             // sealedSubclasses needs kotlin-reflect on the JVM (NavEntriesCoverageTest).
             implementation(kotlin("reflect"))
+            implementation(libs.nucleus.updater.testing)
         }
 
         androidMain.dependencies {
@@ -186,10 +187,23 @@ kotlin {
             // macOS Keychain, Linux Secret Service). JVM-only by design: Android has AccountManager.
             implementation(libs.java.keyring)
             implementation(libs.nucleus.application)
+            implementation(libs.nucleus.window.material3)
             implementation(libs.nucleus.tray)
+            implementation(libs.nucleus.tray.app)
             implementation(libs.nucleus.notification)
             implementation(libs.nucleus.webview)
             implementation(libs.nucleus.updater)
+            implementation(libs.nucleus.system.color)
+            implementation(libs.nucleus.autolaunch)
+            implementation(libs.nucleus.launcher.windows)
+            implementation(libs.nucleus.launcher.macos)
+            implementation(libs.nucleus.launcher.linux)
+            implementation(libs.nucleus.taskbar.progress.tao)
+            implementation(libs.nucleus.menu.macos)
+            implementation(libs.nucleus.linux.hidpi)
+            implementation(libs.nucleus.widget.runtime)
+            implementation(libs.nucleus.widget.windows)
+            implementation(libs.nucleus.widget.macos)
         }
 
         webMain.dependencies {

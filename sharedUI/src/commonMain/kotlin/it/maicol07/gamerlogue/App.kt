@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -49,8 +50,10 @@ import it.maicol07.gamerlogue.ui.components.layout.AppScaffold
 import it.maicol07.gamerlogue.ui.components.layout.GlobalExceptionBottomSheet
 import it.maicol07.gamerlogue.ui.components.layout.LocalAppSnackbar
 import it.maicol07.gamerlogue.ui.components.layout.LocalContentWidth
+import it.maicol07.gamerlogue.ui.components.layout.LocalWindowTitleBar
 import it.maicol07.gamerlogue.ui.components.layout.SnackbarAction
 import it.maicol07.gamerlogue.ui.navigation.AppNavDisplay
+import it.maicol07.gamerlogue.ui.navigation.AppNavigationState
 import it.maicol07.gamerlogue.ui.navigation.BrowserHistoryEffect
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
 import it.maicol07.gamerlogue.ui.navigation.TopLevelNavKeys
@@ -86,54 +89,97 @@ fun App(
     // Above the language key, which a language picked in the onboarding changes; read only by the onboarding.
     var onboardingPage by rememberSaveable { mutableIntStateOf(0) }
 
+    AppRoot {
+        AppUi(
+            navigationState = navigationState,
+            onboardingPage = { onboardingPage },
+            onOnboardingPageChange = { onboardingPage = it },
+            authCallbackUri = authCallbackUri,
+            onAuthCallbackConsume = onAuthCallbackConsume,
+            openDestination = openDestination,
+            onDestinationConsume = onDestinationConsume,
+        )
+    }
+}
+
+/**
+ * Starts the Koin graph and runs the non-UI background loops (push, sync, reminders, automatic backup).
+ *
+ * On desktop this wraps `nucleusApplication` above the main window, so closing the window to the tray
+ * unmounts the entire UI tree and GPU surface while background jobs and the tray keep running.
+ */
+@Composable
+fun AppRoot(content: @Composable () -> Unit) {
     KoinApplication(koinConfiguration<KoinApp>()) {
-        CompositionLocalProvider(LocalNavigationState provides navigationState) {
-            AuthHandler(authCallbackUri, onAuthCallbackConsume)
-            LocalNetworkAccess(koinInject<AppPreferences>().serverUrl.collectAsStateWithLifecycle().value)
-            PushNotificationsHost()
-            BackgroundSyncHost()
-            ReminderHost()
-            AutomaticBackupHost()
-            // A tapped notification, shortcut or widget, or a link. A tab is selected rather than stacked; the
-            // notifications list lives under the profile, where its bell is.
-            val currentOnDestinationConsume by rememberUpdatedState(onDestinationConsume)
-            LaunchedEffect(openDestination) {
-                val destination = openDestination ?: return@LaunchedEffect
-                if (destination in TopLevelNavKeys) {
-                    navigationState.selectRoot(destination)
-                } else {
-                    if (destination == RootNavTree.Notifications) navigationState.selectRoot(RootNavTree.Profile)
-                    navigationState.backStack.add(destination)
-                }
-                currentOnDestinationConsume()
+        PushNotificationsHost()
+        BackgroundSyncHost()
+        ReminderHost()
+        AutomaticBackupHost()
+        content()
+    }
+}
+
+/**
+ * The visible application UI, expected to run inside [AppRoot].
+ */
+@Composable
+fun AppUi(
+    navigationState: AppNavigationState,
+    onboardingPage: () -> Int,
+    onOnboardingPageChange: (Int) -> Unit,
+    authCallbackUri: String? = null,
+    onAuthCallbackConsume: () -> Unit = {},
+    openDestination: NavKey? = null,
+    onDestinationConsume: () -> Unit = {},
+    hasWindowTitleBar: Boolean = false,
+) {
+    CompositionLocalProvider(
+        LocalNavigationState provides navigationState,
+        LocalWindowTitleBar provides hasWindowTitleBar,
+    ) {
+        AuthHandler(authCallbackUri, onAuthCallbackConsume)
+        LocalNetworkAccess(koinInject<AppPreferences>().serverUrl.collectAsStateWithLifecycle().value)
+        // A tapped notification, shortcut or widget, or a link. A tab is selected rather than stacked; the
+        // notifications list lives under the profile, where its bell is.
+        val currentOnDestinationConsume by rememberUpdatedState(onDestinationConsume)
+        LaunchedEffect(openDestination) {
+            val destination = openDestination ?: return@LaunchedEffect
+            if (destination in TopLevelNavKeys) {
+                navigationState.selectRoot(destination)
+            } else {
+                if (destination == RootNavTree.Notifications) navigationState.selectRoot(RootNavTree.Profile)
+                navigationState.backStack.add(destination)
             }
-            BrowserHistoryEffect(navigationState)
+            currentOnDestinationConsume()
+        }
+        BrowserHistoryEffect(navigationState)
 
-            // Compose resources read the platform locale during composition, so an in-app language
-            // change is only picked up by composing the tree again. Keyed here rather than higher up
-            // so the Koin root survives; the cost is that navigation restarts at the root, which is
-            // also what Android does on its own when AppCompat recreates the activity.
-            val language by koinInject<AppPreferences>().language.collectAsStateWithLifecycle()
-            val contentWidth by koinInject<AppPreferences>().contentWidth.collectAsStateWithLifecycle()
-            key(language) {
-                AppTheme {
-                    CompositionLocalProvider(LocalContentWidth provides contentWidth) {
-                        Box {
-                            AppScaffold {
-                                Box(Modifier.padding(it)) {
-                                    AppNavDisplay(navigationState)
+        // Compose resources read the platform locale during composition, so an in-app language
+        // change is only picked up by composing the tree again. Keyed here rather than higher up
+        // so the Koin root survives; the cost is that navigation restarts at the root, which is
+        // also what Android does on its own when AppCompat recreates the activity.
+        val language by koinInject<AppPreferences>().language.collectAsStateWithLifecycle()
+        val contentWidth by koinInject<AppPreferences>().contentWidth.collectAsStateWithLifecycle()
+        key(language) {
+            AppTheme {
+                CompositionLocalProvider(
+                    LocalContentWidth provides contentWidth,
+                ) {
+                    Box {
+                        AppScaffold {
+                            Box(Modifier.padding(it)) {
+                                AppNavDisplay(navigationState)
 
-                                    GlobalErrorHost()
-                                    WhatsNewHost()
-                                    UpdateCheckHost()
-                                    InstallPromptHost()
-                                    ReviewPromptHost()
-                                    WrappedPromptHost(navigationState.backStack::add)
-                                    AppShortcutsEffect()
-                                }
+                                GlobalErrorHost()
+                                WhatsNewHost()
+                                UpdateCheckHost()
+                                InstallPromptHost()
+                                ReviewPromptHost()
+                                WrappedPromptHost(navigationState.backStack::add)
+                                AppShortcutsEffect()
                             }
-                            OnboardingHost(page = { onboardingPage }, onPageChange = { onboardingPage = it })
                         }
+                        OnboardingHost(page = onboardingPage, onPageChange = onOnboardingPageChange)
                     }
                 }
             }
@@ -142,13 +188,14 @@ fun App(
 }
 
 // Its own scope, so a sign-in or sign-out recomposes only this.
+// Uses collectAsState (not collectAsStateWithLifecycle) because AppRoot runs outside any window on desktop.
 @Composable
 private fun PushNotificationsHost() {
-    val session by koinInject<AuthTokenProvider>().session.collectAsStateWithLifecycle()
+    val session by koinInject<AuthTokenProvider>().session.collectAsState()
     // Asked once something would notify: a signed-in user's pushes and syncs, or an event followed signed out.
-    val followsEvents by koinInject<Reminders>().followedEvents.collectAsStateWithLifecycle()
+    val followsEvents by koinInject<Reminders>().followedEvents.collectAsState()
     // Not during the onboarding, which has its own page to ask.
-    val onboardingDone by koinInject<AppPreferences>().onboardingDone.collectAsStateWithLifecycle()
+    val onboardingDone by koinInject<AppPreferences>().onboardingDone.collectAsState()
     NotificationPermission(onboardingDone && (session.isAuthenticated || followsEvents.isNotEmpty()))
     val pushNotifications = koinInject<PushNotifications>()
     LaunchedEffect(pushNotifications) { pushNotifications.run() }
@@ -158,7 +205,7 @@ private fun PushNotificationsHost() {
 // goes on with the window hidden in the tray; on Android WorkManager runs the syncs once the activity is gone.
 @Composable
 private fun BackgroundSyncHost() {
-    val session by koinInject<AuthTokenProvider>().session.collectAsStateWithLifecycle()
+    val session by koinInject<AuthTokenProvider>().session.collectAsState()
     if (!session.isAuthenticated) return
     val coordinator = koinInject<SyncCoordinator>()
     val scheduler = koinInject<SyncScheduler>()

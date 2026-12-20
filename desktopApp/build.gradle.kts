@@ -65,6 +65,11 @@ dependencies {
     implementation(project(":sharedUI"))
     implementation(libs.compose.resources)
     implementation(libs.nucleus.application)
+    implementation(libs.nucleus.window.material3)
+    implementation(libs.nucleus.tray.app)
+    implementation(libs.nucleus.linux.hidpi)
+    implementation(libs.nucleus.widget.windows)
+    implementation(libs.nucleus.widget.macos)
     implementation(libs.sketch)
     implementation(libs.zoomimage.compose)
 }
@@ -83,13 +88,15 @@ nucleus.application {
 
     nativeDistributions {
         // On Windows the in-app updater installs the NSIS build: the only one electron-builder writes block maps for, so
-        // an update downloads just the blocks that changed.
-        targetFormats(TargetFormat.Dmg, TargetFormat.Nsis, TargetFormat.Deb)
+        // an update downloads just the blocks that changed. AppX is added for Windows 11 widgets and App Links.
+        targetFormats(TargetFormat.Dmg, TargetFormat.Nsis, TargetFormat.AppX, TargetFormat.Deb)
         packageName = appPackageName
         // The name in the Start menu, on the shortcuts and in the installer; without it they show packageName.
         appName = "Gamerlogue"
         packageVersion = distributionVersion
         homepage = "https://gamerlogue.maicol07.it"
+        protocol("Gamerlogue", "gamerlogue")
+        appLinks("app.gamerlogue.maicol07.it")
 
         linux {
             iconFile.set(project.file("src/main/composeResources/drawable/app_icon.png"))
@@ -104,6 +111,27 @@ nucleus.application {
                 perMachine = false
                 allowToChangeInstallationDirectory = true
             }
+            appx {
+                identityName = "Maicol07.Gamerlogue"
+                publisher = "CN=Maicol07"
+                publisherDisplayName = "Maicol07"
+                applicationId = "Gamerlogue"
+            }
+            widgets {
+                val widgetIcon = project.file("src/main/composeResources/drawable/app_icon.png")
+                widget("PlayingGames") {
+                    displayName = "Playing"
+                    description = "Games you are currently playing in Gamerlogue"
+                    icon.set(widgetIcon)
+                    preview.set(widgetIcon)
+                }
+                widget("UpcomingGames") {
+                    displayName = "Upcoming releases"
+                    description = "Upcoming games from your Gamerlogue backlog"
+                    icon.set(widgetIcon)
+                    preview.set(widgetIcon)
+                }
+            }
         }
         macOS {
             iconFile.set(project.file("src/main/resources/AppIcon.icns"))
@@ -111,6 +139,16 @@ nucleus.application {
             // jpackage rejects a major version of 0 on macOS, so 0.x builds ship as 1.x until the first 1.0.0 tag.
             packageVersion = distributionVersion.removePrefix("0.").let {
                 if (it == distributionVersion) it else "1.$it"
+            }
+            widgets {
+                widget("PlayingGames") {
+                    displayName = "Playing"
+                    description = "Games you are currently playing in Gamerlogue"
+                }
+                widget("UpcomingGames") {
+                    displayName = "Upcoming releases"
+                    description = "Upcoming games from your Gamerlogue backlog"
+                }
             }
         }
     }

@@ -1253,4 +1253,15 @@
     <string name="onboarding__notifications_on">Notifiche attive</string>
     <string name="settings__onboarding">Tour di benvenuto</string>
     <string name="settings__onboarding_summary">Rivedi l’introduzione</string>
+    <string name="sync__tray_sync_now">Sincronizza ora</string>
+    <string name="sync__tray_idle">Aggiornato</string>
+    <string name="desktop__search_placeholder">Cerca giochi…</string>
+    <string name="desktop__menu_preferences">Impostazioni…</string>
+    <string name="desktop__menu_check_updates">Controlla aggiornamenti…</string>
+    <string name="desktop__menu_sync_now">Sincronizza librerie</string>
+    <string name="desktop__menu_view">Vista</string>
+    <string name="desktop__menu_window">Finestra</string>
+    <string name="settings__autolaunch">Avvia all’accesso</string>
+    <string name="settings__autolaunch_summary">Mantieni Gamerlogue nella tray per eseguire automaticamente sincronizzazioni e promemoria</string>
+    <string name="settings__autolaunch_blocked">Bloccato dalle impostazioni di sistema</string>
 </resources>

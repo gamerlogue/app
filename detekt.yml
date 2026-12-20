@@ -139,6 +139,7 @@ Compose:
       - 'LocalSharedTransitionScope'
       - 'LocalAppSnackbar'
       - 'LocalContentWidth'
+      - 'LocalWindowTitleBar'
 compiler:
   CompilerDiagnostics:
     ignoreDiagnostic:

@@ -1242,4 +1242,15 @@
     <string name="onboarding__notifications_on">Notifications are on</string>
     <string name="settings__onboarding">Welcome tour</string>
     <string name="settings__onboarding_summary">Show the introduction again</string>
+    <string name="sync__tray_sync_now">Sync now</string>
+    <string name="sync__tray_idle">Up to date</string>
+    <string name="desktop__search_placeholder">Search games…</string>
+    <string name="desktop__menu_preferences">Settings…</string>
+    <string name="desktop__menu_check_updates">Check for Updates…</string>
+    <string name="desktop__menu_sync_now">Sync Libraries</string>
+    <string name="desktop__menu_view">View</string>
+    <string name="desktop__menu_window">Window</string>
+    <string name="settings__autolaunch">Start at login</string>
+    <string name="settings__autolaunch_summary">Keep Gamerlogue in the tray so background syncs and reminders run automatically</string>
+    <string name="settings__autolaunch_blocked">Blocked by system settings</string>
 </resources>

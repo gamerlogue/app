@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ClipEntry
+import dev.nucleusframework.systemcolor.systemAccentColor
 import java.awt.datatransfer.StringSelection
 import java.util.Locale
 
@@ -25,9 +26,8 @@ actual fun appLanguageSettingsOpener(): () -> Unit = {}
 @OptIn(ExperimentalComposeUiApi::class)
 actual fun clipEntryFor(string: String) = ClipEntry(StringSelection(string))
 
-@Suppress("SameReturnValue")
 @Composable
-actual fun deviceSeedColor(): Color? = null // No system palette on JVM
+actual fun deviceSeedColor(): Color? = systemAccentColor()
 
 /** Captured before any override, so passing null can restore what the OS reported. */
 private val systemLocale: Locale = Locale.getDefault()

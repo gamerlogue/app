@@ -66,6 +66,7 @@ import it.maicol07.gamerlogue.extensions.igdb.gamesNavKey
 import it.maicol07.gamerlogue.extensions.navigationBarsSpacer
 import it.maicol07.gamerlogue.ui.components.SectionIcon
 import it.maicol07.gamerlogue.ui.components.layout.AppVerticalScrollbar
+import it.maicol07.gamerlogue.ui.components.layout.LocalWindowTitleBar
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
 import it.maicol07.gamerlogue.ui.components.layout.browseWidth
 import it.maicol07.gamerlogue.ui.components.search.GameSearchButton
@@ -149,13 +150,15 @@ fun DiscoverView(
             navigationBarsSpacer()
         }
         AppVerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
-        FloatingSearchBar(listState) {
-            GameSearchButton(
-                placeholder = stringResource(Res.string.search__global_hint),
-                onClick = {
-                    navigationState.backStack.add(RootNavTree.GameList(null, null, null, null, null, null, null))
-                }
-            )
+        if (!LocalWindowTitleBar.current) {
+            FloatingSearchBar(listState) {
+                GameSearchButton(
+                    placeholder = stringResource(Res.string.search__global_hint),
+                    onClick = {
+                        navigationState.backStack.add(RootNavTree.GameList(null, null, null, null, null, null, null))
+                    }
+                )
+            }
         }
     }
 }
