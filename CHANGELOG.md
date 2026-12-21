@@ -1,5 +1,365 @@
 # Changelog
 
+<a name="0.12.0"></a>
+## [0.12.0](https://github.com/gamerlogue/app/compare/0.11.0...0.12.0)
+
+> Released on December 21, 2026
+
+### ✨ Features
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/8cdfd39402cea98403bc52f73142cbe9c48791fd"><code>8cdfd39</code></a> <b>desktop:</b> ✨ keep the dev build&#x27;s data apart from the installed app</summary>
+
+  > Gradle runs pass nucleus.app.id=it.maicol07.gamerlogue.dev, which gives them their own WebView2 profile and
+  > single-instance lock. The keyring domain and auth Preferences node follow the app id; settings and the data folder
+  > switch on isDevBuild. The installed app keeps every existing location.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/4b6e02901fbd1fd9836b87f7bf7673370b3f34cf"><code>4b6e029</code></a> <b>web:</b> ✨ invite web visitors to install the app</summary>
+
+  > The web app detects the device from the user agent and offers, once at
+  > startup and then from Settings → Updates, the app it can install:
+  > Google Play or the APK on Android and ChromeOS, the release installers
+  > on Windows, macOS and Linux, and elsewhere the steps to install the web
+  > app itself (Safari's Home Screen flow on iOS, the browser menu's on the
+  > rest). A web app already running installed is not invited.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/5832c15190c00d3fa54b042266c9f5a1b73d96b0"><code>5832c15</code></a> <b>onboarding:</b> ✨ welcome new users with an animated tour</summary>
+
+  > On the first launch, the Android and desktop apps open a tour above the
+  > rest of the app. Its steps: a welcome, theme and language, rating scale
+  > and review mode, sign-in, linking a store or tracker, and on Android
+  > 13+ the notification permission. The illustration is a Material shape
+  > that turns slowly and morphs into the next step's while the pages
+  > scroll. The tour can be skipped at any step.
+  >
+  > Linking a service sets the tour aside: going back from Linked Services
+  > returns to the same step. Installs that already stored a setting skip
+  > the tour, and the permission request at startup waits until it ends.
+
+  </details>
+- [`f3ccf55`](https://github.com/gamerlogue/app/commit/f3ccf559a528e0e020c0c23ecca41a0f6f634ffd) **settings:** ✨ reopen the welcome tour from settings
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/3b2803ada1f4b0346de0c16eb01d30ff96b77c8b"><code>3b2803a</code></a> <b>library:</b> ✨ add a Collection status for owned games outside the backlog</summary>
+
+  > OWNED marks a game the user owns with no intent to play it yet, so it
+  > stays out of the backlog and of the wishlist. The library shows it as
+  > its own section. Trackers syncing every status leave it out, as they
+  > have no counterpart for it.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/79e5da53759701efbb8fda9d1ea59cc3636229d3"><code>79e5da5</code></a> <b>import:</b> ✨ record where games are owned and keep new ones out of the backlog</summary>
+
+  > An owned import adds its service to the entry's owned_on. A new game
+  > with no play time gets the status chosen under Linked services → New
+  > owned games: Collection by default, or Backlog as before.
+
+  </details>
+- [`60552fa`](https://github.com/gamerlogue/app/commit/60552fac5b4b3b1daf90c532207959c20ad94bc6) **list:** ✨ filter the library by the service a game is owned on
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/9f7e3139cbfb9eeabdd600967a3455074aeba481"><code>9f7e313</code></a> <b>library:</b> ✨ mark the platforms a game is owned on</summary>
+
+  > Each platform in the add/edit sheet gets an "owned on this platform"
+  > toggle, saved as owned_platforms_ids: flagging one owns the game and
+  > selects the platform, and owning the game with a single platform
+  > selected (as the one preselected from the profile) flags it. An owned
+  > import flags the store's platforms. The profile's platforms read "In
+  > your profile" now, apart from where the game is owned.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/1624c88a3f0d05f24a5ab6adf0970c201f1c101e"><code>1624c88</code></a> <b>library:</b> ✨ show the platforms a game is owned on as logos</summary>
+
+  > Library cards (in the library and in every list with library entries)
+  > and the quick look show the logos of the platforms owned on, resolved
+  > from the platform list IGDB is asked once.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/8342133ee4f4efab732536e3fa32c95526c70a8e"><code>8342133</code></a> <b>navigation:</b> ✨ keep settings and the app invite at the bottom of the rail</summary>
+
+  > Wide windows get a rail with Settings at its bottom and, on the web, the install invite above it; the
+  > profile drops its settings icon beside the rail.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/299520efcaf287abff73761d2e5cf5fbcbbc50a0"><code>299520e</code></a> <b>ui:</b> ✨ open bottom sheets as side sheets on wide windows</summary>
+
+  > AdaptiveModalSheet keeps the bottom sheet on compact windows and slides a modal side sheet in from the
+  > end edge from the medium width up.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/6f680c32cb27ddee9b241c303efb5a1ff5488c65"><code>6f680c3</code></a> <b>ui:</b> ✨ cap single-column screens to a readable width</summary>
+
+  > Settings, feeds, lists of users and reviews and the profile center their content in 840 dp, still
+  > scrolling across the whole width; the review lists get a scrollbar.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/ca9dba684ec178708fc5016581270596d102785e"><code>ca9dba6</code></a> <b>list:</b> ✨ fit the game grid columns to the width by default</summary>
+
+  > The column slider gains an automatic stop below one column, now the default: 100 dp columns at least in a
+  > phone-sized container, 140 dp in a wider one.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/6d8484fe1500f344a1a988d7c6264f134a79e2cf"><code>6d8484f</code></a> <b>navigation:</b> ✨ let lists fill wide windows until a detail opens</summary>
+
+  > A list pane on top of the stack takes the whole window and shrinks to a pane once a detail opens beside it.
+  > Settings becomes a list pane, so its categories open beside it. Discover leaves the list-detail scene:
+  > narrowing its carousels mid shared-element transition crashes, so what it opens replaces it.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/e5f842a1a01ada2016429c40cccf0f06f9342d49"><code>e5f842a</code></a> <b>navigation:</b> ✨ keep the rail on wide windows everywhere</summary>
+
+  > Immersive destinations hide the bar to give the flow the whole screen. A rail costs a strip of
+  > width a wide window can spare, and those destinations open beside a list there, where hiding it
+  > left the window without navigation at all.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/8c3d3ec0c166c560d7a27a4c15cb89d21d5cc5c6"><code>8c3d3ec</code></a> <b>ui:</b> ✨ center pages of artwork past a browse width</summary>
+
+  > Discover, the game grid, the library, the calendar and the game detail kept stretching with the
+  > window: at 4K the hero turned into a strip of cropped artwork and the grid into a wall of
+  > thumbnails. They now stop at 1600 dp and center, with each search bar lined up with the content
+  > under it, while the detail's description keeps the narrower readable measure for prose.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/1e615096470d5eac047ed4be9061a26b94ddbdf0"><code>1e61509</code></a> <b>game:</b> ✨ split the detail into a main column and a sidebar</summary>
+
+  > From 1200 dp of pane the page puts what the game is and what it looks like in the main column and
+  > the reference data in a 480 dp sidebar, instead of one stack a screen and a half tall. Each
+  > section is written once and the two orders arrange them, so the stacked order stays the one a
+  > visitor reads top to bottom.
+  >
+  > The columns live inside a single lazy item: the page keeps one scroll state, which the toolbar,
+  > the scrollbar and the title visibility all hook onto, and a section that bails out for lack of
+  > data leaves no hole in its column. The trade-off is that the two columns compose at once rather
+  > than lazily; the carousels inside them stay lazy.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/e443176f09887e68247a70f96c63322c0677d4b7"><code>e443176</code></a> <b>game:</b> ✨ let the description fill its column</summary>
+
+  > The description and storyline cards stopped at the readable measure even where their column was
+  > wider, which read as a fixed block with empty space beside it. The page already caps itself.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/30c3cd701440d82965dc09fb15aef15b60c6148d"><code>30c3cd7</code></a> <b>settings:</b> ✨ choose between a fixed and a fluid content width</summary>
+
+  > Appearance gains a content width row: fixed keeps every page capped and centered, fluid lets them
+  > fill the window whatever its size. The caps move behind `readableWidth()` and `browseWidth()`,
+  > which read the stored choice through `LocalContentWidth`, so the pages that used to pin the cap
+  > themselves now follow the setting too.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/efb37ece86f7bd578b1bb13dcbb782196f638847"><code>efb37ec</code></a> <b>profile:</b> ✨ add two-column layout for profile and stats on wide screens</summary>
+
+  > Keep the profile header in a persistent sidebar beside the tabs on wide panes, and arrange the Stats tab tiles and charts into two columns.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/e9092433f83ad47776ca9bc7670aceef2cc9271f"><code>e909243</code></a> <b>ui:</b> ✨ add two-column layouts for lists and reviews on wide screens</summary>
+
+  > Split UserListDetail and ReviewDetail into main content and a docked comments column, ReviewEditor into ratings/sections beside the text editor, and GameReviews into a summary sidebar beside the list. Also cap single-column widths on UserListDetail and ReviewEditor.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/4359ecab72db895f10987d86284abb4f4ef373c7"><code>4359eca</code></a> <b>ui:</b> ✨ dock filters and calendar picker in sidebars on wide screens</summary>
+
+  > Extract GameListFilterPanel from GameListFilterSheet so GameList and Calendar can dock filters beside the results on wide panes. Calendar also shows an always-visible date picker in its sidebar when filters are closed.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/816389965376a3208c58414e47214b78474bf197"><code>8163899</code></a> <b>ui:</b> ✨ add multi-column grid layouts for events and wrapped on wide screens</summary>
+
+  > Render Events in an adaptive grid under the featured hero and Wrapped as a two-column bento grid on wide panes, while adding prev/next controls and clickable dots to the Wrapped pager.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/f5213664a2d3f8f0acfa66af5e99286d29a9975d"><code>f521366</code></a> <b>share:</b> ✨ unify sharing across platforms with Nucleus ShareSheet</summary>
+
+  > Replaces platform-specific share implementations on Android, desktop, and web with dev.nucleusframework:nucleus.share, enabling native share sheets on desktop as well.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/24afa48bd81c2fd262628e7b281adcbbe4c0bf05"><code>24afa48</code></a> <b>desktop:</b> ✨ integrate Nucleus TrayApp, M3 title bar, OS integrations, and widgets</summary>
+
+  > - Unmount main window when closed to tray (hoisting Koin + background hosts into AppRoot) and clear Sketch memory cache
+  > - Replace AWT-checked Tray with Nucleus TrayApp quick popup (sync status, quick actions, playing games)
+  > - Adopt MaterialDecoratedWindow with fused MaterialTitleBar (global search, back, sync/error/notification actions)
+  > - Add system accent color, start-at-login setting, deep links (gamerlogue:// & App Links), platform launchers (Jump List, Dock menu, Unity badge), taskbar progress, macOS menu bar, and Linux HiDPI scaling
+  > - Add Windows 11 (AppX target) and macOS desktop widgets for Playing and Upcoming games
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/4074cf5314c789630560bf810e17f04cfd1dff34"><code>4074cf5</code></a> <b>desktop:</b> ✨ make title bar search editable and hide in-app search bar on desktop</summary>
+
+  > Replaces the title bar search button with an editable TextFieldState-backed search field (with Modifier.noWindowDrag() so presses focus instead of dragging the window). GlobalSearch and GameListView bind their query, placeholder, and filter actions directly to the title bar on desktop and hide their in-app GameListSearchBar.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/cf272411c967ff168fac035bf2b7849ce6de15f7"><code>cf27241</code></a> <b>reviews:</b> ✨ weigh the sections of a detailed review</summary>
+
+  > Each section carries a weight (0–100) in rating_details and the overall
+  > rating is their weighted mean. Settings → Reviews sets the default weight
+  > of each predefined section and whether new reviews weigh every section
+  > the same; each review can switch that too. Sections saved without a
+  > weight keep counting the same, so existing ratings do not change.
+  >
+  > Needs the backend to accept rating_details.*.weight.
+
+  </details>
+
+### 🐛 Bug Fixes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/9c220191faa5a5f03d37bba10f8eb8d01473949d"><code>9c22019</code></a> <b>desktop:</b> 🐛 name the app Gamerlogue in the Start menu and shortcuts</summary>
+
+  > Without appName, Nucleus falls back to packageName (it.maicol07.gamerlogue) for the product name.
+
+  </details>
+- [`55872e0`](https://github.com/gamerlogue/app/commit/55872e00bc401e31f83c0ef4f6caad3031bff234) **search:** 🐛 clip the search button's hover indication to the bar shape
+- [`5a9b535`](https://github.com/gamerlogue/app/commit/5a9b53533ea281a2bcb9f479ff004fc31504e23f) **settings:** 🐛 hide account group and logout when signed out
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/0742fc24053dd3648fffff236d3573666c309dec"><code>0742fc2</code></a> <b>import:</b> 🐛 show the matching progress while the first lookups run</summary>
+
+  > The bar sat at 0% during the store-id lookups and stayed flat under 10%,
+  > so the matching looked stuck: it is indeterminate until the first rows
+  > resolve, then keeps its wave at any progress.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/206733b70730fcd071352e84e2470a6975215917"><code>206733b</code></a> <b>game:</b> 🐛 crop the banner instead of stretching it</summary>
+
+  > The detail banner fills the width at a fixed height, so FillBounds distorted
+  > the artwork on wide windows.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/67064936b8441f7d3e1f1ab0613633104f53fe5e"><code>6706493</code></a> <b>ui:</b> 🐛 decode remote images whole and sample them smoothly</summary>
+
+  > Sketch's default resize decodes fewer pixels than the view, so cropped
+  > banners and zoomed images were drawn upscaled and jagged; Skia's bilinear
+  > sampling also aliased large downscales on desktop. Decode at the source size
+  > and draw with FilterQuality.High.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/b723b4441ee4049657472c4ba9a865ac2fff92e8"><code>b723b44</code></a> <b>game:</b> 🐛 load 1080p artwork in the fullscreen viewer</summary>
+
+  > Zooming enlarges the decoded bitmap, so the viewer starts from IGDB's largest
+  > size instead of the 1280px screenshot one.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/4cc0f9a223563b34704bad3b2806733aa10f915d"><code>4cc0f9a</code></a> <b>desktop:</b> 🐛 tell ZoomImage which thread runs the UI</summary>
+
+  > Like Sketch, ZoomImage takes the AWT event thread for the UI one; under
+  > Nucleus it is not, and measuring a zoomable image threw "This method must be
+  > executed in the UI thread".
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/9b5454247d9bf9feca9f8cde5d1221f0ddbe6b1d"><code>9b54542</code></a> <b>ui:</b> 🐛 keep the link group&#x27;s overflow in step with lookahead</summary>
+
+  > ButtonGroup measures its overflow indicator only in the pass that overflows.
+  > While a pane animates its bounds the approach pass alone overflowed and placed
+  > an indicator never measured in lookahead, crashing. Cap the approach width at
+  > the lookahead one so both passes show the same items.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/bf5c6fbd4ee1631b651f9ba0dc9cf8f00ddc4901"><code>bf5c6fb</code></a> <b>sync:</b> 🐛 wait for Cloudflare challenges before running WebView scripts</summary>
+
+  > Cloudflare serves its challenge at the target URL itself, so Stash's URL-based login check completed early and injected the profile/games script into the challenge page. Once Cloudflare cleared and reloaded the page, the script context was destroyed and the step hung waiting for a bridge reply.
+  >
+  > Wait for the page load and any anti-bot challenge to clear in both awaitLogin and runStep (keeping the WebView expanded and interactive during challenges), reuse the loaded profile page in StashConnector, and bound UnattendedSession's initial page load under LOGIN_WAIT.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/62639d4da20c133fd581bf877fb8b3e66ae822ce"><code>62639d4</code></a> <b>desktop:</b> 🐛 use menu-only Tray to avoid Nucleus standalone popup freeze</summary>
+
+  > TrayApp mounts a TaoStandalonePopupHost whose StandaloneFramePump.schedule() runs renderNow() synchronously inline when GlobalSnapshotManager dispatches during the main window's drawFrame/measureAndLayout, freezing the UI loop (https://github.com/NucleusFramework/Nucleus/issues/1097). Switch SyncTray to menu-only Tray until fixed upstream.
+
+  </details>
+- [`fd45b03`](https://github.com/gamerlogue/app/commit/fd45b0351556af14c4d7758a20198d3fe68fa8a3) 🐛 return early in rememberPlatforms when ids is empty
+
+### ⚡ Performance Improvements
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/0102b7ccadbbca6eb91827a1c1ccf59bd8cf080e"><code>0102b7c</code></a> <b>ui:</b> ⚡ use FilterQuality.Medium for remote images</summary>
+
+  > FilterQuality.High uses Skia's 16-tap bicubic resampler without mipmaps, causing heavy per-frame cost when zooming or scrolling 1080p images on desktop. FilterQuality.Medium provides mipmapped bilinear downscaling at a fraction of the cost.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/d9c87336e8dc8f09a5c0d0e0bcd17bb023a1f470"><code>d9c8733</code></a> <b>viewer:</b> ⚡ optimize fullscreen gallery zoom and switching on large windows</summary>
+
+  > - Render FullscreenImageViewer via an in-window FullscreenOverlayHost to avoid a second fullscreen transparent DComp popup surface on Nucleus Windows (falling back to Dialog when no host is provided)
+  > - Preload adjacent pages (beyondViewportPageCount = 1) and remove the bidirectional pager/carousel sync fight, syncing the carousel on settledPage
+  > - Defer thumbnail scale/alpha reads to graphicsLayer, isolate ThumbnailItem recomposition, hoist the bottom scrim Brush, and cap the thumbnail strip to readableWidth()
+  > - Load viewer thumbnails at COVER_BIG / SCREENSHOT_MEDIUM instead of 1080p / SCREENSHOT_HUGE
+
+  </details>
+
+### 💄 UI & Style
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/773201eda9c87bc60de45e986c3304ba853a9e23"><code>773201e</code></a> 🎨 fix detekt violations in ConnectedButtonGroup and ServiceWebView</summary>
+
+  > Move the ConnectedActionButtonGroup KDoc back onto its function and
+  > extract the shared page-settled check in awaitLoginLoop.
+
+  </details>
+
+### ♻️ Code Refactoring
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/fd3d9ffede12da0f8247ea6951394923d53a73ff"><code>fd3d9ff</code></a> <b>settings:</b> ♻️ extract the appearance and review settings rows</summary>
+
+  > AppearanceSettings and ReviewSettings bind their rows to AppPreferences
+  > themselves, so another screen can show the same controls.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/1902a4b660cc6c4213e0c7e1cf787ab219691688"><code>1902a4b</code></a> <b>navigation:</b> ♻️ place the leaving entry instead of skipping it</summary>
+
+  > The decorator used to leave a faded-out entry unplaced to take it out of hit testing. Inside the
+  > shared-transition lookahead scope a conditionally placed child makes the lookahead and approach
+  > passes disagree, and the old crash stack ("Place was called on a node which was placed already")
+  > ran straight through that place call. Consuming pointer events for the whole exit, which it
+  > already did, blocks the taps on its own.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/908d7a22dbd79a7cdf8166e36ea56861b79450a0"><code>908d7a2</code></a> <b>settings:</b> ♻️ move review settings to their own screen</summary>
+
+  > Rating scale and review type have little to do with appearance: they now
+  > live under Settings → Reviews, which the onboarding keeps reusing.
+
+  </details>
+
+### 📝 Docs changes
+
+- [`f2224c6`](https://github.com/gamerlogue/app/commit/f2224c6003b0d163e9696cfccd6f67ab056986aa) 📝 note the large-window layout conventions
+- [`824864c`](https://github.com/gamerlogue/app/commit/824864c865697f0937d80a2c3261ad850c5dbaaa) 📝 refresh README with banner, features, and screenshots
+- [`dc7fa70`](https://github.com/gamerlogue/app/commit/dc7fa7073dc353ab61a8874a7a2bc70ce703abef) 📝 note the two width caps for large windows
+- [`e1e1fb9`](https://github.com/gamerlogue/app/commit/e1e1fb9732f6bda34cc465be3c0ffd500f5e6daf) 📝 note the game detail's two columns
+- [`689e30f`](https://github.com/gamerlogue/app/commit/689e30f9c0e1998cbaec63a9500ebc038d6db56b) 📝 note the content width setting
+
+### ✅ Tests
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/ba0694cc4bdf8e45f47f5ea9336454bf0db01719"><code>ba0694c</code></a> <b>desktop:</b> ✅ add desktop deep link and Nucleus updater tests</summary>
+
+  > Covers custom-scheme and App Link parsing plus NucleusUpdater verification against a local UpdateFeedServer (byte-identical download, up-to-date check, SHA-512 corruption rejection).
+
+  </details>
+- [`703d13a`](https://github.com/gamerlogue/app/commit/703d13ae421c12fd9afd22933fbe18e17d3b9dba) ✅ wrap SyncSettings in WithTestKoin
+
+### 👷 Building scripts changes
+
+- [`666569c`](https://github.com/gamerlogue/app/commit/666569cb5674a959c4987084cdcaab51ce429bb7) 📦 update wasm yarn lock for kotlinx-datetime 0.9.0
+- [`15f7b83`](https://github.com/gamerlogue/app/commit/15f7b831bccc49442338b76367a4d53461feef17) 📦 update js yarn lock for kotlinx-datetime 0.9.0
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/92d2b6a0db934f715674071a5cf8a6b7aa93ce17"><code>92d2b6a</code></a> <b>deps:</b> Bump gradle-wrapper</summary>
+
+  > Bumps the gradle group with 1 update in the / directory: [gradle-wrapper](https://github.com/gradle/gradle).
+  >
+  >
+  > Updates `gradle-wrapper` from 9.9.3 to 9.9.4
+  > - [Release notes](https://github.com/gradle/gradle/releases)
+  > - [Commits](https://github.com/gradle/gradle/compare/v9.9.3...v9.9.4)
+  >
+  > ---
+  > updated-dependencies:
+  > - dependency-name: gradle-wrapper
+  >   dependency-version: 9.9.4
+  >   dependency-type: direct:production
+  >   update-type: version-update:semver-patch
+  >   dependency-group: gradle
+  > ...
+
+  </details>
+
+### Other changes
+
+- [`d030561`](https://github.com/gamerlogue/app/commit/d030561194c70b45ec83096f5d0263832e73ce8c) **deps:** ⬆️ update dependencies and migrate kotlinx-datetime 0.9.0 APIs
+
+### 🔀 Pull Requests
+
+- [`498cf3b`](https://github.com/gamerlogue/app/commit/498cf3b46d18fd44819c7fc2ffaa1551da9d3487) Merge pull request #40 from gamerlogue/release/next
+- [`e148307`](https://github.com/gamerlogue/app/commit/e148307b66453e72e9a986c3bc01c40e45da873e) Merge pull request #42 from gamerlogue/dependabot/gradle/gradle-53e625b5e3
+
 <a name="0.11.0"></a>
 ## [0.11.0](https://github.com/gamerlogue/app/compare/0.10.0...0.11.0)
 
