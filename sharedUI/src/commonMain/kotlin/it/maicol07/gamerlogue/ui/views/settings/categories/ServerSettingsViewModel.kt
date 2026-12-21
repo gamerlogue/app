@@ -18,6 +18,7 @@ import it.maicol07.gamerlogue.core.DEFAULT_SERVER_URL
 import it.maicol07.gamerlogue.core.StateViewModel
 import it.maicol07.gamerlogue.core.igdbApiUrlFor
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.jsonObject
@@ -126,9 +127,10 @@ class ServerSettingsViewModel(
 
     private fun persist(server: String, igdbOverride: String?) = viewModelScope.launch {
         if (server != state.savedServerUrl && authProvider.session.value.isAuthenticated) {
-            // A failed sign-out is reported by safeRequest; the instance stays as it was, so tokens of
-            // the old instance are never sent to the new one.
-            if (safeRequest { authHandler.logout() }.isErr) return@launch
+            // Best effort (safeRequest reports a failure): an old instance that no longer answers must not
+            // block leaving it. The local session goes either way, so its tokens never reach the new one.
+            withTimeoutOrNull(SIGN_OUT_TIMEOUT_MILLIS) { safeRequest { authHandler.logout() } }
+            authProvider.clearSession()
         }
         // The default is stored as an absence, so a restored installation keeps following future defaults.
         preferences.setServerUrl(server.takeUnless { it == DEFAULT_SERVER_URL })
@@ -176,6 +178,7 @@ private suspend fun probe(request: suspend () -> Boolean): UrlCheck = try {
 private fun HttpResponse.isOk() = status == HttpStatusCode.OK
 
 private const val PROBE_TIMEOUT_MILLIS = 10_000L
+private const val SIGN_OUT_TIMEOUT_MILLIS = 5_000L
 private const val GAMERLOGUE_API_TITLE = "Gamerlogue API"
 private val probeJson = Json { ignoreUnknownKeys = true }
 
