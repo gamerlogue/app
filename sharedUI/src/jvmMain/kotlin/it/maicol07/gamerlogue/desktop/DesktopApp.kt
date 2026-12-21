@@ -68,8 +68,9 @@ private val WINDOW_MIN_SIZE = DpSize(350.dp, 200.dp)
 private val WINDOW_DEFAULT_WIDTH = 1000.dp
 private val WINDOW_DEFAULT_HEIGHT = 860.dp
 
-/** Must run before `nucleusApplication`: applies Linux HiDPI scaling and Windows process AUMID for Jump Lists. */
+/** Must run before `nucleusApplication`: opens the log file, applies Linux HiDPI scaling and the AUMID for Jump Lists. */
 fun initDesktopProcess() {
+    installFileLog()
     applyLinuxHiDpiScale()
     WindowsJumpListManager.setProcessAppId()
 }
