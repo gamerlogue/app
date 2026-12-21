@@ -78,9 +78,7 @@ fun GlobalExceptionBottomSheet(
     val errors = errorState.errors
     val showTechnicalDetails = BuildConfig.APP_ENV == AppEnvironment.LOCAL
 
-    val details = remember(errors) {
-        if (showTechnicalDetails) errors.joinToString("\n\n") { it.stackTraceToString() } else ""
-    }
+    val details = remember(errors) { errors.joinToString("\n\n") { it.stackTraceToString() } }
 
     // A retrying request reports the same failure over and over; showing it N times says nothing the
     // count does not. Most recent group first — groupBy keeps first-encounter order.
@@ -148,73 +146,71 @@ fun GlobalExceptionBottomSheet(
             if (showsNetworkHint) HintCard(stringResource(Res.string.exception__hint_network))
 
             // Technical details
-            if (showTechnicalDetails) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(
+                        shapes = ButtonDefaults.shapes(),
+                        onClick = { showDetails = !showDetails }
                     ) {
-                        TextButton(
-                            shapes = ButtonDefaults.shapes(),
-                            onClick = { showDetails = !showDetails }
-                        ) {
-                            val rotate by animateFloatAsState(
-                                if (showDetails) EXPANDED_ARROW_ROTATION else 0f,
-                                label = "RotateDetailsArrow"
-                            )
-                            ButtonIcon(
-                                imageVector = Icons.KeyboardArrowRightW500Rounded,
-                                contentDescription = null,
-                                modifier = Modifier.rotate(rotate)
-                            )
-                            Text(
-                                if (showDetails) {
-                                    stringResource(Res.string.exception__details_hide)
-                                } else {
-                                    stringResource(Res.string.exception__details_show)
-                                }
-                            )
-                        }
-
-                        AnimatedVisibility(showDetails) {
-                            TooltipBox(
-                                TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-                                { PlainTooltip { Text(stringResource(Res.string.exception__details_copy)) } },
-                                rememberTooltipState()
-                            ) {
-                                val clipboard = LocalClipboard.current
-                                FilledIconButton(
-                                    shapes = IconButtonDefaults.shapes(),
-                                    onClick = {
-                                        scope.launch {
-                                            // Platform clip entries until multiplatform clipboard support: https://youtrack.jetbrains.com/issue/CMP-7624
-                                            clipboard.setClipEntry(clipEntryFor(details))
-                                        }
-                                    }
-                                ) {
-                                    Icon(
-                                        Icons.ContentCopyW500Rounded,
-                                        stringResource(Res.string.exception__details_copy)
-                                    )
-                                }
+                        val rotate by animateFloatAsState(
+                            if (showDetails) EXPANDED_ARROW_ROTATION else 0f,
+                            label = "RotateDetailsArrow"
+                        )
+                        ButtonIcon(
+                            imageVector = Icons.KeyboardArrowRightW500Rounded,
+                            contentDescription = null,
+                            modifier = Modifier.rotate(rotate)
+                        )
+                        Text(
+                            if (showDetails) {
+                                stringResource(Res.string.exception__details_hide)
+                            } else {
+                                stringResource(Res.string.exception__details_show)
                             }
-                        }
+                        )
                     }
 
                     AnimatedVisibility(showDetails) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            shape = MaterialTheme.shapes.medium,
-                            modifier = Modifier.fillMaxWidth()
+                        TooltipBox(
+                            TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                            { PlainTooltip { Text(stringResource(Res.string.exception__details_copy)) } },
+                            rememberTooltipState()
                         ) {
-                            SelectionContainer {
-                                Text(
-                                    text = details,
-                                    modifier = Modifier.padding(12.dp),
-                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
+                            val clipboard = LocalClipboard.current
+                            FilledIconButton(
+                                shapes = IconButtonDefaults.shapes(),
+                                onClick = {
+                                    scope.launch {
+                                        // Platform clip entries until multiplatform clipboard support: https://youtrack.jetbrains.com/issue/CMP-7624
+                                        clipboard.setClipEntry(clipEntryFor(details))
+                                    }
+                                }
+                            ) {
+                                Icon(
+                                    Icons.ContentCopyW500Rounded,
+                                    stringResource(Res.string.exception__details_copy)
                                 )
                             }
+                        }
+                    }
+                }
+
+                AnimatedVisibility(showDetails) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        SelectionContainer {
+                            Text(
+                                text = details,
+                                modifier = Modifier.padding(12.dp),
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
+                            )
                         }
                     }
                 }
