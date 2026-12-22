@@ -1,6 +1,5 @@
 package it.maicol07.gamerlogue.ui.views.settings.categories
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Text
@@ -14,6 +13,7 @@ import gamerlogue.sharedui.generated.resources.settings__sync_interrupt_confirm
 import gamerlogue.sharedui.generated.resources.settings__sync_interrupt_continue
 import gamerlogue.sharedui.generated.resources.settings__sync_interrupt_message
 import gamerlogue.sharedui.generated.resources.settings__sync_interrupt_title
+import it.maicol07.gamerlogue.ui.components.layout.AppAlertDialog
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -36,7 +36,7 @@ internal fun SyncInterruptGuard(
         onBackCompleted = onAsk,
     )
     if (!asking) return
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.settings__sync_interrupt_title)) },
         text = { Text(stringResource(Res.string.settings__sync_interrupt_message)) },

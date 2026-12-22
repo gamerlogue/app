@@ -10,7 +10,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,6 +50,7 @@ import it.maicol07.gamerlogue.data.ListTier
 import it.maicol07.gamerlogue.data.UserList
 import it.maicol07.gamerlogue.data.UserListSchema
 import it.maicol07.gamerlogue.data.UserSchema
+import it.maicol07.gamerlogue.ui.components.layout.AppAlertDialog
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -92,7 +92,7 @@ fun UserListFormDialog(
     var deleteOpen by remember { mutableStateOf(false) }
     val validName = name.text.isNotBlank() && name.text.length <= UserListSchema.MAX_NAME_LENGTH
     val validTiers = tiers.orEmpty().all { it.label.isNotBlank() }
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (initial == null) Res.string.lists__new else Res.string.lists__edit)) },
         text = {
@@ -204,7 +204,7 @@ private fun DeleteButton(onClick: () -> Unit) = TextButton(
 ) { Text(stringResource(Res.string.lists__delete)) }
 
 @Composable
-private fun DeleteConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) = AlertDialog(
+private fun DeleteConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) = AppAlertDialog(
     onDismissRequest = onDismiss,
     title = { Text(stringResource(Res.string.lists__delete)) },
     text = { Text(stringResource(Res.string.lists__delete_confirm)) },

@@ -17,7 +17,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -73,6 +72,7 @@ import it.maicol07.gamerlogue.data.InteractionTarget
 import it.maicol07.gamerlogue.data.Report
 import it.maicol07.gamerlogue.data.ReportReason
 import it.maicol07.gamerlogue.data.ReportSchema
+import it.maicol07.gamerlogue.ui.components.layout.AppAlertDialog
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -172,7 +172,7 @@ fun ReportDialog(target: InteractionTarget, id: String, onDismiss: () -> Unit) {
     var sending by remember { mutableStateOf(false) }
     var sent by remember { mutableStateOf(false) }
 
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.report__title)) },
         text = {

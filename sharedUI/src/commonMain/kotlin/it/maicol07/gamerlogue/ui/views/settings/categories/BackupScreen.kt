@@ -12,7 +12,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -95,6 +94,7 @@ import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
 import it.maicol07.gamerlogue.services.backup.BackupSection
 import it.maicol07.gamerlogue.services.backup.supportsBackupFolder
 import it.maicol07.gamerlogue.ui.components.SectionIcon
+import it.maicol07.gamerlogue.ui.components.layout.AppAlertDialog
 import it.maicol07.gamerlogue.ui.components.layout.LocalAppSnackbar
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
@@ -332,7 +332,7 @@ internal fun PasswordDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) 
     val confirmation = remember { TextFieldState() }
     val mismatch = password.text != confirmation.text && confirmation.text.isNotEmpty()
 
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.LockW500Rounded, null) },
         title = { Text(stringResource(Res.string.backup__password_title)) },
@@ -394,7 +394,7 @@ internal fun RestoreDialog(
     var wrongPassword by remember { mutableStateOf(false) }
     val date = createdAt.toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date
 
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         icon = { Icon(Icons.SettingsBackupRestoreW500Rounded, null) },
         title = { Text(stringResource(Res.string.backup__import_title)) },

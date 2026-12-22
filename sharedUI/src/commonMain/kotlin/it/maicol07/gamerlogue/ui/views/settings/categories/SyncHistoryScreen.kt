@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -77,6 +76,7 @@ import it.maicol07.gamerlogue.services.SyncTrigger
 import it.maicol07.gamerlogue.ui.components.EmptyState
 import it.maicol07.gamerlogue.ui.components.SectionIcon
 import it.maicol07.gamerlogue.ui.components.TooltipBox
+import it.maicol07.gamerlogue.ui.components.layout.AppAlertDialog
 import it.maicol07.gamerlogue.ui.components.layout.ExpandArrow
 import it.maicol07.gamerlogue.ui.components.layout.ReadableWidthLayout
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
@@ -291,7 +291,7 @@ private fun RunHeader(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun DeleteDialog(game: SyncGame, onConfirm: () -> Unit, onDismiss: () -> Unit) = AlertDialog(
+private fun DeleteDialog(game: SyncGame, onConfirm: () -> Unit, onDismiss: () -> Unit) = AppAlertDialog(
     onDismissRequest = onDismiss,
     icon = { Icon(Icons.DeleteW500Rounded, contentDescription = null) },
     title = { Text(stringResource(Res.string.sync__removed_confirm_title, game.name)) },

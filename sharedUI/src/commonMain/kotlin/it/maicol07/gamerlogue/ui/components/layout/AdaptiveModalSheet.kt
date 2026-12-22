@@ -51,6 +51,7 @@ fun AdaptiveModalSheet(
     sheetState: SheetState = rememberBottomSheetState(SheetValue.Hidden),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    ModalOpenEffect()
     val wide = currentWindowAdaptiveInfoV2().windowSizeClass
         .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
     if (wide) {

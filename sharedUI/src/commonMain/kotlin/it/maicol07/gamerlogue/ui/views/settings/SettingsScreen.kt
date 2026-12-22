@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -82,6 +81,7 @@ import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
 import it.maicol07.gamerlogue.services.Reminders
 import it.maicol07.gamerlogue.ui.components.SectionIcon
+import it.maicol07.gamerlogue.ui.components.layout.AppAlertDialog
 import it.maicol07.gamerlogue.ui.components.layout.LocalAppSnackbar
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
@@ -254,7 +254,7 @@ fun SettingsView(
     }
 
     if (logoutDialogOpen) {
-        AlertDialog(
+        AppAlertDialog(
             onDismissRequest = { logoutDialogOpen = false },
             confirmButton = {
                 TextButton(
@@ -320,7 +320,7 @@ private fun accountEntries(
 
 /** Asks before deleting the account for good. */
 @Composable
-private fun DeleteAccountDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) = AlertDialog(
+private fun DeleteAccountDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) = AppAlertDialog(
     onDismissRequest = onDismiss,
     confirmButton = {
         TextButton(

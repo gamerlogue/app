@@ -1,6 +1,5 @@
 package it.maicol07.gamerlogue.ui.components
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -10,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.common_cancel
+import it.maicol07.gamerlogue.ui.components.layout.AppAlertDialog
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -26,7 +26,7 @@ fun ConfirmDialog(
     destructive: Boolean,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
-) = AlertDialog(
+) = AppAlertDialog(
     onDismissRequest = onDismiss,
     icon = { Icon(icon, contentDescription = null) },
     title = { Text(stringResource(title)) },

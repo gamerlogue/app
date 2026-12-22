@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -38,6 +37,7 @@ import it.maicol07.gamerlogue.services.SyncKind
 import it.maicol07.gamerlogue.services.SyncResult
 import it.maicol07.gamerlogue.services.SyncRun
 import it.maicol07.gamerlogue.services.SyncTrigger
+import it.maicol07.gamerlogue.ui.components.layout.AppAlertDialog
 import org.jetbrains.compose.resources.stringResource
 
 /** What happened in [run], in plain words: what started it, what that kind of sync does, and what each part means. */
@@ -46,7 +46,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun RunHelpDialog(run: SyncRun, onDismiss: () -> Unit) {
     val service = stringResource(run.service.labelRes())
     val paragraphs = listOf(run.startText(service), run.kindText(service)) + run.outcomeTexts(service) + run.decisionTexts(service)
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.HelpW500Rounded, contentDescription = null) },
         title = { Text("$service · ${stringResource(run.kind.label)}") },

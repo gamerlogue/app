@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -59,6 +58,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.For
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.FormatListNumberedW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.FormatStrikethroughW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.LinkW500Rounded
+import it.maicol07.gamerlogue.ui.components.layout.AppAlertDialog
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -151,7 +151,7 @@ private fun FormatButton(icon: ImageVector, label: StringResource, checked: Bool
 private fun LinkDialog(text: RichTextState, onDismiss: () -> Unit) {
     val url = rememberTextFieldState("https://")
     val address = url.text.toString().trim()
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.comments__format_link)) },
         text = {

@@ -1,7 +1,6 @@
 package it.maicol07.gamerlogue.ui.views.profile
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -33,6 +32,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Edi
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.MoreVertW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SettingsW500Rounded
 import it.maicol07.gamerlogue.ui.components.GroupedMenu
+import it.maicol07.gamerlogue.ui.components.layout.AppAlertDialog
 import it.maicol07.gamerlogue.ui.components.layout.NotificationsAction
 import it.maicol07.gamerlogue.ui.components.layout.appNavigationSuiteType
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
@@ -115,7 +115,7 @@ private fun OverflowMenu(entries: List<Pair<StringResource, () -> Unit>>) {
 }
 
 @Composable
-private fun BlockConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) = AlertDialog(
+private fun BlockConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) = AppAlertDialog(
     onDismissRequest = onDismiss,
     title = { Text(stringResource(Res.string.profile__block_confirm_title)) },
     text = { Text(stringResource(Res.string.profile__block_confirm_message)) },

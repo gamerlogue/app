@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -37,6 +36,7 @@ import it.maicol07.gamerlogue.core.AppRelease
 import it.maicol07.gamerlogue.core.AppUpdate
 import it.maicol07.gamerlogue.core.ExceptionReporter
 import it.maicol07.gamerlogue.core.safeRequest
+import it.maicol07.gamerlogue.ui.components.layout.AppAlertDialog
 import it.maicol07.gamerlogue.ui.components.social.HtmlContent
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import kotlinx.coroutines.launch
@@ -62,7 +62,7 @@ fun AppUpdateDialog(update: AppUpdate, onDismiss: () -> Unit) {
     }
     val scope = rememberCoroutineScope()
     var installing by remember(update) { mutableStateOf(false) }
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = { if (!installing) onDismiss() },
         confirmButton = {
             TextButton(
@@ -104,7 +104,7 @@ fun AppUpdateDialog(update: AppUpdate, onDismiss: () -> Unit) {
 
 /** The notes of the [releases] installed since the last launch, newest first, each under its version. */
 @Composable
-fun WhatsNewDialog(releases: List<AppRelease>, onDismiss: () -> Unit) = AlertDialog(
+fun WhatsNewDialog(releases: List<AppRelease>, onDismiss: () -> Unit) = AppAlertDialog(
     onDismissRequest = onDismiss,
     confirmButton = {
         TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.common_ok)) }

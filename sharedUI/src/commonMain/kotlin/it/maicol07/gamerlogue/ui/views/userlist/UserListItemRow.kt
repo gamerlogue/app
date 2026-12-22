@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -64,6 +63,7 @@ import it.maicol07.gamerlogue.data.UserListItem
 import it.maicol07.gamerlogue.data.UserListItemSchema
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.ui.components.game.CoverImage
+import it.maicol07.gamerlogue.ui.components.layout.AppAlertDialog
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -179,7 +179,7 @@ private fun DragHandle(owner: OwnerControls) {
 @Composable
 private fun NoteDialog(initial: String?, onSave: (String) -> Unit, onDismiss: () -> Unit) {
     val note = rememberTextFieldState(initial.orEmpty())
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.lists__note)) },
         text = { TextField(state = note, modifier = Modifier.fillMaxWidth()) },

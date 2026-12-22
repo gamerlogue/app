@@ -1,6 +1,5 @@
 package it.maicol07.gamerlogue.ui.views.settings.categories
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -23,6 +22,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Del
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.ErrorW500Rounded
 import it.maicol07.gamerlogue.services.SyncGame
 import it.maicol07.gamerlogue.services.SyncRun
+import it.maicol07.gamerlogue.ui.components.layout.AppAlertDialog
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -56,7 +56,7 @@ internal fun RemoveThereDialogs(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RemoveThereDialog(game: SyncGame, service: String, onConfirm: () -> Unit, onDismiss: () -> Unit) =
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.DeleteW500Rounded, contentDescription = null) },
         title = { Text(stringResource(Res.string.sync__removed_here_confirm_title, game.name, service)) },
@@ -79,7 +79,7 @@ private fun RemoveThereDialog(game: SyncGame, service: String, onConfirm: () -> 
 /** Tells that the [service] didn't remove [game]: it stays listed, to try again. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun RemovalFailedDialog(game: SyncGame, service: String, onDismiss: () -> Unit) = AlertDialog(
+private fun RemovalFailedDialog(game: SyncGame, service: String, onDismiss: () -> Unit) = AppAlertDialog(
     onDismissRequest = onDismiss,
     icon = { Icon(Icons.ErrorW500Rounded, contentDescription = null) },
     title = { Text(stringResource(Res.string.sync__removed_here_failed_title)) },

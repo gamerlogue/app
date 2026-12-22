@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -67,6 +66,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.War
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.WebTrafficW500Rounded
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.ui.components.SectionIcon
+import it.maicol07.gamerlogue.ui.components.layout.AppAlertDialog
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.readableWidth
 import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
@@ -181,7 +181,7 @@ private fun ServerActions(
 }
 
 @Composable
-private fun SignOutDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) = AlertDialog(
+private fun SignOutDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) = AppAlertDialog(
     onDismissRequest = onDismiss,
     confirmButton = {
         TextButton(onClick = onConfirm, shapes = ButtonDefaults.shapes()) {

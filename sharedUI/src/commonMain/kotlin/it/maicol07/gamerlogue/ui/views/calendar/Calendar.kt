@@ -81,6 +81,7 @@ import it.maicol07.gamerlogue.ui.components.EmptyState
 import it.maicol07.gamerlogue.ui.components.game.CoverAspectRatio
 import it.maicol07.gamerlogue.ui.components.game.GameCoverCard
 import it.maicol07.gamerlogue.ui.components.layout.AppVerticalScrollbar
+import it.maicol07.gamerlogue.ui.components.layout.ModalOpenEffect
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.browseWidth
 import it.maicol07.gamerlogue.ui.components.pickerMillisToDate
@@ -273,6 +274,7 @@ private fun JumpToDayDialog(onDismiss: () -> Unit, onDaySelect: (LocalDate) -> U
             }
         }
     )
+    ModalOpenEffect()
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {

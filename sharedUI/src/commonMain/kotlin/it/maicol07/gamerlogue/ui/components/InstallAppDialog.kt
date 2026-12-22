@@ -1,6 +1,5 @@
 package it.maicol07.gamerlogue.ui.components
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -23,6 +22,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.DownloadW500Rounded
 import it.maicol07.gamerlogue.InstallableApp
 import it.maicol07.gamerlogue.core.GitHubReleases
+import it.maicol07.gamerlogue.ui.components.layout.AppAlertDialog
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -54,7 +54,7 @@ fun InstallAppDialog(app: InstallableApp, onDismiss: () -> Unit) {
     fun DismissButton(label: StringResource) =
         TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(label)) }
 
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
             when (app) {

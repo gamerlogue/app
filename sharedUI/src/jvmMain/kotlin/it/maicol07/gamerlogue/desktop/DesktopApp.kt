@@ -137,13 +137,14 @@ private fun NucleusApplicationScope.DesktopAppShell(args: Array<String>, icon: P
 
     if (windowOpen) {
         AppTheme {
+            val onClose = { if (!isQuitting) windowOpen = false else exitApplication() }
             MaterialDecoratedWindow(
                 title = "Gamerlogue",
                 icon = icon,
                 state = windowState,
                 minimumSize = WINDOW_MIN_SIZE,
                 nativeContextMenu = true,
-                onCloseRequest = { if (!isQuitting) windowOpen = false else exitApplication() },
+                onCloseRequest = onClose,
             ) {
                 DesktopTaskbarProgressEffect(nucleusWindow)
                 Column(Modifier.fillMaxSize()) {
@@ -209,6 +210,7 @@ private fun NucleusApplicationScope.DesktopAppShell(args: Array<String>, icon: P
                             onDestinationConsume = { pendingDestination = null },
                             windowTitleBar = titleBarState,
                         )
+                        ModalWindowChrome(titleBarState, onClose)
                     }
                 }
             }

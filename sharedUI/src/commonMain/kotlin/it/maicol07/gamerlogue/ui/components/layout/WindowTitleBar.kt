@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -69,12 +70,29 @@ class WindowTitleBarState {
 
     /** Distance from the top of the window to the app content, for window-wide layers that must stay below the bar. */
     var contentTop by mutableStateOf(0.dp)
+
+    /** Modals open over the window, counted by [ModalOpenEffect]. */
+    var openModals by mutableIntStateOf(0)
+        private set
+
+    /** Changes each time a modal opens. */
+    var modalGeneration by mutableIntStateOf(0)
+        private set
     var placeholder by mutableStateOf<String?>(null)
     var trailingActions by mutableStateOf<(@Composable RowScope.() -> Unit)?>(null)
     internal var activeHandler by mutableStateOf<WindowSearchHandler?>(null)
     internal var lastEmitted by mutableStateOf("")
 
     val query: String get() = textFieldState.text.toString()
+
+    internal fun onModalOpen() {
+        openModals++
+        modalGeneration++
+    }
+
+    internal fun onModalClose() {
+        openModals--
+    }
 
     internal fun setExternalQuery(value: String) {
         lastEmitted = value
@@ -109,6 +127,19 @@ class WindowTitleBarState {
         lastEmitted = ""
         textFieldState.clearText()
         activeHandler?.onSearch("")
+    }
+}
+
+/**
+ * To call beside every dialog: tells the desktop window that a modal covers its title bar, so that it keeps the window
+ * movable and its buttons usable. Does nothing on the other platforms.
+ */
+@Composable
+fun ModalOpenEffect() {
+    val titleBar = LocalWindowTitleBar.current ?: return
+    DisposableEffect(titleBar) {
+        titleBar.onModalOpen()
+        onDispose { titleBar.onModalClose() }
     }
 }
 

@@ -27,6 +27,7 @@ import gamerlogue.sharedui.generated.resources.common_select_date
 import gamerlogue.sharedui.generated.resources.date__input_placeholder
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.DateRangeW500Rounded
+import it.maicol07.gamerlogue.ui.components.layout.ModalOpenEffect
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
@@ -74,6 +75,7 @@ fun DatePickerFieldDialog(
         val state = rememberDatePickerState(
             initialSelectedDateMillis = selectedDate?.toPickerMillis()
         )
+        ModalOpenEffect()
         DatePickerDialog(
             confirmButton = {
                 TextButton(

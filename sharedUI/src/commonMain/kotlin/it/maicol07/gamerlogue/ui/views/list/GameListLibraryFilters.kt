@@ -67,6 +67,7 @@ import it.maicol07.gamerlogue.services.ServiceCategory
 import it.maicol07.gamerlogue.ui.components.SingleSelectConnectedButtonGroup
 import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.components.formatDate
+import it.maicol07.gamerlogue.ui.components.layout.ModalOpenEffect
 import it.maicol07.gamerlogue.ui.components.pickerMillisToDate
 import it.maicol07.gamerlogue.ui.components.toPickerMillis
 import it.maicol07.gamerlogue.ui.views.settings.categories.icon
@@ -292,6 +293,7 @@ private fun DateSpanSection(
             initialSelectedStartDateMillis = span?.from?.toPickerMillis(),
             initialSelectedEndDateMillis = span?.to?.toPickerMillis()
         )
+        ModalOpenEffect()
         DatePickerDialog(
             onDismissRequest = { showPicker = false },
             confirmButton = {

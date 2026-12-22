@@ -7,7 +7,6 @@ package it.maicol07.gamerlogue.ui.views.settings.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
@@ -22,6 +21,7 @@ import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.common_cancel
 import gamerlogue.sharedui.generated.resources.common_clear
 import gamerlogue.sharedui.generated.resources.common_select
+import it.maicol07.gamerlogue.ui.components.layout.AppAlertDialog
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -43,7 +43,7 @@ internal fun <T : Any> SingleChoiceAlertDialog(
 ) {
     var userSelectedItem by remember { mutableStateOf(selectedItem) }
 
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(text = dialogTitle) },
         text = {

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Text
@@ -21,6 +20,7 @@ import gamerlogue.sharedui.generated.resources.settings__service_handle_hint
 import gamerlogue.sharedui.generated.resources.settings__service_handle_label
 import gamerlogue.sharedui.generated.resources.settings__service_handle_message
 import gamerlogue.sharedui.generated.resources.settings__service_handle_title
+import it.maicol07.gamerlogue.ui.components.layout.AppAlertDialog
 import org.jetbrains.compose.resources.stringResource
 
 /** Asks for the public username of a service with no sign-in (Stash). */
@@ -29,7 +29,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun HandleDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     val handle = rememberTextFieldState()
     val value = handle.text.toString().trim()
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.settings__service_handle_title)) },
         text = {
