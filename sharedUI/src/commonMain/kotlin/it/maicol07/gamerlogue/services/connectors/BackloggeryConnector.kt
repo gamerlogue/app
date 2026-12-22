@@ -178,6 +178,7 @@ class BackloggeryConnector :
                 if (!$wishlist && Number(g.status) === 40) ref.completion = 'FULL_100';
                 if (!$wishlist && Number(g.status) === 30) ref.completion = 'MAIN_STORY';
                 ref.platformNames = [g.platform_title, g.abbr, g.sub_platform_title, g.sub_abbr].filter(Boolean);
+                ref.updatedDate = __glDate(g.last_update);
                 // Half stars: 1–10, empty when unrated.
                 if (Number(g.rating) >= 1 && Number(g.rating) <= 10) ref.rating = Number(g.rating) * 10;
                 return ref;

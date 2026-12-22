@@ -225,6 +225,8 @@ class HowLongToBeatConnector :
             let day = function(d) { return /^\d{4}-\d{2}-\d{2}${'$'}/.test(d || '') && d !== '0000-00-00' ? d : null; };
             if (day(g.date_start)) ref.startDate = g.date_start;
             if (day(g.date_complete)) ref.endDate = g.date_complete;
+            ref.addedDate = __glDate(g.date_added);
+            ref.updatedDate = __glDate(g.date_updated);
             // The review: a 0–100 score (0 = unrated) and its notes, BBCode bold and italics as Markdown.
             let rv = reviewed[String(g.game_id)];
             if (rv && Number(rv.review_score) > 0) ref.rating = Math.min(Math.round(Number(rv.review_score)), 100);

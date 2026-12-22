@@ -83,6 +83,30 @@ class GogConnector : ServiceConnector(ExternalService.GOG, host = "www.gog.com",
         } catch (e) {
             console.log('[GL] gog reviews failed: ' + e);
         }
+        // The products carry no date: the orders that bought them do (`date`, in seconds). An order often holds a pack's
+        // id instead of the game's, so the title is tried too, without the store it was claimed on ("… - Amazon Luna").
+        // Best effort, like the reviews. ponytail: a bundle's games are left undated, its order names only the bundle.
+        try {
+            let key = function(title) { return String(title || '').toLowerCase().replace(/( -)? amazon (prime|luna).*/, '').replace(/[^a-z0-9]+/g, ''); };
+            let bought = {}, page = 1, totalPages = 1;
+            do {
+                let r = await fetch('https://www.gog.com/account/settings/orders/data?canceled=0&completed=1&in_progress=1'
+                    + '&not_redeemed=1&pending=1&redeemed=1&page=' + page, { credentials: 'include' });
+                let j = await r.json();
+                totalPages = j.totalPages || 1;
+                (j.orders || []).forEach(function(order) {
+                    let date = __glDate(order.date);
+                    (order.products || []).forEach(function(p) {
+                        [String(p.id), key(p.title)].forEach(function(k) {
+                            if (k && date && (!bought[k] || date < bought[k])) bought[k] = date;
+                        });
+                    });
+                });
+            } while (++page <= totalPages);
+            out.forEach(function(ref) { ref.addedDate = bought[ref.uid] || bought[key(ref.name)]; });
+        } catch (e) {
+            console.log('[GL] gog orders failed: ' + e);
+        }
                 """.trimIndent(),
             )
         )

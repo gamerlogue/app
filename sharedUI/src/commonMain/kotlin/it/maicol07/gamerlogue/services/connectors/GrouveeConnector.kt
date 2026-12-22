@@ -246,6 +246,9 @@ class GrouveeConnector : ServiceConnector(ExternalService.GROUVEE, host = "www.g
                     let rv = ssg.review || {};
                     if (rv.rating >= 1 && rv.rating <= 5) ref.rating = rv.rating * 20;
                     if (rv.text && rv.text.trim()) ref.review = rv.text.replace(/\r\n/g, '\n').trim();
+                    // `date_added` is when it went on this shelf: its latest status change.
+                    ref.addedDate = __glDate((ssg.metadata || {}).date_added_to_collection);
+                    ref.updatedDate = __glDate(ssg.date_added);
                     __gvPlaythroughs(ref, ssg);
                     out.push(ref);
                 });

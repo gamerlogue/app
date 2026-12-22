@@ -227,7 +227,7 @@ class BackloggdConnector : ServiceConnector(ExternalService.BACKLOGGD, host = "b
     // page throws, so the read reports an error instead of a partial library.
     // A script body, for SyncScripts.wrap.
     private fun shelfScrape(shelves: List<String>, withStatus: Boolean) = """
-        $API_JS
+        $API_JS $DATES_JS
         let user = await __blUser();
         out = [];
         let on = function(el, attr) { return !!(el && el.getAttribute(attr)); };
@@ -277,6 +277,7 @@ class BackloggdConnector : ServiceConnector(ExternalService.BACKLOGGD, host = "b
                         ref.status = st;
                         let stars = Number(log.getAttribute('data-rating'));
                         if (stars > 0 && stars <= 10) ref.rating = stars * 10;
+                        __blDates(ref, log);
                     }
                     out.push(ref);
                 });
@@ -288,6 +289,17 @@ class BackloggdConnector : ServiceConnector(ExternalService.BACKLOGGD, host = "b
 
     private companion object {
         const val HOME = "https://backloggd.com/"
+
+        // When the game went on each shelf (see shelfScrape): the first is when it was added, the last its latest change.
+        val DATES_JS = """
+            function __blDates(ref, log) {
+                let dates = ['data-is-playing', 'data-is-play', 'data-is-backlog']
+                    .map(function(attr) { return __glDate(log.getAttribute(attr)); }).filter(Boolean).sort();
+                if (!dates.length) return;
+                ref.addedDate = dates[0];
+                ref.updatedDate = dates[dates.length - 1];
+            }
+        """.trimIndent() + "\n"
 
         // Each logged game's log, `GET /log/edit/{id}` (the JSON the site's log editor loads; one request per game, so
         // backlog games, which have none, are skipped): its playthroughs' platform (an IGDB id), time played, start

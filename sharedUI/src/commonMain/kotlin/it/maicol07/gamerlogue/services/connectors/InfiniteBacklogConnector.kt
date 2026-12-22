@@ -104,6 +104,9 @@ class InfiniteBacklogConnector :
             // The site stores IGDB platform ids outright.
             if (Number(it.platform_id) > 0) ref.platformIds = [Number(it.platform_id)];
             if (/^\d{4}-\d{2}-\d{2}/.test(it.completion_date || '')) ref.endDate = String(it.completion_date).slice(0, 10);
+            // The day the user says they bought it, else when the entry was created.
+            ref.addedDate = __glDate(it.purchase_date) || __glDate(it.created_at);
+            ref.updatedDate = __glDate(it.updated_at);
             // The user's rating, 1–10 (half stars), embedded in the entry as the site's `ratings` record (`score`)
             // or as the bare value.
             let score = Number(it.rating && typeof it.rating === 'object' ? it.rating.score : it.rating);

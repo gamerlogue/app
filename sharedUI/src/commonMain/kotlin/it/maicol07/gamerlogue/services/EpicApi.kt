@@ -55,13 +55,18 @@ class EpicApi(private val http: HttpClient) {
     /** The user's owned games: list the library (cursor-paginated), then resolve titles via the catalog. */
     suspend fun ownedGames(token: String): List<ExternalGameRef> {
         val records = libraryRecords(token)
-        return records.groupBy({ it.first }, { it.second })
+        val acquired = records.associate { it.catalogItemId to it.acquisitionDate }
+        return records.groupBy({ it.namespace }, { it.catalogItemId })
             .flatMap { (namespace, ids) -> catalogGames(token, namespace, ids.distinct()) }
+            .map { it.copy(addedDate = acquired[it.uid]) }
     }
 
-    /** Library records as (namespace, catalogItemId), cursor-paginated. Skips Unreal Engine assets. */
-    private suspend fun libraryRecords(token: String): List<Pair<String, String>> {
-        val records = mutableListOf<Pair<String, String>>()
+    /** A library item; [acquisitionDate] (an ISO-8601 instant) is when it entered the account. */
+    private data class LibraryRecord(val namespace: String, val catalogItemId: String, val acquisitionDate: String?)
+
+    /** The library records, cursor-paginated. Skips Unreal Engine assets. */
+    private suspend fun libraryRecords(token: String): List<LibraryRecord> {
+        val records = mutableListOf<LibraryRecord>()
         var cursor: String? = null
         var page = 0
         while (page < MAX_PAGES) {
@@ -75,7 +80,9 @@ class EpicApi(private val http: HttpClient) {
                 val o = entry.jsonObject
                 val ns = o.string("namespace")
                 val id = o.string("catalogItemId")
-                if (ns != null && ns != "ue" && id != null) records.add(ns to id)
+                if (ns != null && ns != "ue" && id != null) {
+                    records.add(LibraryRecord(ns, id, o.string("acquisitionDate")))
+                }
             }
             cursor = obj["responseMetadata"]?.jsonObject?.string("nextCursor")
             if (cursor.isNullOrBlank()) break

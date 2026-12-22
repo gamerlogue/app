@@ -52,9 +52,9 @@ class UbisoftApi(private val http: HttpClient) {
         // Connect client itself makes on an appId switch) makes the rest of this deterministic instead of
         // depending on the page's own in-flight renewal having finished by the time we read localStorage.
         val renewed = renewSession(session) ?: session
-        val spaceIds = ownedSpaceIds(renewed)
-        if (spaceIds.isEmpty()) return emptyList()
-        return spaceIds.chunked(SPACE_ID_BATCH_SIZE).flatMap { batch -> gameDetails(renewed, batch) }
+        val granted = ownedSpaces(renewed)
+        return granted.keys.chunked(SPACE_ID_BATCH_SIZE).flatMap { batch -> gameDetails(renewed, batch) }
+            .map { it.copy(addedDate = granted[it.uid]) }
     }
 
     /** Exchange [session]'s ticket for one freshly minted under [AppId], or null if the renewal fails. */
@@ -80,8 +80,8 @@ class UbisoftApi(private val http: HttpClient) {
         return Session(ticket, sessionId)
     }
 
-    /** Distinct space ids of owned, non-expired game entitlements. */
-    private suspend fun ownedSpaceIds(session: Session): List<String> {
+    /** The space ids of owned, non-expired game entitlements, each with when it was first granted (an ISO instant). */
+    private suspend fun ownedSpaces(session: Session): Map<String, String?> {
         val resp = http.get(ENTITLEMENTS) {
             header(HttpHeaders.Authorization, "Ubi_v1 t=${session.ticket}")
             header("Ubi-AppId", AppId)
@@ -96,8 +96,9 @@ class UbisoftApi(private val http: HttpClient) {
                     entitlement.string("type").equalsIgnoreCase("game") &&
                     !entitlement.string("availability").equalsIgnoreCase("expired")
             }
-            .mapNotNull { it.string("spaceId")?.takeIf(String::isNotBlank) }
-            .distinct()
+            .mapNotNull { game -> game.string("spaceId")?.takeIf(String::isNotBlank)?.let { it to game.string("grantedAt") } }
+            .groupBy({ it.first }, { it.second })
+            .mapValues { (_, dates) -> dates.filterNotNull().minOrNull() }
     }
 
     /** Name + PC-platform check for one batch of [spaceIds] via the (still-open) scoped GraphQL query. */
