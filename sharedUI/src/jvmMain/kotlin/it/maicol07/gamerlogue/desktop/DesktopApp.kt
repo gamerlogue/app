@@ -25,6 +25,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.rememberWindowState
@@ -192,7 +195,12 @@ private fun NucleusApplicationScope.DesktopAppShell(args: Array<String>, icon: P
                         }
                     }
 
-                    Box(Modifier.weight(1f)) {
+                    val density = LocalDensity.current
+                    Box(
+                        Modifier.weight(1f).onGloballyPositioned {
+                            titleBarState.contentTop = with(density) { it.positionInWindow().y.toDp() }
+                        },
+                    ) {
                         AppUi(
                             navigationState = navigationState,
                             onboardingPage = { onboardingPage },

@@ -66,6 +66,9 @@ internal class WindowSearchHandler(
 @Stable
 class WindowTitleBarState {
     val textFieldState = TextFieldState()
+
+    /** Distance from the top of the window to the app content, for window-wide layers that must stay below the bar. */
+    var contentTop by mutableStateOf(0.dp)
     var placeholder by mutableStateOf<String?>(null)
     var trailingActions by mutableStateOf<(@Composable RowScope.() -> Unit)?>(null)
     internal var activeHandler by mutableStateOf<WindowSearchHandler?>(null)

@@ -76,13 +76,14 @@ private fun ModalSideSheet(
         if (visible.isIdle && !visible.currentState && !visible.targetState) currentOnDismiss()
     }
     val dismiss = { visible.targetState = false }
+    val top = LocalWindowTitleBar.current?.contentTop ?: 0.dp
     // The platform dialog draws the scrim; the transparent box behind the sheet takes the taps outside it.
     Dialog(onDismissRequest = dismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null, onClick = dismiss))
             AnimatedVisibility(
                 visibleState = visible,
-                modifier = Modifier.align(Alignment.CenterEnd),
+                modifier = Modifier.align(Alignment.CenterEnd).padding(top = top),
                 enter = slideInHorizontally { it },
                 exit = slideOutHorizontally { it },
             ) {
