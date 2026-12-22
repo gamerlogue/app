@@ -40,6 +40,9 @@
 # Play review-ktx references a play-services-basement annotation that is not on the classpath.
 -dontwarn com.google.android.gms.common.annotation.NoNullnessRewrite
 
+# kotlinx-datetime 0.9.0 calls it only in TimeZone.toString(); the Android SDK does not expose it. Use TimeZone.id.
+-dontwarn java.time.zone.ZoneRulesProvider
+
 -keep class kotlin.jvm.internal.StringCompanionObject {
     public static ** INSTANCE;
 }
