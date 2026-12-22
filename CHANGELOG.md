@@ -1,5 +1,83 @@
 # Changelog
 
+<a name="0.13.0"></a>
+## [0.13.0](https://github.com/gamerlogue/app/compare/0.12.0...0.13.0)
+
+> Released on December 22, 2026
+
+### ✨ Features
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/45cb9784ca92877e65e993f7542b33950422e3d5"><code>45cb978</code></a> <b>errors:</b> ✨ show technical details in release builds</summary>
+
+  > The error sheet hid the exception and its stack trace outside LOCAL, leaving nothing to report. The details stay collapsed by default.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/298f4c0509ca9cfd35f9f6ca5d3beef94bfdfc58"><code>298f4c0</code></a> <b>desktop:</b> ✨ keep warnings and errors in a log file</summary>
+
+  > The installed app has no console, so its log was lost. Two rotating 1 MB files in the data directory's logs folder, without URL parameters and quoted JSON payloads.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/b9351d6a20fcb9b1f3733828b90b0c414a0da179"><code>b9351d6</code></a> <b>sync:</b> ✨ keep the added and updated dates of linked services</summary>
+
+  > Imported entries only had the date they were created here. The sync now fills added_at (the earliest across services) and service_updated_at (the latest), also on entries already in the library.
+  >
+  > Needs the backend to accept both attributes.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/4e814b0ac689cd249ac4449d077ec9b1e99ba238"><code>4e814b0</code></a> <b>services:</b> ✨ read added and updated dates from linked services</summary>
+
+  > Added date: Epic, Ubisoft, GOG, Backloggd, Grouvee, HowLongToBeat and Infinite Backlog. Updated date: the last four and Backloggery. GOG takes it from the order history, matched by product id or title, so games bought in a bundle may stay undated.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/9ea57a5f912362e40ab443fcce42ad2ea9b7a8e4"><code>9ea57a5</code></a> <b>library:</b> ✨ filter and sort by the services&#x27; dates</summary>
+
+  > The added date sort and filter now use added_at, which falls back to the creation date on the backend. The date changed on the service gets its own sort and filter.
+  >
+  > Needs the backend to support the new filters and sorts.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/9a067ee91165949c82a7e95cb673a2df740d9fc6"><code>9a067ee</code></a> <b>settings:</b> ✨ offer the device colors switch on the desktop</summary>
+
+  > The accent color already seeded the theme there, with no way to turn it off. The row now shows wherever the system gives a color.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/47d2755ada489dac0376fd88a82bbbafa657d1ed"><code>47d2755</code></a> <b>desktop:</b> ✨ choose the window&#x27;s system material</summary>
+
+  > Mica, Mica Alt or Acrylic on Windows and glass on macOS, behind the title bar and the navigation; a second setting extends it to the pages. Bars and headers that content scrolls under stay opaque.
+
+  </details>
+
+### 🐛 Bug Fixes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/ef20811c3833c235adde4533f328a7c8113cf34f"><code>ef20811</code></a> <b>settings:</b> 🐛 switch server when the old one does not answer</summary>
+
+  > A failed sign-out on the old instance aborted the save. It is now best effort with a 5 s limit, and the local session is always cleared before switching.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/c9280f260f8edb7b6c5bb54aa4d85e78efd45db0"><code>c9280f2</code></a> <b>desktop:</b> 🐛 use the Material text field in the title bar search</summary>
+
+  > Nucleus disables focus for the title bar content on Windows and Linux, so the field sits in its own focus group.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/6aff4fbe362368d6fb8e425636195587e47a7617"><code>6aff4fb</code></a> <b>desktop:</b> 🐛 keep side sheets below the title bar</summary>
+
+  > They covered the window buttons.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/cb7b480e55492776c00a922c99026ffddeba00c2"><code>cb7b480</code></a> <b>desktop:</b> 🐛 keep the window controls usable while a modal is open</summary>
+
+  > A dialog's layer takes every click of the window, title bar included. Each modal now reports itself, and the window draws its buttons and drag area above the scrim. Dialogs go through AppAlertDialog for that.
+
+  </details>
+
+### ♻️ Code Refactoring
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/2dca456db53a336527e2a4a8078ce7005ba38510"><code>2dca456</code></a> <b>game:</b> ♻️ fade the banner out instead of into the background color</summary>
+
+  > The fade then works over a page with no background of its own.
+
+  </details>
+
 <a name="0.12.0"></a>
 ## [0.12.0](https://github.com/gamerlogue/app/compare/0.11.0...0.12.0)
 
@@ -260,6 +338,12 @@
 
   </details>
 - [`fd45b03`](https://github.com/gamerlogue/app/commit/fd45b0351556af14c4d7758a20198d3fe68fa8a3) 🐛 return early in rememberPlatforms when ids is empty
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/e4654de331bf56dde3d90595dbb17cb3f4358878"><code>e4654de</code></a> <b>android:</b> 🐛 ignore ZoneRulesProvider missing from the Android SDK</summary>
+
+  > kotlinx-datetime 0.9.0 references it in TimeZone.toString(), which made R8
+  > fail on the release builds.
+
+  </details>
 
 ### ⚡ Performance Improvements
 
@@ -359,6 +443,7 @@
 
 - [`498cf3b`](https://github.com/gamerlogue/app/commit/498cf3b46d18fd44819c7fc2ffaa1551da9d3487) Merge pull request #40 from gamerlogue/release/next
 - [`e148307`](https://github.com/gamerlogue/app/commit/e148307b66453e72e9a986c3bc01c40e45da873e) Merge pull request #42 from gamerlogue/dependabot/gradle/gradle-53e625b5e3
+- [`5550f06`](https://github.com/gamerlogue/app/commit/5550f069657c8bd4d77180766701ab69008fe06a) Merge pull request #43 from gamerlogue/release/next
 
 <a name="0.11.0"></a>
 ## [0.11.0](https://github.com/gamerlogue/app/compare/0.10.0...0.11.0)
