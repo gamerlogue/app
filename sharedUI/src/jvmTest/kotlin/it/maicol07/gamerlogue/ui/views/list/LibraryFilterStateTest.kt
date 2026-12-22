@@ -31,6 +31,8 @@ class LibraryFilterStateTest : StringSpec({
             maxPlayedTime = 40,
             startDate = DateSpan(LocalDate(2025, 1, 1), LocalDate(2025, 12, 31)),
             endDate = DateSpan(null, LocalDate(2026, 1, 20)),
+            addedAt = DateSpan(LocalDate(2024, 1, 1), null),
+            serviceUpdatedAt = DateSpan(null, LocalDate(2024, 6, 1)),
         )
 
         val scope = LibraryEntry.currentUserEntries(GameLibraryStatus.COMPLETED).applyFilter(filter)
@@ -48,6 +50,8 @@ class LibraryFilterStateTest : StringSpec({
             "filter[start_date][gte]" to "2025-01-01",
             "filter[start_date][lte]" to "2025-12-31",
             "filter[end_date][lte]" to "2026-01-20",
+            "filter[added_at][gte]" to "2024-01-01",
+            "filter[service_updated_at][lte]" to "2024-06-01",
         )
         // A rating bound left at the end of the slider is not sent: it would drop unrated entries.
         scope.params shouldNotContainKey "filter[rating][lte]"

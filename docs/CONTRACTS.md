@@ -164,7 +164,9 @@ otherwise mark the whole library as just updated.
 | `filter[has_review]` | `true` \| `false` | `true` = has a review: `review` non-empty, `rating_details` non-empty **or** `rating` set; `false` = all three empty. Other values: `422` |
 | `filter[owned_on]` | service name | Entries whose `owned_on` contains it |
 | `filter[game_id]` | int, or int[] (`filter[game_id][0]=1&filter[game_id][1]=2`) | Entries of that game, or of any of those games. Together with `filter[has_review]=true` and without `filter[user]` / `current_user=true`: **the reviews of that game by every user**, see below. Otherwise within the one library being read (unchanged) |
-| `sort` | adds `review_updated_at`, `likes_count` | e.g. `sort=-likes_count,-review_updated_at` |
+| `filter[added_at][gte\|lte]` | `YYYY-MM-DD` | Compares the day of `COALESCE(added_at, created_at)`, so an entry with no imported date is filtered by when it was created here |
+| `filter[service_updated_at][gte\|lte]` | `YYYY-MM-DD` | Compares the day of `service_updated_at` itself: an entry with none is left out of a bounded span |
+| `sort` | adds `review_updated_at`, `likes_count`, `added_at`, `service_updated_at` | e.g. `sort=-likes_count,-review_updated_at`. `sort=added_at` orders by `COALESCE(added_at, created_at)` (as its filter does); `sort=service_updated_at` puts entries with no date last, whichever direction |
 
 Another user's entries are read-only: PATCH/DELETE stay `404`. `GET /library_entries/{id}` stays
 limited to your own entries.

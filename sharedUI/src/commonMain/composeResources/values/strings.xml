@@ -766,6 +766,7 @@
     <string name="gamelist__remove_filter">Remove %1$s</string>
     <string name="gamelist__library_sort_updated">Last updated</string>
     <string name="gamelist__library_sort_created">Date added</string>
+    <string name="gamelist__library_sort_service_updated">Changed on service</string>
     <string name="gamelist__my_rating">My rating</string>
     <string name="gamelist__not_owned">Not owned</string>
     <string name="gamelist__min_hours">Min hours</string>

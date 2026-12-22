@@ -37,6 +37,7 @@ import gamerlogue.sharedui.generated.resources.gamelist__hours_range
 import gamerlogue.sharedui.generated.resources.gamelist__hours_range_open
 import gamerlogue.sharedui.generated.resources.gamelist__hours_range_up_to
 import gamerlogue.sharedui.generated.resources.gamelist__library_sort_created
+import gamerlogue.sharedui.generated.resources.gamelist__library_sort_service_updated
 import gamerlogue.sharedui.generated.resources.gamelist__library_sort_updated
 import gamerlogue.sharedui.generated.resources.gamelist__max_hours
 import gamerlogue.sharedui.generated.resources.gamelist__min_hours
@@ -84,7 +85,8 @@ private val FieldGap = 12.dp
 internal val LibrarySortField.label: StringResource
     get() = when (this) {
         LibrarySortField.UPDATED_AT -> Res.string.gamelist__library_sort_updated
-        LibrarySortField.CREATED_AT -> Res.string.gamelist__library_sort_created
+        LibrarySortField.ADDED_AT -> Res.string.gamelist__library_sort_created
+        LibrarySortField.SERVICE_UPDATED_AT -> Res.string.gamelist__library_sort_service_updated
         LibrarySortField.RATING -> Res.string.gamelist__my_rating
         LibrarySortField.PLAYED_TIME -> Res.string.library__played_time
         LibrarySortField.START_DATE -> Res.string.library__start_date
@@ -177,6 +179,18 @@ internal fun LibraryFilterSections(filter: LibraryFilterState, onFilterChange: (
         title = Res.string.library__end_date,
         span = filter.endDate,
         onSpanChange = { onFilterChange(filter.copy(endDate = it)) }
+    )
+    DateSpanSection(
+        icon = Icons.CalendarMonthW500Rounded,
+        title = Res.string.gamelist__library_sort_created,
+        span = filter.addedAt,
+        onSpanChange = { onFilterChange(filter.copy(addedAt = it)) }
+    )
+    DateSpanSection(
+        icon = Icons.DateRangeW500Rounded,
+        title = Res.string.gamelist__library_sort_service_updated,
+        span = filter.serviceUpdatedAt,
+        onSpanChange = { onFilterChange(filter.copy(serviceUpdatedAt = it)) }
     )
 }
 

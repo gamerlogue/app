@@ -15,7 +15,12 @@ const val MaxEntryRating = MAX_RATING.toFloat()
 /** A library entry attribute the backend sorts by, under its snake_case [attribute] name. */
 enum class LibrarySortField(val attribute: String) {
     UPDATED_AT("updated_at"),
-    CREATED_AT("created_at"),
+
+    /** The imported collection date, falling back to `created_at` where no service reported one (see CONTRACTS.md). */
+    ADDED_AT("added_at"),
+
+    /** The last change on the external service; entries with none come last, whichever direction. */
+    SERVICE_UPDATED_AT("service_updated_at"),
     RATING("rating"),
     PLAYED_TIME("played_time"),
     START_DATE("start_date"),
@@ -41,6 +46,8 @@ data class LibraryFilterState(
     val maxPlayedTime: Int? = null,
     val startDate: DateSpan? = null,
     val endDate: DateSpan? = null,
+    val addedAt: DateSpan? = null,
+    val serviceUpdatedAt: DateSpan? = null,
 )
 
 /** True when the rating span is narrower than the full 0..[MaxEntryRating] slider. */
@@ -63,6 +70,8 @@ fun Scope<LibraryEntry>.applyFilter(filter: LibraryFilterState): Scope<LibraryEn
     filter.maxPlayedTime?.let { range("played_time", "lte", it * MINUTES_PER_HOUR) }
     filter.startDate?.let { dateSpan("start_date", it) }
     filter.endDate?.let { dateSpan("end_date", it) }
+    filter.addedAt?.let { dateSpan("added_at", it) }
+    filter.serviceUpdatedAt?.let { dateSpan("service_updated_at", it) }
 }
 
 /** `filter[attribute][operator]`: spraypaintkt's `where` only builds the operator-less form. */

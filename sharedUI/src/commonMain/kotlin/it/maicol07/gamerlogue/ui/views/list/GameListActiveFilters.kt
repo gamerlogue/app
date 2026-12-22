@@ -26,6 +26,8 @@ import gamerlogue.sharedui.generated.resources.gamelist__critics_rating
 import gamerlogue.sharedui.generated.resources.gamelist__filter_time_to_beat
 import gamerlogue.sharedui.generated.resources.gamelist__hours_range
 import gamerlogue.sharedui.generated.resources.gamelist__hours_range_open
+import gamerlogue.sharedui.generated.resources.gamelist__library_sort_created
+import gamerlogue.sharedui.generated.resources.gamelist__library_sort_service_updated
 import gamerlogue.sharedui.generated.resources.gamelist__my_rating
 import gamerlogue.sharedui.generated.resources.gamelist__release_year
 import gamerlogue.sharedui.generated.resources.gamelist__remove_filter
@@ -157,6 +159,16 @@ private fun libraryChips(filter: GameListFilterState): List<ActiveFilterChip> = 
         },
         endDate?.let { span ->
             chip("endDate", "${stringResource(Res.string.library__end_date)} ${span.label()}") { copy(endDate = null) }
+        },
+        addedAt?.let { span ->
+            chip("addedAt", "${stringResource(Res.string.gamelist__library_sort_created)} ${span.label()}") {
+                copy(addedAt = null)
+            }
+        },
+        serviceUpdatedAt?.let { span ->
+            chip("serviceUpdatedAt", "${stringResource(Res.string.gamelist__library_sort_service_updated)} ${span.label()}") {
+                copy(serviceUpdatedAt = null)
+            }
         },
     )
 }
