@@ -41,6 +41,8 @@ import dev.nucleusframework.widget.isWidgetHostOnly
 import dev.nucleusframework.window.material.MaterialDecoratedWindow
 import dev.nucleusframework.window.material.MaterialTitleBar
 import dev.nucleusframework.window.noWindowDrag
+import dev.nucleusframework.window.styling.LocalTitleBarStyle
+import dev.nucleusframework.window.styling.TitleBarStyle
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.common__back
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
@@ -67,6 +69,10 @@ import org.koin.compose.koinInject
 private val WINDOW_MIN_SIZE = DpSize(350.dp, 200.dp)
 private val WINDOW_DEFAULT_WIDTH = 1000.dp
 private val WINDOW_DEFAULT_HEIGHT = 860.dp
+private val TITLE_BAR_HEIGHT = 48.dp
+
+/** Leaves a margin around the search field and the icon buttons. */
+private fun TitleBarStyle.tall() = copy(metrics = metrics.copy(height = TITLE_BAR_HEIGHT))
 
 /** Must run before `nucleusApplication`: opens the log file, applies Linux HiDPI scaling and the AUMID for Jump Lists. */
 fun initDesktopProcess() {
@@ -138,7 +144,7 @@ private fun NucleusApplicationScope.DesktopAppShell(args: Array<String>, icon: P
             ) {
                 DesktopTaskbarProgressEffect(nucleusWindow)
                 Column(Modifier.fillMaxSize()) {
-                    MaterialTitleBar {
+                    MaterialTitleBar(style = LocalTitleBarStyle.current.tall()) {
                         Row(
                             modifier = Modifier.align(Alignment.Start).padding(start = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
