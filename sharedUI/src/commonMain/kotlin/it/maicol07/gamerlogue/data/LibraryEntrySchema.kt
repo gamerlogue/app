@@ -63,6 +63,12 @@ interface LibraryEntrySchema {
         get() = false
     @Attr val createdAt: String?
     @Attr val updatedAt: String?
+
+    /** When the game entered the collection on the service that imported it; null = never imported, use [createdAt]. */
+    @Attr val addedAt: String?
+
+    /** The entry's last change on the external service, as it reports it; writes made here don't touch it. */
+    @Attr val serviceUpdatedAt: String?
     @Relation val user: UserSchema?
 
     /** A text, sections or just a rating, as the server's `filter[has_review]` and `review_required` count it. */

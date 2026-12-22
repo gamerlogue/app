@@ -25,10 +25,14 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.SetSerializer
 import kotlinx.serialization.builtins.serializer
 import org.koin.core.annotation.Single
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /** Called after each save of a batch with how many are done of the batch's total (failed saves count as done). */
@@ -75,13 +79,36 @@ data class EntryMetadata(
     val startDate: String? = null,
     val endDate: String? = null,
     val platformIds: List<Int> = emptyList(),
+    val addedAt: String? = null,
+    val serviceUpdatedAt: String? = null,
 )
+
+/** A service date — a plain `yyyy-MM-dd` day (midnight UTC) or an ISO-8601 instant — as an instant, null if neither. */
+internal fun serviceInstant(value: String): Instant? = runCatching { Instant.parse(value) }
+    .recoverCatching { LocalDate.parse(value).atStartOfDayIn(TimeZone.UTC) }.getOrNull()
+
+/** [candidate] when the entry should take it over its [current] value, by [wins]; null when it shouldn't. */
+private inline fun pickDate(candidate: String?, current: String?, wins: (Instant, Instant) -> Boolean): String? {
+    val value = candidate?.let(::serviceInstant) ?: return null
+    val stored = current?.let(::serviceInstant) ?: return candidate
+    return candidate.takeIf { wins(value, stored) }
+}
+
+/** The earliest of the two: several services may hold the same game, and the first sighting is when it was added. */
+internal fun earlierDate(candidate: String?, current: String?): String? =
+    pickDate(candidate, current) { value, stored -> value < stored }
+
+/** The latest of the two: a service change is news only when it comes after the one already recorded. The server
+ *  keeps whole seconds, so comparing the milliseconds would send the same date again at every sync. */
+internal fun laterDate(candidate: String?, current: String?): String? =
+    pickDate(candidate, current) { value, stored -> value.epochSeconds > stored.epochSeconds }
 
 /**
  * What each of the [entries] would gain from its game's [refs] entry (by IGDB id): a play time higher than its own
  * (a service's play time only grows, so the higher one wins whatever the status), its [completions] entry, and the
  * dates and platforms ([resolvePlatformIds] against the game in [games]) it has none of — a value set in Gamerlogue
- * is never replaced. Entries that would gain nothing are left out.
+ * is never replaced. The collection dates are merged across services instead: the earliest `added_at`
+ * ([earlierDate]) and the latest `service_updated_at` ([laterDate]) win. Entries that would gain nothing are left out.
  */
 internal fun metadataImports(
     entries: List<LibraryEntry>,
@@ -98,6 +125,8 @@ internal fun metadataImports(
         startDate = ref.startDate?.takeIf { entry.startDate == null },
         endDate = ref.endDate?.takeIf { entry.endDate == null },
         platformIds = games[entry.gameId]?.takeIf { platforms.isEmpty() }?.let { resolvePlatformIds(ref, it) }.orEmpty(),
+        addedAt = earlierDate(ref.addedDate, entry.addedAt),
+        serviceUpdatedAt = laterDate(ref.updatedDate, entry.serviceUpdatedAt),
     )
     (entry.gameId to metadata).takeUnless { metadata == EntryMetadata() }
 }.toMap()
@@ -321,6 +350,8 @@ class LibrarySync(
         metadata.startDate?.let { startDate = it }
         metadata.endDate?.let { endDate = it }
         metadata.platformIds.takeIf { it.isNotEmpty() }?.let { platformsIds = it }
+        metadata.addedAt?.let { addedAt = it }
+        metadata.serviceUpdatedAt?.let { serviceUpdatedAt = it }
     }.size
 
     /** Set the completion of the [entries] named in [completions] (by IGDB id). Returns the ids saved. */

@@ -45,4 +45,29 @@ class MetadataImportsTest : StringSpec({
 
         metadataImports(listOf(entry), refs, emptyMap(), emptyMap()) shouldBe mapOf(1 to EntryMetadata(endDate = "2026-03-04"))
     }
+
+    "the earliest added date and the latest service change win, compared as instants" {
+        earlierDate("2024-05-01", null) shouldBe "2024-05-01"
+        earlierDate("2024-05-01", "2025-01-01T00:00:00+00:00") shouldBe "2024-05-01"
+        earlierDate("2025-02-01", "2025-01-01T00:00:00+00:00") shouldBe null
+        // The same instant in two notations is no change: it would be saved again at every sync.
+        earlierDate("2024-05-01", "2024-05-01T02:00:00+02:00") shouldBe null
+        laterDate("2024-05-01T10:00:00.000Z", "2024-05-01T11:00:00+02:00") shouldBe "2024-05-01T10:00:00.000Z"
+        // Nor are the milliseconds the server doesn't keep.
+        laterDate("2024-05-01T10:00:00.500Z", "2024-05-01T12:00:00+02:00") shouldBe null
+        laterDate("not a date", null) shouldBe null
+    }
+
+    "the dates of an already imported entry are filled at the next sync" {
+        val entry = LibraryEntry().apply {
+            gameId = 1
+            status = GameLibraryStatus.BACKLOG
+            addedAt = null
+            serviceUpdatedAt = null
+        }
+        val refs = mapOf(1 to ExternalGameRef("a", addedDate = "2020-01-01", updatedDate = "2021-01-01"))
+
+        metadataImports(listOf(entry), refs, emptyMap(), emptyMap()) shouldBe
+            mapOf(1 to EntryMetadata(addedAt = "2020-01-01", serviceUpdatedAt = "2021-01-01"))
+    }
 })

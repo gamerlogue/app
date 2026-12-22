@@ -147,6 +147,13 @@ Existing endpoints, attributes, filters and sorts are unchanged. Additions:
 | `status` | adds `OWNED` | yes | owned with no intent to play it yet: outside the backlog. `status_counts` gains the key |
 | `owned_on` | string[] | yes | connected services (client names, e.g. `STEAM`) whose import found the game owned; default `[]`; items ≤ 32 chars, distinct; `null` is `422` |
 | `owned_platforms_ids` | int[] | yes | IGDB platforms the user owns the game on; default `[]`; positive, distinct; `null` is `422`. Unlike `platforms_ids` (the platforms of the entry) it says where the game is owned |
+| `added_at` | datetime? | yes | When the game entered the collection, as the external service that imported it reports it — not when the entry was created here (`created_at`). Default `null`; a plain `YYYY-MM-DD` is accepted and stored as that day at `00:00:00+00:00` |
+| `service_updated_at` | datetime? | yes | The entry's last change *on the external service* (its own "updated" date, not when the game was last played), untouched by writes made here. Same format and validation as `added_at` |
+
+Both dates are imported by the linked-services sync, which merges them across services: a client sends `added_at` only when it is **earlier** than the stored one (the earliest sighting wins, since
+several services may hold the same game) and `service_updated_at` only when it is **later**. A write that
+changes nothing but these two leaves `updated_at` as it is and records no activity: a first import would
+otherwise mark the whole library as just updated.
 
 ### Filters and sort
 

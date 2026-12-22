@@ -44,6 +44,11 @@ data class ExternalGameRef(
     /** When the user started and finished the game on the service, as a plain `yyyy-MM-dd` day. */
     val startDate: String? = null,
     val endDate: String? = null,
+    /** When the game was added to the user's collection on the service: a plain `yyyy-MM-dd` day or an
+     *  ISO-8601 instant, as the service reports it (see `added_at` in `docs/CONTRACTS.md`). */
+    val addedDate: String? = null,
+    /** When the user last changed the game on the service, in the same two shapes as [addedDate]. */
+    val updatedDate: String? = null,
 )
 
 /**
@@ -559,6 +564,8 @@ object SyncScripts {
      *   a service's review title, else no title.
      * - `__glPlainText(md)` — a Markdown review as trimmed plain text for a service with no markup: bold and italics
      *   markers dropped.
+     * - `__glDate(value)` — a service's date (plain day, date-time text, epoch seconds or milliseconds) in the shapes of
+     *   [ExternalGameRef.addedDate]; null when unset, zeroed or unreadable.
      */
     val HELPERS = """
         function __glSleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
@@ -601,6 +608,15 @@ object SyncScripts {
         }
         function __glPlainText(md) {
             return String(md || '').replace(/\*\*([^*]+)\*\*/g, '${'$'}1').replace(/\*([^*]+)\*/g, '${'$'}1').trim();
+        }
+        function __glDate(value) {
+            let text = String(value || '').trim(), n = Number(text);
+            // `yyyy-MM-dd HH:mm:ss[ UTC]`: only its ISO form parses in every engine.
+            let iso = /^\d{4}-\d{2}-\d{2} \d/.test(text) ? text.replace(' UTC', 'Z').replace(' ', 'T') : text;
+            let ms = n ? (n > 1e11 ? n : n * 1000) : Date.parse(iso);
+            // Before 1980 it's a flag or a zeroed date, not a day anyone added a game.
+            if (!(ms > 315532800000 && ms < 8.64e15)) return null;
+            return /^\d{4}-\d{2}-\d{2}${'$'}/.test(text) ? text : new Date(ms).toISOString();
         }
         async function __glPool(items, size, task) {
             let queue = items.slice();
