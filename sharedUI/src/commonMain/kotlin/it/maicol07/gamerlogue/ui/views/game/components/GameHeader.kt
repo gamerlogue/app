@@ -32,8 +32,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
@@ -194,11 +197,12 @@ private fun Modifier.detailCover() = offset(y = CoverOverlap)
 @Composable
 private fun GameBanner(game: Game, onClick: () -> Unit) {
     val banner = game.mediaArtworks.firstOrNull() ?: game.screenshots.firstOrNull()
-    val backgroundColor = MaterialTheme.colorScheme.background
     val bannerModifier = Modifier
         .fillMaxWidth()
         .height(BannerHeight)
         .clickable(onClick = onClick)
+        // A layer of its own, for the bottom fade to erase the artwork alone.
+        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
         .drawWithContent {
             drawContent()
             // Top scrim for readability of the top bar and icons
@@ -209,13 +213,14 @@ private fun GameBanner(game: Game, onClick: () -> Unit) {
                     endY = size.height * 0.25f
                 )
             )
-            // Bottom scrim for title readability on banner
+            // Fades into whatever is behind the page, which may be the window's material, for title readability
             drawRect(
                 brush = Brush.verticalGradient(
-                    listOf(Color.Transparent, backgroundColor),
+                    listOf(Color.Black, Color.Transparent),
                     startY = size.height * 0.4f,
                     endY = size.height
-                )
+                ),
+                blendMode = BlendMode.DstIn
             )
         }
     val bannerLoadingModifier = Modifier
