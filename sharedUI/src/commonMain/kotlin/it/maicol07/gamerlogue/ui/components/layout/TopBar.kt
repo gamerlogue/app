@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -83,6 +84,9 @@ fun AppTopBar(
         title = { title?.let { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
         subtitle = { subtitle?.let { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
         modifier = modifier,
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = pageContainerColor(MaterialTheme.colorScheme.surface)
+        ),
         navigationIcon = {
             if (navigationState.backStack.size > 1) {
                 IconButton(

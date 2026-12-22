@@ -492,6 +492,13 @@
     <string name="settings__content_width">Larghezza contenuto</string>
     <string name="settings__content_width_fixed">Fissa</string>
     <string name="settings__content_width_fluid">Fluida</string>
+    <string name="settings__window_backdrop">Materiale della finestra</string>
+    <string name="settings__window_backdrop_none">Nessuno</string>
+    <string name="settings__window_backdrop_mica">Mica</string>
+    <string name="settings__window_backdrop_mica_alt">Mica Alt</string>
+    <string name="settings__window_backdrop_acrylic">Acrilico</string>
+    <string name="settings__window_backdrop_glass">Vetro</string>
+    <string name="settings__window_backdrop_behind_pages">Estendi il materiale alle pagine</string>
     <string name="settings__language">Lingua</string>
     <string name="settings__dynamic_colors">Usa i colori del dispositivo</string>
     <string name="settings__theme_light">Chiaro</string>

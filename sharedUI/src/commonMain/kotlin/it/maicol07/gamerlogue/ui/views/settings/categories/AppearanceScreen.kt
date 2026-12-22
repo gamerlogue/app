@@ -33,12 +33,15 @@ import gamerlogue.sharedui.generated.resources.settings__content_width
 import gamerlogue.sharedui.generated.resources.settings__dynamic_colors
 import gamerlogue.sharedui.generated.resources.settings__language
 import gamerlogue.sharedui.generated.resources.settings__theme
+import gamerlogue.sharedui.generated.resources.settings__window_backdrop
+import gamerlogue.sharedui.generated.resources.settings__window_backdrop_behind_pages
 import io.github.fopwoc.nav3ksp.annotation.Branch
 import io.github.kdroidfilter.platformtools.getPlatform
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.ContrastW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.DevicesW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.LanguageW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.LayersW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.OpenInNewW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.WandStarsW500Rounded
 import it.maicol07.gamerlogue.BuildConfig
@@ -49,10 +52,12 @@ import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.getDisplayLanguage
 import it.maicol07.gamerlogue.extensions.getFlag
 import it.maicol07.gamerlogue.extensions.supportsSystemAppLanguage
+import it.maicol07.gamerlogue.supportedWindowBackdrops
 import it.maicol07.gamerlogue.ui.components.SectionIcon
 import it.maicol07.gamerlogue.ui.components.layout.ContentWidth
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
+import it.maicol07.gamerlogue.ui.components.layout.WindowBackdrop
 import it.maicol07.gamerlogue.ui.components.layout.readableWidth
 import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
 import it.maicol07.gamerlogue.ui.navigation.RootTree
@@ -62,8 +67,8 @@ import it.maicol07.gamerlogue.ui.views.settings.components.SingleChoiceAlertDial
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
-/** Theme, device colors, content width and language rows. */
-private const val SEGMENTS_WITH_DEVICE_COLORS = 4
+/** Theme, content width and language rows. */
+private const val COMMON_SEGMENTS = 3
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Branch(RootTree::class, metadata = DetailPaneMetadata::class)
@@ -92,9 +97,14 @@ internal fun AppearanceSettings() = SegmentedListLayout {
     val language by preferences.language.collectAsStateWithLifecycle()
     val contentWidth by preferences.contentWidth.collectAsStateWithLifecycle()
 
-    // The device colors row only exists on some platforms, so the segment count follows it.
+    val windowBackdrop by preferences.windowBackdrop.collectAsStateWithLifecycle()
+    val backdropBehindPages by preferences.windowBackdropBehindPages.collectAsStateWithLifecycle()
+
+    // These rows only exist on some platforms, so the segment count follows them.
     val showDynamicColors = deviceSeedColor() != null
-    val count = if (showDynamicColors) SEGMENTS_WITH_DEVICE_COLORS else SEGMENTS_WITH_DEVICE_COLORS - 1
+    val showWindowBackdrop = supportedWindowBackdrops.size > 1
+    val showBehindPages = windowBackdrop != WindowBackdrop.NONE
+    val count = COMMON_SEGMENTS + listOf(showDynamicColors, showWindowBackdrop, showBehindPages).count { it }
 
     ThemeSection(
         theme = theme,
@@ -110,6 +120,33 @@ internal fun AppearanceSettings() = SegmentedListLayout {
         )
     }
 
+    if (showWindowBackdrop) {
+        WindowBackdropSection(
+            backdrop = windowBackdrop,
+            onBackdropSelect = preferences::setWindowBackdrop,
+            shapes = ListItemDefaults.segmentedShapes(if (showDynamicColors) 2 else 1, count)
+        )
+    }
+
+    if (showBehindPages) {
+        SettingsSwitch(
+            backdropBehindPages,
+            title = { Text(stringResource(Res.string.settings__window_backdrop_behind_pages)) },
+            icon = {
+                SectionIcon(
+                    Icons.LayersW500Rounded,
+                    MaterialShapes.Sunny,
+                    MaterialTheme.colorScheme.secondaryContainer,
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                )
+            },
+            onCheckedChange = preferences::setWindowBackdropBehindPages,
+            colors = ListItemDefaults.expressiveSegmentedColors(),
+            // Right after the material's row.
+            shapes = ListItemDefaults.segmentedShapes(1 + if (showDynamicColors) 2 else 1, count)
+        )
+    }
+
     ContentWidthSection(
         contentWidth = contentWidth,
         onContentWidthSelect = preferences::setContentWidth,
@@ -117,6 +154,35 @@ internal fun AppearanceSettings() = SegmentedListLayout {
     )
 
     LanguageSection(language, preferences::setLanguage, ListItemDefaults.segmentedShapes(count - 1, count))
+}
+
+/** The system material of the desktop window, among [supportedWindowBackdrops]. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun WindowBackdropSection(
+    backdrop: WindowBackdrop,
+    onBackdropSelect: (WindowBackdrop) -> Unit,
+    shapes: ListItemShapes
+) {
+    val labels = supportedWindowBackdrops.associateWith { stringResource(it.label) }
+
+    SettingsButtonGroup(
+        title = { Text(stringResource(Res.string.settings__window_backdrop)) },
+        items = supportedWindowBackdrops,
+        selectedItem = backdrop,
+        onItemSelected = onBackdropSelect,
+        icon = {
+            SectionIcon(
+                Icons.LayersW500Rounded,
+                MaterialShapes.Cookie4Sided,
+                MaterialTheme.colorScheme.secondaryContainer,
+                MaterialTheme.colorScheme.onSecondaryContainer
+            )
+        },
+        itemTitleMap = { labels.getValue(it) },
+        colors = ListItemDefaults.expressiveSegmentedColors(),
+        shapes = shapes
+    )
 }
 
 /** Whether pages stay capped and centered on a wide window or fill it. */

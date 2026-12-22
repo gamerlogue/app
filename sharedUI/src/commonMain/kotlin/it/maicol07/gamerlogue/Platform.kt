@@ -3,6 +3,7 @@ package it.maicol07.gamerlogue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ClipEntry
+import it.maicol07.gamerlogue.ui.components.layout.WindowBackdrop
 
 @Composable
 expect fun SystemBarsVisible(visible: Boolean)
@@ -22,6 +23,9 @@ expect fun clipEntryFor(string: String): ClipEntry
  */
 @Composable
 expect fun deviceSeedColor(): Color?
+
+/** The materials the system can draw behind the app's window; only [WindowBackdrop.NONE] where it has none. */
+expect val supportedWindowBackdrops: List<WindowBackdrop>
 
 /**
  * Applies the in-app language override; null restores the language the system picked.

@@ -8,9 +8,11 @@ import com.russhwolf.settings.coroutines.getStringOrNullStateFlow
 import it.maicol07.gamerlogue.applyAppLanguage
 import it.maicol07.gamerlogue.data.ReviewAspect
 import it.maicol07.gamerlogue.isAndroidEmulator
+import it.maicol07.gamerlogue.supportedWindowBackdrops
 import it.maicol07.gamerlogue.ui.components.RatingScale
 import it.maicol07.gamerlogue.ui.components.ReviewMode
 import it.maicol07.gamerlogue.ui.components.layout.ContentWidth
+import it.maicol07.gamerlogue.ui.components.layout.WindowBackdrop
 import it.maicol07.gamerlogue.ui.theme.AppTheme
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import it.maicol07.gamerlogue.ui.views.settings.utils.SettingsKeys
@@ -68,6 +70,18 @@ class AppPreferences(private val settings: ObservableSettings) {
     val contentWidth: StateFlow<ContentWidth> =
         settings.getStringOrNullStateFlow(scope, SettingsKeys.CONTENT_WIDTH.name)
             .mapState { name -> ContentWidth.entries.find { it.name == name } ?: ContentWidth.FIXED }
+
+    /** The desktop window's material. A value from another system, restored by a backup, counts as none. */
+    val windowBackdrop: StateFlow<WindowBackdrop> =
+        settings.getStringOrNullStateFlow(scope, SettingsKeys.WINDOW_BACKDROP.name)
+            .mapState { name ->
+                supportedWindowBackdrops.find { it.name == name } ?: WindowBackdrop.NONE
+            }
+
+    /** Whether [windowBackdrop] shows behind the pages too, not only the title bar and the navigation. */
+    val windowBackdropBehindPages: StateFlow<Boolean> =
+        settings.getBooleanOrNullStateFlow(scope, SettingsKeys.WINDOW_BACKDROP_BEHIND_PAGES.name)
+            .mapState { it ?: false }
 
     val reviewMode: StateFlow<ReviewMode> =
         settings.getStringOrNullStateFlow(scope, SettingsKeys.REVIEW_MODE.name)
@@ -164,6 +178,12 @@ class AppPreferences(private val settings: ObservableSettings) {
     fun setEqualSectionWeights(equal: Boolean) = settings.putBoolean(SettingsKeys.EQUAL_SECTION_WEIGHTS.name, equal)
 
     fun setContentWidth(width: ContentWidth) = settings.putString(SettingsKeys.CONTENT_WIDTH.name, width.name)
+
+    fun setWindowBackdrop(backdrop: WindowBackdrop) =
+        settings.putString(SettingsKeys.WINDOW_BACKDROP.name, backdrop.name)
+
+    fun setWindowBackdropBehindPages(behindPages: Boolean) =
+        settings.putBoolean(SettingsKeys.WINDOW_BACKDROP_BEHIND_PAGES.name, behindPages)
 
     fun setOwnedImportStatus(status: GameLibraryStatus) = settings.putString(SettingsKeys.OWNED_IMPORT_STATUS.name, status.name)
 

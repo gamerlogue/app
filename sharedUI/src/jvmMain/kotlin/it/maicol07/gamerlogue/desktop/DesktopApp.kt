@@ -13,6 +13,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -44,7 +45,6 @@ import dev.nucleusframework.widget.isWidgetHostOnly
 import dev.nucleusframework.window.material.MaterialDecoratedWindow
 import dev.nucleusframework.window.material.MaterialTitleBar
 import dev.nucleusframework.window.noWindowDrag
-import dev.nucleusframework.window.styling.LocalTitleBarStyle
 import dev.nucleusframework.window.styling.TitleBarStyle
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.common__back
@@ -53,13 +53,17 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Arr
 import it.maicol07.gamerlogue.AppRoot
 import it.maicol07.gamerlogue.AppUi
 import it.maicol07.gamerlogue.auth.AuthTokenProvider
+import it.maicol07.gamerlogue.core.AppPreferences
 import it.maicol07.gamerlogue.services.BackgroundSyncWindow
 import it.maicol07.gamerlogue.services.SyncCoordinator
 import it.maicol07.gamerlogue.services.SyncTray
 import it.maicol07.gamerlogue.services.SyncTrigger
 import it.maicol07.gamerlogue.ui.components.layout.GlobalErrorAction
+import it.maicol07.gamerlogue.ui.components.layout.LocalWindowBackdropArea
 import it.maicol07.gamerlogue.ui.components.layout.NotificationsAction
 import it.maicol07.gamerlogue.ui.components.layout.SyncStatusAction
+import it.maicol07.gamerlogue.ui.components.layout.WindowBackdrop
+import it.maicol07.gamerlogue.ui.components.layout.WindowBackdropArea
 import it.maicol07.gamerlogue.ui.components.layout.WindowTitleBarSearchField
 import it.maicol07.gamerlogue.ui.components.layout.WindowTitleBarState
 import it.maicol07.gamerlogue.ui.navigation.rememberAppNavigationState
@@ -113,6 +117,15 @@ private fun NucleusApplicationScope.DesktopAppShell(args: Array<String>, icon: P
     val auth = koinInject<AuthTokenProvider>()
     val coordinator = koinInject<SyncCoordinator>()
     val session by auth.session.collectAsState()
+    val preferences = koinInject<AppPreferences>()
+    val windowBackdrop by preferences.windowBackdrop.collectAsState()
+    val backdropBehindPages by preferences.windowBackdropBehindPages.collectAsState()
+    val backdropArea = when {
+        windowBackdrop == WindowBackdrop.NONE -> WindowBackdropArea.NONE
+        backdropBehindPages -> WindowBackdropArea.APP
+        else -> WindowBackdropArea.NAVIGATION
+    }
+    val theme by preferences.theme.collectAsState()
     val scope = rememberCoroutineScope()
 
     val openDestination: (NavKey) -> Unit = { target ->
@@ -147,8 +160,8 @@ private fun NucleusApplicationScope.DesktopAppShell(args: Array<String>, icon: P
                 onCloseRequest = onClose,
             ) {
                 DesktopTaskbarProgressEffect(nucleusWindow)
-                Column(Modifier.fillMaxSize()) {
-                    MaterialTitleBar(style = LocalTitleBarStyle.current.tall()) {
+                Column(Modifier.fillMaxSize().windowGlass(windowBackdrop)) {
+                    MaterialTitleBar(style = titleBarStyle(windowBackdrop).tall()) {
                         Row(
                             modifier = Modifier.align(Alignment.Start).padding(start = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -196,20 +209,26 @@ private fun NucleusApplicationScope.DesktopAppShell(args: Array<String>, icon: P
                         }
                     }
 
+                    DesktopWindowBackdrop(windowBackdrop, theme)
+
                     val density = LocalDensity.current
                     Box(
                         Modifier.weight(1f).onGloballyPositioned {
                             titleBarState.contentTop = with(density) { it.positionInWindow().y.toDp() }
                         },
                     ) {
-                        AppUi(
-                            navigationState = navigationState,
-                            onboardingPage = { onboardingPage },
-                            onOnboardingPageChange = { onboardingPage = it },
-                            openDestination = pendingDestination,
-                            onDestinationConsume = { pendingDestination = null },
-                            windowTitleBar = titleBarState,
-                        )
+                        CompositionLocalProvider(
+                            LocalWindowBackdropArea provides backdropArea,
+                        ) {
+                            AppUi(
+                                navigationState = navigationState,
+                                onboardingPage = { onboardingPage },
+                                onOnboardingPageChange = { onboardingPage = it },
+                                openDestination = pendingDestination,
+                                onDestinationConsume = { pendingDestination = null },
+                                windowTitleBar = titleBarState,
+                            )
+                        }
                         ModalWindowChrome(titleBarState, onClose)
                     }
                 }

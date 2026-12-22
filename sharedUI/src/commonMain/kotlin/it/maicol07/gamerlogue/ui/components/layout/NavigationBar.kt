@@ -11,6 +11,7 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaul
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation3.runtime.NavKey
 import gamerlogue.sharedui.generated.resources.Res
@@ -58,7 +59,11 @@ fun NavigationSuiteScope.appNavigationItems(navigationState: AppNavigationState,
 fun AppNavigationRail(navigationState: AppNavigationState, unreadNotifications: Int, onInstall: (() -> Unit)?) {
     val colors = NavigationSuiteDefaults.colors()
     NavigationRail(
-        containerColor = colors.navigationRailContainerColor,
+        containerColor = if (LocalWindowBackdropArea.current == WindowBackdropArea.NONE) {
+            colors.navigationRailContainerColor
+        } else {
+            Color.Transparent
+        },
         contentColor = colors.navigationRailContentColor,
     ) {
         val inSettings = RootNavTree.Settings in navigationState.backStack

@@ -141,6 +141,7 @@ Compose:
       - 'LocalContentWidth'
       - 'LocalFullscreenOverlay'
       - 'LocalWindowTitleBar'
+      - 'LocalWindowBackdropArea'
 compiler:
   CompilerDiagnostics:
     ignoreDiagnostic:

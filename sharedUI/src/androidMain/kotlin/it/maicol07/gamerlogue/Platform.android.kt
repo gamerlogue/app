@@ -30,6 +30,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
 import com.stoyanvuchev.systemuibarstweaker.rememberSystemUIBarsTweaker
 import it.maicol07.gamerlogue.core.canPostNotifications
+import it.maicol07.gamerlogue.ui.components.layout.WindowBackdrop
 import java.net.Inet6Address
 
 @Composable
@@ -92,6 +93,8 @@ actual fun deviceSeedColor(): Color? {
 }
 
 // ponytail: covers the official emulator images (ranchu, and goldfish on old ones), not third-party emulators.
+actual val supportedWindowBackdrops = listOf(WindowBackdrop.NONE)
+
 actual val isAndroidEmulator = Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish"
 
 actual val installableApp: InstallableApp? = null

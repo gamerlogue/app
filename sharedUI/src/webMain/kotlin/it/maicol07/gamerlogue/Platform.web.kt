@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ClipEntry
 import com.raedghazal.kotlinx_datetime_ext.Locale
 import com.raedghazal.kotlinx_datetime_ext.initPlatformLocales
+import it.maicol07.gamerlogue.ui.components.layout.WindowBackdrop
 
 @Composable
 actual fun SystemBarsVisible(visible: Boolean) {
@@ -47,6 +48,8 @@ actual fun deviceSeedColor(): Color? = null // No system palette on web
 actual fun applyAppLanguage(tag: String?) {
     // No-op on web: the browser decides the language, as it does for the rest of the page.
 }
+
+actual val supportedWindowBackdrops = listOf(WindowBackdrop.NONE)
 
 actual val isAndroidEmulator = false
 

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationRailDefaults
 import androidx.compose.material3.Scaffold
@@ -30,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.common_undo
@@ -114,7 +116,11 @@ fun AppScaffold(
     val badge = if (signedIn) unreadCount else 0
     // The layout rather than NavigationSuiteScaffold: its rail has no slot for the items kept at the bottom.
     Surface(
-        color = NavigationSuiteScaffoldDefaults.containerColor,
+        color = if (LocalWindowBackdropArea.current == WindowBackdropArea.NONE) {
+            NavigationSuiteScaffoldDefaults.containerColor
+        } else {
+            Color.Transparent
+        },
         contentColor = NavigationSuiteScaffoldDefaults.contentColor,
     ) {
         NavigationSuiteScaffoldLayout(
@@ -139,6 +145,8 @@ fun AppScaffold(
                 CompositionLocalProvider(LocalAppSnackbar provides snackbar) {
                     Scaffold(
                         snackbarHost = { snackbar.Host() },
+                        containerColor = pageContainerColor(MaterialTheme.colorScheme.background),
+                        contentColor = MaterialTheme.colorScheme.onBackground,
                         content = content,
                         contentWindowInsets = WindowInsets(0, 0, 0, 0),
                     )
@@ -173,6 +181,8 @@ fun ScreenScaffold(
     Scaffold(
         modifier = modifier,
         topBar = topBar ?: { AppTopBar(title, actions = actions) },
+        containerColor = pageContainerColor(MaterialTheme.colorScheme.background),
+        contentColor = MaterialTheme.colorScheme.onBackground,
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) { content() }
