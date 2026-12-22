@@ -17,7 +17,7 @@ expect fun appLanguageSettingsOpener(): () -> Unit
 expect fun clipEntryFor(string: String): ClipEntry
 
 /**
- * The seed color derived from the system palette (Android 12+ wallpaper colors), or null where the
+ * The seed color derived from the system palette (Android 12+ wallpaper colors, the desktop accent color), or null where the
  * platform has none — the app then falls back to its own brand seed.
  */
 @Composable

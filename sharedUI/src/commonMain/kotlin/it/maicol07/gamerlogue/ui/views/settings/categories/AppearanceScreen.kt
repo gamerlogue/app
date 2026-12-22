@@ -44,10 +44,10 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Wan
 import it.maicol07.gamerlogue.BuildConfig
 import it.maicol07.gamerlogue.appLanguageSettingsOpener
 import it.maicol07.gamerlogue.core.AppPreferences
+import it.maicol07.gamerlogue.deviceSeedColor
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.getDisplayLanguage
 import it.maicol07.gamerlogue.extensions.getFlag
-import it.maicol07.gamerlogue.extensions.supportsDeviceColors
 import it.maicol07.gamerlogue.extensions.supportsSystemAppLanguage
 import it.maicol07.gamerlogue.ui.components.SectionIcon
 import it.maicol07.gamerlogue.ui.components.layout.ContentWidth
@@ -93,7 +93,7 @@ internal fun AppearanceSettings() = SegmentedListLayout {
     val contentWidth by preferences.contentWidth.collectAsStateWithLifecycle()
 
     // The device colors row only exists on some platforms, so the segment count follows it.
-    val showDynamicColors = getPlatform().supportsDeviceColors()
+    val showDynamicColors = deviceSeedColor() != null
     val count = if (showDynamicColors) SEGMENTS_WITH_DEVICE_COLORS else SEGMENTS_WITH_DEVICE_COLORS - 1
 
     ThemeSection(
