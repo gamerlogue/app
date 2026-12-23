@@ -1,5 +1,34 @@
 # Changelog
 
+<a name="0.15.0"></a>
+## [0.15.0](https://github.com/gamerlogue/app/compare/0.14.0...0.15.0)
+
+> Released on December 23, 2026
+
+### ✨ Features
+
+- [`f444cf4`](https://github.com/gamerlogue/app/commit/f444cf41b5c8d67879a59d12aa4c6af2d1d06f13) **import:** ✨ list what the Steam read leaves out, with the reason
+
+### 🐛 Bug Fixes
+
+- [`b22ad3b`](https://github.com/gamerlogue/app/commit/b22ad3b159bafdb87688936603bfc16fd625269e) **import:** 🐛 leave demos, betas and playtests out of the Steam reads
+- [`c0e4bd4`](https://github.com/gamerlogue/app/commit/c0e4bd4b4e00c4641e45aba1c1db311249fc0833) **sync:** 🐛 wait for Steam to renew an expired session before reading
+- [`80de112`](https://github.com/gamerlogue/app/commit/80de1121b45d4370efb3b202e264ced7c94a42ee) **sync:** 🔒️ keep the sign-in tokens of page URLs out of the logs
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/e632771cb76d799469601ccf1b6a627cedc0cee8"><code>e632771</code></a> <b>import:</b> 🐛 leave demos out of the Xbox read</summary>
+
+  > The store's public catalog tells them apart. They and the apps are listed as excluded, with the reason.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/d1997af2bbb9ba8ebb5540fe62262e188fe51ea2"><code>d1997af</code></a> <b>import:</b> 🐛 leave Unreal projects out of the Epic read and keep every DLC</summary>
+
+  > What it leaves out is listed as excluded, with the reason.
+
+  </details>
+
+### 🔀 Pull Requests
+
+- [`2c8801a`](https://github.com/gamerlogue/app/commit/2c8801af6a3b438b6482db0ad580892e244c7891) Merge pull request #45 from gamerlogue/release/next
+
 <a name="0.14.0"></a>
 ## [0.14.0](https://github.com/gamerlogue/app/compare/0.13.0...0.14.0)
 
