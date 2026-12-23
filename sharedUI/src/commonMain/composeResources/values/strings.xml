@@ -590,6 +590,9 @@
     <string name="settings__service_skip_unsupported_account">The account isn't supported (e.g. its region)</string>
     <string name="settings__service_skip_text_too_short">The text is too short for the service: only the rating was sent</string>
     <string name="settings__service_skip_no_play_time">The service tells how far you got by the time you logged for it: add a play time to send the completion</string>
+    <string name="settings__service_skip_test_version">Demo, beta or playtest</string>
+    <string name="settings__service_skip_software">Software, not a game</string>
+    <string name="settings__service_skip_not_a_game">Video, soundtrack or other content</string>
     <string name="settings__service_technical_details">Technical details</string>
     <string name="settings__service_connect">Connect</string>
     <string name="settings__service_disconnect">Disconnect</string>
@@ -669,6 +672,7 @@
     </plurals>
     <string name="settings__import_group_to_review">To review (%1$d)</string>
     <string name="settings__import_group_already_present">Already in your library (%1$d)</string>
+    <string name="settings__import_group_excluded">Excluded (%1$d)</string>
     <string name="settings__service_web_unsupported">Account linking isn't available on the web. Use the Android or desktop app to
         connect your stores.
     </string>

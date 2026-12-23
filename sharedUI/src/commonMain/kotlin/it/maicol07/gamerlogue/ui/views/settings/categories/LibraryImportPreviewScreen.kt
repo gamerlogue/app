@@ -277,6 +277,7 @@ private fun LibraryImportPreviewContent(
     val query = searchState.text.toString().trim()
     val searching = query.isNotEmpty()
     val visibleRows = uiState.rows.withIndex().filter { it.value.matchesSearch(query) }
+    val visibleExcluded = uiState.excluded.filter { it.name.contains(query, ignoreCase = true) }
     // Mutually-exclusive groups: importable (confident, new), to update (confident, in the library), to review
     // (unmatched/low-confidence), up to date.
     val (selectable, others) = visibleRows.partition { it.value.isSelectable }
@@ -348,7 +349,7 @@ private fun LibraryImportPreviewContent(
             item(key = "hint") {
                 HintCard(stringResource(Res.string.settings__import_hint), Modifier.padding(bottom = 8.dp))
             }
-            if (searching && visibleRows.isEmpty()) {
+            if (searching && visibleRows.isEmpty() && visibleExcluded.isEmpty()) {
                 item(key = "no-results") {
                     EmptyState(
                         Icons.SearchOffW500Rounded,
@@ -370,6 +371,8 @@ private fun LibraryImportPreviewContent(
                 onOpenStore = uriHandler::openURL,
                 onShowChanges = { shownChanges = it },
             )
+            val showExcluded = expandedSections[EXCLUDED_SECTION] ?: searching
+            excludedSection(visibleExcluded, showExcluded) { expandedSections[EXCLUDED_SECTION] = !showExcluded }
         }
 
         Button(

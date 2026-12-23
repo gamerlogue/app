@@ -89,7 +89,11 @@ class SteamConnector : ServiceConnector(
             g.playtime_forever > 0 ? { playedMinutes: g.playtime_forever } : {}));
         // The account's apps include demos, playtests, software, videos and soundtracks too.
         let items = await __steamItems(out.map(g => g.uid));
-        out = out.filter(g => __steamIsGame(items[g.uid], g.name));
+        out = out.filter(function(g) {
+            let reason = __steamExclusion(items[g.uid], g.name);
+            if (reason) __glSkip(g.name, reason);
+            return !reason;
+        });
         console.log('[GL] steam games=' + out.length + ' of ' + games.length);
         // The user's reviews, best effort: a failure leaves the library read whole. Only the text: a thumb isn't a score.
         try {
@@ -119,7 +123,7 @@ class SteamConnector : ServiceConnector(
         console.log('[GL] wishlist ids=' + ids.length);
         let items = await __steamItems(ids);
         console.log('[GL] wishlist names=' + Object.keys(items).length);
-        out = ids.filter(id => __steamIsGame(items[id])).map(id => ({ uid: id, name: (items[id] || {}).name || '' }));
+        out = ids.filter(id => !__steamExclusion(items[id])).map(id => ({ uid: id, name: (items[id] || {}).name || '' }));
                     """.trimIndent()
                 )
             )
@@ -219,8 +223,9 @@ class SteamConnector : ServiceConnector(
         const val COMMUNITY_REVIEWS = "https://steamcommunity.com/my/recommended/"
 
         // Defines `__steamItems(ids)`, the store items by appid (best effort: a failed batch or a delisted app is
-        // missing), and `__steamIsGame(item, name)`, false for an item the store types as something else. The kept types
-        // are game 0, mod 2 and DLC 4; demo is 1, software 6, music 11, beta and playtest 12, videos 3 and 7 to 9.
+        // missing), and `__steamExclusion(item, name)`, the `SkipReason` for an item the store types as something else than
+        // a game, else null. The kept types are game 0, mod 2 and DLC 4; demo is 1, software 6, music 11, beta and
+        // playtest 12, videos 3 and 7 to 9.
         // An untyped item (delisted) is kept unless its name ends as a demo's, a beta's or a playtest's.
         val ITEMS_READ = """
             async function __steamItems(ids) {
@@ -242,9 +247,12 @@ class SteamConnector : ServiceConnector(
                 }
                 return found;
             }
-            function __steamIsGame(item, name) {
-                if (!item || item.type === undefined) return !/\b(beta|demo|playtest)$/i.test((name || '').trim());
-                return [0, 2, 4].includes(item.type);
+            function __steamExclusion(item, name) {
+                if (!item || item.type === undefined) {
+                    return /\b(beta|demo|playtest)$/i.test((name || '').trim()) ? 'TEST_VERSION' : null;
+                }
+                if ([0, 2, 4].includes(item.type)) return null;
+                return { 1: 'TEST_VERSION', 6: 'SOFTWARE', 12: 'TEST_VERSION' }[item.type] || 'NOT_A_GAME';
             }
         """.trimIndent()
 

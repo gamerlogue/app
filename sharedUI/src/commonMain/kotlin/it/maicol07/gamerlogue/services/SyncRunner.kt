@@ -386,10 +386,12 @@ class SyncRunner(
     /**
      * The [missed] games of this flow's write: with the reason its script reported, else just unconfirmed. A game
      * named in [sent] (name to IGDB id, as this flow sent it) gets its id and cover, for the history to show it.
+     * What the flow's reads left out was never to be written, so it isn't listed.
      */
     private suspend fun WebSession.leftOut(missed: List<String>, sent: Map<String, Int>): List<SkippedWrite> {
-        val explained = skips.map { it.name }.toSet()
-        val left = skips + missed.filterNot { it in explained }.map { SkippedWrite(it, SkipReason.UNCONFIRMED) }
+        val reported = skips.filterNot { it.reason.fromRead }
+        val explained = reported.map { it.name }.toSet()
+        val left = reported + missed.filterNot { it in explained }.map { SkippedWrite(it, SkipReason.UNCONFIRMED) }
         val ids = left.mapNotNull { sent[it.name] }.distinct()
         if (ids.isEmpty()) return left
         val covers = matcher.gamesByIds(ids).associate { it.id.toInt() to it.cover?.image_id }

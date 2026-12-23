@@ -85,10 +85,13 @@ import gamerlogue.sharedui.generated.resources.settings__service_resync_ids_resu
 import gamerlogue.sharedui.generated.resources.settings__service_skip_already_present
 import gamerlogue.sharedui.generated.resources.settings__service_skip_no_platform
 import gamerlogue.sharedui.generated.resources.settings__service_skip_no_play_time
+import gamerlogue.sharedui.generated.resources.settings__service_skip_not_a_game
 import gamerlogue.sharedui.generated.resources.settings__service_skip_not_found
 import gamerlogue.sharedui.generated.resources.settings__service_skip_notes_too_long
 import gamerlogue.sharedui.generated.resources.settings__service_skip_platform_rejected
 import gamerlogue.sharedui.generated.resources.settings__service_skip_rejected
+import gamerlogue.sharedui.generated.resources.settings__service_skip_software
+import gamerlogue.sharedui.generated.resources.settings__service_skip_test_version
 import gamerlogue.sharedui.generated.resources.settings__service_skip_text_too_short
 import gamerlogue.sharedui.generated.resources.settings__service_skip_unconfirmed
 import gamerlogue.sharedui.generated.resources.settings__service_skip_unreadable
@@ -201,7 +204,7 @@ fun ServiceSyncView(
             }
 
             ServiceSyncAction.PREVIEW_LIBRARY_SYNC -> viewModel.runReadOwned(service, session)?.let { refs ->
-                ImportHandoff.put(service, refs)
+                ImportHandoff.put(service, refs, session.skips.filter { it.reason.fromRead })
                 navigatedAway = true
                 // A store's reviewed sync is its import: the import records what it saw.
                 navigateToImportPreview(
@@ -218,7 +221,7 @@ fun ServiceSyncView(
                     viewModel.runReadOwned(service, session)
                 }
                 refs?.let {
-                    ImportHandoff.put(service, it)
+                    ImportHandoff.put(service, it, session.skips.filter { skip -> skip.reason.fromRead })
                     navigatedAway = true
                     navigateToImportPreview(
                         service,
@@ -675,6 +678,9 @@ internal val SkipReason.label: StringResource
         SkipReason.UNSUPPORTED_ACCOUNT -> Res.string.settings__service_skip_unsupported_account
         SkipReason.TEXT_TOO_SHORT -> Res.string.settings__service_skip_text_too_short
         SkipReason.NO_PLAY_TIME -> Res.string.settings__service_skip_no_play_time
+        SkipReason.TEST_VERSION -> Res.string.settings__service_skip_test_version
+        SkipReason.SOFTWARE -> Res.string.settings__service_skip_software
+        SkipReason.NOT_A_GAME -> Res.string.settings__service_skip_not_a_game
     }
 
 @Composable

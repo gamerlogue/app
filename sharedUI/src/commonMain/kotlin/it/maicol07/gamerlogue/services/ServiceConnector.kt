@@ -440,8 +440,11 @@ internal fun parseRefsJson(raw: String?): List<ExternalGameRef> {
     }
 }
 
-/** Why a write left a selected game out: reported by its script (`__glSkip`) or, for [UNCONFIRMED], inferred. */
-enum class SkipReason {
+/**
+ * Why a write left a selected game out: reported by its script (`__glSkip`) or, for [UNCONFIRMED], inferred. The
+ * [fromRead] ones say instead why a library read left out something the account holds.
+ */
+enum class SkipReason(val fromRead: Boolean = false) {
     ALREADY_PRESENT,
     NO_PLATFORM,
     PLATFORM_REJECTED,
@@ -457,9 +460,19 @@ enum class SkipReason {
 
     /** The service tells a completion level by the time logged for it, and the game has none: the level wasn't set. */
     NO_PLAY_TIME,
+
+    /** A demo, a beta or a playtest. */
+    TEST_VERSION(fromRead = true),
+    SOFTWARE(fromRead = true),
+
+    /** A video, a soundtrack or anything else the store sells besides games. */
+    NOT_A_GAME(fromRead = true),
 }
 
-/** A game a write left out, by [name] as the script reports it; the IGDB game and its cover once the sync knows them. */
+/**
+ * A game a write (or a read, see [SkipReason.fromRead]) left out, by [name] as the script reports it; the IGDB game and
+ * its cover once the sync knows them.
+ */
 @Serializable
 data class SkippedWrite(
     val name: String,
@@ -563,7 +576,7 @@ object SyncScripts {
      * - `__glCancelled()` — true once Kotlin timed the step out; write loops stop starting new writes.
      * - `__glProgress(done, total)` — report how many games were read/written so far for the progress
      *   bar; `total` 0 when not known yet (e.g. paginated reads). Best-effort: never throws.
-     * - `__glSkip(name, reason)` — report a game the write left out, with a [SkipReason] name. Best-effort.
+     * - `__glSkip(name, reason)` — report a game the write or the read left out, with a [SkipReason] name. Best-effort.
      * - `__glHtmlText(html)` — a review's HTML as Markdown text: paragraphs and line breaks kept, bold and italics
      *   marked, every other tag dropped. Parsed inert (DOMParser runs no scripts).
      * - `__glMdHtml(md)` — the reverse for a write: escaped Markdown as paragraphs, line breaks, bold and italics.

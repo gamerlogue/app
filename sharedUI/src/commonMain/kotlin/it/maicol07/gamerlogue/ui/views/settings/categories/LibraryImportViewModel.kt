@@ -15,6 +15,7 @@ import it.maicol07.gamerlogue.services.LibraryLoadException
 import it.maicol07.gamerlogue.services.LibrarySync
 import it.maicol07.gamerlogue.services.SaveProgress
 import it.maicol07.gamerlogue.services.ServiceConnector
+import it.maicol07.gamerlogue.services.SkippedWrite
 import it.maicol07.gamerlogue.services.SyncChange
 import it.maicol07.gamerlogue.services.SyncSide
 import it.maicol07.gamerlogue.services.SyncedGame
@@ -49,16 +50,21 @@ enum class ImportMode {
 
 /**
  * Hands the games list read from a store's WebView to the import-preview screen, which is in a
- * different nav entry.
+ * different nav entry, with what the read left out ([takeExcluded]).
  */
 object ImportHandoff {
     private val pending = mutableMapOf<ExternalService, List<ExternalGameRef>>()
 
-    fun put(service: ExternalService, refs: List<ExternalGameRef>) {
+    private val excluded = mutableMapOf<ExternalService, List<SkippedWrite>>()
+
+    fun put(service: ExternalService, refs: List<ExternalGameRef>, excluded: List<SkippedWrite> = emptyList()) {
         pending[service] = refs
+        this.excluded[service] = excluded
     }
 
     fun take(service: ExternalService): List<ExternalGameRef> = pending.remove(service).orEmpty()
+
+    fun takeExcluded(service: ExternalService): List<SkippedWrite> = excluded.remove(service).orEmpty()
 }
 
 /**
@@ -139,6 +145,8 @@ class LibraryImportViewModel(
         val processed: Int = 0,
         val total: Int = 0,
         val rows: List<Row> = emptyList(),
+        /** What the read left out of [rows] because it isn't a full game, each with its reason. */
+        val excluded: List<SkippedWrite> = emptyList(),
         val importing: Boolean = false,
         /** While [importing]: the saves done and planned so far, over every save phase of the run. */
         val saved: Int = 0,
@@ -170,11 +178,13 @@ class LibraryImportViewModel(
 
     init {
         val refs = ImportHandoff.take(service)
+        val excluded = ImportHandoff.takeExcluded(service)
         update {
             copy(
                 loading = false,
                 matching = refs.isNotEmpty(),
                 total = refs.size,
+                excluded = excluded,
                 rows = refs.map {
                     Row(it, game = null, included = false, sourceUrl = connector.storeUrl(it.uid), searching = true)
                 },

@@ -588,6 +588,9 @@
     <string name="settings__service_skip_unsupported_account">Account non supportato (ad es. la regione)</string>
     <string name="settings__service_skip_text_too_short">Testo troppo corto per il servizio: è stato inviato solo il voto</string>
     <string name="settings__service_skip_no_play_time">Il servizio deduce il livello di completamento dal tempo registrato: aggiungi un tempo di gioco per inviarlo</string>
+    <string name="settings__service_skip_test_version">Demo, beta o playtest</string>
+    <string name="settings__service_skip_software">Software, non un gioco</string>
+    <string name="settings__service_skip_not_a_game">Video, colonna sonora o altro contenuto</string>
     <string name="settings__service_technical_details">Dettagli tecnici</string>
     <string name="settings__service_connect">Collega</string>
     <string name="settings__service_disconnect">Scollega</string>
@@ -670,6 +673,7 @@
     </plurals>
     <string name="settings__import_group_to_review">Da rivedere (%1$d)</string>
     <string name="settings__import_group_already_present">Già nella libreria (%1$d)</string>
+    <string name="settings__import_group_excluded">Esclusi (%1$d)</string>
     <string name="settings__service_web_unsupported">Il collegamento degli account non è disponibile sul web. Usa l'app Android o
         desktop per collegare i tuoi store.
     </string>
