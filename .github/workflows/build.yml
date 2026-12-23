@@ -191,7 +191,12 @@ jobs:
 
       - name: Build Desktop App (macOS Dmg)
         if: runner.os == 'macOS'
-        run: ./gradlew :desktopApp:packageGraalvmDmg
+        # The runner has 7 GB: compile first, then stop the Gradle and Kotlin daemons to leave them to native-image.
+        run: |
+          ./gradlew :desktopApp:classes
+          ./gradlew --stop
+          pkill -f KotlinCompileDaemon || true
+          ./gradlew :desktopApp:packageGraalvmDmg -Dorg.gradle.jvmargs=-Xmx2G
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v7
