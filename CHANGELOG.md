@@ -1,5 +1,41 @@
 # Changelog
 
+<a name="0.14.0"></a>
+## [0.14.0](https://github.com/gamerlogue/app/compare/0.13.0...0.14.0)
+
+> Released on December 23, 2026
+
+### ✨ Features
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/c2d2dce36b48168633a3afe4c51dd91104304671"><code>c2d2dce</code></a> <b>import:</b> ✨ tell the library&#x27;s games to update from the new ones</summary>
+
+  > A game already in the library but not owned there was listed as one to
+  > import. Those now have their own "To update" section, with a sheet showing
+  > what the import changes on the entry. Updates left unselected write
+  > nothing, and a tracker's edition no longer overwrites the entry's status.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/1658769417f7c833aea16840d61148c98351bd81"><code>1658769</code></a> <b>import:</b> ✨ search the games of the import preview</summary>
+
+  > Filters every section by the match's or the service's name; select all
+  > acts on the games shown.
+
+  </details>
+
+### 🐛 Bug Fixes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/39134502691eccad774a9c4e8f19338962b53540"><code>3913450</code></a> <b>import:</b> 🐛 leave software out of the Steam and Xbox reads</summary>
+
+  > Steam's owned games and wishlist drop what the store types as software,
+  > videos or music; an app whose type is unknown (delisted) is kept.
+  > Xbox drops the packaged titles typed as apps.
+
+  </details>
+
+### 🔀 Pull Requests
+
+- [`a2dc479`](https://github.com/gamerlogue/app/commit/a2dc479998680f6137e0416b4c7ea71903751d17) Merge pull request #44 from gamerlogue/release/next
+
 <a name="0.13.0"></a>
 ## [0.13.0](https://github.com/gamerlogue/app/compare/0.12.0...0.13.0)
 
