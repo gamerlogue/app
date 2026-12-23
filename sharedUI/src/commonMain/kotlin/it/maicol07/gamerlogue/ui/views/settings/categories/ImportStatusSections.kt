@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.settings__import_group_already_present
 import gamerlogue.sharedui.generated.resources.settings__import_group_to_review
+import gamerlogue.sharedui.generated.resources.settings__import_group_to_update
 import gamerlogue.sharedui.generated.resources.settings__import_selected
 import it.maicol07.gamerlogue.services.ExternalService
 import it.maicol07.gamerlogue.ui.components.layout.CollapsibleSectionHeader
@@ -16,17 +17,18 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The preview rows split by state: importable (confident, new), to review (unmatched/low-confidence) and
- *  already present. Indices are the original row indices. */
+/** The preview rows split by state: importable (confident, new), to update (confident, in the library but changed by
+ *  the import), to review (unmatched/low-confidence) and already present. Indices are the original row indices. */
 internal data class ImportGroups(
     val toImport: List<IndexedValue<LibraryImportViewModel.Row>>,
+    val toUpdate: List<IndexedValue<LibraryImportViewModel.Row>>,
     val toReview: List<IndexedValue<LibraryImportViewModel.Row>>,
     val alreadyPresent: List<IndexedValue<LibraryImportViewModel.Row>>,
     val matchedTitle: StringResource,
 )
 
 /**
- * The preview list. Store games come as the three state groups; tracker games carry a status, so they come as
+ * The preview list. Store games come as the state groups; tracker games carry a status, so they come as
  * one section per status (Backlog, Playing, …), each listing its rows in the same state order. Both kinds of
  * section collapse; [expanded] holds the ones toggled, by key: state groups start expanded, statuses collapsed.
  */
@@ -39,9 +41,11 @@ internal fun LazyListScope.importRows(
     onEdit: (Int) -> Unit,
     onConfirm: (Int) -> Unit,
     onOpenStore: (String) -> Unit,
+    onShowChanges: (LibraryImportViewModel.Row) -> Unit,
 ) {
     val all = buildList {
         addAll(groups.toImport)
+        addAll(groups.toUpdate)
         addAll(groups.toReview)
         addAll(groups.alreadyPresent)
     }
@@ -57,6 +61,7 @@ internal fun LazyListScope.importRows(
                 onEdit = { onEdit(index) },
                 onConfirm = { onConfirm(index) },
                 onOpenStore = onOpenStore,
+                onShowChanges = { onShowChanges(row) },
             )
         }
     if (all.none { it.value.ref.status != null }) {
@@ -66,7 +71,7 @@ internal fun LazyListScope.importRows(
     }
 }
 
-/** The three state groups, each its own section. */
+/** The state groups, each its own section. */
 private fun LazyListScope.groupSections(
     groups: ImportGroups,
     expanded: Map<String, Boolean>,
@@ -75,6 +80,7 @@ private fun LazyListScope.groupSections(
 ) {
     listOf(
         groups.matchedTitle to groups.toImport,
+        Res.string.settings__import_group_to_update to groups.toUpdate,
         Res.string.settings__import_group_to_review to groups.toReview,
         Res.string.settings__import_group_already_present to groups.alreadyPresent,
     ).forEach { (title, rows) ->
@@ -135,6 +141,3 @@ private fun LazyListScope.statusSections(
         )
     }
 }
-
-/** Only confident matches of games not already in the library can be selected. */
-private val LibraryImportViewModel.Row.isSelectable: Boolean get() = confident && !alreadyPresent

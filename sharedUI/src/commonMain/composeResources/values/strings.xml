@@ -656,7 +656,17 @@
     </plurals>
     <string name="settings__import_source">%1$s: %2$s</string>
     <string name="settings__import_group_to_import">To import (%1$d)</string>
-    <string name="settings__import_hint">Tap a game to select or deselect it. Under “To review” the match is uncertain: use the check to accept the suggestion or the pencil to pick the right game.</string>
+    <string name="settings__import_hint">Tap a game to select or deselect it. Under “To update” are the games already in your library that the import changes: the eye shows how. Under “To review” the match is uncertain: use the check to accept the suggestion or the pencil to pick the right game.</string>
+    <string name="settings__import_group_to_update">To update (%1$d)</string>
+    <string name="settings__import_to_update">Already in your library, will be updated</string>
+    <string name="settings__import_show_changes">Show the changes</string>
+    <string name="settings__import_changes_title">What changes</string>
+    <string name="settings__import_change_owned_platforms">Owned platforms</string>
+    <string name="settings__import_change_added_at">In the collection since</string>
+    <plurals name="settings__import_updated">
+        <item quantity="one">Updated %1$d game</item>
+        <item quantity="other">Updated %1$d games</item>
+    </plurals>
     <string name="settings__import_group_to_review">To review (%1$d)</string>
     <string name="settings__import_group_already_present">Already in your library (%1$d)</string>
     <string name="settings__service_web_unsupported">Account linking isn't available on the web. Use the Android or desktop app to

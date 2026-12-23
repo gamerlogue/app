@@ -656,7 +656,18 @@
     </plurals>
     <string name="settings__import_source">%1$s: %2$s</string>
     <string name="settings__import_group_to_import">Da importare (%1$d)</string>
-    <string name="settings__import_hint">Tocca un gioco per selezionarlo o deselezionarlo. In “Da rivedere” la corrispondenza è incerta: usa la spunta per accettare il suggerimento o la matita per scegliere il gioco giusto.</string>
+    <string name="settings__import_hint">Tocca un gioco per selezionarlo o deselezionarlo. In “Da aggiornare” ci sono i giochi già nella libreria che l'importazione modifica: l'occhio mostra come. In “Da rivedere” la corrispondenza è incerta: usa la spunta per accettare il suggerimento o la matita per scegliere il gioco giusto.</string>
+    <string name="settings__import_group_to_update">Da aggiornare (%1$d)</string>
+    <string name="settings__import_to_update">Già nella libreria, verrà aggiornato</string>
+    <string name="settings__import_show_changes">Mostra le differenze</string>
+    <string name="settings__import_changes_title">Cosa cambia</string>
+    <string name="settings__import_change_owned_platforms">Piattaforme possedute</string>
+    <string name="settings__import_change_added_at">Nella collezione dal</string>
+    <plurals name="settings__import_updated">
+        <item quantity="one">Aggiornato %1$d gioco</item>
+        <item quantity="many">Aggiornati %1$d giochi</item>
+        <item quantity="other">Aggiornati %1$d giochi</item>
+    </plurals>
     <string name="settings__import_group_to_review">Da rivedere (%1$d)</string>
     <string name="settings__import_group_already_present">Già nella libreria (%1$d)</string>
     <string name="settings__service_web_unsupported">Il collegamento degli account non è disponibile sul web. Usa l'app Android o

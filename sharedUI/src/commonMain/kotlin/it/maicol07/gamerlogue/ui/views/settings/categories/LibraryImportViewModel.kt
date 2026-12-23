@@ -6,6 +6,7 @@ import co.touchlab.kermit.Logger
 import it.maicol07.gamerlogue.core.StateViewModel
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.extensions.igdb.baseGameId
+import it.maicol07.gamerlogue.services.EntryChange
 import it.maicol07.gamerlogue.services.ExternalGameRef
 import it.maicol07.gamerlogue.services.ExternalService
 import it.maicol07.gamerlogue.services.GameMatcher
@@ -19,6 +20,7 @@ import it.maicol07.gamerlogue.services.SyncSide
 import it.maicol07.gamerlogue.services.SyncedGame
 import it.maicol07.gamerlogue.services.TrackerSync
 import it.maicol07.gamerlogue.services.completionImports
+import it.maicol07.gamerlogue.services.entryChanges
 import it.maicol07.gamerlogue.services.isMatchable
 import it.maicol07.gamerlogue.services.mergedByGame
 import it.maicol07.gamerlogue.services.metadataPushes
@@ -81,9 +83,8 @@ class LibraryImportViewModel(
     /** Whether [ImportMode.SYNC] writes the tracker too, or only pulls from it. */
     val writesLibrary: Boolean get() = connector.statusWrite != null
 
-    /** IGDB game ids already in the user's library/backlog — those rows don't need importing. */
-    private var existingIds: Set<Int> = emptySet()
-    private var existingEditions: Map<Int, List<Int>> = emptyMap()
+    /** The user's library by IGDB game id, to tell new games from known ones; left empty by the syncs. */
+    private var existing: Map<Int, LibraryEntry> = emptyMap()
 
     /** Wishlist games removed from the library since a past sync (see [Row.removedLocally]). */
     private var removedIds: Set<Int> = emptySet()
@@ -101,14 +102,13 @@ class LibraryImportViewModel(
 
     /**
      * A store game and its editable IGDB match.
-     * [alreadyPresent] = the match is already in the library (no need to add; the mapping can still
-     * be changed in case it's wrong).
+     * [changes] = what importing it changes on its library entry; null when the match isn't in the library.
      */
     data class Row(
         val ref: ExternalGameRef,
         val game: Game?,
         val included: Boolean,
-        val alreadyPresent: Boolean = false,
+        val changes: List<EntryChange>? = null,
         // True for an exact store-id match or a user-confirmed pick. Name-fallback guesses start false
         // and can't be selected until the user confirms/changes the match.
         val confident: Boolean = false,
@@ -122,7 +122,16 @@ class LibraryImportViewModel(
         val searchFailed: Boolean = false,
         // Removed from the library since the last wishlist sync: selectable, but not preselected.
         val removedLocally: Boolean = false,
-    )
+    ) {
+        /** In the library with nothing to update (the mapping can still be changed in case it's wrong). */
+        val alreadyPresent: Boolean get() = changes?.isEmpty() == true
+
+        /** In the library, but the import would change its entry. */
+        val isUpdate: Boolean get() = !changes.isNullOrEmpty()
+
+        /** Only confident matches with something to import can be selected. */
+        val isSelectable: Boolean get() = confident && !alreadyPresent
+    }
 
     data class UiState(
         val loading: Boolean = true,
@@ -135,6 +144,8 @@ class LibraryImportViewModel(
         val saved: Int = 0,
         val toSave: Int = 0,
         val importedCount: Int? = null,
+        /** The games already in the library whose entry the import updated. */
+        val updatedCount: Int = 0,
         val editingIndex: Int? = null,
         /** The library could not be loaded; nothing was written, and confirming again retries the load. */
         val libraryFailed: Boolean = false,
@@ -184,18 +195,17 @@ class LibraryImportViewModel(
                         onLibraryFailed(e)
                         return@launch
                     }
-                    existingIds = entries.filter { mode != ImportMode.OWNED || it.owned }.mapTo(mutableSetOf()) { it.gameId }
-                    existingEditions = entries.associate { it.gameId to runCatching { it.editionsIds }.getOrDefault(emptyList()) }
-                    if (mode == ImportMode.WISHLIST) removedIds = librarySync.wishlistState.base(service) - existingIds
+                    existing = entries.associateBy { it.gameId }
+                    if (mode == ImportMode.WISHLIST) removedIds = librarySync.wishlistState.base(service) - existing.keys
                     update {
                         copy(
                             rows = rows.map { row ->
-                                val present = row.game?.let(::isAlreadyPresent) == true
+                                val changes = row.game?.let { changesFor(it, row.ref, existing) }
                                 val removed = row.game?.baseGameId in removedIds
                                 row.copy(
-                                    alreadyPresent = present,
+                                    changes = changes,
                                     removedLocally = removed,
-                                    included = row.included && !present && !removed,
+                                    included = row.included && changes?.isEmpty() != true && !removed,
                                 )
                             },
                         )
@@ -245,39 +255,39 @@ class LibraryImportViewModel(
     }
 
     /**
-     * Apply a match to a row: flag already-present games and pre-select only confident, new matches.
+     * Apply a match to a row: flag already-present games and pre-select only confident matches with something to import.
      * Name-fallback guesses ([confident] = false) stay unselected until the user confirms them.
      */
     private fun Row.withMatch(game: Game?, confident: Boolean): Row {
-        val present = game != null && isAlreadyPresent(game)
+        val changes = game?.let { changesFor(it, ref, existing) }
         val removed = game != null && game.baseGameId in removedIds
         return copy(
             game = game,
-            alreadyPresent = present,
+            changes = changes,
             confident = confident,
             picked = false,
-            included = game != null && !present && confident && !removed,
+            included = game != null && changes?.isEmpty() != true && confident && !removed,
             searching = false,
             searchFailed = false,
             removedLocally = removed,
         )
     }
 
-    private fun isAlreadyPresent(game: Game): Boolean = game.baseGameId in existingIds &&
-        (game.version_parent == null || game.id.toInt() in existingEditions[game.baseGameId].orEmpty())
+    /** What importing [ref] as [game] changes on its entry in [library]; null when it has none. */
+    private fun changesFor(game: Game, ref: ExternalGameRef, library: Map<Int, LibraryEntry>): List<EntryChange>? =
+        library[game.baseGameId]?.let { entryChanges(it, game, ref, connector, asOwned = mode == ImportMode.OWNED) }
 
     fun toggleIncluded(index: Int) = update {
         copy(
             rows = rows.mapIndexed { i, row ->
-                // Only confident, not-already-present rows are selectable.
-                if (i == index && row.confident && !row.alreadyPresent) row.copy(included = !row.included) else row
+                if (i == index && row.isSelectable) row.copy(included = !row.included) else row
             },
         )
     }
 
-    /** Select or deselect every selectable row (confident match, not already in the library). */
+    /** Select or deselect every selectable row. */
     fun setAllIncluded(included: Boolean) = update {
-        copy(rows = rows.map { it.copy(included = included && it.confident && !it.alreadyPresent) })
+        copy(rows = rows.map { row -> if (row.isSelectable) row.copy(included = included) else row })
     }
 
     fun startEdit(index: Int) = update { copy(editingIndex = index) }
@@ -376,18 +386,28 @@ class LibraryImportViewModel(
             }
             return
         }
-        val games = included.mapNotNull { it.game }
+        importSelected(included)
+    }
+
+    /** Import the [included] rows: the new games, and the updates of the ones already in the library. */
+    private suspend fun importSelected(included: List<Row>) {
         // Read now rather than at preview time, so what changed in the meantime isn't overwritten.
         val entries = loadLibrary()
-        val count = if (games.isEmpty()) {
-            0
-        } else {
+        val library = entries.associateBy { it.gameId }
+        // An update of the metadata or the review alone is left to the imports below.
+        val toSave = included.filter { row ->
+            row.game?.let { game -> changesFor(game, row.ref, library)?.any { it.savesEntry } != false } == true
+        }
+        val games = toSave.mapNotNull { it.game }
+        if (games.isNotEmpty()) {
             when (mode) {
                 ImportMode.OWNED -> librarySync.importOwned(connector, games, entries, savePhase(), playedIds(matchedRefs()))
                 ImportMode.WISHLIST -> librarySync.importWishlist(connector, games, entries, savePhase())
-                // Only games not in the library yet are selectable, so this just creates them.
+                // A game already in the library keeps its status: it is only here to gain an edition.
                 ImportMode.TRACKED -> librarySync.applyStatuses(
-                    included.mapNotNull { row -> row.game?.let { it to (row.ref.status ?: GameLibraryStatus.BACKLOG) } },
+                    toSave.mapNotNull { row ->
+                        row.game?.let { it to (library[it.baseGameId]?.status ?: row.ref.status ?: GameLibraryStatus.BACKLOG) }
+                    },
                     entries,
                     savePhase(),
                 )
@@ -398,9 +418,29 @@ class LibraryImportViewModel(
         librarySync.importReviews(matchedRefs(), entries, savePhase())
         val refs = matchedRefs()
         librarySync.importMetadata(refs, entries, matchedGames(), completionImports(entries, refs), savePhase())
-        if (mode == ImportMode.WISHLIST) finishWishlist(count, entries)
+        finishImport(included, entries)
+    }
+
+    /** Count what the import of the [included] rows left in [entries], and record the baselines. */
+    private suspend fun finishImport(included: List<Row>, entries: List<LibraryEntry>) {
+        val saved = entries.associateBy { it.gameId }
+        val (updates, additions) = included.partition { it.isUpdate }
+        val imported = additions.mapNotNull { it.game?.baseGameId }.distinct().count { it in saved }
+        // Updated = nothing left to change on the saved entry, so a failed save isn't counted.
+        val updated = updates.mapNotNull { row ->
+            row.game?.takeIf { changesFor(it, row.ref, saved)?.isEmpty() == true }?.baseGameId
+        }.distinct().size
+        if (mode == ImportMode.WISHLIST) finishWishlist(imported, entries)
         if (mode == ImportMode.OWNED) recordOwnedBase()
-        update { copy(importing = false, libraryFailed = false, importedCount = count, pushPending = canPushWishlist) }
+        update {
+            copy(
+                importing = false,
+                libraryFailed = false,
+                importedCount = imported,
+                updatedCount = updated,
+                pushPending = canPushWishlist,
+            )
+        }
     }
 
     /** Baseline of the store library sync: what the user saw here, imported or not, it never adds later. */
@@ -439,11 +479,11 @@ class LibraryImportViewModel(
     private fun matchedGames(): Map<Int, Game> =
         state.rows.filter { it.confident }.mapNotNull { it.game }.associateBy { it.baseGameId }
 
-    /** Service refs by IGDB game from every confirmed row, selected or not: a game already in the library, which
-     *  isn't selectable, still takes its review. */
-    private fun matchedRefs(): Map<Int, ExternalGameRef> = state.rows.filter { it.confident }.mapNotNull { row ->
-        row.game?.let { it.baseGameId to row.ref }
-    }.onePerGame()
+    /** Service refs by IGDB game from every confirmed row, except the updates the user left out. */
+    private fun matchedRefs(): Map<Int, ExternalGameRef> =
+        state.rows.filter { it.confident && (it.included || !it.isUpdate) }.mapNotNull { row ->
+            row.game?.let { it.baseGameId to row.ref }
+        }.onePerGame()
 
     fun choose(index: Int, side: SyncSide) = update {
         copy(plan = plan?.mapIndexed { i, row -> if (i == index && row.conflict) row.copy(choice = side) else row })

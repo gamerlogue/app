@@ -228,4 +228,45 @@ class LibraryImportViewModelTest : StringSpec({
             }
         }
     }
+
+    "a game in the library but not owned there is an update, an up-to-date one is not" {
+        runTest {
+            Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+            val client = libraryClient(
+                entryJson(1, GameLibraryStatus.COMPLETED, owned = false),
+                """{"type":"LibraryEntry","id":"2","attributes":{"game_id":2,"status":"BACKLOG","owned":true,"owned_on":["BACKLOGGD"]}}""",
+            )
+            startLibraryKoin(client, PreferencesSettings(preferences))
+            val connector = BackloggdConnector()
+            val reporter = ExceptionReporter()
+            val matcher = GameMatcher(SyncFixtureIgdb(), reporter, MatchMemory(testSyncStorage(Dispatchers.Main)))
+            val library = LibrarySync(
+                matcher,
+                reporter,
+                LibraryChanges(),
+                ProfileApi(),
+                WishlistSyncState(testSyncStorage(Dispatchers.Main)),
+                defaultPreferences(),
+            )
+            ImportHandoff.put(connector.service, listOf(ExternalGameRef("1"), ExternalGameRef("2")))
+            val preview = LibraryImportViewModel(
+                connector.service,
+                ImportMode.OWNED,
+                mapOf(connector.service to connector),
+                matcher,
+                library,
+                TrackerSync(testSyncStorage(Dispatchers.Main), matcher, library),
+            )
+            try {
+                val rows = preview.uiState.first { !it.matching }.rows
+                rows.map { it.isUpdate } shouldBe listOf(true, false)
+                rows.map { it.alreadyPresent } shouldBe listOf(false, true)
+                rows.map { it.included } shouldBe listOf(true, false)
+            } finally {
+                preview.viewModelScope.cancel()
+                client.close()
+                stopKoin()
+            }
+        }
+    }
 })

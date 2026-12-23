@@ -70,7 +70,10 @@ import gamerlogue.sharedui.generated.resources.settings__import_search_failed
 import gamerlogue.sharedui.generated.resources.settings__import_searching
 import gamerlogue.sharedui.generated.resources.settings__import_select_all
 import gamerlogue.sharedui.generated.resources.settings__import_selected
+import gamerlogue.sharedui.generated.resources.settings__import_show_changes
 import gamerlogue.sharedui.generated.resources.settings__import_source
+import gamerlogue.sharedui.generated.resources.settings__import_to_update
+import gamerlogue.sharedui.generated.resources.settings__import_updated
 import gamerlogue.sharedui.generated.resources.settings__library_import_apply
 import gamerlogue.sharedui.generated.resources.settings__library_sync_apply
 import gamerlogue.sharedui.generated.resources.settings__library_sync_continue
@@ -85,6 +88,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Che
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.EditW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.JoystickW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.OpenInNewW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.VisibilityW500Rounded
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.openURL
 import it.maicol07.gamerlogue.services.ExternalService
@@ -234,9 +238,16 @@ private fun LibraryImportPreviewContent(
     }
 
     uiState.importedCount?.let { count ->
+        val updated = uiState.updatedCount
+        val imported = pluralStringResource(Res.plurals.settings__import_done, count, count)
+        val updates = pluralStringResource(Res.plurals.settings__import_updated, updated, updated)
         StatusMessage(
             Icons.CheckCircleW500Rounded,
-            pluralStringResource(Res.plurals.settings__import_done, count, count),
+            when {
+                updated == 0 -> imported
+                count == 0 -> updates
+                else -> "$imported\n$updates"
+            },
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             shape = MaterialShapes.Sunny,
@@ -249,14 +260,17 @@ private fun LibraryImportPreviewContent(
     }
 
     val indexedRows = uiState.rows.withIndex().toList()
-    // Mutually-exclusive groups: importable (confident, new), to review (unmatched/low-confidence), present.
-    val toImport = indexedRows.filter { !it.value.alreadyPresent && it.value.confident }
-    val toReview = indexedRows.filter { !it.value.alreadyPresent && !it.value.confident }
-    val alreadyPresent = indexedRows.filter { it.value.alreadyPresent }
+    // Mutually-exclusive groups: importable (confident, new), to update (confident, in the library), to review
+    // (unmatched/low-confidence), up to date.
+    val (selectable, others) = indexedRows.partition { it.value.isSelectable }
+    val (toUpdate, toImport) = selectable.partition { it.value.isUpdate }
+    val (alreadyPresent, toReview) = others.partition { it.value.alreadyPresent }
 
     val expandedSections = remember { mutableStateMapOf<String, Boolean>() }
+    var shownChanges by remember { mutableStateOf<LibraryImportViewModel.Row?>(null) }
+    shownChanges?.let { ImportChangesSheet(it, onDismiss = { shownChanges = null }) }
     val selectedCount = uiState.rows.count { it.included }
-    val allSelected = toImport.isNotEmpty() && selectedCount == toImport.size
+    val allSelected = selectable.isNotEmpty() && selectable.all { it.value.included }
 
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -275,7 +289,7 @@ private fun LibraryImportPreviewContent(
             )
             TextButton(
                 onClick = { viewModel.setAllIncluded(!allSelected) },
-                enabled = toImport.isNotEmpty(),
+                enabled = selectable.isNotEmpty(),
                 shapes = ButtonDefaults.shapes(),
             ) {
                 Text(
@@ -314,7 +328,7 @@ private fun LibraryImportPreviewContent(
                 HintCard(stringResource(Res.string.settings__import_hint), Modifier.padding(bottom = 8.dp))
             }
             importRows(
-                ImportGroups(toImport, toReview, alreadyPresent, matchedTitle),
+                ImportGroups(toImport, toUpdate, toReview, alreadyPresent, matchedTitle),
                 service,
                 expandedSections,
                 onSectionExpanded = { key, expanded -> expandedSections[key] = expanded },
@@ -322,6 +336,7 @@ private fun LibraryImportPreviewContent(
                 onEdit = onEdit,
                 onConfirm = viewModel::confirmMatch,
                 onOpenStore = uriHandler::openURL,
+                onShowChanges = { shownChanges = it },
             )
         }
 
@@ -355,12 +370,21 @@ internal fun ImportRow(
     onEdit: () -> Unit,
     onConfirm: () -> Unit,
     onOpenStore: (String) -> Unit,
+    onShowChanges: () -> Unit,
 ) {
     val shapes = ListItemDefaults.segmentedShapes(index = indexInGroup, count = groupCount)
     val colors = ListItemDefaults.expressiveSegmentedColors()
     val leading: @Composable () -> Unit = { if (row.searching) SearchingCover() else MatchCover(row.game) }
     val trailing: @Composable () -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            if (row.isUpdate && row.confident) {
+                IconButton(onClick = onShowChanges, shapes = IconButtonDefaults.shapes()) {
+                    Icon(
+                        Icons.VisibilityW500Rounded,
+                        contentDescription = stringResource(Res.string.settings__import_show_changes)
+                    )
+                }
+            }
             if (row.sourceUrl != null) {
                 IconButton(onClick = { onOpenStore(row.sourceUrl) }, shapes = IconButtonDefaults.shapes()) {
                     Icon(
@@ -464,6 +488,9 @@ private fun matchStatus(row: LibraryImportViewModel.Row): Pair<String, Color>? =
 
     !row.confident -> stringResource(Res.string.settings__import_confirm_match) to
         MaterialTheme.colorScheme.tertiary
+
+    row.isUpdate -> stringResource(Res.string.settings__import_to_update) to
+        MaterialTheme.colorScheme.primary
 
     row.removedLocally -> stringResource(Res.string.settings__import_removed_locally) to
         MaterialTheme.colorScheme.onSurfaceVariant
