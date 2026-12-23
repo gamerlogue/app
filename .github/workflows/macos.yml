@@ -1,0 +1,31 @@
+name: macOS
+
+# Apart from ci.yml: the build takes about an hour and its runners are often unavailable, and the release PR
+# must not wait for it nor fail with it. Releases build macOS in ci.yml.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: macos-${{ github.ref }}
+  # Nothing is published from here: only the latest commit matters.
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  build:
+    name: Build
+    # Same skip as `not_release` in ci.yml.
+    if: >-
+      github.head_ref != 'release/next' && !(github.event_name == 'push' && (
+        startsWith(github.event.head_commit.message, 'chore(release):') ||
+        (startsWith(github.event.head_commit.message, 'Merge pull request') && contains(github.event.head_commit.message, '/release/next'))))
+    uses: ./.github/workflows/build.yml
+    with:
+      release: false
+      platform: macos
+    secrets: inherit

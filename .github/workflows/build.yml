@@ -14,7 +14,7 @@ on:
         type: boolean
         required: true
       platform:
-        description: Platform to build (android, desktop or web), all of them by default
+        description: Platform to build (android, desktop, macos or web); all, the default, leaves macOS out unless it is a release
         type: string
         default: all
 
@@ -134,17 +134,17 @@ jobs:
   # ----------------------------------------------------------------
   desktop_build:
     name: Desktop Build (${{ matrix.os }})
-    if: inputs.platform == 'all' || inputs.platform == 'desktop'
+    if: inputs.platform == 'all' || inputs.platform == 'desktop' || inputs.platform == 'macos'
     runs-on: ${{ matrix.os }}
-    # The macOS runners are often unavailable: on non-release builds that must not fail the run.
-    continue-on-error: ${{ !inputs.release && matrix.os == 'macos-latest' }}
     env:
       # The Nucleus plugin looks up the GraalVM release on the GitHub API; unauthenticated, the shared runners' IPs
       # hit its rate limit (HTTP 403).
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # Outside releases macOS has its own workflow (macos.yml): it takes about an hour, and its runners are often
+        # unavailable, which fails the run even with continue-on-error.
+        os: ${{ fromJSON(inputs.platform == 'macos' && '["macos-latest"]' || inputs.release && '["ubuntu-latest", "windows-latest", "macos-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
