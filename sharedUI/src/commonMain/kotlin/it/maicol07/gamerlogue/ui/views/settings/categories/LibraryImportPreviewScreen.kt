@@ -12,7 +12,12 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -28,6 +33,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,6 +56,8 @@ import at.released.igdbclient.model.Game
 import at.released.igdbclient.model.IgdbImageSize
 import at.released.igdbclient.util.igdbImageUrl
 import gamerlogue.sharedui.generated.resources.Res
+import gamerlogue.sharedui.generated.resources.common_clear
+import gamerlogue.sharedui.generated.resources.home__empty_section
 import gamerlogue.sharedui.generated.resources.settings__id_sync_matches
 import gamerlogue.sharedui.generated.resources.settings__import_accept_match
 import gamerlogue.sharedui.generated.resources.settings__import_already_present
@@ -67,6 +76,7 @@ import gamerlogue.sharedui.generated.resources.settings__import_saving
 import gamerlogue.sharedui.generated.resources.settings__import_saving_count
 import gamerlogue.sharedui.generated.resources.settings__import_saving_hint
 import gamerlogue.sharedui.generated.resources.settings__import_search_failed
+import gamerlogue.sharedui.generated.resources.settings__import_search_hint
 import gamerlogue.sharedui.generated.resources.settings__import_searching
 import gamerlogue.sharedui.generated.resources.settings__import_select_all
 import gamerlogue.sharedui.generated.resources.settings__import_selected
@@ -85,13 +95,17 @@ import io.github.fopwoc.nav3ksp.annotation.Branch
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.CheckCircleW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.CheckW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.CloseW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.EditW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.JoystickW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.OpenInNewW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SearchOffW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SearchW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.VisibilityW500Rounded
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.openURL
 import it.maicol07.gamerlogue.services.ExternalService
+import it.maicol07.gamerlogue.ui.components.EmptyState
 import it.maicol07.gamerlogue.ui.components.HintCard
 import it.maicol07.gamerlogue.ui.components.RemoteImage
 import it.maicol07.gamerlogue.ui.components.StatusMessage
@@ -259,20 +273,27 @@ private fun LibraryImportPreviewContent(
         return
     }
 
-    val indexedRows = uiState.rows.withIndex().toList()
+    val searchState = rememberTextFieldState()
+    val query = searchState.text.toString().trim()
+    val searching = query.isNotEmpty()
+    val visibleRows = uiState.rows.withIndex().filter { it.value.matchesSearch(query) }
     // Mutually-exclusive groups: importable (confident, new), to update (confident, in the library), to review
     // (unmatched/low-confidence), up to date.
-    val (selectable, others) = indexedRows.partition { it.value.isSelectable }
+    val (selectable, others) = visibleRows.partition { it.value.isSelectable }
     val (toUpdate, toImport) = selectable.partition { it.value.isUpdate }
     val (alreadyPresent, toReview) = others.partition { it.value.alreadyPresent }
 
-    val expandedSections = remember { mutableStateMapOf<String, Boolean>() }
+    // A search opens every section with results, without losing which ones were open before it.
+    val browsedSections = remember { mutableStateMapOf<String, Boolean>() }
+    val searchedSections = remember { mutableStateMapOf<String, Boolean>() }
+    val expandedSections = if (searching) searchedSections else browsedSections
     var shownChanges by remember { mutableStateOf<LibraryImportViewModel.Row?>(null) }
     shownChanges?.let { ImportChangesSheet(it, onDismiss = { shownChanges = null }) }
     val selectedCount = uiState.rows.count { it.included }
     val allSelected = selectable.isNotEmpty() && selectable.all { it.value.included }
 
     Column(Modifier.fillMaxSize()) {
+        ImportSearchField(searchState, Modifier.fillMaxWidth().padding(horizontal = 16.dp))
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -288,7 +309,7 @@ private fun LibraryImportPreviewContent(
                 modifier = Modifier.weight(1f),
             )
             TextButton(
-                onClick = { viewModel.setAllIncluded(!allSelected) },
+                onClick = { viewModel.setAllIncluded(!allSelected, selectable.mapTo(mutableSetOf()) { it.index }) },
                 enabled = selectable.isNotEmpty(),
                 shapes = ButtonDefaults.shapes(),
             ) {
@@ -327,10 +348,21 @@ private fun LibraryImportPreviewContent(
             item(key = "hint") {
                 HintCard(stringResource(Res.string.settings__import_hint), Modifier.padding(bottom = 8.dp))
             }
+            if (searching && visibleRows.isEmpty()) {
+                item(key = "no-results") {
+                    EmptyState(
+                        Icons.SearchOffW500Rounded,
+                        stringResource(Res.string.home__empty_section),
+                        hint = null,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
+                    )
+                }
+            }
             importRows(
                 ImportGroups(toImport, toUpdate, toReview, alreadyPresent, matchedTitle),
                 service,
                 expandedSections,
+                statusesExpanded = searching,
                 onSectionExpanded = { key, expanded -> expandedSections[key] = expanded },
                 onToggle = viewModel::toggleIncluded,
                 onEdit = onEdit,
@@ -353,6 +385,34 @@ private fun LibraryImportPreviewContent(
         }
     }
 }
+
+/** Whether the row's match or its name on the service contains [query]; an empty one matches every row. */
+private fun LibraryImportViewModel.Row.matchesSearch(query: String): Boolean =
+    ref.name.contains(query, ignoreCase = true) || game?.name.orEmpty().contains(query, ignoreCase = true)
+
+/** Filters the preview's lists by name. */
+@Composable
+private fun ImportSearchField(state: TextFieldState, modifier: Modifier = Modifier) = TextField(
+    state = state,
+    modifier = modifier,
+    placeholder = { Text(stringResource(Res.string.settings__import_search_hint)) },
+    leadingIcon = { Icon(Icons.SearchW500Rounded, contentDescription = null) },
+    trailingIcon = if (state.text.isEmpty()) {
+        null
+    } else {
+        {
+            IconButton(onClick = { state.clearText() }, shapes = IconButtonDefaults.shapes()) {
+                Icon(Icons.CloseW500Rounded, contentDescription = stringResource(Res.string.common_clear))
+            }
+        }
+    },
+    lineLimits = TextFieldLineLimits.SingleLine,
+    shape = CircleShape,
+    colors = TextFieldDefaults.colors(
+        focusedIndicatorColor = Color.Transparent,
+        unfocusedIndicatorColor = Color.Transparent,
+    ),
+)
 
 /**
  * One import row. Selectable rows toggle inclusion on tap (expressive `selected` styling, no checkbox);

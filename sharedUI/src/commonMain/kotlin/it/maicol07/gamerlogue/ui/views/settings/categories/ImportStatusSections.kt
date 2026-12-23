@@ -30,12 +30,14 @@ internal data class ImportGroups(
 /**
  * The preview list. Store games come as the state groups; tracker games carry a status, so they come as
  * one section per status (Backlog, Playing, …), each listing its rows in the same state order. Both kinds of
- * section collapse; [expanded] holds the ones toggled, by key: state groups start expanded, statuses collapsed.
+ * section collapse; [expanded] holds the ones toggled, by key: state groups start expanded, statuses as
+ * [statusesExpanded] says.
  */
 internal fun LazyListScope.importRows(
     groups: ImportGroups,
     service: ExternalService,
     expanded: Map<String, Boolean>,
+    statusesExpanded: Boolean,
     onSectionExpanded: (key: String, expanded: Boolean) -> Unit,
     onToggle: (Int) -> Unit,
     onEdit: (Int) -> Unit,
@@ -67,7 +69,7 @@ internal fun LazyListScope.importRows(
     if (all.none { it.value.ref.status != null }) {
         groupSections(groups, expanded, onSectionExpanded, row)
     } else {
-        statusSections(all, expanded, onSectionExpanded, row)
+        statusSections(all, expanded, statusesExpanded, onSectionExpanded, row)
     }
 }
 
@@ -111,6 +113,7 @@ private fun LazyListScope.groupSections(
 private fun LazyListScope.statusSections(
     all: List<IndexedValue<LibraryImportViewModel.Row>>,
     expanded: Map<String, Boolean>,
+    expandedByDefault: Boolean,
     onSectionExpanded: (key: String, expanded: Boolean) -> Unit,
     row: @Composable (IndexedValue<LibraryImportViewModel.Row>, position: Int, count: Int) -> Unit,
 ) {
@@ -118,7 +121,7 @@ private fun LazyListScope.statusSections(
     val byStatus = all.groupBy { it.value.ref.status ?: GameLibraryStatus.BACKLOG }
     GameLibraryStatus.entries.forEach { status ->
         val rows = byStatus[status] ?: return@forEach
-        val open = expanded[status.name] == true
+        val open = expanded[status.name] ?: expandedByDefault
         val selected = rows.count { it.value.included }
         val plural = Res.plurals.settings__import_selected
         collapsibleSection(

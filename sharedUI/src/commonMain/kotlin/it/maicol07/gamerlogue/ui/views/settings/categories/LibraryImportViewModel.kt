@@ -285,9 +285,9 @@ class LibraryImportViewModel(
         )
     }
 
-    /** Select or deselect every selectable row. */
-    fun setAllIncluded(included: Boolean) = update {
-        copy(rows = rows.map { row -> if (row.isSelectable) row.copy(included = included) else row })
+    /** Select or deselect the selectable rows among [indices] (the ones the search shows). */
+    fun setAllIncluded(included: Boolean, indices: Set<Int>) = update {
+        copy(rows = rows.mapIndexed { i, row -> if (i in indices && row.isSelectable) row.copy(included = included) else row })
     }
 
     fun startEdit(index: Int) = update { copy(editingIndex = index) }

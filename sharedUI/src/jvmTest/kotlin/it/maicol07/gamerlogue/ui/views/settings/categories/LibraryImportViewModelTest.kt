@@ -262,6 +262,8 @@ class LibraryImportViewModelTest : StringSpec({
                 rows.map { it.isUpdate } shouldBe listOf(true, false)
                 rows.map { it.alreadyPresent } shouldBe listOf(false, true)
                 rows.map { it.included } shouldBe listOf(true, false)
+                preview.setAllIncluded(included = false, indices = setOf(1))
+                preview.uiState.value.rows.map { it.included } shouldBe listOf(true, false)
             } finally {
                 preview.viewModelScope.cancel()
                 client.close()
