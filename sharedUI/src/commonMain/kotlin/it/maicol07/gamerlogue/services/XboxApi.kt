@@ -222,6 +222,8 @@ class XboxApi(private val http: HttpClient) {
             // titleHistory spans every title the account ever launched, incl. non-Microsoft ones. Keep
             // only store-packaged titles: those carry a Package Family Name (`pfn`); the rest don't.
             if (o.string("pfn").isNullOrBlank()) return@mapNotNull null
+            // Apps (streaming services, the store itself) are packaged titles too.
+            if (o.string("type").orEmpty().startsWith("App", ignoreCase = true)) return@mapNotNull null
             val name = o.string("name") ?: return@mapNotNull null
             val uid = o.string("titleId") ?: name
             val product = o["detail"]?.jsonObject?.get("availabilities")?.jsonArray?.firstOrNull()?.jsonObject

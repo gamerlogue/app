@@ -64,6 +64,7 @@ class SteamConnector : ServiceConnector(
                 SyncScripts.wrap(
                     """
         $REVIEWS_READ
+        $ITEMS_READ
         console.log('[GL] steam readOwned at ' + location.href);
         // The games page server-renders its react-query state: the OwnedGames query holds appid, name and playtime.
         // Hydration drops the tag from the live DOM, so read it from a fresh copy of the page.
@@ -85,7 +86,10 @@ class SteamConnector : ServiceConnector(
         // `playtime_forever` is the account's total play time, in minutes.
         out = games.map(g => Object.assign({ uid: String(g.appid), name: g.name || '' },
             g.playtime_forever > 0 ? { playedMinutes: g.playtime_forever } : {}));
-        console.log('[GL] steam games=' + out.length);
+        // The account's apps include software, videos and soundtracks too.
+        let items = await __steamItems(out.map(g => g.uid));
+        out = out.filter(g => __steamIsGame(items[g.uid]));
+        console.log('[GL] steam games=' + out.length + ' of ' + games.length);
         // The user's reviews, best effort: a failure leaves the library read whole. Only the text: a thumb isn't a score.
         try {
             let reviews = await __steamReviews();
@@ -103,6 +107,7 @@ class SteamConnector : ServiceConnector(
                 HOME,
                 SyncScripts.wrap(
                     """
+        $ITEMS_READ
         console.log('[GL] steam readWishlist at ' + location.href);
         // The store's own userdata (cookie session, private wishlists included) gives the appids; GetItems, which
         // needs no token, resolves names in bulk. Steam no longer hands web pages a WebAPI token (2026-12).
@@ -110,25 +115,9 @@ class SteamConnector : ServiceConnector(
         if (!ud.rgWishlist) throw new Error('Steam userdata without a wishlist (signed out?)');
         let ids = ud.rgWishlist.map(String);
         console.log('[GL] wishlist ids=' + ids.length);
-        let names = {};
-        for (let i = 0; i < ids.length; i += 100) {
-            let chunk = ids.slice(i, i + 100);
-            let input = {
-                ids: chunk.map(a => ({ appid: Number(a) })),
-                context: { language: 'english', country_code: 'US', steam_realm: 1 },
-                data_request: { include_basic_info: true },
-            };
-            try {
-                let u = 'https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json='
-                    + encodeURIComponent(JSON.stringify(input));
-                let r = await fetch(u, { credentials: 'omit' });
-                let j = await r.json();
-                let items = (j && j.response && j.response.store_items) || [];
-                for (const it of items) if (it.appid) names[String(it.appid)] = it.name || '';
-            } catch (e) { console.log('[GL] names err ' + e); }
-        }
-        console.log('[GL] wishlist names=' + Object.keys(names).length);
-        out = ids.map(id => ({ uid: id, name: names[id] || '' }));
+        let items = await __steamItems(ids);
+        console.log('[GL] wishlist names=' + Object.keys(items).length);
+        out = ids.filter(id => __steamIsGame(items[id])).map(id => ({ uid: id, name: (items[id] || {}).name || '' }));
                     """.trimIndent()
                 )
             )
@@ -222,6 +211,34 @@ class SteamConnector : ServiceConnector(
         const val HOME = "https://store.steampowered.com/"
         const val COMMUNITY_GAMES = "https://steamcommunity.com/my/games/?tab=all"
         const val COMMUNITY_REVIEWS = "https://steamcommunity.com/my/recommended/"
+
+        // Defines `__steamItems(ids)`, the store items by appid (best effort: a failed batch or a delisted app is
+        // missing), and `__steamIsGame(item)`, false only for an item the store types as something else. The kept
+        // types are game 0, demo 1, mod 2, DLC 4 and beta 12; software is 6, music 11, videos 3 and 7 to 9.
+        val ITEMS_READ = """
+            async function __steamItems(ids) {
+                let found = {};
+                for (let i = 0; i < ids.length; i += 100) {
+                    let input = {
+                        ids: ids.slice(i, i + 100).map(a => ({ appid: Number(a) })),
+                        context: { language: 'english', country_code: 'US', steam_realm: 1 },
+                        data_request: { include_basic_info: true },
+                    };
+                    try {
+                        let u = 'https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json='
+                            + encodeURIComponent(JSON.stringify(input));
+                        let j = await (await fetch(u, { credentials: 'omit' })).json();
+                        for (const it of (j && j.response && j.response.store_items) || []) {
+                            if (it.appid) found[String(it.appid)] = it;
+                        }
+                    } catch (e) { console.log('[GL] steam items err ' + e); }
+                }
+                return found;
+            }
+            function __steamIsGame(item) {
+                return !item || item.type === undefined || [0, 1, 2, 4, 12].includes(item.type);
+            }
+        """.trimIndent()
 
         // Defines `__steamReviews()`, run on a community page: the user's reviews by appid, from the community's paged
         // list, each with its id (the list's per-review controls carry it), thumb and text. Bold and italics come back

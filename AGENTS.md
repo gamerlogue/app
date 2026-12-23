@@ -128,6 +128,8 @@ Backloggd: `/u/<user>/games/` lists only the played shelf, so owned reads also p
 
 Backloggery writes `[Gamerlogue IGDB: <id>]` on its own line in notes when creating or updating an entry, preserving other notes (700-character limit). Library/wishlist reads expose it as `ExternalGameRef.gameId`, which matches exactly and takes precedence over cached mappings. The tracker menu's "Resync IGDB IDs" action opens the matcher (`ImportMode.ID_SYNC`) for existing library and wishlist entries, then writes only confirmed, selected IDs without changing status or ownership. Excluded or unconfirmed entries are left alone; no Gamerlogue library entries are imported by this flow.
 
+Steam's reads drop what the store types as software, videos or music (`ITEMS_READ`); a delisted app, whose type is unknown, is kept.
+
 Matches the user picks by hand in any import preview are stored on the device by `MatchMemory` (uid → IGDB id per service, kept across a disconnect) and read by `GameMatcher.match` as exact matches, ranked below a ref's own `gameId` — the only memory for services with no per-game field to carry the id (PSN, Xbox, Epic, Nintendo; HowLongToBeat's entry notes are still to be checked live).
 
 Reviews (issue #22): a library read's `ExternalGameRef.rating` (scaled to 0–100 by the script) and `review` fill an entry with no review of its own (`reviewImports`/`LibrarySync.importReviews`), never replacing one. They are imported from every confirmed row of an owned/tracked/wishlist import and of a reviewed sync, and by the unattended tracker sync.
