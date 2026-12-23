@@ -52,12 +52,15 @@ class EpicApi(private val http: HttpClient) {
         )
     }
 
-    /** The user's owned games: list the library (cursor-paginated), then resolve titles via the catalog. */
-    suspend fun ownedGames(token: String): List<ExternalGameRef> {
+    /**
+     * The user's owned games: list the library (cursor-paginated), then resolve titles via the catalog. What isn't a
+     * game goes to [onSkip] instead.
+     */
+    suspend fun ownedGames(token: String, onSkip: (SkippedWrite) -> Unit): List<ExternalGameRef> {
         val records = libraryRecords(token)
         val acquired = records.associate { it.catalogItemId to it.acquisitionDate }
         return records.groupBy({ it.namespace }, { it.catalogItemId })
-            .flatMap { (namespace, ids) -> catalogGames(token, namespace, ids.distinct()) }
+            .flatMap { (namespace, ids) -> catalogGames(token, namespace, ids.distinct(), onSkip) }
             .map { it.copy(addedDate = acquired[it.uid]) }
     }
 
@@ -92,7 +95,12 @@ class EpicApi(private val http: HttpClient) {
     }
 
     /** Resolve catalog titles for one namespace's item [ids] (batched), keeping games and their DLC. */
-    private suspend fun catalogGames(token: String, namespace: String, ids: List<String>): List<ExternalGameRef> {
+    private suspend fun catalogGames(
+        token: String,
+        namespace: String,
+        ids: List<String>,
+        onSkip: (SkippedWrite) -> Unit,
+    ): List<ExternalGameRef> {
         val out = mutableListOf<ExternalGameRef>()
         ids.chunked(CATALOG_CHUNK).forEach { chunk ->
             val resp = http.get("$CATALOG/$namespace/bulk/items") {
@@ -104,28 +112,29 @@ class EpicApi(private val http: HttpClient) {
             val obj = apiJson.parseToJsonElement(resp.bodyAsText()).jsonObject
             chunk.forEach { id ->
                 val item = obj[id]?.jsonObject ?: return@forEach
-                val title = item.string("title")
-                if (title != null && isImportable(item)) out.add(ExternalGameRef(id, title))
+                val title = item.string("title") ?: return@forEach
+                val reason = exclusion(item)
+                if (reason == null) out.add(ExternalGameRef(id, title)) else onSkip(SkippedWrite(title, reason))
             }
         }
         return out
     }
 
     /**
-     * Keep games and their DLC/add-ons; drop pure software (the namespace filter already skips Unreal
-     * assets). Epic tags most games with an `applications` category too, so "has applications" alone
-     * doesn't mean software — only exclude items that are applications AND not games. DLC carry neither
-     * category, so `!isSoftware` keeps them.
+     * Why a catalog [item] isn't imported; null for games and their DLC/add-ons. Drops pure software and the Unreal
+     * projects the namespace filter lets through. Epic tags most games, and some DLC (`addons`), with an
+     * `applications` category too, so "has applications" alone doesn't mean software.
      */
-    private fun isImportable(item: JsonObject): Boolean {
+    private fun exclusion(item: JsonObject): SkipReason? {
         val paths = item["categories"]?.jsonArray
-            ?.mapNotNull { it.jsonObject.string("path") } ?: return true
-        val isGame = paths.any { it == "games" || it.startsWith("games/") }
-        val isApp = paths.any { path ->
-            path == "applications" || path.startsWith("applications/") ||
-                path == "software" || path.startsWith("software/")
+            ?.mapNotNull { it.jsonObject.string("path") } ?: return null
+        fun tagged(category: String) = paths.any { it == category || it.startsWith("$category/") }
+        return when {
+            tagged("games") || tagged("addons") -> null
+            tagged("projects") -> SkipReason.NOT_A_GAME
+            tagged("applications") || tagged("software") -> SkipReason.SOFTWARE
+            else -> null
         }
-        return isGame || !isApp
     }
 
     private companion object {

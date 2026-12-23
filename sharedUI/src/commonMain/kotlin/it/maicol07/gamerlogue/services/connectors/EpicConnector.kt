@@ -80,7 +80,7 @@ class EpicConnector(api: EpicApi) :
     )
 
     // Owned games via the launcher library (the credential is a launcher authorization code).
-    override val ownedGames = apiRefs(credentialStep) { code, _ -> api.ownedGames(api.token(code).accessToken) }
+    override val ownedGames = apiRefs(credentialStep) { code, onSkip -> api.ownedGames(api.token(code).accessToken, onSkip) }
 
     // The launcher token response includes displayName + account_id, so the profile needs no extra call.
     // Epic's launcher API exposes no avatar URL; profileUrl points at the public store profile page.
