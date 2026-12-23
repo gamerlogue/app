@@ -18,12 +18,13 @@ private class FakeBrowser(
     override var lastLoadedUrl: String? = null,
     override var isLoading: Boolean = false,
     var challenge: Boolean = false,
+    private val redirect: String? = null,
 ) : ServiceBrowser {
     val injectedScripts = mutableListOf<String>()
     var onScript: ((String) -> Unit)? = null
 
     override fun loadUrl(url: String) {
-        lastLoadedUrl = url
+        lastLoadedUrl = redirect ?: url
     }
 
     override fun evaluate(script: String, onResult: (String?) -> Unit) {
@@ -83,6 +84,28 @@ class ServiceWebViewSessionTest : StringSpec({
             browser.challenge = false
             read.await() shouldBe "\"ok\""
             session.loginRequired shouldBe false
+            browser.injectedScripts.size shouldBe 1
+        }
+    }
+
+    "read waits for the store's session renewal to redirect before injecting the step script" {
+        runTest {
+            val target = "https://steamcommunity.com/my/games/"
+            val bounce = "https://steamcommunity.com/login/"
+            val browser = FakeBrowser(redirect = bounce + "home/?goto=games")
+            val session = ServiceWebViewSession(browser, bridgeBootstrap = "")
+            browser.onScript = { script ->
+                val token = Regex("""__glToken = (\d+)""").find(script)?.groupValues?.get(1)
+                if (token != null) session.deliver("""{"token":$token,"out":"ok"}""")
+            }
+
+            val step = WebStep(target, "out = 'ok';", bounceUrl = bounce)
+            val read = async { session.read(DataSource.Web(step) { it }, SyncPhase.READING) }
+            delay(5_000)
+            browser.injectedScripts shouldBe emptyList()
+
+            browser.lastLoadedUrl = target
+            read.await() shouldBe "\"ok\""
             browser.injectedScripts.size shouldBe 1
         }
     }

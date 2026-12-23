@@ -98,8 +98,15 @@ data class ServiceProfile(val username: String, val avatarUrl: String? = null, v
  * `evaluateJavascript` can't return a value). A [SyncScripts.wrap]ped body just
  * assigns the `out` array of `{uid,name}`; the wrapper handles the bridge call and bridge readiness.
  * With [reload] false, an already matching page is reused, retaining its per-flow JavaScript state.
+ * [bounceUrl] is the start of the URL the store may detour through on its way to [url] (renewing an expired session):
+ * the script waits for the page to leave it.
  */
-data class WebStep(val url: String, val script: String, val reload: Boolean = true)
+data class WebStep(
+    val url: String,
+    val script: String,
+    val reload: Boolean = true,
+    val bounceUrl: String? = null,
+)
 
 /**
  * How one store read resolves. Every read is EITHER same-origin in the WebView OR off-WebView from

@@ -465,6 +465,7 @@ class ServiceWebViewSession internal constructor(
             browser.loadUrl(step.url)
             awaitLoaded(from)
         }
+        step.bounceUrl?.let { awaitBounce(it) }
         awaitChallenge()
         // Only replies arriving while this step's script runs complete it: not ones from the page load.
         stepId++
@@ -505,6 +506,22 @@ class ServiceWebViewSession internal constructor(
     }
 
     /**
+     * Waits for the store's own redirect away from [bounceUrl]. Bounded: a signed-out account stays there, and the
+     * step's script then fails on it.
+     */
+    private suspend fun awaitBounce(bounceUrl: String) {
+        fun bouncing() = browser.lastLoadedUrl?.startsWith(bounceUrl) == true
+        if (!bouncing()) return
+        Logger.i(tag = TAG) { "bounced through $bounceUrl, awaiting the page…" }
+        withTimeoutOrNull(BOUNCE_TIMEOUT.milliseconds) {
+            while (bouncing() || browser.isLoading) {
+                while (bouncing() || browser.isLoading) delay(POLL_INTERVAL.milliseconds)
+                delay(SETTLE_DELAY.milliseconds)
+            }
+        }
+    }
+
+    /**
      * If the loaded page is an anti-bot challenge (e.g. Cloudflare serving its check at the requested URL),
      * reveal the WebView so the user can pass it and wait until the real page has replaced it.
      */
@@ -542,6 +559,7 @@ class ServiceWebViewSession internal constructor(
         const val SETTLE_DELAY = 600L
         const val LOAD_TIMEOUT = 30_000L
         const val LOAD_START_TIMEOUT = 5_000L
+        const val BOUNCE_TIMEOUT = 20_000L
         const val CHALLENGE_CHECK_TIMEOUT = 2_000L
         const val SCRIPT_TIMEOUT = 25_000L
         const val LOGIN_TIMEOUT = 300_000L

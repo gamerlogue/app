@@ -53,7 +53,8 @@ class SteamConnector : ServiceConnector(
         };
         console.log('[GL] steam profile user=' + out.username + ' at ' + location.href);
                     """.trimIndent()
-                )
+                ),
+                bounceUrl = COMMUNITY_LOGIN,
             )
         )
 
@@ -97,7 +98,8 @@ class SteamConnector : ServiceConnector(
             console.log('[GL] steam reviews=' + Object.keys(reviews).length);
         } catch (e) { console.log('[GL] steam reviews err ' + e); }
                     """.trimIndent()
-                )
+                ),
+                bounceUrl = COMMUNITY_LOGIN,
             )
         )
 
@@ -146,6 +148,7 @@ class SteamConnector : ServiceConnector(
                 });
                 """.trimIndent()
             ),
+            bounceUrl = COMMUNITY_LOGIN,
         )
     }
 
@@ -209,6 +212,9 @@ class SteamConnector : ServiceConnector(
 
     private companion object {
         const val HOME = "https://store.steampowered.com/"
+
+        // The community's own sign-in, which renews an expired session from the store's and goes on to the page asked.
+        const val COMMUNITY_LOGIN = "https://steamcommunity.com/login/"
         const val COMMUNITY_GAMES = "https://steamcommunity.com/my/games/?tab=all"
         const val COMMUNITY_REVIEWS = "https://steamcommunity.com/my/recommended/"
 
