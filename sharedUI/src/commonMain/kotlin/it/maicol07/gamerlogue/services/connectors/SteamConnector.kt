@@ -86,9 +86,9 @@ class SteamConnector : ServiceConnector(
         // `playtime_forever` is the account's total play time, in minutes.
         out = games.map(g => Object.assign({ uid: String(g.appid), name: g.name || '' },
             g.playtime_forever > 0 ? { playedMinutes: g.playtime_forever } : {}));
-        // The account's apps include software, videos and soundtracks too.
+        // The account's apps include demos, playtests, software, videos and soundtracks too.
         let items = await __steamItems(out.map(g => g.uid));
-        out = out.filter(g => __steamIsGame(items[g.uid]));
+        out = out.filter(g => __steamIsGame(items[g.uid], g.name));
         console.log('[GL] steam games=' + out.length + ' of ' + games.length);
         // The user's reviews, best effort: a failure leaves the library read whole. Only the text: a thumb isn't a score.
         try {
@@ -213,8 +213,9 @@ class SteamConnector : ServiceConnector(
         const val COMMUNITY_REVIEWS = "https://steamcommunity.com/my/recommended/"
 
         // Defines `__steamItems(ids)`, the store items by appid (best effort: a failed batch or a delisted app is
-        // missing), and `__steamIsGame(item)`, false only for an item the store types as something else. The kept
-        // types are game 0, demo 1, mod 2, DLC 4 and beta 12; software is 6, music 11, videos 3 and 7 to 9.
+        // missing), and `__steamIsGame(item, name)`, false for an item the store types as something else. The kept types
+        // are game 0, mod 2 and DLC 4; demo is 1, software 6, music 11, beta and playtest 12, videos 3 and 7 to 9.
+        // An untyped item (delisted) is kept unless its name ends as a demo's, a beta's or a playtest's.
         val ITEMS_READ = """
             async function __steamItems(ids) {
                 let found = {};
@@ -235,8 +236,9 @@ class SteamConnector : ServiceConnector(
                 }
                 return found;
             }
-            function __steamIsGame(item) {
-                return !item || item.type === undefined || [0, 1, 2, 4, 12].includes(item.type);
+            function __steamIsGame(item, name) {
+                if (!item || item.type === undefined) return !/\b(beta|demo|playtest)$/i.test((name || '').trim());
+                return [0, 2, 4].includes(item.type);
             }
         """.trimIndent()
 
