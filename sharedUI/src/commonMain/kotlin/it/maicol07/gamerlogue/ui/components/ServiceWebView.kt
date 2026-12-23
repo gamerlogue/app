@@ -21,6 +21,7 @@ import gamerlogue.sharedui.generated.resources.settings__service_phase_logged_in
 import gamerlogue.sharedui.generated.resources.settings__service_phase_profile
 import gamerlogue.sharedui.generated.resources.settings__service_phase_reading
 import gamerlogue.sharedui.generated.resources.settings__service_phase_writing
+import it.maicol07.gamerlogue.extensions.loggableUrl
 import it.maicol07.gamerlogue.extensions.runCatchingCancellable
 import it.maicol07.gamerlogue.services.DataSource
 import it.maicol07.gamerlogue.services.ExternalGameRef
@@ -407,7 +408,7 @@ class ServiceWebViewSession internal constructor(
     }
 
     private suspend fun awaitLoginLoop(connector: ServiceConnector) {
-        Logger.i(tag = TAG) { "awaitLogin(${connector.service}) — current=${browser.lastLoadedUrl}" }
+        Logger.i(tag = TAG) { "awaitLogin(${connector.service}) — current=${browser.lastLoadedUrl?.loggableUrl()}" }
         val reached = withTimeoutOrNull(LOGIN_TIMEOUT.milliseconds) {
             val trigger = connector.loginTriggerScript
             // The page the trigger last ran on: each page of the sign-in gets it once.
@@ -431,7 +432,7 @@ class ServiceWebViewSession internal constructor(
             @Suppress("UNREACHABLE_CODE")
             false
         }
-        Logger.i(tag = TAG) { "awaitLogin done reached=$reached url=${browser.lastLoadedUrl}" }
+        Logger.i(tag = TAG) { "awaitLogin done reached=$reached url=${browser.lastLoadedUrl?.loggableUrl()}" }
         if (reached != true) throw LoginTimeoutException("Login to ${connector.service} timed out")
         loginDone = true
         log.add(SyncPhase.LOGGED_IN)
@@ -448,7 +449,7 @@ class ServiceWebViewSession internal constructor(
                 source.default
             } else {
                 runCatchingCancellable { source.fetch(credential) }
-                    .onFailure { Logger.w(throwable = it) { "API read failed for ${browser.lastLoadedUrl}" } }
+                    .onFailure { Logger.w(throwable = it) { "API read failed for ${browser.lastLoadedUrl?.loggableUrl()}" } }
                     .getOrDefault(source.default)
             }
         }
@@ -459,7 +460,7 @@ class ServiceWebViewSession internal constructor(
         progressState = progressState.nextStep(log.lastOrNull() != phase, phase == SyncPhase.WRITING)
         log.add(phase)
         val deferred = CompletableDeferred<String?>()
-        Logger.i(tag = TAG) { "run: loadUrl ${step.url}" }
+        Logger.i(tag = TAG) { "run: loadUrl ${step.url.loggableUrl()}" }
         if (step.reload || browser.lastLoadedUrl != step.url) {
             val from = browser.lastLoadedUrl
             browser.loadUrl(step.url)
@@ -527,7 +528,7 @@ class ServiceWebViewSession internal constructor(
      */
     private suspend fun awaitChallenge() {
         if (!browser.isLoading && !isChallenge()) return
-        Logger.i(tag = TAG) { "challenge detected on ${browser.lastLoadedUrl}, awaiting clearance…" }
+        Logger.i(tag = TAG) { "challenge detected on ${browser.lastLoadedUrl?.loggableUrl()}, awaiting clearance…" }
         awaitingChallenge = true
         try {
             withTimeoutOrNull(LOGIN_TIMEOUT.milliseconds) {
@@ -540,7 +541,7 @@ class ServiceWebViewSession internal constructor(
         } finally {
             awaitingChallenge = false
         }
-        Logger.i(tag = TAG) { "challenge cleared on ${browser.lastLoadedUrl}" }
+        Logger.i(tag = TAG) { "challenge cleared on ${browser.lastLoadedUrl?.loggableUrl()}" }
     }
 
     private suspend fun isChallenge(): Boolean =

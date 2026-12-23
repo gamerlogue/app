@@ -10,6 +10,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import co.touchlab.kermit.Logger
+import it.maicol07.gamerlogue.extensions.loggableUrl
 import it.maicol07.gamerlogue.extensions.runCatchingCancellable
 import it.maicol07.gamerlogue.ui.components.SyncPhase
 import it.maicol07.gamerlogue.ui.components.WebSession
@@ -63,7 +64,7 @@ class HeadlessWebSession(context: Context) : WebSession {
             }
 
             override fun onPageFinished(view: WebView, url: String) {
-                Logger.d(tag = TAG) { "loaded $url" }
+                Logger.d(tag = TAG) { "loaded ${url.loggableUrl()}" }
                 loading = false
             }
         }
@@ -90,7 +91,7 @@ class HeadlessWebSession(context: Context) : WebSession {
         }
         val challenged = isChallenge()
         Logger.i(tag = TAG) {
-            "awaitLogin ${connector.service} reached=${reached != null} challenged=$challenged url=$currentUrl"
+            "awaitLogin ${connector.service} reached=${reached != null} challenged=$challenged url=${currentUrl?.loggableUrl()}"
         }
         // A Cloudflare check left unsolved: only a visible WebView (the service opened in the app) renews the clearance.
         if (challenged) throw CheckRequiredException(connector.service)
@@ -117,7 +118,7 @@ class HeadlessWebSession(context: Context) : WebSession {
                 source.default
             } else {
                 runCatchingCancellable { source.fetch(credential) }
-                    .onFailure { Logger.w(tag = TAG, throwable = it) { "API read failed for $currentUrl" } }
+                    .onFailure { Logger.w(tag = TAG, throwable = it) { "API read failed for ${currentUrl?.loggableUrl()}" } }
                     .getOrDefault(source.default)
             }
         }
@@ -166,7 +167,7 @@ class HeadlessWebSession(context: Context) : WebSession {
             if (!deferred.isCompleted) webView.evaluateJavascript("window.__glCancel = true;", null)
         }
         val json = if (deferred.isCompleted) deferred.await() else null
-        Logger.i(tag = TAG) { "step ${step.url} result=${json != null}" }
+        Logger.i(tag = TAG) { "step ${step.url.loggableUrl()} result=${json != null}" }
         return json
     }
 
