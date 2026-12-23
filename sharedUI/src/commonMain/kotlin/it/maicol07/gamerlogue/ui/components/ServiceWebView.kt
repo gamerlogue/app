@@ -448,7 +448,7 @@ class ServiceWebViewSession internal constructor(
             if (credential.isBlank()) {
                 source.default
             } else {
-                runCatchingCancellable { source.fetch(credential) }
+                runCatchingCancellable { source.fetch(credential, ::reportSkip) }
                     .onFailure { Logger.w(throwable = it) { "API read failed for ${browser.lastLoadedUrl?.loggableUrl()}" } }
                     .getOrDefault(source.default)
             }

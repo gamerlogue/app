@@ -115,14 +115,15 @@ data class WebStep(
  *
  * - [Web]: run [Web.step] in the WebView and [Web.parse] its bridge result.
  * - [Api]: grab a credential in the WebView (via [Api.credentialStep]), then [Api.fetch] from Kotlin
- *   (no browser CORS); falls back to [Api.default] on a blank credential or a failed fetch.
+ *   (no browser CORS); falls back to [Api.default] on a blank credential or a failed fetch. The fetch reports what it
+ *   leaves out to its `onSkip`, as a script does with `__glSkip`.
  */
 sealed interface DataSource<T> {
     data class Web<T>(val step: WebStep, val parse: (String?) -> T) : DataSource<T>
     data class Api<T>(
         val credentialStep: WebStep,
         val default: T,
-        val fetch: suspend (credential: String) -> T,
+        val fetch: suspend (credential: String, onSkip: (SkippedWrite) -> Unit) -> T,
     ) : DataSource<T>
 }
 
@@ -176,14 +177,14 @@ internal fun webProfile(step: WebStep): DataSource<ServiceProfile?> = DataSource
 /** API read of the user's games; empty on a blank credential or a failed fetch. */
 internal fun apiRefs(
     credentialStep: WebStep,
-    fetch: suspend (credential: String) -> List<ExternalGameRef>,
+    fetch: suspend (credential: String, onSkip: (SkippedWrite) -> Unit) -> List<ExternalGameRef>,
 ): DataSource<List<ExternalGameRef>> = DataSource.Api(credentialStep, emptyList(), fetch)
 
 /** API read of the user's profile; null on a blank credential or a failed fetch. */
 internal fun apiProfile(
     credentialStep: WebStep,
     fetch: suspend (credential: String) -> ServiceProfile?,
-): DataSource<ServiceProfile?> = DataSource.Api(credentialStep, null, fetch)
+): DataSource<ServiceProfile?> = DataSource.Api(credentialStep, null) { credential, _ -> fetch(credential) }
 
 /**
  * The single per-service object: identity ([service]), IGDB mapping metadata ([externalGameSource],

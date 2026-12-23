@@ -82,7 +82,7 @@ class PsnConnector(api: PsnApi) :
 
     // Owned games and profile come from the trophy API (npsso credential); the wishlist has no clean API,
     // so it's scraped from the store wishlist page, and writes open each store page and click add (no API).
-    override val ownedGames = apiRefs(credentialStep) { npsso -> api.ownedGames(api.accessToken(npsso)) }
+    override val ownedGames = apiRefs(credentialStep) { npsso, _ -> api.ownedGames(api.accessToken(npsso)) }
 
     override val profile = apiProfile(credentialStep) { npsso -> api.profile(api.accessToken(npsso)) }
 

@@ -75,13 +75,13 @@ class XboxConnector(api: XboxApi) :
 
     // Owned games and profile come from the Xbox Live title history (MSA credential); the wishlist is
     // scraped from the store, and wishlist write opens each product page and clicks add (PSN-style).
-    override val ownedGames = apiRefs(credentialStep) { token -> api.ownedGames(token) }
+    override val ownedGames = apiRefs(credentialStep, api::ownedGames)
 
     // Store reviews: stars (1–5) with a title and text, written from Kotlin like the read (see XboxApi.writeReviews).
     override val reviewRatingStep = 20
 
     override val reviewApiWrite: (List<ReviewChange>) -> DataSource<List<ExternalGameRef>> = { changes ->
-        DataSource.Api(credentialStep, emptyList()) { token -> api.writeReviews(token, changes) }
+        DataSource.Api(credentialStep, emptyList()) { token, _ -> api.writeReviews(token, changes) }
     }
 
     override val profile = apiProfile(credentialStep) { token -> api.profile(token) }

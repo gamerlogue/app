@@ -84,7 +84,7 @@ class UbisoftConnector(api: UbisoftApi) :
         ),
     )
 
-    override val ownedGames = apiRefs(credentialStep) { credential -> api.ownedGames(credential.toSession()) }
+    override val ownedGames = apiRefs(credentialStep) { credential, _ -> api.ownedGames(credential.toSession()) }
 
     // The Connect API's own session data carries no display name/avatar worth trusting, so the profile
     // is scraped from the account settings page instead — a React SPA, so wait until it hydrates.

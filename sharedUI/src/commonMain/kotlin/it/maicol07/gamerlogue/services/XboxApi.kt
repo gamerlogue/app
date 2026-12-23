@@ -23,6 +23,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
@@ -44,12 +45,17 @@ class XboxApi(private val http: HttpClient) {
 
     /**
      * Run the full chain (access token → user token → XSTS → titlehub) and return the owned titles, each with the
-     * user's store review when it has one (best effort: a failed review read leaves the titles without).
+     * user's store review when it has one (best effort: a failed review read leaves the titles without). The apps and
+     * the demos go to [onSkip] instead.
      */
-    suspend fun ownedGames(accessToken: String): List<ExternalGameRef> {
+    suspend fun ownedGames(accessToken: String, onSkip: (SkippedWrite) -> Unit): List<ExternalGameRef> {
         val userToken = userToken(accessToken)
         val (uhs, xsts, xuid) = xstsToken(userToken, XBOX_LIVE)
-        val titles = titleHistory(uhs, xsts, xuid)
+        val (apps, played) = titleHistory(uhs, xsts, xuid).partition { it.isApp }
+        val demoIds = demos(played.mapNotNull { it.productId })
+        val (demos, titles) = played.partition { it.productId in demoIds }
+        apps.forEach { onSkip(SkippedWrite(it.ref.name, SkipReason.SOFTWARE)) }
+        demos.forEach { onSkip(SkippedWrite(it.ref.name, SkipReason.TEST_VERSION)) }
         val reviews = runCatchingCancellable { reviews(userToken, titles.mapNotNull { it.productId }) }
             .onFailure { Logger.w(it) { "Xbox reviews read failed" } }
             .getOrDefault(emptyMap())
@@ -91,6 +97,25 @@ class XboxApi(private val http: HttpClient) {
             if (ok) ExternalGameRef(change.uid, change.name, gameId = change.gameId) else null
         }
     }
+
+    /**
+     * The demos among the store [products]: the title history doesn't tell them apart, the store's public catalog does.
+     * Best effort: the products of a failed read count as full games.
+     */
+    private suspend fun demos(products: List<String>): Set<String> =
+        products.distinct().chunked(CATALOG_CHUNK).flatMapTo(mutableSetOf()) { chunk ->
+            runCatchingCancellable {
+                val resp = http.get(CATALOG) {
+                    parameter("bigIds", chunk.joinToString(","))
+                    parameter("market", "US")
+                    parameter("languages", LOCALE)
+                }
+                apiJson.parseToJsonElement(resp.bodyAsText()).jsonObject["Products"]?.jsonArray.orEmpty()
+                    .map { it.jsonObject }
+                    .filter { it["Properties"]?.jsonObject?.get("IsDemo")?.jsonPrimitive?.booleanOrNull == true }
+                    .mapNotNull { it.string("ProductId") }
+            }.onFailure { Logger.w(it) { "Xbox catalog read failed" } }.getOrDefault(emptyList())
+        }
 
     /** The user's store review of each of the [products], by product id. */
     private suspend fun reviews(userToken: String, products: List<String>): Map<String, ReviewValue> {
@@ -205,8 +230,9 @@ class XboxApi(private val http: HttpClient) {
         return Triple(uhs, token, xuid)
     }
 
-    /** A title of the history: its [ref] and its store product, when it has one (reviews are by product). */
-    private data class Title(val ref: ExternalGameRef, val productId: String?)
+    /** A title of the history: its [ref], its store product, when it has one (reviews are by product), and whether it
+     *  [isApp] (streaming services, the store itself). */
+    private data class Title(val ref: ExternalGameRef, val productId: String?, val isApp: Boolean)
 
     /** The user's title history (every game launched on the account). */
     private suspend fun titleHistory(uhs: String, xsts: String, xuid: String): List<Title> {
@@ -222,13 +248,11 @@ class XboxApi(private val http: HttpClient) {
             // titleHistory spans every title the account ever launched, incl. non-Microsoft ones. Keep
             // only store-packaged titles: those carry a Package Family Name (`pfn`); the rest don't.
             if (o.string("pfn").isNullOrBlank()) return@mapNotNull null
-            // Apps (streaming services, the store itself) are packaged titles too.
-            if (o.string("type").orEmpty().startsWith("App", ignoreCase = true)) return@mapNotNull null
             val name = o.string("name") ?: return@mapNotNull null
             val uid = o.string("titleId") ?: name
             val product = o["detail"]?.jsonObject?.get("availabilities")?.jsonArray?.firstOrNull()?.jsonObject
                 ?.string("ProductId")
-            Title(ExternalGameRef(uid, name), product)
+            Title(ExternalGameRef(uid, name), product, o.string("type").orEmpty().startsWith("App", ignoreCase = true))
         }
     }
 
@@ -240,6 +264,8 @@ class XboxApi(private val http: HttpClient) {
         const val XBOX_LIVE = "http://xboxlive.com"
         const val STORE = "http://mp.microsoft.com/"
         const val REVIEWS = "https://emerald.xboxservices.com/xboxcomfd/ratingsandreviews"
+        const val CATALOG = "https://displaycatalog.mp.microsoft.com/v7.0/products"
+        const val CATALOG_CHUNK = 20
         const val LOCALE = "en-US"
         const val DEVICE_FAMILY = "Windows.Xbox"
         const val STAR_STEP = 20

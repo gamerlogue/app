@@ -117,7 +117,7 @@ class HeadlessWebSession(context: Context) : WebSession {
             if (credential.isBlank()) {
                 source.default
             } else {
-                runCatchingCancellable { source.fetch(credential) }
+                runCatchingCancellable { source.fetch(credential, ::reportSkip) }
                     .onFailure { Logger.w(tag = TAG, throwable = it) { "API read failed for ${currentUrl?.loggableUrl()}" } }
                     .getOrDefault(source.default)
             }
