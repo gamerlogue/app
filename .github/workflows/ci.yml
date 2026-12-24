@@ -31,7 +31,7 @@ jobs:
     # Same skip as the checks: the release PR only adds the changelog to code built on main, and
     # the release builds compile it again.
     if: &not_release >-
-      github.head_ref != 'release/next' && !(github.event_name == 'push' && (
+      !(github.head_ref == 'release/next' && github.event.pull_request.head.repo.full_name == github.repository) && !(github.event_name == 'push' && (
         startsWith(github.event.head_commit.message, 'chore(release):') ||
         (startsWith(github.event.head_commit.message, 'Merge pull request') && contains(github.event.head_commit.message, '/release/next'))))
     uses: ./.github/workflows/build.yml
