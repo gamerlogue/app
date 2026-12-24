@@ -3,24 +3,22 @@ package it.maicol07.gamerlogue.services.backup
 import com.russhwolf.settings.ObservableSettings
 import it.maicol07.gamerlogue.services.MatchMemory
 import it.maicol07.gamerlogue.services.ReviewSyncState
-import it.maicol07.gamerlogue.services.ServiceConnector
 import it.maicol07.gamerlogue.services.SyncCoordinator
 import it.maicol07.gamerlogue.services.SyncHistory
 import it.maicol07.gamerlogue.services.SyncRunner
 import it.maicol07.gamerlogue.services.SyncStorage
 import it.maicol07.gamerlogue.services.TrackerSync
 import it.maicol07.gamerlogue.services.WishlistSyncState
+import it.maicol07.gamerlogue.services.readValue
+import it.maicol07.gamerlogue.services.writeValue
 import it.maicol07.gamerlogue.ui.views.settings.utils.SettingsKeys
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.longOrNull
 import org.koin.core.annotation.Single
 import kotlin.time.Clock
 
@@ -68,7 +66,7 @@ class BackupManager(
                 when (section) {
                     BackupSection.SETTINGS -> data.jsonObject.filterKeys(::isBackedUp).map { (key, value) ->
                         val primitive = value.jsonPrimitive
-                        suspend { restoreSetting(key, primitive) }
+                        suspend { settings.writeValue(key, primitive) }
                     }
                     // A document of a feature this version lacks has no owner here: skipped.
                     BackupSection.SYNC_STATE -> data.jsonObject.mapNotNull { (name, document) ->
@@ -89,45 +87,7 @@ class BackupManager(
     }
 
     private fun exportSettings(): JsonObject =
-        JsonObject(settings.keys.filter(::isBackedUp).mapNotNull { key -> readSetting(key)?.let { key to it } }.toMap())
-
-    /**
-     * Settings have no type to ask for: Android keeps typed values (a getter of another type throws), the desktop and
-     * the web only strings. So try the types the app writes, strings first.
-     */
-    private fun readSetting(key: String): JsonPrimitive? {
-        val readers = listOf<(String) -> JsonPrimitive?>(
-            { settings.getStringOrNull(it)?.let(::JsonPrimitive) },
-            { settings.getBooleanOrNull(it)?.let(::JsonPrimitive) },
-            { settings.getIntOrNull(it)?.let(::JsonPrimitive) },
-            { settings.getLongOrNull(it)?.let(::JsonPrimitive) },
-        )
-        return readers.firstNotNullOfOrNull { reader ->
-            try {
-                reader(key)
-            } catch (_: ClassCastException) {
-                null // Stored with another type on Android: try the next one.
-            }
-        }
-    }
-
-    /**
-     * Writes [value] with the type it reads as, since a backup from the desktop or the web carries every value as a
-     * string and Android's typed getters throw on a string. Values the app stores as numbers are ints or epoch
-     * millis (longs, past the int range); handles are the only free text, kept strings even when they look numeric.
-     */
-    private fun restoreSetting(key: String, primitive: JsonPrimitive) {
-        val flag = primitive.booleanOrNull
-        val number = primitive.longOrNull
-        // ponytail: type inferred from the value; a typed spec per key if a free-text setting other than handles appears.
-        when {
-            key.endsWith(".${ServiceConnector.HANDLE_KEY}") -> settings.putString(key, primitive.content)
-            flag != null -> settings.putBoolean(key, flag)
-            number != null && number in Int.MIN_VALUE..Int.MAX_VALUE -> settings.putInt(key, number.toInt())
-            number != null -> settings.putLong(key, number)
-            else -> settings.putString(key, primitive.content)
-        }
-    }
+        JsonObject(settings.keys.filter(::isBackedUp).mapNotNull { key -> settings.readValue(key)?.let { key to it } }.toMap())
 
     private companion object {
         val json = Json { ignoreUnknownKeys = true }
