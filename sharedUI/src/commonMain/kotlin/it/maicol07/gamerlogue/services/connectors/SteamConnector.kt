@@ -187,11 +187,16 @@ class SteamConnector : ServiceConnector(
                 """
             const ids = ${refs.uidJsonArray()};
             for (const id of ids) {
+                if (__glCancelled()) break;
+                // Sent one at a time: without a progress ping a long backlog trips the step's idle timeout.
+                __glProgress(out.length, ids.length);
                 const body = new URLSearchParams({ sessionid: window.g_sessionID || '', appid: id });
-                await fetch('https://store.steampowered.com/api/addtowishlist',
+                let r = await fetch('https://store.steampowered.com/api/addtowishlist',
                     { method: 'POST', body, credentials: 'include' });
+                let j = r.ok ? await r.json().catch(function() { return null; }) : null;
+                if (j && j.success) out.push({ uid: id, name: '' });
+                else console.log('[GL] steam wishlist add ' + id + ' refused: HTTP ' + r.status + ' ' + JSON.stringify(j));
             }
-            out = ids.map(id => ({ uid: id, name: '' }));
                 """.trimIndent()
             )
         )
