@@ -21,7 +21,8 @@ enum class SyncResult { OK, PARTIAL, FAILED, LOGIN_REQUIRED, CANCELLED, INTERRUP
  * [received] lists them, [pushed] and [sent] the ones written to the service (runs older than the lists only have
  * the counts). Still to settle by the user: [removedOnService], the games the service no longer has;
  * [removedHere], the ones removed from Gamerlogue still on the service; [toConfirm], the service games matched only
- * by a guess. A run is [seen] once the user opened the history after it (a manual one at once).
+ * by a guess. [undo] is what can still be taken back of it, [undone] the games that were. A run is [seen] once the user
+ * opened the history after it (a manual one at once).
  */
 @Serializable
 data class SyncRun(
@@ -43,6 +44,8 @@ data class SyncRun(
     val seen: Boolean = false,
     val removedHere: List<SyncGame> = emptyList(),
     val toConfirm: List<PendingMatch> = emptyList(),
+    val undo: RunUndo = RunUndo(),
+    val undone: Set<Int> = emptySet(),
 )
 
 /**
@@ -65,6 +68,30 @@ class SyncHistory(storage: SyncStorage) {
     private val store = storage.dataStore("sync-history", History.serializer(), History())
 
     val runs: Flow<List<SyncRun>> = store.data.map { it.runs }
+
+    /** What can still be undone of the run [id]; nothing once the history dropped it. */
+    suspend fun undoOf(id: String): RunUndo = runs.first().firstOrNull { it.id == id }?.undo ?: RunUndo()
+
+    /**
+     * How undoing the run [id] went for its [entries] and what it [sent], by game: a failed one stays there to undo
+     * again, the others are settled, and a game undone with nothing left to undo is marked so.
+     */
+    suspend fun settleUndo(
+        id: String,
+        entries: Map<Int, UndoResult> = emptyMap(),
+        sent: Map<Int, UndoResult> = emptyMap(),
+    ) = updateRuns { runs ->
+        val settled = { results: Map<Int, UndoResult>, game: Int -> (results[game] ?: UndoResult.FAILED) != UndoResult.FAILED }
+        val done = (entries.entries + sent.entries).filter { it.value == UndoResult.DONE }.map { it.key }
+        runs.map { run ->
+            if (run.id != id) return@map run
+            val left = RunUndo(
+                run.undo.entries.filterNot { settled(entries, it.gameId) },
+                run.undo.sent.filterNot { settled(sent, it.gameId) },
+            )
+            run.copy(undo = left, undone = run.undone + done)
+        }
+    }
 
     /**
      * Records [run] without what the user already settled. A kept game the run no longer reports as removed is

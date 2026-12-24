@@ -112,25 +112,31 @@ class SyncCoordinator(
             }
         }
 
+    /** Runs [block] with no sync of [service], nor any background one, going on; null when cancelled ([cancelManual]). */
+    suspend fun <T : Any> exclusively(service: ExternalService, block: suspend () -> T): T? =
+        cancellableBy(service) { locked(service, block) }
+
+    private suspend fun <T> locked(service: ExternalService, block: suspend () -> T): T = background.withLock {
+        locks.getValue(service).withLock {
+            running.update { it + service }
+            try {
+                block()
+            } finally {
+                running.update { it - service }
+            }
+        }
+    }
+
+    /** Runs [block] on a session nobody watches, within [RUN_TIMEOUT]. For a caller holding the locks ([exclusively]). */
+    suspend fun <T> inBackground(block: suspend (WebSession) -> T): T = withTimeout(RUN_TIMEOUT) {
+        // Not in the queue, so no step to show.
+        host.withSession { block(UnattendedSession(it) {}) }
+    }
+
     /** The removal of [removeFromService]: the ids the service confirmed removed, none when it failed. */
     private suspend fun removeThere(service: ExternalService, kind: SyncKind, game: SyncGame): Set<Int> =
         try {
-            background.withLock {
-                locks.getValue(service).withLock {
-                    running.update { it + service }
-                    try {
-                        withTimeout(RUN_TIMEOUT) {
-                            host.withSession {
-                                // Not in the queue, so no step to show.
-                                val session = UnattendedSession(it) {}
-                                runner.removeFromService(service, kind, session, listOf(game))
-                            }
-                        }
-                    } finally {
-                        running.update { it - service }
-                    }
-                }
-            }
+            locked(service) { inBackground { runner.removeFromService(service, kind, it, listOf(game)) } }
         } catch (error: LoginRequiredException) {
             Logger.e(error) { "Removal from $service failed" }
             emptySet()
@@ -297,10 +303,12 @@ class SyncCoordinator(
             val record = RunRecord(service, kind, trigger)
             try {
                 val sync = suspend {
-                    when (kind) {
-                        SyncKind.WISHLIST -> runner.syncWishlist(service, session)
-                        SyncKind.LIBRARY -> runner.syncLibrary(service, session)
-                        SyncKind.REVIEWS -> runner.syncReviews(service, session)
+                    withContext(record.journal) {
+                        when (kind) {
+                            SyncKind.WISHLIST -> runner.syncWishlist(service, session)
+                            SyncKind.LIBRARY -> runner.syncLibrary(service, session)
+                            SyncKind.REVIEWS -> runner.syncReviews(service, session)
+                        }
                     }
                 }
                 // ponytail: one bound for a stuck script or page nobody watches; a background job gets about this
@@ -338,6 +346,7 @@ class SyncCoordinator(
     /** The start of a run, turned into its [SyncRun] when it ends. */
     private inner class RunRecord(val service: ExternalService, val kind: SyncKind, val trigger: SyncTrigger) {
         private val startedAt = Clock.System.now().toEpochMilliseconds()
+        val journal = SyncJournal()
 
         fun finished(outcome: SyncOutcome): SyncRun = when (outcome) {
             is SyncOutcome.WishlistSynced -> run(
@@ -397,6 +406,7 @@ class SyncCoordinator(
             endedAt = Clock.System.now().toEpochMilliseconds(),
             result = result,
             seen = trigger == SyncTrigger.MANUAL,
+            undo = journal.undo,
         )
     }
 

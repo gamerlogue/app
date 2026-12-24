@@ -10,6 +10,7 @@ import it.maicol07.gamerlogue.ui.components.confirmLibraryAdditions
 import it.maicol07.gamerlogue.ui.components.writeBatches
 import it.maicol07.gamerlogue.ui.components.writeEach
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
+import kotlinx.coroutines.currentCoroutineContext
 import org.koin.core.annotation.Single
 import kotlin.time.Clock
 
@@ -41,6 +42,14 @@ class SyncRunner(
             // A first sync can't overwrite anything unattended: with no baseline, two different reviews conflict.
             SyncKind.REVIEWS -> connector.readsReviews
         }
+    }
+
+    /** No service here deletes a review, so only one that replaced another can be taken back. */
+    private suspend fun journalReplaced(sent: List<ReviewSyncChange>) {
+        currentCoroutineContext()[SyncJournal]?.sent(
+            sent.filterNot { it.remote.isEmpty }
+                .map { SentUndo(it.gameId, it.name, review = SyncedReview(it.uid, it.local, it.remote)) },
+        )
     }
 
     /**
@@ -90,12 +99,10 @@ class SyncRunner(
             missed += unconfirmed(batch, written) { listOf(it.gameId.toString(), it.uid, it.name) }.map { it.name }
             // A review added by name gets its uid from the write.
             val uids = written.associate { it.gameId to it.uid }
+            val sent = pushes.filter { it.gameId in uids }
             // Unknown until the next read shows how the service stored it.
-            reviewState.record(
-                service,
-                pushes.filter { it.gameId in uids }
-                    .associate { it.gameId to SyncedReview(uids.getValue(it.gameId), it.local, null) },
-            )
+            reviewState.record(service, sent.associate { it.gameId to SyncedReview(uids.getValue(it.gameId), it.local, null) })
+            journalReplaced(sent)
         }
         val fresh = pushes.filter { it.remote.isEmpty }.mapTo(mutableSetOf()) { it.gameId }
         val pushed = connector.reviewWrite?.let { writeReviews(connector, session, it, outgoing, fresh, record) }
@@ -146,6 +153,9 @@ class SyncRunner(
         val push = pushWishlist(connector, session, selected)
         setLastSyncAt(service)
         val skipped = session.leftOut(push.missed, selected.associate { it.name to it.gameId })
+        if (connector.wishlistRemove != null) {
+            currentCoroutineContext()[SyncJournal]?.sent(push.sent(skipped).map { SentUndo(it.gameId, it.name) })
+        }
         // Offered for removal there only by a store that can do it.
         val removedHere = if (connector.wishlistRemove == null) emptyMap() else result.removedHere
         val games = gamesById(removedHere.keys)
@@ -200,7 +210,8 @@ class SyncRunner(
         val outgoing = (trackerSync.outgoing(plan.changes.filter { it.winner == SyncSide.LOCAL }, entries) + completions + metadata)
             .mergedByGame()
         // Only pulled from: its plan has nothing outgoing.
-        val (pushed, missed) = connector.statusWrite?.let { writeStatuses(service, session, it, outgoing) } ?: (0 to emptyList())
+        val (pushed, missed) = connector.statusWrite?.let { writeStatuses(service, session, it, outgoing, remote) }
+            ?: (0 to emptyList())
         setLastSyncAt(service)
         val skipped = session.leftOut(missed, outgoing.associate { it.name to it.gameId })
         val games = gamesById(incoming.map { it.gameId } + outgoing.map { it.gameId } + removedOnTracker + removedHere)
@@ -307,7 +318,7 @@ class SyncRunner(
         val write = connector.statusWrite ?: return null
         session.awaitLogin(connector)
         val pending = trackerSync.pendingWrites[service].orEmpty()
-        val (pushed, missed) = writeStatuses(service, session, write, pending)
+        val (pushed, missed) = writeStatuses(service, session, write, pending, before = emptyMap())
         trackerSync.pendingWrites.remove(service)
         setLastSyncAt(service)
         val skipped = session.leftOut(missed, pending.associate { it.name to it.gameId })
@@ -363,12 +374,14 @@ class SyncRunner(
     private fun setLastSyncAt(service: ExternalService) =
         settings.putLong(service.settingsKey(LAST_SYNC_AT), Clock.System.now().toEpochMilliseconds())
 
-    /** Writes the (reviewed) [changes] and returns how many were written and the ones the tracker didn't confirm. */
+    /** Writes the (reviewed) [changes] and returns how many were written and the ones the tracker didn't confirm.
+     *  [before] is what the tracker held of them, by IGDB id, for the run's undo. */
     private suspend fun writeStatuses(
         service: ExternalService,
         session: WebSession,
         write: (List<StatusChange>) -> WebStep,
         changes: List<StatusChange>,
+        before: Map<Int, ExternalGameRef>,
     ): Pair<Int, List<String>> {
         val reviewed = if (service == ExternalService.BACKLOGGERY) session.confirmLibraryAdditions(changes) else changes
         val missed = mutableListOf<String>()
@@ -378,6 +391,8 @@ class SyncRunner(
             trackerSync.completions.recordWritten(connectors.getValue(service), batch, written)
             // Drop what's written from a pending reviewed plan, so a retry after a failure doesn't resend it.
             val done = written.mapNotNull { it.gameId }.toSet()
+            val canRemove = connectors.getValue(service).statusRemove != null
+            currentCoroutineContext()[SyncJournal]?.sent(undoable(batch.filter { it.gameId in done }, before, canRemove))
             trackerSync.pendingWrites[service]?.let { pending ->
                 trackerSync.pendingWrites[service] = pending.filterNot { it.gameId in done }
             }

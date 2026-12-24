@@ -31,10 +31,13 @@ import gamerlogue.sharedui.generated.resources.sync__to_confirm_guess
 import gamerlogue.sharedui.generated.resources.sync__to_confirm_ignore
 import gamerlogue.sharedui.generated.resources.sync__to_confirm_none
 import gamerlogue.sharedui.generated.resources.sync__to_confirm_pick
+import gamerlogue.sharedui.generated.resources.sync__undo_game
+import gamerlogue.sharedui.generated.resources.sync__undone
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.CheckW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.DeleteW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SearchW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.UndoW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.VisibilityOffW500Rounded
 import it.maicol07.gamerlogue.services.PendingMatch
 import it.maicol07.gamerlogue.services.SyncGame
@@ -42,6 +45,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** What the user can answer about a game the history lists, each settling it in its own way. */
+@Suppress("LongParameterList") // One callback per answer.
 internal class GameAnswers(
     val delete: (SyncGame) -> Unit,
     val keep: (SyncGame) -> Unit,
@@ -49,6 +53,8 @@ internal class GameAnswers(
     val confirm: (PendingMatch) -> Unit,
     val ignore: (PendingMatch) -> Unit,
     val pick: () -> Unit,
+    val undo: (SyncGame) -> Unit,
+    val undoRun: () -> Unit,
 )
 
 /**
@@ -126,6 +132,27 @@ internal fun ToConfirmItem(
         }
         Answers(listOfNotNull(confirm, pick, ignore))
     }
+}
+
+/** A game the run changed, described by [text]: its change can be undone alone, unless it already was. */
+@Composable
+internal fun UndoableItem(
+    game: SyncGame,
+    text: String,
+    undo: GameUndo?,
+    shapes: ListItemShapes,
+    open: (SyncGame) -> Unit,
+    answers: GameAnswers,
+) {
+    val supporting = if (undo == GameUndo.DONE) "${stringResource(Res.string.sync__undone)} · $text" else text
+    val button = Answer(Res.string.sync__undo_game, Icons.UndoW500Rounded) { answers.undo(game) }
+    GameItem(
+        game,
+        supporting,
+        shapes,
+        onOpen = { open(game) },
+        actions = if (undo == GameUndo.AVAILABLE) ({ Answers(listOf(button)) }) else null,
+    )
 }
 
 /** One button under a game: its [label] (formatted with [arg] when given), [icon], and whether it drops something. */

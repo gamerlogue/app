@@ -31,6 +31,7 @@ import gamerlogue.sharedui.generated.resources.sync__sign_in_again
 import gamerlogue.sharedui.generated.resources.sync__skipped_count
 import gamerlogue.sharedui.generated.resources.sync__to_confirm_count
 import gamerlogue.sharedui.generated.resources.sync__to_confirm_see_latest
+import gamerlogue.sharedui.generated.resources.sync__undo_run
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.CheckCircleW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.CloseW500Rounded
@@ -42,6 +43,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Log
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PublishW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.QuizW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.ShieldW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.UndoW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.WarningW500Rounded
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.services.ExternalService
@@ -70,9 +72,10 @@ internal sealed interface RunDetail {
         val text: @Composable () -> String,
     ) : RunDetail
 
-    class Received(override val key: String, val game: SyncGame) : RunDetail
+    /** [undo]: whether the run's change to the game can be undone, or already was; null when neither. */
+    class Received(override val key: String, val game: SyncGame, val undo: GameUndo?) : RunDetail
 
-    class Sent(override val key: String, val game: SyncGame) : RunDetail
+    class Sent(override val key: String, val game: SyncGame, val undo: GameUndo?) : RunDetail
 
     class Skipped(override val key: String, val write: SkippedWrite) : RunDetail
 
@@ -87,7 +90,12 @@ internal sealed interface RunDetail {
      * [label] names the action.
      */
     class SignIn(override val key: String, val service: ExternalService, val label: StringResource) : RunDetail
+
+    /** Undoes the whole run, which changed [games] games that can still be. */
+    class UndoRun(override val key: String, val games: Int) : RunDetail
 }
+
+internal enum class GameUndo { AVAILABLE, DONE }
 
 /**
  * The segments under [run]. The received, sent and skipped games are groups, listed while their key is in [open]
@@ -98,10 +106,10 @@ internal sealed interface RunDetail {
  */
 internal fun SyncRun.details(latest: SyncRun, open: Set<String>): List<RunDetail> = buildList {
     group("$id-received", Icons.DownloadW500Rounded, added, received, open, Res.plurals.sync__added) { i, game ->
-        RunDetail.Received("$id-received-$i", game)
+        RunDetail.Received("$id-received-$i", game, undoFor(game))
     }
     group("$id-sent", Icons.PublishW500Rounded, pushed, sent, open, Res.plurals.sync__pushed) { i, game ->
-        RunDetail.Sent("$id-sent-$i", game)
+        RunDetail.Sent("$id-sent-$i", game, undoFor(game))
     }
     if (conflicts > 0) {
         add(
@@ -135,6 +143,14 @@ internal fun SyncRun.details(latest: SyncRun, open: Set<String>): List<RunDetail
     if (isEmpty()) {
         add(RunDetail.Line("$id-none", Icons.CheckCircleW500Rounded) { stringResource(Res.string.sync__no_changes) })
     }
+    val undoable = undo.gameIds.size
+    if (undoable > 0) add(RunDetail.UndoRun("$id-undo", undoable))
+}
+
+private fun SyncRun.undoFor(game: SyncGame): GameUndo? = when (game.gameId) {
+    in undo.gameIds -> GameUndo.AVAILABLE
+    in undone -> GameUndo.DONE
+    else -> null
 }
 
 /** The lines explaining an unsuccessful [run], with the way out when the user can act on it. */
@@ -252,19 +268,30 @@ internal fun DetailItem(
             ) { Text(detail.text()) }
         }
 
-        is RunDetail.Received -> GameItem(
+        is RunDetail.Received -> UndoableItem(
             detail.game,
             stringResource(Res.string.sync__received_game, service, detail.game.statusText()),
+            detail.undo,
             shapes,
-            onOpen = { open(detail.game) },
+            open,
+            answers,
         )
 
-        is RunDetail.Sent -> GameItem(
+        is RunDetail.Sent -> UndoableItem(
             detail.game,
             stringResource(Res.string.sync__sent_game, service, detail.game.statusText()),
+            detail.undo,
             shapes,
-            onOpen = { open(detail.game) },
+            open,
+            answers,
         )
+
+        is RunDetail.UndoRun -> SegmentedListItem(
+            onClick = answers.undoRun,
+            shapes = shapes,
+            colors = colors,
+            leadingContent = { Icon(Icons.UndoW500Rounded, contentDescription = null) },
+        ) { Text(plural(Res.plurals.sync__undo_run, detail.games), color = MaterialTheme.colorScheme.primary) }
 
         is RunDetail.Skipped -> {
             val write = detail.write

@@ -16,6 +16,8 @@ import it.maicol07.gamerlogue.services.SyncHistory
 import it.maicol07.gamerlogue.services.SyncKind
 import it.maicol07.gamerlogue.services.SyncRun
 import it.maicol07.gamerlogue.services.SyncScheduler
+import it.maicol07.gamerlogue.services.SyncUndoer
+import it.maicol07.gamerlogue.services.UndoReport
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,7 +27,7 @@ import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
 
 // The history's answers plus the queue's controls, one call each.
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions", "LongParameterList")
 @KoinViewModel
 class SyncHistoryViewModel(
     private val history: SyncHistory,
@@ -34,6 +36,7 @@ class SyncHistoryViewModel(
     private val matcher: GameMatcher,
     private val coordinator: SyncCoordinator,
     private val scheduler: SyncScheduler,
+    private val undoer: SyncUndoer,
 ) : BaseViewModel() {
     val runs: StateFlow<List<SyncRun>> =
         history.runs.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyList())
@@ -93,6 +96,21 @@ class SyncHistoryViewModel(
     /** Leaves [match] out of the syncs for good: no later run asks about it. */
     fun ignore(run: SyncRun, match: PendingMatch) = viewModelScope.launch {
         history.settleMatch(run.service, match.uid, ignore = true)
+    }
+
+    /** How the last undo ended, when it left something as it was, to tell the user; null once they read it. */
+    val undoReport: StateFlow<Pair<SyncRun, UndoReport>?>
+        field = MutableStateFlow(null)
+
+    /** Undoes [run] on both sides, or only its change to [game]. */
+    fun undo(run: SyncRun, game: SyncGame?) = viewModelScope.launch {
+        // Null: the user cancelled it, nothing to tell.
+        val report = undoer.undo(run, game?.gameId) ?: return@launch
+        if (report.changed > 0 || report.failed > 0) undoReport.value = run to report
+    }
+
+    fun dismissUndoReport() {
+        undoReport.value = null
     }
 
     /** Deletes [game] from the library, as the service did; settled once the entry is gone. */

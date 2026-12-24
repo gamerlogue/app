@@ -22,6 +22,7 @@ import it.maicol07.gamerlogue.extensions.quickDraft
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -158,6 +159,11 @@ class WishlistSyncState(storage: SyncStorage) {
     suspend fun record(service: ExternalService, wishlist: Set<Int>, entries: List<LibraryEntry>) {
         val library = entries.mapTo(mutableSetOf()) { it.gameId }
         store.updateData { it + (service to nextWishlistBase(it[service].orEmpty(), wishlist, library)) }
+    }
+
+    /** Count [ids] as synced with [service], so the merge doesn't add them back on the side they're missing from. */
+    suspend fun keep(service: ExternalService, ids: Set<Int>) {
+        store.updateData { it + (service to it[service].orEmpty() + ids) }
     }
 
     suspend fun forget(service: ExternalService) {
@@ -381,6 +387,7 @@ class LibrarySync(
         apply: LibraryEntry.(T) -> Unit,
     ): Set<Int> {
         val batch = Uuid.random().toString()
+        val journal = currentCoroutineContext()[SyncJournal]
         val targets = entries.filter { it.gameId in changes }
         // ponytail: one save at a time; fine for reviews, slow for a first import of many play times: reuse persistEach's
         // pool if that shows.
@@ -390,6 +397,7 @@ class LibrarySync(
                     apply(changes.getValue(entry.gameId))
                     profileApi.saveImported(this, batch)
                     gameId = entry.gameId
+                    journal?.entrySaved(entry, this)
                 }
             }.get().also { onSaved(i + 1, targets.size) }
         }
@@ -409,6 +417,8 @@ class LibrarySync(
     ): List<LibraryEntry> = coroutineScope {
         // One import batch per sync: the server sums its new entries into one `library_imported` activity.
         val batch = Uuid.random().toString()
+        val journal = currentCoroutineContext()[SyncJournal]
+        val before = entries.associateBy { it.gameId }
         // Distinct by id: several store entries (game + demo/DLC) can map to one IGDB game; saving the
         // same gameId twice would create a duplicate / be rejected, leaving fewer entries than expected.
         val distinct = games.groupBy { it.baseGameId }
@@ -429,6 +439,7 @@ class LibrarySync(
                         profileApi.saveImported(entry, batch)
                         // An entry saved under an edition's id (legacy) is still looked up by its base game.
                         entry.gameId = game.baseGameId
+                        journal?.entrySaved(before[entry.gameId], entry)
                         entry
                     }
                 }

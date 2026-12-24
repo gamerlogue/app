@@ -105,6 +105,8 @@ fun SyncHistoryView() {
     var confirmDelete by remember { mutableStateOf<Pair<SyncRun, SyncGame>?>(null) }
     var helpFor by remember { mutableStateOf<SyncRun?>(null) }
     var confirmRemoveThere by remember { mutableStateOf<Pair<SyncRun, SyncGame>?>(null) }
+    var confirmUndo by remember { mutableStateOf<Pair<SyncRun, SyncGame?>?>(null) }
+    UndoDialogs(viewModel, confirmUndo, onAnswer = { confirmUndo = null })
     helpFor?.let { RunHelpDialog(it, onDismiss = { helpFor = null }) }
     RemoveThereDialogs(viewModel, confirmRemoveThere, onAnswer = { confirmRemoveThere = null })
     confirmDelete?.let { (run, game) ->
@@ -155,6 +157,8 @@ fun SyncHistoryView() {
                     }
                     navigationState.backStack.add(RootNavTree.ServiceSync(run.service, action))
                 },
+                undo = { confirmUndo = run to it },
+                undoRun = { confirmUndo = run to null },
             )
         }
     }

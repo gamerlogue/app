@@ -418,6 +418,7 @@ symbolCraft {
         "toys_and_games",
         "trophy",
         "tune",
+        "undo",
         "arrow_downward",
         "arrow_upward",
         "domain",

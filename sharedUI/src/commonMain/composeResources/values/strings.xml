@@ -451,6 +451,20 @@
     <string name="sync__to_confirm_pick">Pick another</string>
     <string name="sync__help_removed_here">Some games are no longer in your library but are still on %1$s. Keep on %1$s leaves them there and doesn't ask again; Remove from %1$s removes them there too, after you confirm.</string>
     <string name="sync__help_to_confirm">%1$s has games Gamerlogue recognised only by name, so they were left out. Confirm the suggested game and it syncs from the next sync on; pick another to choose it in a reviewed sync; or ignore it, and it isn't asked about again.</string>
+    <string name="sync__undo_game">Undo</string>
+    <string name="sync__undone">Undone</string>
+    <string name="sync__undo_confirm">Undo changes</string>
+    <string name="sync__undo_run_title">Undo this sync?</string>
+    <string name="sync__undo_game_title">Undo the changes to %1$s?</string>
+    <string name="sync__undo_text">The changes are undone in Gamerlogue and, where possible, on %1$s: added games are removed, the others go back to how they were. Anything you changed after the sync stays as it is. At the next library sync the restored statuses reach the other side too, while play time, dates and reviews imported from %1$s may come back.</string>
+    <string name="sync__undo_not_sent">Can't be undone on %1$s: %2$d</string>
+    <string name="sync__undo_report_title">Only partly undone</string>
+    <string name="sync__undo_report_changed">Changed after the sync or no longer found, so left as they are: %1$d.</string>
+    <string name="sync__undo_report_failed">Failed: %1$d. You can try again from the history; if %2$s signed you out, sign in again first.</string>
+    <plurals name="sync__undo_run">
+        <item quantity="one">Undo the changes to %1$d game</item>
+        <item quantity="other">Undo the changes to %1$d games</item>
+    </plurals>
     <string name="sync__help">What happened?</string>
     <string name="sync__help_trigger_manual">You started this sync from Linked Services.</string>
     <string name="sync__help_trigger_change">It started on its own a minute and a half after you changed your library, to bring the change to %1$s.</string>

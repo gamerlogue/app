@@ -449,6 +449,20 @@
     <string name="sync__to_confirm_pick">Scegline un altro</string>
     <string name="sync__help_removed_here">Alcuni giochi non sono più nella tua libreria ma sono ancora su %1$s. Lascia su %1$s li tiene lì e non te lo chiede più; Rimuovi da %1$s li rimuove anche lì, dopo la tua conferma.</string>
     <string name="sync__help_to_confirm">%1$s ha giochi che Gamerlogue ha riconosciuto solo dal nome, quindi sono stati lasciati fuori. Conferma il gioco proposto e verrà sincronizzato dalla prossima volta; scegline un altro per indicarlo in una sincronizzazione con revisione; oppure ignoralo, e non te lo chiederà più.</string>
+    <string name="sync__undo_game">Annulla</string>
+    <string name="sync__undone">Annullato</string>
+    <string name="sync__undo_confirm">Annulla modifiche</string>
+    <string name="sync__undo_run_title">Annullare questa sincronizzazione?</string>
+    <string name="sync__undo_game_title">Annullare le modifiche a %1$s?</string>
+    <string name="sync__undo_text">Le modifiche vengono annullate in Gamerlogue e, dove possibile, su %1$s: i giochi aggiunti vengono rimossi, gli altri tornano com'erano. Quello che hai cambiato dopo la sincronizzazione resta com'è. Alla prossima sincronizzazione della libreria gli stati ripristinati passano anche sull'altro lato, mentre tempo di gioco, date e recensioni importati da %1$s possono tornare.</string>
+    <string name="sync__undo_not_sent">Non si possono annullare su %1$s: %2$d</string>
+    <string name="sync__undo_report_title">Annullata solo in parte</string>
+    <string name="sync__undo_report_changed">Cambiati dopo la sincronizzazione o non più trovati, quindi lasciati come sono: %1$d.</string>
+    <string name="sync__undo_report_failed">Non riusciti: %1$d. Puoi riprovare dalla cronologia; se %2$s ti ha disconnesso, accedi di nuovo prima.</string>
+    <plurals name="sync__undo_run">
+        <item quantity="one">Annulla le modifiche a %1$d gioco</item>
+        <item quantity="other">Annulla le modifiche a %1$d giochi</item>
+    </plurals>
     <string name="sync__help">Cosa è successo?</string>
     <string name="sync__help_trigger_manual">Hai avviato tu questa sincronizzazione da Servizi collegati.</string>
     <string name="sync__help_trigger_change">È partita da sola un minuto e mezzo dopo una modifica alla tua libreria, per portarla su %1$s.</string>
