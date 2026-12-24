@@ -175,7 +175,7 @@ fun UpdateSettingsView() {
             SettingsMenuLink(
                 title = { Text(stringResource(Res.string.settings__changelog)) },
                 subtitle = { Text(stringResource(Res.string.settings__changelog_summary)) },
-                onClick = { backStack.add(RootNavTree.Changelog) },
+                onClick = { backStack.add(RootNavTree.Changelog(since = null)) },
                 icon = {
                     SectionIcon(
                         Icons.NewsstandW500Rounded,

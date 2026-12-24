@@ -24,17 +24,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import gamerlogue.sharedui.generated.resources.Res
-import gamerlogue.sharedui.generated.resources.common_ok
-import gamerlogue.sharedui.generated.resources.settings__changelog
 import gamerlogue.sharedui.generated.resources.updates__available
 import gamerlogue.sharedui.generated.resources.updates__install
 import gamerlogue.sharedui.generated.resources.updates__installing
 import gamerlogue.sharedui.generated.resources.updates__later
 import gamerlogue.sharedui.generated.resources.updates__version_title
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
-import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.CelebrationW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SystemUpdateW500Rounded
-import it.maicol07.gamerlogue.core.AppRelease
 import it.maicol07.gamerlogue.core.AppUpdate
 import it.maicol07.gamerlogue.core.ExceptionReporter
 import it.maicol07.gamerlogue.core.safeRequest
@@ -114,28 +110,3 @@ fun AppUpdateDialog(update: AppUpdate, onDismiss: () -> Unit) {
         },
     )
 }
-
-/** The notes of the [releases] installed since the last launch, newest first, each under its version. */
-@Composable
-fun WhatsNewDialog(releases: List<AppRelease>, onDismiss: () -> Unit) = AppAlertDialog(
-    onDismissRequest = onDismiss,
-    confirmButton = {
-        TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.common_ok)) }
-    },
-    icon = { Icon(Icons.CelebrationW500Rounded, null) },
-    title = { Text(stringResource(Res.string.settings__changelog)) },
-    text = {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            releases.forEach { release ->
-                if (releases.size > 1) {
-                    Text(
-                        stringResource(Res.string.updates__version_title, release.tagName),
-                        Modifier.padding(vertical = Dimens.ScreenPadding),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
-                release.releaseNotes?.let { HtmlContent(it) }
-            }
-        }
-    },
-)

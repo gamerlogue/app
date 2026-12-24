@@ -20,11 +20,12 @@ class ChangelogViewModel(
 ) : StateViewModel<ChangelogViewModel.UiState>(UiState()) {
     data class UiState(val releases: List<AppRelease> = emptyList(), val loading: Boolean = true)
 
-    fun load() {
+    /** Pre-releases too when showing what changed [since] a version, as the update may have been to one. */
+    fun load(since: String?) {
         viewModelScope.launch {
             update { copy(loading = true) }
             // A failure is already reported by safeRequest; the screen then shows its empty state.
-            val loaded = reporter.safeRequest { releases.list(preferences.updatePrereleases.value) }.get()
+            val loaded = reporter.safeRequest { releases.list(since != null || preferences.updatePrereleases.value) }.get()
             update { copy(releases = loaded.orEmpty(), loading = false) }
         }
     }

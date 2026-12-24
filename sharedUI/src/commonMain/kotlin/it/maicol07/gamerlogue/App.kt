@@ -24,7 +24,6 @@ import gamerlogue.sharedui.generated.resources.wrapped__view
 import it.maicol07.gamerlogue.auth.AuthHandler
 import it.maicol07.gamerlogue.auth.AuthTokenProvider
 import it.maicol07.gamerlogue.core.AppPreferences
-import it.maicol07.gamerlogue.core.AppRelease
 import it.maicol07.gamerlogue.core.AppShortcutsEffect
 import it.maicol07.gamerlogue.core.AppUpdate
 import it.maicol07.gamerlogue.core.ExceptionReporter
@@ -45,7 +44,6 @@ import it.maicol07.gamerlogue.services.backup.BackupSchedule
 import it.maicol07.gamerlogue.services.backup.BackupScheduler
 import it.maicol07.gamerlogue.ui.components.AppUpdateDialog
 import it.maicol07.gamerlogue.ui.components.InstallAppDialog
-import it.maicol07.gamerlogue.ui.components.WhatsNewDialog
 import it.maicol07.gamerlogue.ui.components.imageviewer.FullscreenOverlayHost
 import it.maicol07.gamerlogue.ui.components.imageviewer.FullscreenOverlayState
 import it.maicol07.gamerlogue.ui.components.imageviewer.LocalFullscreenOverlay
@@ -177,7 +175,7 @@ fun AppUi(
                                 AppNavDisplay(navigationState)
 
                                 GlobalErrorHost()
-                                WhatsNewHost()
+                                WhatsNewHost(navigationState.backStack::add)
                                 UpdateCheckHost()
                                 InstallPromptHost()
                                 ReviewPromptHost()
@@ -236,31 +234,31 @@ private fun ReminderHost() {
     LaunchedEffect(reminders, scheduler) { reminders.watch(scheduler) }
 }
 
-// Shows once, on the first launch after an update, the notes of the releases installed since the last launch. Skipped
-// on local and development builds so they neither prompt nor overwrite the last seen release. A first install has no
+// Opens the changelog once, on the first launch after an update, on the releases installed since the last launch.
+// Skipped on local and development builds so they neither prompt nor overwrite the last seen release. A first install has no
 // version to compare with, so it only stores its own; a failed fetch (offline) is only logged, and the next launch
 // tries again.
 @Composable
-private fun WhatsNewHost() {
+private fun WhatsNewHost(onOpen: (NavKey) -> Unit) {
     if (BuildConfig.APP_ENV == AppEnvironment.LOCAL || isDevVersion(BuildConfig.APP_VERSION)) return
     val preferences = koinInject<AppPreferences>()
     val releases = koinInject<GitHubReleases>()
-    var news by remember { mutableStateOf<List<AppRelease>>(emptyList()) }
+    val currentOnOpen by rememberUpdatedState(onOpen)
     LaunchedEffect(preferences, releases) {
         val seen = preferences.lastSeenVersion
         if (seen != null && isNewerVersion(BuildConfig.APP_VERSION, seen)) {
-            news = try {
-                releases.since(seen).filter { it.releaseNotes != null }
+            val hasNews = try {
+                releases.since(seen).any { it.releaseNotes != null }
             } catch (e: CancellationException) {
                 throw e
             } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
                 Logger.w(e) { "Release notes fetch failed" }
                 return@LaunchedEffect
             }
+            if (hasNews) currentOnOpen(RootNavTree.Changelog(since = seen))
         }
         preferences.lastSeenVersion = BuildConfig.APP_VERSION
     }
-    if (news.isNotEmpty()) WhatsNewDialog(news, onDismiss = { news = emptyList() })
 }
 
 // Asks at startup whether to install a newer release. Nobody asked for this check, so a failure (offline, rate

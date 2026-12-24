@@ -55,15 +55,18 @@ import it.maicol07.gamerlogue.ui.theme.Dimens
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** What changed in the running version and in the ones before it, as published with each release. */
+/**
+ * What changed in the running version and in the ones before it, as published with each release. Opened after an
+ * update, [since] is the version updated from: every release installed since then starts open, skipped ones included.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Branch(RootTree::class, metadata = DetailPaneMetadata::class)
 @Composable
-fun ChangelogView() {
+fun ChangelogView(since: String?) {
     // Injected in the body: nav3ksp turns @Branch parameters into nav key properties.
     val viewModel = koinViewModel<ChangelogViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel) { viewModel.load() }
+    LaunchedEffect(viewModel, since) { viewModel.load(since) }
 
     ScreenScaffold(title = Res.string.settings__changelog) {
         when {
@@ -81,8 +84,9 @@ fun ChangelogView() {
                     verticalArrangement = Arrangement.spacedBy(Dimens.ItemGap),
                 ) {
                     items(uiState.releases, key = AppRelease::tagName) { release ->
-                        // The newest release is the one the user came to read, so it starts open.
-                        ReleaseSection(release, startOpen = release == uiState.releases.first())
+                        // Without a version to start from, the newest release is the one the user came to read.
+                        val startOpen = since?.let(release::isInstalledSince) ?: (release == uiState.releases.first())
+                        ReleaseSection(release, startOpen)
                     }
                 }
             }

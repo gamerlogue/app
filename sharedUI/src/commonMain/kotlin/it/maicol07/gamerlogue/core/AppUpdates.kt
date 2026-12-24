@@ -55,6 +55,10 @@ data class AppRelease(
 
     /** True of the running build's own release, whose tag carries none of the development suffix. */
     val isCurrent: Boolean get() = versionParts(tagName) == versionParts(BuildConfig.APP_VERSION)
+
+    /** True of the releases after [version] up to the running build's: what an update from [version] brought. */
+    fun isInstalledSince(version: String): Boolean =
+        isNewerVersion(tagName, version) && !isNewerVersion(tagName, BuildConfig.APP_VERSION)
 }
 
 @Serializable
@@ -95,9 +99,7 @@ class GitHubReleases(private val client: HttpClient) {
      * The releases after [version] up to the running build's, newest first: what changed since [version]. Pre-releases
      * included, since the running build may be one.
      */
-    suspend fun since(version: String): List<AppRelease> = list(prereleases = true).filter {
-        isNewerVersion(it.tagName, version) && !isNewerVersion(it.tagName, BuildConfig.APP_VERSION)
-    }
+    suspend fun since(version: String): List<AppRelease> = list(prereleases = true).filter { it.isInstalledSince(version) }
 
     /** Streams the asset at [url] into [target], which it closes. */
     suspend fun download(url: String, target: ByteWriteChannel) {
