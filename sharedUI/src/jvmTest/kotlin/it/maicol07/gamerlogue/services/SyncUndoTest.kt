@@ -154,6 +154,15 @@ class SyncUndoTest : StringSpec({
         stored.undone shouldBe setOf(1)
     }
 
+    "an ignored game keeps its name and can be asked about again" {
+        val history = SyncHistory(testSyncStorage())
+        history.add(run(RunUndo()).copy(toConfirm = listOf(PendingMatch("bg-1", "Some game"))))
+        history.settleMatch(Service, "bg-1", ignore = true)
+        history.ignored(Service).first() shouldBe mapOf("bg-1" to "Some game")
+        history.unignore(Service, "bg-1")
+        history.ignored(Service).first() shouldBe emptyMap()
+    }
+
     "undoing a run takes back both sides, but for what changed since" {
         val requests = mutableListOf<Pair<HttpMethod, String>>()
         val playing = GameLibraryStatus.PLAYING
@@ -236,5 +245,26 @@ class SyncUndoTest : StringSpec({
             stopKoin()
             client.close()
         }
+    }
+
+    "a forgotten match is asked for again, and a tracker's old game counts as removed there" {
+        val matcher = GameMatcher(UndoIgdb(), ExceptionReporter(), MatchMemory(testSyncStorage()))
+        val wishlist = WishlistSyncState(testSyncStorage())
+        val librarySync =
+            LibrarySync(matcher, ExceptionReporter(), LibraryChanges(), ProfileApi(), wishlist, defaultPreferences())
+        val tracker = TrackerSync(testSyncStorage(), matcher, librarySync)
+        val playing = GameLibraryStatus.PLAYING
+        tracker.record(Service, mapOf(1 to SyncedGame("bg-1", playing), 2 to SyncedGame("bg-2", playing)))
+        tracker.unlink(Service, "bg-1")
+        tracker.matches(Service).first() shouldBe mapOf("bg-2" to 2)
+        // Matched to 3 now: 1, still in the library, isn't sent to the tracker as a new game.
+        val remote = mapOf(3 to ExternalGameRef("bg-1", status = playing), 2 to ExternalGameRef("bg-2", status = playing))
+        val plan = planSync(mapOf(1 to playing, 2 to playing), remote, tracker.base(Service), setOf(playing))
+        plan.changes.map { it.gameId to it.winner } shouldBe listOf(3 to SyncSide.REMOTE)
+        plan.removedOnOneSide shouldBe setOf(1)
+
+        tracker.record(ExternalService.STEAM, mapOf(1 to SyncedGame("10", playing)))
+        tracker.unlink(ExternalService.STEAM, "10")
+        tracker.base(ExternalService.STEAM) shouldBe emptyMap()
     }
 })

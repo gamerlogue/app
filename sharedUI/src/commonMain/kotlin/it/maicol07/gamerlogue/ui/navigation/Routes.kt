@@ -79,6 +79,7 @@ private val routes = mapOf(
     "Backup" to Route("settings/backup"),
     "LinkedServices" to Route("settings/linked-services"),
     "SyncHistory" to Route("settings/linked-services/history"),
+    "SyncMatches" to Route("settings/linked-services/{service}/matches"),
     "BlockedUsers" to Route("settings/blocked-users"),
 )
 

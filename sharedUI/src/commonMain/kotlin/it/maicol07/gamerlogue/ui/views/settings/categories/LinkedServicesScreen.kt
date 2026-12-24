@@ -77,6 +77,7 @@ import gamerlogue.sharedui.generated.resources.settings__service_steam
 import gamerlogue.sharedui.generated.resources.settings__service_ubisoft
 import gamerlogue.sharedui.generated.resources.settings__service_web_unsupported
 import gamerlogue.sharedui.generated.resources.settings__service_xbox
+import gamerlogue.sharedui.generated.resources.sync__matches
 import io.github.fopwoc.nav3ksp.annotation.Branch
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.EditNoteW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.FormatListBulletedW500Rounded
@@ -142,6 +143,7 @@ fun LinkedServicesView() {
                     navigationState.backStack.add(RootNavTree.ServiceSync(service, action))
                 },
                 navigateToHistory = { navigationState.backStack.add(RootNavTree.SyncHistory) },
+                navigateToMatches = { navigationState.backStack.add(RootNavTree.SyncMatches(it)) },
             )
         } else {
             Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
@@ -161,6 +163,7 @@ internal fun LinkedServicesContent(
     viewModel: LinkedServicesViewModel,
     navigateToSync: (ExternalService, ServiceSyncAction) -> Unit,
     navigateToHistory: () -> Unit,
+    navigateToMatches: (ExternalService) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -251,6 +254,7 @@ internal fun LinkedServicesContent(
                         }
                     },
                     onDisconnect = { confirmDisconnect = service },
+                    onOpenMatches = { navigateToMatches(service) },
                     onResyncIds = if (state.connected && service == ExternalService.BACKLOGGERY) {
                         { navigateToSync(service, ServiceSyncAction.RESYNC_IDS) }
                     } else {
@@ -344,7 +348,7 @@ internal fun <T> List<T>.chunkedAfter(predicate: (T) -> Boolean): List<List<T>> 
 /**
  * Top-level row: service logo + name + connect/disconnect, with the linked account below when connected.
  * A non-null [expanded] makes the row toggle the service's collapsible actions, with an arrow showing the state;
- * refreshing the profile and, when [onOpenProfile] is non-null, opening the account's public page always sit in
+ * the saved matches, refreshing the profile and, when [onOpenProfile] is non-null, opening the account's public page always sit in
  * the overflow menu.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
@@ -359,6 +363,7 @@ internal fun ServiceItem(
     onRefreshProfile: () -> Unit,
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
+    onOpenMatches: () -> Unit,
     onResyncIds: (() -> Unit)?,
 ) {
     val connected = state.connected
@@ -397,6 +402,7 @@ internal fun ServiceItem(
                 ) {
                     val disconnect = stringResource(Res.string.settings__service_disconnect)
                     val resyncIds = stringResource(Res.string.settings__service_resync_ids)
+                    val matches = stringResource(Res.string.sync__matches)
                     val moreOptions = stringResource(Res.string.common__more_options)
                     val refreshProfile = stringResource(Res.string.settings__service_refresh_profile)
                     val openProfile = stringResource(Res.string.settings__service_open_profile)
@@ -412,6 +418,7 @@ internal fun ServiceItem(
                     ) {
                         serviceAction(MaterialSymbols.LinkOffW500Rounded, disconnect, onDisconnect)
                         onResyncIds?.let { serviceAction(MaterialSymbols.SyncW500Rounded, resyncIds, it) }
+                        serviceMenuAction(MaterialSymbols.LinkW500Rounded, matches, onOpenMatches)
                         serviceMenuAction(MaterialSymbols.RefreshW500Rounded, refreshProfile, onRefreshProfile)
                         onOpenProfile?.let { serviceMenuAction(MaterialSymbols.OpenInNewW500Rounded, openProfile, it) }
                     }

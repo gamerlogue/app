@@ -1,6 +1,8 @@
 package it.maicol07.gamerlogue.services
 
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import org.koin.core.annotation.Single
@@ -21,6 +23,14 @@ class MatchMemory(storage: SyncStorage) {
     /** IGDB id by uid of the games picked for [service]. */
     @Suppress("RedundantSuspendModifier") // False positive: detekt has no serialization plugin, `data` resolves wrong.
     suspend fun picks(service: ExternalService): Map<String, Int> = store.data.first()[service].orEmpty()
+
+    /** [picks], as they change. */
+    fun picksFlow(service: ExternalService): Flow<Map<String, Int>> = store.data.map { it[service].orEmpty() }
+
+    /** Drop the pick of [service]'s game [uid], which goes back to the automatic matching. */
+    suspend fun forget(service: ExternalService, uid: String) {
+        store.updateData { it + (service to it[service].orEmpty() - uid) }
+    }
 
     /** Merge [picks] (IGDB id by uid) into those stored for [service]; a newer pick replaces an older one. */
     suspend fun remember(service: ExternalService, picks: Map<String, Int>) {

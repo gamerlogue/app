@@ -50,12 +50,13 @@ data class SyncRun(
 
 /**
  * What the user settled, so later runs don't ask again: the removed games they [kept] (by service and kind, since a
- * library and a wishlist remove different games) and the service games they [ignored].
+ * library and a wishlist remove different games) and the service games they [ignored], with their [names] there.
  */
 @Serializable
 private data class Decisions(
     val kept: Map<String, Set<Int>> = emptyMap(),
     val ignored: Map<ExternalService, Set<String>> = emptyMap(),
+    val names: Map<ExternalService, Map<String, String>> = emptyMap(),
 )
 
 /** The [runs] and the [decisions] about them, one document so a change to both is one write. */
@@ -68,6 +69,25 @@ class SyncHistory(storage: SyncStorage) {
     private val store = storage.dataStore("sync-history", History.serializer(), History())
 
     val runs: Flow<List<SyncRun>> = store.data.map { it.runs }
+
+    /** The games of [service] the user ignored, by uid, with their name there (blank when it wasn't kept). */
+    fun ignored(service: ExternalService): Flow<Map<String, String>> = store.data.map { (_, decisions) ->
+        val names = decisions.names[service].orEmpty()
+        decisions.ignored[service].orEmpty().associateWith { names[it].orEmpty() }
+    }
+
+    /** The user takes back having ignored [service]'s game [uid]: the next run asks about it again. */
+    suspend fun unignore(service: ExternalService, uid: String) {
+        store.updateData { history ->
+            val decisions = history.decisions
+            history.copy(
+                decisions = decisions.copy(
+                    ignored = decisions.ignored + (service to decisions.ignored[service].orEmpty() - uid),
+                    names = decisions.names + (service to decisions.names[service].orEmpty() - uid),
+                ),
+            )
+        }
+    }
 
     /** What can still be undone of the run [id]; nothing once the history dropped it. */
     suspend fun undoOf(id: String): RunUndo = runs.first().firstOrNull { it.id == id }?.undo ?: RunUndo()
@@ -160,7 +180,12 @@ class SyncHistory(storage: SyncStorage) {
                 },
                 decisions = if (ignore) {
                     val ignored = decisions.ignored[service].orEmpty() + uid
-                    decisions.copy(ignored = decisions.ignored + (service to ignored))
+                    val name = runs.filter { it.service == service }.flatMap { it.toConfirm }.firstOrNull { it.uid == uid }?.name
+                    val names = decisions.names[service].orEmpty() + (uid to name.orEmpty())
+                    decisions.copy(
+                        ignored = decisions.ignored + (service to ignored),
+                        names = decisions.names + (service to names),
+                    )
                 } else {
                     decisions
                 },

@@ -114,6 +114,7 @@ private fun ComposeUiTest.show(rig: Rig) = setContent {
                 viewModel = rig.viewModel,
                 navigateToSync = { service, action -> rig.navigations += "$service $action" },
                 navigateToHistory = { rig.navigations += "history" },
+                navigateToMatches = { rig.navigations += "$it matches" },
             )
         }
     }

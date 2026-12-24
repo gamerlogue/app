@@ -156,18 +156,19 @@ internal fun UndoableItem(
 }
 
 /** One button under a game: its [label] (formatted with [arg] when given), [icon], and whether it drops something. */
-private class Answer(
+internal class Answer(
     val label: StringResource,
     val icon: ImageVector,
     val arg: String? = null,
     val destructive: Boolean = false,
+    val enabled: Boolean = true,
     val onClick: () -> Unit,
 )
 
 /** The [answers] for a game, spelled out as small buttons: a destructive one stands out in the error colours. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Answers(answers: List<Answer>) {
+internal fun Answers(answers: List<Answer>) {
     val height = ButtonDefaults.ExtraSmallContainerHeight
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         answers.forEach { answer ->
@@ -184,6 +185,7 @@ private fun Answers(answers: List<Answer>) {
             if (answer.destructive) {
                 FilledTonalButton(
                     onClick = answer.onClick,
+                    enabled = answer.enabled,
                     shapes = ButtonDefaults.shapesFor(height),
                     contentPadding = ButtonDefaults.contentPaddingFor(height),
                     colors = ButtonDefaults.filledTonalButtonColors(
@@ -196,6 +198,7 @@ private fun Answers(answers: List<Answer>) {
             } else {
                 OutlinedButton(
                     onClick = answer.onClick,
+                    enabled = answer.enabled,
                     shapes = ButtonDefaults.shapesFor(height),
                     contentPadding = ButtonDefaults.contentPaddingFor(height),
                     modifier = Modifier.heightIn(min = height),

@@ -5,7 +5,9 @@ import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.extensions.igdb.baseGameId
 import it.maicol07.gamerlogue.extensions.igdb.platformNames
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
@@ -169,6 +171,7 @@ private val scriptJson = Json { encodeDefaults = true }
  * uid → IGDB id mapping (so later syncs don't re-ask for name-matched games) — and the outgoing changes
  * handed from the preview screen to the WebView that writes them.
  */
+@Suppress("TooManyFunctions")
 @Single
 class TrackerSync(
     storage: SyncStorage,
@@ -202,6 +205,28 @@ class TrackerSync(
     suspend fun prune(service: ExternalService, ids: Set<Int>) {
         if (ids.isEmpty()) return
         store.updateData { it + (service to it[service].orEmpty() - ids) }
+    }
+
+    /** The IGDB id each game of [service] was synced as, by uid, as it changes. */
+    fun matches(service: ExternalService): Flow<Map<String, Int>> = store.data.map { state ->
+        state[service].orEmpty().entries.filter { it.value.uid.isNotEmpty() }.associate { (id, game) -> game.uid to id }
+    }
+
+    /**
+     * Forget which game [service]'s [uid] was synced as, so the next sync matches it again. A tracker keeps the game
+     * itself in the state, with no uid: it then counts as removed from the tracker, and is neither added there nor
+     * deleted here without asking.
+     */
+    suspend fun unlink(service: ExternalService, uid: String) {
+        store.updateData { state ->
+            val games = state[service].orEmpty()
+            val unlinked = if (service.category == ServiceCategory.TRACKER) {
+                games.mapValues { (_, game) -> if (game.uid == uid) game.copy(uid = "") else game }
+            } else {
+                games.filterValues { it.uid != uid }
+            }
+            state + (service to unlinked)
+        }
     }
 
     /** The completion sync that goes with the status sync, on the same storage. */

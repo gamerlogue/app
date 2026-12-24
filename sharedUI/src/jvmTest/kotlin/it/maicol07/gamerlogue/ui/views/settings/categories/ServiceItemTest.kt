@@ -110,5 +110,6 @@ private fun Item(
     onRefreshProfile = { onEvent("refresh") },
     onConnect = { onEvent("connect") },
     onDisconnect = { onEvent("disconnect") },
+    onOpenMatches = { onEvent("matches") },
     onResyncIds = if (canResync) ({ onEvent("resync") }) else null,
 )
