@@ -27,14 +27,14 @@ class HtmlContentTest : StringSpec({
         val blocks = parseHtmlBlocks(ReleaseNotes)
 
         val heading = blocks[0].shouldBeInstanceOf<HtmlBlock.Leaf>()
-        heading.heading shouldBe true
+        heading.headingLevel shouldBe 2
         heading.runs.single() shouldBe InlineRun("0.9.0", href = "https://e/compare")
 
         val quote = blocks[1].shouldBeInstanceOf<HtmlBlock.Quote>()
         quote.children.single().shouldBeInstanceOf<HtmlBlock.Leaf>()
             .runs.text shouldBe "Released on December 05, 2026"
 
-        blocks[2].shouldBeInstanceOf<HtmlBlock.Leaf>().heading shouldBe true
+        blocks[2].shouldBeInstanceOf<HtmlBlock.Leaf>().headingLevel shouldBe 3
 
         val bullet = blocks[3].shouldBeInstanceOf<HtmlBlock.Leaf>()
         bullet.bullet shouldBe true
@@ -48,6 +48,10 @@ class HtmlContentTest : StringSpec({
         expandable.children.single().shouldBeInstanceOf<HtmlBlock.Quote>()
             .children.single().shouldBeInstanceOf<HtmlBlock.Leaf>()
             .runs.text shouldBe "Updates can be played on their own."
+    }
+
+    "text after a heading is not part of it" {
+        parseHtmlBlocks("<h3>Fixed</h3>loose").map { (it as HtmlBlock.Leaf).headingLevel } shouldBe listOf(3, null)
     }
 
     "text outside any block is kept, with its marks" {

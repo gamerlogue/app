@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +26,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -54,8 +57,8 @@ internal data class InlineRun(
 
 /** A block of an HTML document, as [HtmlContent] lays it out. */
 internal sealed interface HtmlBlock {
-    /** A heading, a paragraph, or an item of a list ([bullet]). */
-    data class Leaf(val runs: List<InlineRun>, val heading: Boolean, val bullet: Boolean) : HtmlBlock
+    /** A heading (of [headingLevel] 1 to 6), a paragraph, or an item of a list ([bullet]). */
+    data class Leaf(val runs: List<InlineRun>, val headingLevel: Int?, val bullet: Boolean) : HtmlBlock
 
     /** A `<blockquote>`, drawn with the bar down its side. */
     data class Quote(val children: List<HtmlBlock>) : HtmlBlock
@@ -88,18 +91,28 @@ private fun HtmlBlocks(blocks: List<HtmlBlock>, modifier: Modifier = Modifier): 
 
 @Composable
 private fun LeafBlock(block: HtmlBlock.Leaf) {
-    val style = if (block.heading) {
-        MaterialTheme.typography.titleSmall
-    } else {
-        MaterialTheme.typography.bodyMedium
-    }
     val text = inlineText(block.runs)
+    if (block.headingLevel != null) return HeadingBlock(text, block.headingLevel)
+    val style = MaterialTheme.typography.bodyMedium
     if (!block.bullet) return Text(text, Modifier.fillMaxWidth(), style = style)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.ItemGap)) {
         Text("•", style = style)
         Text(text, Modifier.weight(1f), style = style)
     }
 }
+
+/** A heading, set apart from the body by its size and by the space above it. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun HeadingBlock(text: AnnotatedString, level: Int): Unit = Text(
+    text,
+    Modifier.fillMaxWidth().padding(top = Dimens.ItemGap).semantics { heading() },
+    style = when (level) {
+        1, 2 -> MaterialTheme.typography.titleLargeEmphasized
+        3 -> MaterialTheme.typography.titleMediumEmphasized
+        else -> MaterialTheme.typography.titleSmallEmphasized
+    },
+)
 
 @Composable
 private fun QuoteBlock(block: HtmlBlock.Quote): Unit = Row(
@@ -198,7 +211,7 @@ private class HtmlBlocksBuilder {
     private val frames = ArrayDeque(listOf(Frame("root")))
     private val openInline = mutableListOf<Pair<String, String?>>()
     private val leaf = mutableListOf<InlineRun>()
-    private var leafIsHeading = false
+    private var leafHeadingLevel: Int? = null
     private var leafIsBullet = false
     private var inSummary = false
     private var inPre = false
@@ -211,8 +224,8 @@ private class HtmlBlocksBuilder {
                 if (name == "li") items++
                 inSummary = name == "summary"
                 inPre = name == "pre"
-                leafIsHeading = name.length == 2 && name[0] == 'h'
-                leafIsBullet = items > 0 && !inSummary && !leafIsHeading
+                leafHeadingLevel = name.takeIf { it.length == 2 && it[0] == 'h' }?.get(1)?.digitToInt()
+                leafIsBullet = items > 0 && !inSummary && leafHeadingLevel == null
             }
 
             name == "blockquote" || name == "details" -> {
@@ -251,6 +264,7 @@ private class HtmlBlocksBuilder {
                 if (name == "li") items--
                 inPre = false
                 flush()
+                leafHeadingLevel = null
             }
 
             name == "blockquote" || name == "details" -> {
@@ -281,7 +295,7 @@ private class HtmlBlocksBuilder {
         if (wasSummary) {
             frames.last().summary = runs
         } else {
-            frames.last().children.add(HtmlBlock.Leaf(runs, leafIsHeading, leafIsBullet))
+            frames.last().children.add(HtmlBlock.Leaf(runs, leafHeadingLevel, leafIsBullet))
         }
     }
 
