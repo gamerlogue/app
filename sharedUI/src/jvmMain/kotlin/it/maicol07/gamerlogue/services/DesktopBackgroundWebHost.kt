@@ -10,8 +10,12 @@ import dev.nucleusframework.application.Window
 import it.maicol07.gamerlogue.ui.components.WebSession
 import it.maicol07.gamerlogue.ui.components.rememberServiceWebViewHost
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Background syncs on the desktop. Each run gets its own hidden window from [BackgroundSyncWindow], which the app
@@ -24,6 +28,9 @@ object DesktopBackgroundWebHost : BackgroundWebHost {
     override suspend fun <T> withSession(block: suspend (WebSession) -> T): T {
         val result = CompletableDeferred<T>()
         request.value = { session ->
+            // The WebView loses a navigation asked for before its first page is in, and the run would then sit on the
+            // blank page until its sign-in times out.
+            withTimeoutOrNull(FIRST_PAGE_WAIT) { while (session.currentUrl == null) delay(FIRST_PAGE_POLL) }
             // Hand the outcome, a failure included, back to the caller waiting on another coroutine.
             try {
                 result.complete(block(session))
@@ -56,3 +63,5 @@ fun BackgroundSyncWindow() {
 }
 
 private const val ABOUT_BLANK = "about:blank"
+private val FIRST_PAGE_WAIT = 10.seconds
+private val FIRST_PAGE_POLL = 100.milliseconds
