@@ -19,13 +19,14 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
- * A release newer than the running app, ready to be installed. [version] and [releaseNotes] (HTML) are null
- * where the store does not tell them. [promptsItself] when [install] already asks the user (Google Play's own
+ * A release newer than the running app, ready to be installed. [releases] are the ones it brings, newest first and
+ * those skipped in between included; [version] is null and [releases] empty where the store does not tell them.
+ * [promptsItself] when [install] already asks the user (Google Play's own
  * update screen), so the app must not ask first.
  */
 class AppUpdate(
     val version: String?,
-    val releaseNotes: String?,
+    val releases: List<AppRelease>,
     val promptsItself: Boolean,
     val install: suspend () -> Unit,
 )
@@ -84,10 +85,10 @@ class GitHubReleases(private val client: HttpClient) {
         isAsset: (name: String) -> Boolean,
         install: suspend (assetUrl: String) -> Unit,
     ): AppUpdate? {
-        val release = list(prereleases).firstOrNull() ?: return null
-        if (!isNewerVersion(release.tagName, currentVersion)) return null
+        val newer = list(prereleases).filter { isNewerVersion(it.tagName, currentVersion) }
+        val release = newer.firstOrNull() ?: return null
         val url = release.assets.firstOrNull { isAsset(it.name) }?.downloadUrl ?: return null
-        return AppUpdate(release.tagName, release.releaseNotes, promptsItself = false) { install(url) }
+        return AppUpdate(release.tagName, newer, promptsItself = false) { install(url) }
     }
 
     /**

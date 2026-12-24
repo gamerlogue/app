@@ -58,7 +58,7 @@ private class PlayStoreUpdater(private val activity: Activity) : AppUpdater {
     override suspend fun check(): AppUpdate? {
         val info = manager.requestAppUpdateInfo()
         if (info.updateAvailability() != UpdateAvailability.UPDATE_AVAILABLE || !info.isUpdateTypeAllowed(IMMEDIATE)) return null
-        return AppUpdate(version = null, releaseNotes = null, promptsItself = true) {
+        return AppUpdate(version = null, releases = emptyList(), promptsItself = true) {
             // An AppUpdateInfo starts a single flow, so the install asks for a fresh one.
             manager.startUpdateFlow(
                 manager.requestAppUpdateInfo(),

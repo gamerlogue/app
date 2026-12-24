@@ -21,6 +21,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.common_ok
 import gamerlogue.sharedui.generated.resources.settings__changelog
@@ -44,9 +46,9 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 /**
- * Asks whether to install [update], showing its release notes; an update whose install asks by itself (Google Play)
- * starts right away instead. The dialog stays, and cannot be dismissed, while the install runs: leaving would cancel
- * the download. A failure goes to the global error sheet.
+ * Asks whether to install [update], showing the notes of every release it brings; an update whose install asks by
+ * itself (Google Play) starts right away instead. The dialog stays, and cannot be dismissed, while the install runs:
+ * leaving would cancel the download. A failure goes to the global error sheet.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -96,7 +98,18 @@ fun AppUpdateDialog(update: AppUpdate, onDismiss: () -> Unit) {
                     Text(stringResource(Res.string.updates__installing))
                     LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(vertical = Dimens.ScreenPadding))
                 }
-                update.releaseNotes?.let { HtmlContent(it) }
+                update.releases.forEach { release ->
+                    val notes = release.releaseNotes ?: return@forEach
+                    // A single release is already named by the dialog's title.
+                    if (update.releases.size > 1) {
+                        Text(
+                            release.tagName,
+                            Modifier.padding(top = Dimens.ScreenPadding).semantics { heading() },
+                            style = MaterialTheme.typography.titleLargeEmphasized,
+                        )
+                    }
+                    HtmlContent(notes)
+                }
             }
         },
     )
