@@ -96,10 +96,13 @@ private fun decide(local: GameLibraryStatus?, remote: GameLibraryStatus?, synced
 
 /**
  * One tracker ref per IGDB game. A game can have several tracker rows (Backloggery keeps one per platform): the
- * lowest uid wins, so the plan and what is recorded after it always agree on the same row.
+ * lowest uid wins, so the plan and what is recorded after it always agree on the same row. A game owned on its own wins
+ * over the same one in a bundle, whose play time is only an estimate.
  */
 internal fun List<Pair<Int, ExternalGameRef>>.onePerGame(): Map<Int, ExternalGameRef> =
-    groupBy({ it.first }, { it.second }).mapValues { (_, refs) -> refs.minBy { it.uid } }
+    groupBy({ it.first }, { it.second }).mapValues { (_, refs) ->
+        refs.minWith(compareBy({ it.bundleUid != null }, { it.uid }))
+    }
 
 /** JSON array literal of the refs, for embedding in a [ServiceConnector.statusRemove] script. */
 internal fun List<ExternalGameRef>.refsJson(): String =

@@ -49,6 +49,8 @@ data class ExternalGameRef(
     val addedDate: String? = null,
     /** When the user last changed the game on the service, in the same two shapes as [addedDate]. */
     val updatedDate: String? = null,
+    /** For one game of a store bundle, the uid of the bundle [GameMatcher] split; the [uid] is then made up. */
+    val bundleUid: String? = null,
 )
 
 /**

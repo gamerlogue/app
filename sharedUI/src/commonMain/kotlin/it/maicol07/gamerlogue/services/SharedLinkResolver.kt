@@ -25,7 +25,8 @@ class SharedLinkResolver(
         val connector = connectorFor(url.host) ?: return null
         val uid = connector.uidFromUrl(url.toString()) ?: return null
         return matcher.match(connector, listOf(ExternalGameRef(uid)))
-            .firstOrNull { it.confident }
+            // A bundle has no page of its own here, and any one of its games would be the wrong answer.
+            .firstOrNull { it.confident && it.ref.bundleUid == null }
             ?.game
             ?.detailNavKey
     }

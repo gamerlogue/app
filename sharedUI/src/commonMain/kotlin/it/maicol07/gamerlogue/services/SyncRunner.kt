@@ -55,7 +55,9 @@ class SyncRunner(
         session.awaitLogin(connector)
         val refs = session.read(connector.ownedGames, SyncPhase.READING)
         val entries = librarySync.allEntries().toMutableList()
-        val (remote, _, unsure) = trackerSync.resolve(connector, refs)
+        val (resolved, _, unsure) = trackerSync.resolve(connector, refs)
+        // A bundle's review is of the whole pack, not of any of its games.
+        val remote = resolved.filterValues { it.bundleUid == null }
         val step = connector.reviewRatingStep
         val local = entries.associate { it.gameId to localReview(it) }
         val canAdd = connector.canAddReviews

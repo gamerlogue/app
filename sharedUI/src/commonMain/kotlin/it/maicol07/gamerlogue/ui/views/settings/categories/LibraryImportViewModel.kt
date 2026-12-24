@@ -237,15 +237,7 @@ class LibraryImportViewModel(
             // Stream matches in as each batch resolves so the list fills progressively.
             try {
                 matcher.match(connector, refs.filter { it.uid !in known }) { batch ->
-                    val byUid = batch.associateBy { it.ref.uid }
-                    update {
-                        copy(
-                            processed = processed + batch.size,
-                            rows = rows.map { row ->
-                                byUid[row.ref.uid]?.let { m -> row.withMatch(m.game, m.confident) } ?: row
-                            },
-                        )
-                    }
+                    update { withMatches(batch) }
                 }
             } catch (e: IgdbUnavailableException) {
                 Logger.w(tag = "LibraryImport", throwable = e) { "matching failed" }
@@ -262,6 +254,22 @@ class LibraryImportViewModel(
             existingLoad?.join()
             update { copy(matching = false) }
         }
+    }
+
+    /** The matches of [batch] put on their rows; a bundle's row gives way to one per game in it. */
+    private fun UiState.withMatches(batch: List<GameMatcher.Match>): UiState {
+        val byUid = batch.groupBy { it.ref.bundleUid ?: it.ref.uid }
+        val matched = rows.map { row ->
+            byUid[row.ref.uid]?.map { row.copy(ref = it.ref).withMatch(it.game, it.confident) } ?: listOf(row)
+        }
+        val split = matched.flatten()
+        return copy(
+            processed = processed + batch.size,
+            total = total + split.size - rows.size,
+            rows = split,
+            // The row being edited moves down with the ones added above it.
+            editingIndex = editingIndex?.let { index -> matched.take(index).sumOf { it.size } },
+        )
     }
 
     /**

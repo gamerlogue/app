@@ -5,6 +5,7 @@ import at.released.igdbclient.IgdbEndpoint
 import at.released.igdbclient.apicalypse.ApicalypseQueryBuilder
 import at.released.igdbclient.getCovers
 import at.released.igdbclient.getExternalGames
+import at.released.igdbclient.getGameTimeToBeat
 import at.released.igdbclient.getGames
 import at.released.igdbclient.getWebsites
 import at.released.igdbclient.model.Game
@@ -16,6 +17,7 @@ import it.maicol07.gamerlogue.core.ExceptionReporter
 import it.maicol07.gamerlogue.core.safeRequest
 import it.maicol07.gamerlogue.extensions.igdb.BUNDLE_OR_ADDON_GAME_TYPES
 import it.maicol07.gamerlogue.extensions.igdb.NON_LIBRARY_GAME_TYPES
+import it.maicol07.gamerlogue.extensions.igdb.baseGameId
 import it.maicol07.gamerlogue.extensions.igdb.isBaseGame
 import it.maicol07.gamerlogue.extensions.multiqueryResults
 import it.maicol07.gamerlogue.services.connectors.SteamConnector
@@ -96,6 +98,7 @@ class GameMatcher(
             )
             .filterValues { it.isMatchable }
         Logger.i(tag = TAG) { "store-id matched ${byUid.size}/${refs.size}" }
+        val bundles = matchBundles(connector, refs.filter { it.uid !in byUid }, byStoreId, picks)
 
         // Store-id hits (and refs with no name to search) resolve immediately.
         val resolved = ArrayList<Match>()
@@ -104,6 +107,7 @@ class GameMatcher(
             val direct = byUid[ref.uid]
             when {
                 direct != null -> resolved.add(Match(ref, direct, listOf(direct), confident = true))
+                ref.uid in bundles -> resolved.addAll(bundles.getValue(ref.uid))
                 ref.name.isBlank() -> resolved.add(Match(ref, null, emptyList(), confident = false))
                 else -> unmatched.add(ref)
             }
@@ -126,6 +130,83 @@ class GameMatcher(
                     )
                 }
             }
+        }
+    }
+
+    /**
+     * The games of each of the [refs] a store sells as a bundle, by the bundle's uid: one exact match per game, each
+     * with its share of the bundle ([splitBundle]) and replaced by the user's own pick for it, if any. A tracker's
+     * row stays whole, since the sync writes it back.
+     */
+    private suspend fun matchBundles(
+        connector: ServiceConnector,
+        refs: List<ExternalGameRef>,
+        byStoreId: Map<String, Game>,
+        picks: Map<String, Int>,
+    ): Map<String, List<Match>> {
+        if (connector.service.category == ServiceCategory.TRACKER) return emptyMap()
+        val bundleOf = refs.mapNotNull { ref -> byStoreId[ref.uid]?.takeIf { it.isBundle }?.let { ref to it.id.toInt() } }.toMap()
+        if (bundleOf.isEmpty()) return emptyMap()
+        val contents = bundleContents(bundleOf.values.distinct())
+        val played = bundleOf.filterKeys { (it.playedMinutes ?: 0) > 0 }.values
+        val weights = timesToBeat(played.flatMap { id -> contents[id].orEmpty().map { it.id.toInt() } })
+        val matches = bundleOf.mapValues { (ref, id) ->
+            val games = contents[id].orEmpty()
+            val parts = splitBundle(ref, games, weights)
+            games.map { Match(parts.getValue(it.id.toInt()), it, listOf(it), confident = true) }
+        }.filterValues { it.isNotEmpty() }
+        val pickOf = matches.values.flatten().mapNotNull { m -> picks[m.ref.uid]?.let { m.ref.uid to it } }.toMap()
+        val picked = gamesByIds(pickOf.values.toList()).associateBy { it.id.toInt() }
+        return matches.entries.associate { (ref, parts) ->
+            ref.uid to parts.map { m ->
+                val game = pickOf[m.ref.uid]?.let(picked::get) ?: return@map m
+                Match(m.ref.copy(gameId = game.id.toInt()), game, listOf(game), confident = true)
+            }
+        }
+    }
+
+    /** The games in each of the [bundles], by bundle id: one per base game, without add-ons. */
+    // ponytail: a bundle inside a bundle isn't opened; IGDB lists its games on the outer one too.
+    private suspend fun bundleContents(bundles: List<Int>): Map<Int, List<Game>> {
+        val games = bundles.chunked(BUNDLE_CHUNK).flatMap { chunk ->
+            igdbCall("bundle contents lookup failed") {
+                igdb.getGames {
+                    fields(
+                        "id",
+                        "name",
+                        "cover.image_id",
+                        "bundles.id",
+                        "platforms.id",
+                        "platforms.name",
+                        "platforms.abbreviation",
+                        "platforms.platform_family",
+                        *identityFields(),
+                    )
+                    where("bundles = (${chunk.joinToString(",")})")
+                    limit(IGDB_MAX_LIMIT)
+                }
+            }?.games.orEmpty()
+        }.filter { (it.version_parent ?: it).isBaseGame }.distinctBy { it.id }.sortedBy { it.id }
+        return bundles.associateWith { id ->
+            games.filter { game -> game.bundles.any { it.id.toInt() == id } }.distinctBy { it.baseGameId }
+        }
+    }
+
+    /** How long each of the games [ids] takes, in seconds; the ones IGDB has no time for are absent. Null when it
+     *  didn't answer. */
+    private suspend fun timesToBeat(ids: List<Int>): Map<Int, Int>? {
+        if (ids.isEmpty()) return emptyMap()
+        val times = ids.distinct().chunked(IGDB_MAX_LIMIT).flatMap { chunk ->
+            igdbCall("times to beat lookup failed") {
+                igdb.getGameTimeToBeat {
+                    fields("game_id", "hastily", "normally", "completely")
+                    where("game_id = (${chunk.joinToString(",")})")
+                    limit(IGDB_MAX_LIMIT)
+                }
+            }?.gametimetobeats ?: return null
+        }
+        return times.associate { t ->
+            t.game_id to (listOf(t.normally, t.hastily, t.completely).firstOrNull { it > 0 } ?: 0)
         }
     }
 
@@ -417,6 +498,9 @@ class GameMatcher(
     companion object {
         private const val TAG = "GameMatcher"
         private const val UID_CHUNK = 100
+
+        // Each holds a handful of games, against IGDB's 500-row page cap.
+        private const val BUNDLE_CHUNK = 25
         private const val SEARCH_LIMIT = 15
 
         // Wide enough that the closest title is likely among the candidates [rankedBy] reorders.

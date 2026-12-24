@@ -526,7 +526,9 @@ class LibrarySync(
             // The games that made new entries, which is what `added` counts.
             incoming.filterNot { it.baseGameId in known }.distinctBy { it.baseGameId },
             matches.filterNot { it.confident },
-            matches.mapNotNull { m -> m.game?.baseGameId?.takeIf { it in removed }?.let { it to m.ref } }.toMap(),
+            // One game of a bundle can't be taken off the store wishlist without the others.
+            matches.filter { it.ref.bundleUid == null }
+                .mapNotNull { m -> m.game?.baseGameId?.takeIf { it in removed }?.let { it to m.ref } }.toMap(),
         )
     }
 
