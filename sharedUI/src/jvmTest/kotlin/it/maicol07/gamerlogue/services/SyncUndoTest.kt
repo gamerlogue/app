@@ -215,7 +215,7 @@ class SyncUndoTest : StringSpec({
             val host = object : BackgroundWebHost {
                 override suspend fun <T> withSession(block: suspend (WebSession) -> T): T = block(session)
             }
-            val coordinator = SyncCoordinator(settings, runner, history, host, changes)
+            val coordinator = SyncCoordinator(settings, runner, history, host, changes, signedOutAccountSettings())
             val undoer = SyncUndoer(
                 connectors, coordinator, runner, librarySync, tracker, reviews, matcher, history, ProfileApi(), reporter, changes,
             )

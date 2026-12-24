@@ -104,13 +104,21 @@ class LinkedServicesViewModel(
 
     private val json = Json { ignoreUnknownKeys = true }
 
+    /** Hours between the periodic syncs, 0 = off (see [SyncCoordinator]). */
+    val syncPeriodHours: StateFlow<Int>
+        field = MutableStateFlow(storedPeriodHours())
+
     init {
         refreshAll()
+        viewModelScope.launch {
+            coordinator.settingsApplied.collect {
+                refreshAll()
+                syncPeriodHours.value = storedPeriodHours()
+            }
+        }
     }
 
-    /** Hours between the periodic syncs, 0 = off (see [SyncCoordinator]); changed only here. */
-    val syncPeriodHours: StateFlow<Int>
-        field = MutableStateFlow(settings.getInt(SyncCoordinator.PERIOD_KEY, SyncCoordinator.DEFAULT_PERIOD_HOURS))
+    private fun storedPeriodHours() = settings.getInt(SyncCoordinator.PERIOD_KEY, SyncCoordinator.DEFAULT_PERIOD_HOURS)
 
     fun setSyncPeriodHours(hours: Int) {
         settings.putInt(SyncCoordinator.PERIOD_KEY, hours)
@@ -121,7 +129,11 @@ class LinkedServicesViewModel(
 
     /** Re-read every service's link flags from [settings] (e.g. after a sync flow on another entry). */
     fun refreshAll() = update {
-        copy(services = ExternalService.entries.associateWith { readServiceState(it) })
+        copy(
+            services = ExternalService.entries.associateWith {
+                readServiceState(it).copy(busy = services[it]?.busy == true)
+            },
+        )
     }
 
     // --- UI intents ---

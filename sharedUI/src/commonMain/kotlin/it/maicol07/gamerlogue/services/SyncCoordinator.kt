@@ -16,6 +16,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
@@ -51,6 +52,7 @@ class SyncCoordinator(
     private val history: SyncHistory,
     private val host: BackgroundWebHost,
     private val libraryChanges: LibraryChanges,
+    private val accountSettings: AccountSettingsSync,
 ) {
     private val locks = ExternalService.entries.associateWith { Mutex() }
     private val background = Mutex()
@@ -75,8 +77,14 @@ class SyncCoordinator(
      * A sync the user started on the sync screen, recorded as already seen. Null when it failed, can't run or the user
      * cancelled it ([cancelManual]).
      */
-    suspend fun runManual(service: ExternalService, kind: SyncKind, session: WebSession): SyncOutcome? =
-        cancellableBy(service) { run(service, kind, SyncTrigger.MANUAL, session).first }
+    suspend fun runManual(service: ExternalService, kind: SyncKind, session: WebSession): SyncOutcome? {
+        val outcome = cancellableBy(service) {
+            accountSettings.sync()
+            run(service, kind, SyncTrigger.MANUAL, session).first
+        }
+        accountSettings.sync()
+        return outcome
+    }
 
     /**
      * Removes [game] from the [kind] side of [service] (its library or wishlist), as the user removed it from
@@ -151,6 +159,9 @@ class SyncCoordinator(
             emptySet()
         }
 
+    /** Emits when another device's settings were written here. */
+    val settingsApplied: SharedFlow<Unit> get() = accountSettings.applied
+
     /** Hands [scheduler] the library changes to push and the period to sync at, until cancelled. */
     @OptIn(ExperimentalSettingsApi::class)
     suspend fun watch(scheduler: SyncScheduler) {
@@ -196,11 +207,13 @@ class SyncCoordinator(
         wishlist: Boolean,
         onProgress: suspend (service: ExternalService, index: Int, total: Int) -> Unit = { _, _, _ -> },
     ): List<SyncRun> {
+        // The baselines another device left, or its changes would look like the service's.
+        accountSettings.sync()
         val due = dueSyncs(wishlist)
         if (due.isEmpty()) return emptyList()
         queue.update { it.copy(waiting = it.waiting + due) }
         try {
-            return background.withLock { runQueued(due, trigger, onProgress) }
+            return background.withLock { runQueued(due, trigger, onProgress) }.also { accountSettings.sync() }
         } finally {
             // What a failure, a cancellation or a skip left waiting.
             val ids = due.mapTo(mutableSetOf()) { it.id }

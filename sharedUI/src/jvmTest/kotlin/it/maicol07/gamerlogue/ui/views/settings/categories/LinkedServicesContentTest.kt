@@ -49,6 +49,7 @@ import it.maicol07.gamerlogue.services.UbisoftApi
 import it.maicol07.gamerlogue.services.WishlistSyncState
 import it.maicol07.gamerlogue.services.XboxApi
 import it.maicol07.gamerlogue.services.settingsKey
+import it.maicol07.gamerlogue.services.signedOutAccountSettings
 import it.maicol07.gamerlogue.services.testSyncStorage
 import it.maicol07.gamerlogue.ui.WithTestKoin
 import it.maicol07.gamerlogue.ui.components.WebSession
@@ -149,7 +150,8 @@ private class Rig {
         val tracker = TrackerSync(testSyncStorage(), matcher, library)
         val reviews = ReviewSyncState(testSyncStorage())
         val runner = SyncRunner(connectors, settings, library, tracker, matcher, reviews)
-        val coordinator = SyncCoordinator(settings, runner, SyncHistory(testSyncStorage()), NoBackground, LibraryChanges())
+        val history = SyncHistory(testSyncStorage())
+        val coordinator = SyncCoordinator(settings, runner, history, NoBackground, LibraryChanges(), signedOutAccountSettings())
         viewModel = LinkedServicesViewModel(connectors, settings, library, tracker, runner, coordinator, reviews, AppPreferences(settings))
     }
 }

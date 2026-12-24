@@ -64,7 +64,7 @@ class SyncCoordinatorCancelTest : StringSpec({
             override suspend fun <T> withSession(block: suspend (WebSession) -> T): T = block(StuckSession)
         }
         val runner = SyncRunner(connectors, settings, library, tracker, matcher, ReviewSyncState(testSyncStorage()))
-        return SyncCoordinator(settings, runner, history, host, LibraryChanges())
+        return SyncCoordinator(settings, runner, history, host, LibraryChanges(), signedOutAccountSettings())
     }
 
     "cancelling the current sync records it and leaves a queued one skipped from running" {

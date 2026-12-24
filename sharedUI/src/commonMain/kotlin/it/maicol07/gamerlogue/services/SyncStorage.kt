@@ -6,6 +6,7 @@ import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.okio.OkioSerializer
 import androidx.datastore.core.okio.OkioStorage
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
@@ -46,8 +47,11 @@ abstract class SyncStorage {
     protected abstract fun <T> open(name: String, serializer: KSerializer<T>, default: T): DataStore<T>
 }
 
-/** An open sync state document, read and replaced as JSON by the backup. */
+/** An open sync state document, handled as JSON by the backup and the exchange with the account. */
 class SyncDocument<T>(private val store: DataStore<T>, private val serializer: KSerializer<T>) {
+    /** Emits the document, then again whenever it changes. */
+    val changes: Flow<*> get() = store.data
+
     suspend fun read(): JsonElement = json.encodeToJsonElement(serializer, store.data.first())
 
     /**
@@ -57,6 +61,13 @@ class SyncDocument<T>(private val store: DataStore<T>, private val serializer: K
     fun replacement(content: JsonElement): suspend () -> Unit {
         val value = json.decodeFromJsonElement(serializer, content)
         return { store.updateData { value } }
+    }
+
+    /** Replaces the document with what [transform] makes of it, with no write in between. */
+    suspend fun update(transform: (JsonElement) -> JsonElement) {
+        store.updateData {
+            json.decodeFromJsonElement(serializer, transform(json.encodeToJsonElement(serializer, it)))
+        }
     }
 
     private companion object {

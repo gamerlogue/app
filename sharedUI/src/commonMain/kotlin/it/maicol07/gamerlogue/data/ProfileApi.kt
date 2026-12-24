@@ -17,9 +17,13 @@ import it.maicol07.gamerlogue.extensions.ResourcePage
 import it.maicol07.gamerlogue.extensions.allPages
 import it.maicol07.gamerlogue.extensions.fetchPage
 import it.maicol07.gamerlogue.extensions.toPage
+import it.maicol07.gamerlogue.services.AccountSetting
+import it.maicol07.gamerlogue.services.AccountSettings
+import it.maicol07.gamerlogue.services.AccountSettingsRemote
 import it.maicol07.spraypaintkt.JsonApiCollectionResponse
 import it.maicol07.spraypaintkt.JsonApiException
 import it.maicol07.spraypaintkt.JsonApiSingleResponse
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -38,9 +42,9 @@ import org.koin.core.qualifier.named
  * web session apply; failures are thrown as [JsonApiException], like a resource call's, so callers
  * read the error code the same way.
  */
-@Single
+@Single(binds = [ProfileApi::class, AccountSettingsRemote::class])
 @Suppress("TooManyFunctions") // One function per endpoint: splitting the class would only hide the count.
-class ProfileApi : KoinComponent {
+class ProfileApi : AccountSettingsRemote, KoinComponent {
     // Resolved per call, like AppJsonApiConfig's, so it never outlives the Koin instance it came from.
     private val client: HttpClient
         get() = get(named("JsonApiHttpClient"))
@@ -205,6 +209,22 @@ class ProfileApi : KoinComponent {
         JsonApiCollectionResponse.fromJsonApiString(send(HttpMethod.Get, path, pageParam(page))).toPage(::User)
 
     private fun pageParam(page: Int) = mapOf("page" to page.toString())
+
+    override suspend fun settingsSince(revision: Long): AccountSettings =
+        json.decodeFromString(getJson("account/settings", mapOf("since" to revision.toString())))
+
+    override suspend fun writeSettings(revision: Long, settings: List<AccountSetting>): Long? = try {
+        val body = send(HttpMethod.Patch, "account/settings", jsonBody = json.encodeToString(AccountSettings(revision, settings))) {
+            accept(ContentType.Application.Json)
+        }
+        json.decodeFromString<SettingsRevision>(body).revision
+    } catch (e: JsonApiException) {
+        if (e.statusCode != HttpStatusCode.Conflict.value) throw e
+        null
+    }
+
+    @Serializable
+    private data class SettingsRevision(val revision: Long)
 
     /**
      * A GET of a plain-JSON endpoint. It adds JSON to the accepted types: Ktor's `defaultRequest` still

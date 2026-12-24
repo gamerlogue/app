@@ -36,6 +36,7 @@ import it.maicol07.gamerlogue.core.isNewerVersion
 import it.maicol07.gamerlogue.core.rememberAppUpdater
 import it.maicol07.gamerlogue.core.rememberInAppReview
 import it.maicol07.gamerlogue.di.KoinApp
+import it.maicol07.gamerlogue.services.AccountSettingsSync
 import it.maicol07.gamerlogue.services.ReminderScheduler
 import it.maicol07.gamerlogue.services.Reminders
 import it.maicol07.gamerlogue.services.SyncCoordinator
@@ -215,6 +216,8 @@ private fun BackgroundSyncHost() {
     val coordinator = koinInject<SyncCoordinator>()
     val scheduler = koinInject<SyncScheduler>()
     LaunchedEffect(coordinator, scheduler) { coordinator.watch(scheduler) }
+    val accountSettings = koinInject<AccountSettingsSync>()
+    LaunchedEffect(accountSettings, session.userId) { accountSettings.watch() }
 }
 
 // Takes the automatic backup when one is due, catching up a period the app was closed for; on Android WorkManager

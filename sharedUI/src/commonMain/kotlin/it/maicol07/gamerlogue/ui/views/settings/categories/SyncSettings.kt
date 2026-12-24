@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alorma.compose.settings.ui.expressive.SettingsButtonGroup
 import com.alorma.compose.settings.ui.expressive.SettingsMenuLink
+import com.alorma.compose.settings.ui.expressive.SettingsSwitch
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.sync__history
 import gamerlogue.sharedui.generated.resources.sync__history_summary
@@ -23,13 +24,17 @@ import gamerlogue.sharedui.generated.resources.sync__period
 import gamerlogue.sharedui.generated.resources.sync__period_hours
 import gamerlogue.sharedui.generated.resources.sync__period_off
 import gamerlogue.sharedui.generated.resources.sync__period_summary
+import gamerlogue.sharedui.generated.resources.sync__share_settings
+import gamerlogue.sharedui.generated.resources.sync__share_settings_summary
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.DevicesW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.HistoryW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Inventory2W500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.TimerW500Rounded
 import it.maicol07.gamerlogue.core.AppPreferences
 import it.maicol07.gamerlogue.core.ownedImportStatuses
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
+import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
 import it.maicol07.gamerlogue.ui.components.SectionIcon
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -37,7 +42,7 @@ import org.koin.compose.koinInject
 private val SyncPeriods = listOf(0, 3, 6, 12, 24)
 
 /** The rows of [SyncSettings], for their segmented shapes. */
-private const val SyncSettingsRows = 3
+private const val SyncSettingsRows = 4
 
 /** How often the enabled syncs run on their own, where imported owned games go, and the way to the history of every sync. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -47,6 +52,7 @@ internal fun SyncSettings(periodHours: Int, onPeriodSelect: (Int) -> Unit, onOpe
         if (it == 0) stringResource(Res.string.sync__period_off) else stringResource(Res.string.sync__period_hours, it)
     }
     val preferences = koinInject<AppPreferences>()
+    val shareSettings by preferences.shareSettings.collectAsStateWithLifecycle()
     val ownedImportStatus by preferences.ownedImportStatus.collectAsStateWithLifecycle()
     val statusLabels = ownedImportStatuses.associateWith { stringResource(it.displayName) }
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
@@ -84,6 +90,22 @@ internal fun SyncSettings(periodHours: Int, onPeriodSelect: (Int) -> Unit, onOpe
             colors = ListItemDefaults.expressiveSegmentedColors(),
             shapes = ListItemDefaults.segmentedShapes(1, SyncSettingsRows),
         )
+        SettingsSwitch(
+            shareSettings,
+            title = { Text(stringResource(Res.string.sync__share_settings)) },
+            subtitle = { Text(stringResource(Res.string.sync__share_settings_summary)) },
+            icon = {
+                SectionIcon(
+                    Icons.DevicesW500Rounded,
+                    MaterialShapes.Sunny,
+                    MaterialTheme.colorScheme.primaryContainer,
+                    MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            },
+            onCheckedChange = preferences::setShareSettings,
+            colors = ListItemDefaults.expressiveSegmentedColors(),
+            shapes = ListItemDefaults.expressiveSegmentedShapes(2, SyncSettingsRows),
+        )
         SettingsMenuLink(
             title = { Text(stringResource(Res.string.sync__history)) },
             subtitle = { Text(stringResource(Res.string.sync__history_summary)) },
@@ -97,7 +119,7 @@ internal fun SyncSettings(periodHours: Int, onPeriodSelect: (Int) -> Unit, onOpe
             },
             onClick = onOpenHistory,
             colors = ListItemDefaults.expressiveSegmentedColors(),
-            shapes = ListItemDefaults.segmentedShapes(2, SyncSettingsRows),
+            shapes = ListItemDefaults.segmentedShapes(SyncSettingsRows - 1, SyncSettingsRows),
         )
         Text(
             stringResource(Res.string.sync__period_summary),

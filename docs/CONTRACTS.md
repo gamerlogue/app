@@ -765,7 +765,8 @@ activities, API tokens, refresh tokens, web sessions and identity-provider links
 the user are kept for moderation. After it, every token of the user answers `401`.
 
 The export holds `exported_at` and `profile`, `library`, `lists` (with `items`), `comments`,
-`reactions`, `following` and `followers` (user ids), `blocked` (user ids) and `reports`.
+`reactions`, `following` and `followers` (user ids), `blocked` (user ids), `reports` and `settings`
+(the shared app settings by key, their values as JSON text).
 
 ```json
 {"exported_at": "2026-10-17T16:00:00+02:00",
@@ -773,8 +774,27 @@ The export holds `exported_at` and `profile`, `library`, `lists` (with `items`),
  "library": [{"id": 77, "game_id": 1942, "status": "COMPLETED", "…": "…"}],
  "lists": [{"id": 12, "name": "Top", "items": [{"game_id": 1942, "position": 0}]}],
  "comments": [], "reactions": [], "following": ["0198…"], "followers": [], "blocked": [],
- "reports": []}
+ "reports": [], "settings": {"RATING_SCALE": "\"TEN\""}}
 ```
+
+### Shared app settings
+
+| Method and path | Effect |
+|---|---|
+| `GET /account/settings?since=N` | The settings changed after revision `N` (all without it) and the caller's current revision |
+| `PATCH /account/settings` | Writes settings and answers their new `revision`; `409` with the current one when `revision` isn't it |
+
+```json
+{"revision": 12, "settings": [
+  {"key": "service.STEAM.librarySync", "value": "\"true\""},
+  {"key": "RATING_SCALE", "value": null}]}
+```
+
+Both bodies have this shape. `value` is **JSON as text**, which the server stores without reading it;
+`null` is a deleted setting, still listed so that every device hears of it. The revision is one
+counter per user, `0` before the first write. On a `409` the client reads the changes, merges them
+and writes again. Keys match `[A-Za-z0-9_./-]{1,100}`; at most 500 per user, 5,000,000 characters a
+value; 120 requests per minute (`429`).
 
 ---
 
@@ -963,7 +983,7 @@ reconnecting.
 | Threads | Replies are comments on comments, any depth; no `reply_to_user`; `comments_count` counts direct comments only |
 | Comment deletion | Hard delete of the comment and its whole subtree; no soft-deleted placeholder |
 | Unread count | `meta.totalItems` of `GET /notifications?filter[unread]=true` |
-| Account endpoints | Plain JSON: `DELETE /account`, `GET /account/export` |
+| Account endpoints | Plain JSON: `DELETE /account`, `GET /account/export`, `GET`/`PATCH /account/settings` |
 
 ## Not implemented or deferred
 

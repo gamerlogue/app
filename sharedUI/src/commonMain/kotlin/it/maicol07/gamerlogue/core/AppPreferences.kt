@@ -117,6 +117,11 @@ class AppPreferences(private val settings: ObservableSettings) {
         settings.getBooleanOrNullStateFlow(scope, SettingsKeys.UPDATE_PRERELEASES.name)
             .mapState { it ?: true }
 
+    /** Whether the settings are shared with the user's other devices, see `AccountSettingsSync`. */
+    val shareSettings: StateFlow<Boolean> =
+        settings.getBooleanOrNullStateFlow(scope, SettingsKeys.SHARE_SETTINGS.name)
+            .mapState { it ?: true }
+
     /** The status of an owned game an import adds with no play time: [ownedImportStatuses], out of the backlog by default. */
     val ownedImportStatus: StateFlow<GameLibraryStatus> =
         settings.getStringOrNullStateFlow(scope, SettingsKeys.OWNED_IMPORT_STATUS.name)
@@ -187,6 +192,8 @@ class AppPreferences(private val settings: ObservableSettings) {
     fun setWindowBackdropBehindPages(behindPages: Boolean) =
         settings.putBoolean(SettingsKeys.WINDOW_BACKDROP_BEHIND_PAGES.name, behindPages)
 
+    fun setShareSettings(share: Boolean) = settings.putBoolean(SettingsKeys.SHARE_SETTINGS.name, share)
+
     fun setOwnedImportStatus(status: GameLibraryStatus) = settings.putString(SettingsKeys.OWNED_IMPORT_STATUS.name, status.name)
 
     /** Null restores [DEFAULT_SERVER_URL]. */
@@ -248,6 +255,9 @@ val ownedImportStatuses = listOf(GameLibraryStatus.OWNED, GameLibraryStatus.BACK
 
 const val OFFICIAL_SERVER_URL = "https://gamerlogue.maicol07.it"
 
+/** Settings key suffix of a service's [AppPreferences.importPlatform]. */
+internal const val IMPORT_PLATFORM_KEY = "importPlatform"
+
 /** The host machine as seen from an Android emulator, where a local backend is usually running. */
 private const val EMULATOR_SERVER_URL = "http://10.0.2.2"
 
@@ -257,5 +267,3 @@ val DEFAULT_SERVER_URL = if (isAndroidEmulator) EMULATOR_SERVER_URL else OFFICIA
 fun igdbApiUrlFor(serverUrl: String) = "$serverUrl/api/igdb"
 
 private fun resolveIgdbApiUrl(serverUrl: String, override: String?) = override ?: igdbApiUrlFor(serverUrl)
-
-private const val IMPORT_PLATFORM_KEY = "importPlatform"

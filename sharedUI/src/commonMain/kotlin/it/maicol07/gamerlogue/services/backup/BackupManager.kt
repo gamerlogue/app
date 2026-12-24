@@ -1,6 +1,7 @@
 package it.maicol07.gamerlogue.services.backup
 
 import com.russhwolf.settings.ObservableSettings
+import it.maicol07.gamerlogue.services.AccountSettingsSync
 import it.maicol07.gamerlogue.services.MatchMemory
 import it.maicol07.gamerlogue.services.ReviewSyncState
 import it.maicol07.gamerlogue.services.SyncCoordinator
@@ -41,13 +42,16 @@ class BackupManager(
     matchMemory: MatchMemory,
     syncHistory: SyncHistory,
 ) {
+    /** The sync state, without how far this device got exchanging it with the account. */
+    private val documents get() = storage.documents - AccountSettingsSync.DOCUMENT
+
     /** The backup of [sections], encrypted with [password] when there is one. */
     suspend fun export(sections: Set<BackupSection>, password: String?): ByteArray =
         BackupCodec.encode(
             sections.associateWith { section ->
                 when (section) {
                     BackupSection.SETTINGS -> exportSettings()
-                    BackupSection.SYNC_STATE -> JsonObject(storage.documents.mapValues { it.value.read() })
+                    BackupSection.SYNC_STATE -> JsonObject(documents.mapValues { it.value.read() })
                     BackupSection.LIBRARY -> json.encodeToJsonElement(server.libraryEntries())
                     BackupSection.LISTS -> json.encodeToJsonElement(server.lists())
                 }
@@ -70,7 +74,7 @@ class BackupManager(
                     }
                     // A document of a feature this version lacks has no owner here: skipped.
                     BackupSection.SYNC_STATE -> data.jsonObject.mapNotNull { (name, document) ->
-                        storage.documents[name]?.replacement(document)
+                        documents[name]?.replacement(document)
                     }
                     BackupSection.LIBRARY -> json.decodeFromJsonElement<List<BackupLibraryEntry>>(data).let { entries ->
                         listOf(suspend { server.restoreLibrary(entries) })

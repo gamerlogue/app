@@ -137,7 +137,7 @@ class GameMatcherExplicitIdTest : StringSpec({
                         error("No background syncs expected")
                 }
                 val history = SyncHistory(testSyncStorage(Dispatchers.Main))
-                val coordinator = SyncCoordinator(settings, runner, history, noBackground, LibraryChanges())
+                val coordinator = SyncCoordinator(settings, runner, history, noBackground, LibraryChanges(), signedOutAccountSettings())
                 val viewModel =
                     LinkedServicesViewModel(connectors, settings, library, tracker, runner, coordinator, reviews, AppPreferences(settings))
 

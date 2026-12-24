@@ -9,7 +9,7 @@ import org.koin.core.annotation.Single
 
 /**
  * The IGDB games the user picked by hand for a service's games, by service uid, so the next match of that uid is
- * exact instead of a name guess to confirm again. Kept on this device only: most services have no field per game to
+ * exact instead of a name guess to confirm again. Kept by the app: most services have no field per game to
  * carry the id (Backloggery does, through its notes marker). Kept across a disconnect, since uids are the service's.
  */
 @Single

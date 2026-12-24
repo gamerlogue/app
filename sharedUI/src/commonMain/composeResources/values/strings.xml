@@ -519,6 +519,8 @@
     <string name="sync__period">Automatic sync</string>
     <string name="sync__period_summary">How often the enabled syncs run, with the app closed too: online and with the battery not low, and the system may delay them to save power. A change to your library is synced a minute and a half after you make it.</string>
     <string name="sync__owned_import_status">New owned games</string>
+    <string name="sync__share_settings">Share settings between devices</string>
+    <string name="sync__share_settings_summary">Your preferences, the options of the linked services and their sync state follow your account. Store sign-ins stay on each device.</string>
     <string name="sync__period_off">Off</string>
     <string name="sync__period_hours">%1$d h</string>
     <string name="settings__theme">Theme</string>
