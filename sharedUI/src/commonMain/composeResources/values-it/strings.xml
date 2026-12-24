@@ -545,6 +545,9 @@
     <string name="settings__service_sync_reviews">Sincronizza recensioni e voti</string>
     <string name="settings__service_import_reviews">Importa recensioni e voti</string>
     <string name="settings__service_read_only">Sola lettura: nulla viene inviato al servizio</string>
+    <string name="settings__import_platform">Piattaforma: %1$s</string>
+    <string name="settings__service_import_platform">Piattaforma predefinita</string>
+    <string name="settings__service_platform_all">Tutte</string>
     <string name="settings__service_thumbs_up_from">Pollice su da</string>
     <string name="settings__library_sync_summary">Libreria sincronizzata</string>
     <string name="settings__library_sync_pulled">Aggiornati dal tracker</string>

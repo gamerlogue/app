@@ -211,6 +211,10 @@ abstract class ServiceConnector(
      *  games that don't release on this platform. */
     open val platformFamily: Int? = null
 
+    /** The IGDB platforms the user can make the default of what is imported from here, for a store whose games run
+     *  on several (see [platformIdsFor]); empty when there is no such choice. */
+    open val platformChoices: List<Int> get() = emptyList()
+
     /** Page where the user signs in (defaults to the store root). */
     open val loginUrl: String get() = "https://$host/"
 
@@ -369,18 +373,25 @@ enum class IgdbKey { GAME_ID, COVER_IMAGE_ID }
 // IGDB platform ids for PC stores (Steam/GOG/Epic/Ubisoft): platform_family is null for these
 // AND for several unrelated platforms (Android, iOS, Web, DOS, Arcade, …), so an explicit allowlist
 // is used instead of "family == null" to avoid tagging a cross-platform title with a mobile/web id.
-private val PcPlatformIds = setOf(6, 3, 14) // PC (Windows), Linux, Mac
+private const val WINDOWS = 6
+private const val LINUX = 3
+private const val MAC = 14
+private val PcPlatformIds = setOf(WINDOWS, LINUX, MAC)
+
+/** The PC platforms a store can offer as [ServiceConnector.platformChoices], by name (never localized). */
+internal val PC_PLATFORM_NAMES = mapOf(WINDOWS to "Windows", LINUX to "Linux", MAC to "Mac")
 
 /**
  * IGDB platform ids [game] releases on, restricted to [ServiceConnector.platformFamily] (or, for PC
  * stores with a null family, to [PcPlatformIds]) — used to autofill `LibraryEntry.platformsIds` on
- * import, since a store [ExternalGameRef] carries no platform info of its own.
+ * import, since a store [ExternalGameRef] carries no platform info of its own. When [game] releases on the
+ * [preferred] one, only that.
  */
-fun ServiceConnector.platformIdsFor(game: Game): List<Int> {
+fun ServiceConnector.platformIdsFor(game: Game, preferred: Int?): List<Int> {
     // A tracker spans every platform, so it says nothing about which one the user plays on.
     if (service.category == ServiceCategory.TRACKER) return emptyList()
     val family = platformFamily
-    return game.platforms
+    val available = game.platforms
         .filter { platform ->
             if (family == null) {
                 platform.id.toInt() in PcPlatformIds
@@ -389,6 +400,7 @@ fun ServiceConnector.platformIdsFor(game: Game): List<Int> {
             }
         }
         .map { it.id.toInt() }
+    return if (preferred in available) listOfNotNull(preferred) else available
 }
 
 /** JSON array literal of the refs' uids, e.g. `["12","34"]`, for embedding in an injected script. */

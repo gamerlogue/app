@@ -3,6 +3,7 @@ package it.maicol07.gamerlogue.ui.views.settings.categories
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import com.russhwolf.settings.ObservableSettings
+import it.maicol07.gamerlogue.core.AppPreferences
 import it.maicol07.gamerlogue.core.StateViewModel
 import it.maicol07.gamerlogue.extensions.runCatchingCancellable
 import it.maicol07.gamerlogue.services.ExternalGameRef
@@ -80,6 +81,7 @@ class LinkedServicesViewModel(
     private val runner: SyncRunner,
     private val coordinator: SyncCoordinator,
     private val reviewState: ReviewSyncState,
+    private val preferences: AppPreferences,
 ) : StateViewModel<LinkedServicesViewModel.UiState>(UiState()) {
 
     data class ServiceState(
@@ -88,6 +90,8 @@ class LinkedServicesViewModel(
         val librarySync: Boolean = false,
         val reviewSync: Boolean = false,
         val thumbsUpFrom: Int = SyncRunner.DEFAULT_THUMBS_UP,
+        /** The default platform of what is imported from here, null = all of the store's. */
+        val importPlatform: Int? = null,
         val lastSyncAt: Long? = null,
         val busy: Boolean = false,
         val profile: ServiceProfile? = null,
@@ -138,6 +142,11 @@ class LinkedServicesViewModel(
 
     fun setThumbsUpFrom(service: ExternalService, rating: Int) {
         settings.putInt(key(service, SyncRunner.THUMBS_UP_KEY), rating)
+        refresh(service)
+    }
+
+    fun setImportPlatform(service: ExternalService, platform: Int?) {
+        preferences.setImportPlatform(service, platform)
         refresh(service)
     }
 
@@ -317,6 +326,7 @@ class LinkedServicesViewModel(
         librarySync = settings.getBoolean(key(service, SyncCoordinator.LIBRARY_SYNC), false),
         reviewSync = settings.getBoolean(key(service, SyncCoordinator.REVIEW_SYNC), false),
         thumbsUpFrom = settings.getInt(key(service, SyncRunner.THUMBS_UP_KEY), SyncRunner.DEFAULT_THUMBS_UP),
+        importPlatform = preferences.importPlatform(service),
         lastSyncAt = lastSyncAt(service),
         profile = profile(service),
     )
@@ -348,6 +358,7 @@ class LinkedServicesViewModel(
             settings.remove(key(service, SyncCoordinator.LIBRARY_SYNC))
             settings.remove(key(service, SyncCoordinator.REVIEW_SYNC))
             settings.remove(key(service, SyncRunner.THUMBS_UP_KEY))
+            preferences.setImportPlatform(service, null)
             settings.remove(key(service, SyncRunner.LAST_SYNC_AT))
             settings.remove(key(service, "profile"))
             settings.remove(key(service, ServiceConnector.HANDLE_KEY))

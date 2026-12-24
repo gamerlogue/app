@@ -52,6 +52,7 @@ internal fun LazyListScope.importRows(
     onConfirm: (Int) -> Unit,
     onOpenStore: (String) -> Unit,
     onShowChanges: (LibraryImportViewModel.Row) -> Unit,
+    onChoosePlatforms: (Int, List<Int>) -> Unit,
 ) {
     val all = buildList {
         addAll(groups.toImport)
@@ -72,6 +73,7 @@ internal fun LazyListScope.importRows(
                 onConfirm = { onConfirm(index) },
                 onOpenStore = onOpenStore,
                 onShowChanges = { onShowChanges(row) },
+                onChoosePlatforms = { onChoosePlatforms(index, it) },
             )
         }
     if (all.none { it.value.ref.status != null }) {

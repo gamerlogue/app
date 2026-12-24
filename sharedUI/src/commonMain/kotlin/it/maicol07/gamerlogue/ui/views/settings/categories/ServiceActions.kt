@@ -36,7 +36,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.settings__service_import_library
+import gamerlogue.sharedui.generated.resources.settings__service_import_platform
 import gamerlogue.sharedui.generated.resources.settings__service_import_reviews
+import gamerlogue.sharedui.generated.resources.settings__service_platform_all
 import gamerlogue.sharedui.generated.resources.settings__service_read_only
 import gamerlogue.sharedui.generated.resources.settings__service_sync_library
 import gamerlogue.sharedui.generated.resources.settings__service_sync_now
@@ -46,6 +48,7 @@ import gamerlogue.sharedui.generated.resources.settings__service_sync_wishlist
 import gamerlogue.sharedui.generated.resources.settings__service_thumbs_up_from
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.BookmarkW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.DevicesW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.DownloadW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.KeyboardArrowRightW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PlayCircleW500Rounded
@@ -55,6 +58,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Thu
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
 import it.maicol07.gamerlogue.services.ExternalService
+import it.maicol07.gamerlogue.services.PC_PLATFORM_NAMES
 import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
 import it.maicol07.gamerlogue.ui.components.layout.rememberCollapsibleHeaderShapes
@@ -113,7 +117,8 @@ internal fun CollapsibleServices(
  * wishlist ([wishlistSync] non-null: its auto-sync flag). The library row syncs when the service's library does
  * ([librarySync] non-null: the auto-sync flag; only pulled when not [writesLibrary]), and is a plain import otherwise ([onImport] null: none, for
  * a review-only service). The review row is shown for services whose reads carry reviews ([reviewSync] non-null:
- * its auto-sync flag), as an import when they can't be written ([writesReviews] false). The rows are shaped
+ * its auto-sync flag), as an import when they can't be written ([writesReviews] false). [platformChoices], when any,
+ * adds the row setting the default platform of the imported games ([importPlatform], null: all). The rows are shaped
  * as segments after [segmentOffset] leading ones (e.g. a header segment above them in the same group).
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -133,12 +138,16 @@ internal fun ServiceActions(
     thumbsUpFrom: Int?,
     onThumbsUpFrom: (Int) -> Unit,
     onImport: (() -> Unit)?,
+    platformChoices: List<Int>,
+    importPlatform: Int?,
+    onImportPlatform: (Int?) -> Unit,
     segmentOffset: Int,
     modifier: Modifier = Modifier,
 ) = SegmentedListLayout(modifier.fillMaxWidth()) {
     // The thumbs-up threshold belongs to the review sync, under its row.
     val thumbs = thumbsUpFrom.takeIf { reviewSync != null }
-    val after = listOfNotNull(reviewSync, thumbs).size
+    val platform = if (platformChoices.isEmpty()) 0 else 1
+    val after = listOfNotNull(reviewSync, thumbs).size + platform
     val library = if (librarySync != null || onImport != null) 1 else 0
     val count = segmentOffset + library + (if (wishlistSync != null) 1 else 0) + after
     val libraryIndex = count - 1 - after
@@ -173,6 +182,14 @@ internal fun ServiceActions(
             supportingContent = { Text(stringResource(Res.string.settings__service_read_only)) },
         ) { Text(stringResource(Res.string.settings__service_import_library)) }
     }
+    if (platformChoices.isNotEmpty()) {
+        ImportPlatformItem(
+            platformChoices,
+            importPlatform,
+            onImportPlatform,
+            ListItemDefaults.segmentedShapes(count - after, count),
+        )
+    }
     if (reviewSync != null) {
         SyncToggleItem(
             enabled = reviewSync,
@@ -185,10 +202,40 @@ internal fun ServiceActions(
                 Res.string.settings__service_import_reviews
             },
             supporting = Res.string.settings__service_read_only.takeUnless { writesReviews },
-            shapes = ListItemDefaults.segmentedShapes(count - after, count),
+            shapes = ListItemDefaults.segmentedShapes(count - after + platform, count),
         )
     }
     if (thumbs != null) ThumbsUpItem(thumbs, onThumbsUpFrom, ListItemDefaults.segmentedShapes(count - 1, count))
+}
+
+/** The platform the imported games are put on when they release there; all of the store's by default. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ImportPlatformItem(choices: List<Int>, selected: Int?, onChange: (Int?) -> Unit, shapes: ListItemShapes) {
+    val options = listOf(null) + choices
+    SegmentedListItem(
+        onClick = {},
+        shapes = shapes,
+        colors = ListItemDefaults.expressiveSegmentedColors(),
+        leadingContent = { Icon(Icons.DevicesW500Rounded, contentDescription = null) },
+        supportingContent = {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                options.forEachIndexed { i, id ->
+                    SegmentedButton(
+                        selected = id == selected,
+                        onClick = { onChange(id) },
+                        shape = SegmentedButtonDefaults.itemShape(index = i, count = options.size),
+                        icon = {},
+                    ) {
+                        Text(
+                            id?.let(PC_PLATFORM_NAMES::get) ?: stringResource(Res.string.settings__service_platform_all),
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        },
+    ) { Text(stringResource(Res.string.settings__service_import_platform)) }
 }
 
 /** For a service with only thumbs, the rating from which a review is sent as a thumbs up. */

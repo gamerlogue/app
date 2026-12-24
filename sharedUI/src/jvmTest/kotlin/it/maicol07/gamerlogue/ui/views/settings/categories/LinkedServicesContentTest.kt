@@ -26,6 +26,7 @@ import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
+import it.maicol07.gamerlogue.core.AppPreferences
 import it.maicol07.gamerlogue.core.ExceptionReporter
 import it.maicol07.gamerlogue.core.LibraryChanges
 import it.maicol07.gamerlogue.data.ProfileApi
@@ -148,7 +149,7 @@ private class Rig {
         val reviews = ReviewSyncState(testSyncStorage())
         val runner = SyncRunner(connectors, settings, library, tracker, matcher, reviews)
         val coordinator = SyncCoordinator(settings, runner, SyncHistory(testSyncStorage()), NoBackground, LibraryChanges())
-        viewModel = LinkedServicesViewModel(connectors, settings, library, tracker, runner, coordinator, reviews)
+        viewModel = LinkedServicesViewModel(connectors, settings, library, tracker, runner, coordinator, reviews, AppPreferences(settings))
     }
 }
 

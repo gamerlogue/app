@@ -23,6 +23,7 @@ import it.maicol07.gamerlogue.core.AppPreferences
 import it.maicol07.gamerlogue.core.ExceptionReporter
 import it.maicol07.gamerlogue.core.LibraryChanges
 import it.maicol07.gamerlogue.data.ProfileApi
+import it.maicol07.gamerlogue.services.BundleFixtureIgdb
 import it.maicol07.gamerlogue.services.ExternalGameRef
 import it.maicol07.gamerlogue.services.ExternalService
 import it.maicol07.gamerlogue.services.GameMatcher
@@ -33,6 +34,7 @@ import it.maicol07.gamerlogue.services.TrackerSync
 import it.maicol07.gamerlogue.services.WishlistSyncState
 import it.maicol07.gamerlogue.services.connectors.BackloggdConnector
 import it.maicol07.gamerlogue.services.connectors.BackloggeryConnector
+import it.maicol07.gamerlogue.services.connectors.SteamConnector
 import it.maicol07.gamerlogue.services.testSyncStorage
 import it.maicol07.gamerlogue.ui.defaultPreferences
 import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
@@ -264,6 +266,49 @@ class LibraryImportViewModelTest : StringSpec({
                 rows.map { it.included } shouldBe listOf(true, false)
                 preview.setAllIncluded(included = false, indices = setOf(1))
                 preview.uiState.value.rows.map { it.included } shouldBe listOf(true, false)
+            } finally {
+                preview.viewModelScope.cancel()
+                client.close()
+                stopKoin()
+            }
+        }
+    }
+
+    "a store bundle becomes a row per game, each with its own platform choice" {
+        runTest {
+            Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+            val client = libraryClient()
+            startLibraryKoin(client, PreferencesSettings(preferences))
+            val connector = SteamConnector()
+            val reporter = ExceptionReporter()
+            val matcher = GameMatcher(BundleFixtureIgdb(), reporter, MatchMemory(testSyncStorage(Dispatchers.Main)))
+            val library = LibrarySync(
+                matcher,
+                reporter,
+                LibraryChanges(),
+                ProfileApi(),
+                WishlistSyncState(testSyncStorage(Dispatchers.Main)),
+                defaultPreferences(),
+            )
+            ImportHandoff.put(connector.service, listOf(ExternalGameRef("10", "Pack")))
+            val preview = LibraryImportViewModel(
+                connector.service,
+                ImportMode.OWNED,
+                mapOf(connector.service to connector),
+                matcher,
+                library,
+                TrackerSync(testSyncStorage(Dispatchers.Main), matcher, library),
+            )
+            try {
+                val state = preview.uiState.first { !it.matching }
+                state.rows.map { it.game?.name } shouldBe listOf("One", "Two")
+                state.rows.map { it.included } shouldBe listOf(true, true)
+                state.processed shouldBe state.total
+                state.rows.map { it.choosesPlatform } shouldBe listOf(true, false)
+                state.rows.first().platforms shouldBe listOf(6, 3)
+                preview.choosePlatforms(0, listOf(3))
+                preview.uiState.value.rows.map { it.platforms } shouldBe listOf(listOf(3), emptyList())
+                preview.uiState.value.rows.first().included shouldBe true
             } finally {
                 preview.viewModelScope.cancel()
                 client.close()

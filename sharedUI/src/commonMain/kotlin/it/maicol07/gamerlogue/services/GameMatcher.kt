@@ -243,6 +243,8 @@ class GameMatcher(
                             "name",
                             "cover.image_id",
                             "platforms.id",
+                            "platforms.name",
+                            "platforms.abbreviation",
                             "platforms.platform_family",
                             *identityFields()
                         )
@@ -528,6 +530,8 @@ private fun ApicalypseQueryBuilder.externalGameFields() {
         "game.name",
         "game.cover.image_id",
         "game.platforms.id",
+        "game.platforms.name",
+        "game.platforms.abbreviation",
         "game.platforms.platform_family",
         *identityFields("game."),
     )

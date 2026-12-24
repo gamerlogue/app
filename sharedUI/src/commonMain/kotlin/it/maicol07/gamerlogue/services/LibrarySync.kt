@@ -245,8 +245,12 @@ class LibrarySync(
         }
     }
 
+    /** The platforms [game] is imported on from [connector]'s service: the user's default there when it releases on it. */
+    fun platformsFor(connector: ServiceConnector, game: Game): List<Int> =
+        connector.platformIdsFor(game, preferences.importPlatform(connector.service))
+
     /** Persist confirmed IGDB [games] as owned on the [connector]'s service. Existing entries keep their
-     *  status/ratings and only gain `owned=true`, the service in `ownedOn` and its platforms (see [platformIdsFor]) in
+     *  status/ratings and only gain `owned=true`, the service in `ownedOn` and its platforms ([platformsOf]) in
      *  `ownedPlatformsIds`; a new one gets [AppPreferences.ownedImportStatus], or PLAYING when the store says it has
      *  play time ([played]: game ids), and those platforms as `platformsIds` too. Returns how many saved successfully. */
     suspend fun importOwned(
@@ -255,12 +259,13 @@ class LibrarySync(
         snapshot: MutableList<LibraryEntry>? = null,
         onSaved: SaveProgress = NO_PROGRESS,
         played: Set<Int> = emptySet(),
+        platformsOf: (Game) -> List<Int> = { platformsFor(connector, it) },
     ): Int {
         val entries = snapshot ?: allEntries().toMutableList()
         val existing = entries.associateBy { it.gameId }
         val unplayedStatus = preferences.ownedImportStatus.value
         return persistEach(games, entries, onSaved) { game ->
-            val platforms = connector.platformIdsFor(game)
+            val platforms = platformsOf(game)
             LibraryEntry.quickDraft(
                 game,
                 existing[game.baseGameId]?.status
@@ -276,13 +281,14 @@ class LibrarySync(
     }
 
     /** Persist confirmed wishlisted [games] as BACKLOG (owned=false), skipping games already tracked.
-     *  [connector] derives `platformsIds` (see [platformIdsFor]) for the new entries. Returns how many entries
+     *  [platformsOf] gives the `platformsIds` of the new entries. Returns how many entries
      *  were created: an existing entry that only gains an edition isn't counted. */
     suspend fun importWishlist(
         connector: ServiceConnector,
         games: List<Game>,
         snapshot: MutableList<LibraryEntry>? = null,
         onSaved: SaveProgress = NO_PROGRESS,
+        platformsOf: (Game) -> List<Int> = { platformsFor(connector, it) },
     ): Int {
         val entries = snapshot ?: allEntries().toMutableList()
         val existing = entries.associateBy { it.gameId }
@@ -300,7 +306,7 @@ class LibrarySync(
                 game,
                 entry?.status ?: GameLibraryStatus.BACKLOG,
                 existing = entry?.detachedCopy(::LibraryEntry),
-                platformsIds = connector.platformIdsFor(game),
+                platformsIds = platformsOf(game),
             ).apply { this.owned = owned }
         }.count { it.gameId !in existing }
     }

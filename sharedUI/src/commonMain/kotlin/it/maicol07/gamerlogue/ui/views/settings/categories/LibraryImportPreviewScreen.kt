@@ -30,7 +30,9 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -71,6 +73,7 @@ import gamerlogue.sharedui.generated.resources.settings__import_group_to_import
 import gamerlogue.sharedui.generated.resources.settings__import_hint
 import gamerlogue.sharedui.generated.resources.settings__import_library_title
 import gamerlogue.sharedui.generated.resources.settings__import_no_match
+import gamerlogue.sharedui.generated.resources.settings__import_platform
 import gamerlogue.sharedui.generated.resources.settings__import_removed_locally
 import gamerlogue.sharedui.generated.resources.settings__import_saving
 import gamerlogue.sharedui.generated.resources.settings__import_saving_count
@@ -88,6 +91,7 @@ import gamerlogue.sharedui.generated.resources.settings__library_import_apply
 import gamerlogue.sharedui.generated.resources.settings__library_sync_apply
 import gamerlogue.sharedui.generated.resources.settings__library_sync_continue
 import gamerlogue.sharedui.generated.resources.settings__open_store
+import gamerlogue.sharedui.generated.resources.settings__service_platform_all
 import gamerlogue.sharedui.generated.resources.settings__service_resync_ids
 import gamerlogue.sharedui.generated.resources.settings__sync_title_sync_library
 import gamerlogue.sharedui.generated.resources.settings__wishlist_preview_title
@@ -103,9 +107,12 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Sea
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SearchW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.VisibilityW500Rounded
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
+import it.maicol07.gamerlogue.extensions.igdb.platformNames
 import it.maicol07.gamerlogue.extensions.openURL
 import it.maicol07.gamerlogue.services.ExternalService
+import it.maicol07.gamerlogue.services.PC_PLATFORM_NAMES
 import it.maicol07.gamerlogue.ui.components.EmptyState
+import it.maicol07.gamerlogue.ui.components.GroupedMenu
 import it.maicol07.gamerlogue.ui.components.HintCard
 import it.maicol07.gamerlogue.ui.components.RemoteImage
 import it.maicol07.gamerlogue.ui.components.StatusMessage
@@ -370,6 +377,7 @@ private fun LibraryImportPreviewContent(
                 onConfirm = viewModel::confirmMatch,
                 onOpenStore = uriHandler::openURL,
                 onShowChanges = { shownChanges = it },
+                onChoosePlatforms = viewModel::choosePlatforms,
             )
             val showExcluded = expandedSections[EXCLUDED_SECTION] ?: searching
             excludedSection(visibleExcluded, showExcluded) { expandedSections[EXCLUDED_SECTION] = !showExcluded }
@@ -434,6 +442,7 @@ internal fun ImportRow(
     onConfirm: () -> Unit,
     onOpenStore: (String) -> Unit,
     onShowChanges: () -> Unit,
+    onChoosePlatforms: (List<Int>) -> Unit,
 ) {
     val shapes = ListItemDefaults.segmentedShapes(index = indexInGroup, count = groupCount)
     val colors = ListItemDefaults.expressiveSegmentedColors()
@@ -484,6 +493,7 @@ internal fun ImportRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             matchStatus(row)?.let { (text, color) -> Text(text, color = color) }
+            if (row.choosesPlatform) PlatformChoice(row, onChoosePlatforms)
         }
     }
     val headline = row.game?.name ?: row.ref.name.ifEmpty { row.ref.uid }
@@ -506,6 +516,35 @@ internal fun ImportRow(
             trailingContent = trailing,
             supportingContent = supporting,
         ) { Text(headline) }
+    }
+}
+
+/** The platforms a row's game is imported on, opening a menu to change them for this game alone: one, or all. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun PlatformChoice(row: LibraryImportViewModel.Row, onChoose: (List<Int>) -> Unit) {
+    var menu by remember(row.ref.uid) { mutableStateOf(false) }
+    val names = row.game?.platformNames.orEmpty()
+    val all = stringResource(Res.string.settings__service_platform_all)
+    val options = listOf(row.platformOptions to all) +
+        row.platformOptions.map { listOf(it) to (PC_PLATFORM_NAMES[it] ?: names[it]?.firstOrNull() ?: "#$it") }
+    Box {
+        TextButton(onClick = { menu = true }, shapes = ButtonDefaults.shapes()) {
+            Text(stringResource(Res.string.settings__import_platform, options.firstOrNull { it.first == row.platforms }?.second ?: all))
+        }
+        GroupedMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            options.forEachIndexed { index, (ids, name) ->
+                SelectableDropdownMenuItem(
+                    selected = ids == row.platforms,
+                    text = { Text(name) },
+                    shapes = MenuDefaults.itemShape(index, options.size),
+                    onClick = {
+                        onChoose(ids)
+                        menu = false
+                    },
+                )
+            }
+        }
     }
 }
 

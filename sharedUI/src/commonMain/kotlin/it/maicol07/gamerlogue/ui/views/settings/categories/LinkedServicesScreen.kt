@@ -300,6 +300,9 @@ internal fun LinkedServicesContent(
                 // A review-only service has no library to import: its reviews come with the review sync.
                 onImport = { navigateToSync(service, ServiceSyncAction.IMPORT_LIBRARY) }
                     .takeUnless { service.category == ServiceCategory.REVIEWS },
+                platformChoices = viewModel.connector(service).platformChoices,
+                importPlatform = state.importPlatform,
+                onImportPlatform = { viewModel.setImportPlatform(service, it) },
                 segmentOffset = segmentOffset,
                 modifier = modifier,
             )

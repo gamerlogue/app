@@ -32,7 +32,7 @@ sealed interface EntryChange {
 }
 
 /**
- * What importing [ref], matched to [game], from [connector] changes on its [entry], following the rules of the imports
+ * What importing [ref], matched to [game], from [connector] on [platforms] changes on its [entry], following the rules of the imports
  * themselves ([LibrarySync.importOwned] when [asOwned], [metadataImports], [reviewImports]). Empty when the entry is
  * up to date. The service's last-change date is left out: it is bookkeeping, not worth reviewing a game for.
  */
@@ -42,10 +42,11 @@ internal fun entryChanges(
     ref: ExternalGameRef,
     connector: ServiceConnector,
     asOwned: Boolean,
+    platforms: List<Int>,
 ): List<EntryChange> {
     val saved = savedChanges(entry, game, connector, asOwned)
     // The store's platforms are only written when the game itself is saved.
-    val storePlatforms = if (saved.isEmpty()) emptyList() else connector.platformIdsFor(game)
+    val storePlatforms = if (saved.isEmpty()) emptyList() else platforms
     return saved + platformChanges(entry, storePlatforms, asOwned) + metadataChanges(entry, game, ref, storePlatforms) +
         reviewChanges(entry, ref)
 }

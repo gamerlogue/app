@@ -123,5 +123,8 @@ private fun Actions(
     thumbsUpFrom = null,
     onThumbsUpFrom = {},
     onImport = onImport,
+    platformChoices = emptyList(),
+    importPlatform = null,
+    onImportPlatform = {},
     segmentOffset = 0,
 )

@@ -2,6 +2,7 @@ package it.maicol07.gamerlogue.services.connectors
 
 import it.maicol07.gamerlogue.services.ExternalGameRef
 import it.maicol07.gamerlogue.services.ExternalService
+import it.maicol07.gamerlogue.services.PC_PLATFORM_NAMES
 import it.maicol07.gamerlogue.services.ReviewChange
 import it.maicol07.gamerlogue.services.ServiceConnector
 import it.maicol07.gamerlogue.services.SyncScripts
@@ -27,6 +28,8 @@ class SteamConnector : ServiceConnector(
     externalGameSource = 1,
     storeUrlTemplate = "https://store.steampowered.com/app/{id}",
 ) {
+    override val platformChoices = PC_PLATFORM_NAMES.keys.toList()
+
     override val loginUrl = "https://store.steampowered.com/login/"
 
     // The login cookie (steamLoginSecure) is set on both the store and community origins.

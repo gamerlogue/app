@@ -14,6 +14,7 @@ import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
+import it.maicol07.gamerlogue.core.AppPreferences
 import it.maicol07.gamerlogue.core.ExceptionReporter
 import it.maicol07.gamerlogue.core.LibraryChanges
 import it.maicol07.gamerlogue.data.ProfileApi
@@ -138,7 +139,7 @@ class GameMatcherExplicitIdTest : StringSpec({
                 val history = SyncHistory(testSyncStorage(Dispatchers.Main))
                 val coordinator = SyncCoordinator(settings, runner, history, noBackground, LibraryChanges())
                 val viewModel =
-                    LinkedServicesViewModel(connectors, settings, library, tracker, runner, coordinator, reviews)
+                    LinkedServicesViewModel(connectors, settings, library, tracker, runner, coordinator, reviews, AppPreferences(settings))
 
                 // Both variables are assigned by the WebSession callbacks below.
                 @Suppress("CanBeVal")

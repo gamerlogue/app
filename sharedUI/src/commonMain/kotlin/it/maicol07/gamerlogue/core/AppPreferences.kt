@@ -8,6 +8,8 @@ import com.russhwolf.settings.coroutines.getStringOrNullStateFlow
 import it.maicol07.gamerlogue.applyAppLanguage
 import it.maicol07.gamerlogue.data.ReviewAspect
 import it.maicol07.gamerlogue.isAndroidEmulator
+import it.maicol07.gamerlogue.services.ExternalService
+import it.maicol07.gamerlogue.services.settingsKey
 import it.maicol07.gamerlogue.supportedWindowBackdrops
 import it.maicol07.gamerlogue.ui.components.RatingScale
 import it.maicol07.gamerlogue.ui.components.ReviewMode
@@ -203,6 +205,14 @@ class AppPreferences(private val settings: ObservableSettings) {
         get() = settings.getString(SettingsKeys.WISHLIST_PLATFORMS.name, "").split(',').mapNotNull(String::toIntOrNull)
         set(value) = settings.putString(SettingsKeys.WISHLIST_PLATFORMS.name, value.joinToString(","))
 
+    /** The IGDB platform the games imported from [service] go on when they release there; null = all of the store's. */
+    fun importPlatform(service: ExternalService): Int? = settings.getIntOrNull(service.settingsKey(IMPORT_PLATFORM_KEY))
+
+    fun setImportPlatform(service: ExternalService, platform: Int?) {
+        val key = service.settingsKey(IMPORT_PLATFORM_KEY)
+        if (platform == null) settings.remove(key) else settings.putInt(key, platform)
+    }
+
     /** The game page's last-picked time-to-beat source (its name), shown first whenever the game has its times. */
     var timeToBeatSource: String?
         get() = settings.getStringOrNull(SettingsKeys.TIME_TO_BEAT_SOURCE.name)
@@ -247,3 +257,5 @@ val DEFAULT_SERVER_URL = if (isAndroidEmulator) EMULATOR_SERVER_URL else OFFICIA
 fun igdbApiUrlFor(serverUrl: String) = "$serverUrl/api/igdb"
 
 private fun resolveIgdbApiUrl(serverUrl: String, override: String?) = override ?: igdbApiUrlFor(serverUrl)
+
+private const val IMPORT_PLATFORM_KEY = "importPlatform"

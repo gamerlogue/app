@@ -86,19 +86,22 @@ class ConnectorUrlTest : StringSpec({
             platform(id = 34), // Android — no family, but not a PC platform either
         )
         // Steam has no platform family: PC stores use the explicit PC allowlist instead.
-        SteamConnector().platformIdsFor(game) shouldContainExactlyInAnyOrder listOf(6, 3)
+        SteamConnector().platformIdsFor(game, preferred = null) shouldContainExactlyInAnyOrder listOf(6, 3)
+        // The default platform counts only where the game releases on it.
+        SteamConnector().platformIdsFor(game, preferred = 3) shouldBe listOf(3)
+        SteamConnector().platformIdsFor(game, preferred = 14) shouldContainExactlyInAnyOrder listOf(6, 3)
     }
 
     "a console store keeps only the platforms of its own family" {
         val game = game(platform(id = 6), platform(id = 48, family = 1), platform(id = 167, family = 1))
         val nintendo = NintendoConnector(NintendoApi(HttpClient())) // platformFamily = 5
-        nintendo.platformIdsFor(game) shouldBe emptyList()
+        nintendo.platformIdsFor(game, preferred = null) shouldBe emptyList()
 
         val playstationFamily = object : ServiceConnector(ExternalService.PLAYSTATION, "x", 0) {
             override val platformFamily = 1
             override val ownedGames = webRefs(WebStep("", ""))
         }
-        playstationFamily.platformIdsFor(game) shouldContainExactlyInAnyOrder listOf(48, 167)
+        playstationFamily.platformIdsFor(game, preferred = null) shouldContainExactlyInAnyOrder listOf(48, 167)
     }
 
     "a profile needs a username to count as one" {

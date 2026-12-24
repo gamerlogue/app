@@ -26,7 +26,7 @@ class EntryChangeTest : StringSpec({
     val ref = ExternalGameRef("10", "Game", playedMinutes = 100)
 
     "an entry already owned on the service has nothing to update" {
-        entryChanges(entry(), game, ref, steam, asOwned = true).shouldBeEmpty()
+        entryChanges(entry(), game, ref, steam, asOwned = true, listOf(WINDOWS)).shouldBeEmpty()
     }
 
     "a game known from elsewhere becomes owned, with the store's platforms" {
@@ -34,24 +34,24 @@ class EntryChangeTest : StringSpec({
             owned = false
             ownedOn = emptyList()
         }
-        entryChanges(known, game, ref, steam, asOwned = true) shouldBe listOf(
+        entryChanges(known, game, ref, steam, asOwned = true, listOf(WINDOWS)) shouldBe listOf(
             EntryChange.Owned(null, ExternalService.STEAM),
             EntryChange.OwnedPlatforms(emptyList(), listOf(WINDOWS)),
             EntryChange.Platforms(listOf(WINDOWS)),
         )
         // Only an owned import writes the ownership.
-        entryChanges(known, game, ref, steam, asOwned = false).shouldBeEmpty()
+        entryChanges(known, game, ref, steam, asOwned = false, listOf(WINDOWS)).shouldBeEmpty()
     }
 
     "a higher play time alone doesn't save the entry itself" {
-        val changes = entryChanges(entry(), game, ref.copy(playedMinutes = 150), steam, asOwned = true)
+        val changes = entryChanges(entry(), game, ref.copy(playedMinutes = 150), steam, asOwned = true, listOf(WINDOWS))
         changes shouldBe listOf(EntryChange.PlayedTime(100, 150))
         changes.any { it.savesEntry } shouldBe false
     }
 
     "an edition the entry lacks is a change" {
         val edition = Game(id = 5, name = "Game GOTY", version_parent = game)
-        entryChanges(entry(), edition, ref, steam, asOwned = true) shouldBe listOf(EntryChange.Edition("Game GOTY"))
-        entryChanges(entry { editionsIds = listOf(5) }, edition, ref, steam, asOwned = true).shouldBeEmpty()
+        entryChanges(entry(), edition, ref, steam, asOwned = true, emptyList()) shouldBe listOf(EntryChange.Edition("Game GOTY"))
+        entryChanges(entry { editionsIds = listOf(5) }, edition, ref, steam, asOwned = true, emptyList()).shouldBeEmpty()
     }
 })
