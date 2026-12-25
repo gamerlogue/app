@@ -487,7 +487,7 @@ class ServiceWebViewSession internal constructor(
         Logger.i(tag = TAG) { "challenge cleared on ${browser.lastLoadedUrl?.loggableUrl()}" }
     }
 
-    private suspend fun isChallenge(): Boolean =
+    override suspend fun isChallenge(): Boolean =
         withTimeoutOrNull(CHALLENGE_CHECK_TIMEOUT.milliseconds) {
             suspendCancellableCoroutine { cont ->
                 browser.evaluate(SyncScripts.CHALLENGE_CHECK) { result ->

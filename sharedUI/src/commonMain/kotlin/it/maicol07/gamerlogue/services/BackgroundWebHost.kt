@@ -16,8 +16,9 @@ interface BackgroundWebHost {
 }
 
 /**
- * A session nobody watches: a missing sign-in fails fast with [LoginRequiredException] instead of waiting for the
- * user, and a push that asks for confirmation sends nothing. [onStep] hears where the sync is, for the app to show.
+ * A session nobody watches: a missing sign-in fails fast with [LoginRequiredException], and an anti-bot check that
+ * doesn't pass with [CheckRequiredException], instead of waiting for the user; a push that asks for confirmation sends
+ * nothing. [onStep] hears where the sync is, for the app to show.
  * ponytail: the counts are the Kotlin-side ones (batches, per-game writes); a script's own progress reports go to the
  * wrapped session only, so a long read shows no count.
  */
@@ -66,7 +67,12 @@ internal class UnattendedSession(
         withTimeoutOrNull(LOGIN_WAIT) {
             session.read(DataSource.Web(WebStep(connector.loginUrl, SyncScripts.wrap("")), parse = {}), SyncPhase.LOGGED_IN)
             session.awaitLogin(connector)
-        } ?: throw LoginRequiredException(connector.service)
+        } ?: throw if (session.isChallenge()) {
+            // The session's own wait for the check to pass outlasts this one, so it never gets to tell the two apart.
+            CheckRequiredException(connector.service)
+        } else {
+            LoginRequiredException(connector.service)
+        }
     }
 
     override suspend fun confirmPush(games: List<LibrarySync.OutgoingGame>): List<LibrarySync.OutgoingGame> = emptyList()

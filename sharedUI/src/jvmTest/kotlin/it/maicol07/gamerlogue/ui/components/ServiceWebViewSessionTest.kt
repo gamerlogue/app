@@ -1,13 +1,17 @@
 package it.maicol07.gamerlogue.ui.components
 
 import com.russhwolf.settings.PreferencesSettings
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
+import it.maicol07.gamerlogue.services.CheckRequiredException
 import it.maicol07.gamerlogue.services.DataSource
 import it.maicol07.gamerlogue.services.LibrarySync
+import it.maicol07.gamerlogue.services.LoginRequiredException
 import it.maicol07.gamerlogue.services.ServiceConnector
 import it.maicol07.gamerlogue.services.SyncPhase
 import it.maicol07.gamerlogue.services.SyncScripts
+import it.maicol07.gamerlogue.services.UnattendedSession
 import it.maicol07.gamerlogue.services.WebStep
 import it.maicol07.gamerlogue.services.connectors.StashConnector
 import it.maicol07.gamerlogue.services.settingsKey
@@ -65,6 +69,25 @@ class ServiceWebViewSessionTest : StringSpec({
             login.await()
             session.loginDone shouldBe true
             session.loginRequired shouldBe false
+        }
+    }
+
+    "an unattended login stuck on a Cloudflare challenge asks for the check, not for a sign-in" {
+        runTest {
+            val connector = stashConnector("player")
+            val session = ServiceWebViewSession(FakeBrowser(challenge = true), bridgeBootstrap = "")
+
+            shouldThrow<CheckRequiredException> { UnattendedSession(session) {}.awaitLogin(connector) }
+        }
+    }
+
+    "an unattended login that never gets past the sign-in page asks for a sign-in" {
+        runTest {
+            val connector = stashConnector("player")
+            val browser = FakeBrowser(redirect = "https://stash.games/login/")
+            val session = ServiceWebViewSession(browser, bridgeBootstrap = "")
+
+            shouldThrow<LoginRequiredException> { UnattendedSession(session) {}.awaitLogin(connector) }
         }
     }
 

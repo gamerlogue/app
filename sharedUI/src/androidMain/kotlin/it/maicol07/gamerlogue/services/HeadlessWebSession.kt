@@ -142,7 +142,7 @@ class HeadlessWebSession(context: Context) : WebSession {
         }
     }
 
-    private suspend fun isChallenge(): Boolean = suspendCancellableCoroutine { cont ->
+    override suspend fun isChallenge(): Boolean = suspendCancellableCoroutine { cont ->
         webView.evaluateJavascript(SyncScripts.CHALLENGE_CHECK) { cont.resume(it?.trim('"') == "true") }
     }
 

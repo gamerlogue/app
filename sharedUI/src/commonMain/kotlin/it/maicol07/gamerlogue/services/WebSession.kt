@@ -19,6 +19,9 @@ interface WebSession {
     val currentUrl: String?
     suspend fun awaitLogin(connector: ServiceConnector)
 
+    /** Whether the page open now is an anti-bot challenge ([SyncScripts.CHALLENGE_CHECK]). */
+    suspend fun isChallenge(): Boolean = false
+
     /** Report [done] of [total] games handled so far (0 = total not known) for the progress bar, from a
      *  Kotlin-side loop of steps; scripts report through the bridge instead. */
     fun reportProgress(done: Int, total: Int)
