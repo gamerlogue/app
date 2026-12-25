@@ -9,7 +9,6 @@
     <string name="exception__action_show">Show error details</string>
 
     <!-- Error bottom sheet -->
-    <string name="exception__type_label" translatable="false">%1$s</string>
     <string name="exception__hint_network">Tip: check your Internet connection and try again.</string>
     <string name="exception__action_close">Close</string>
     <string name="exception__action_dismiss">Dismiss all</string>
@@ -88,7 +87,6 @@
     <string name="game__time_to_beat_hastly">Rushed</string>
     <string name="game__time_to_beat_source_igdb">IGDB</string>
     <string name="game__time_to_beat_source_hltb">HLTB</string>
-    <string name="game__details_platforms">Platforms</string>
     <string name="game__details_engines">Game Engines</string>
     <string name="game__details_franchise">Franchise</string>
     <string name="game__details_parent_game">Base Game</string>
@@ -255,7 +253,6 @@
     <string name="library__add_to_playing">Add to Playing</string>
     <string name="library__remove_from_playing">Remove from Playing</string>
     <string name="library__edit_in_library">Edit Library Entry</string>
-    <string name="library__section">Section</string>
     <string name="library__completion_status">Completion Status</string>
     <string name="library__completion_main_story">Main Story</string>
     <string name="library__completion_main_plus_sides">Main + Sides</string>
@@ -263,8 +260,6 @@
     <string name="library__owned">Owned</string>
     <string name="library__owned_on">Owned on</string>
     <string name="library__edition">Edition</string>
-    <string name="library__select_edition">Select edition</string>
-    <string name="library__no_edition">No specific edition</string>
     <string name="library__standard_edition">Standard Edition</string>
     <string name="library__platforms">Platforms</string>
     <string name="library__dates">Dates</string>
@@ -272,13 +267,11 @@
     <string name="library__end_date">End Date</string>
     <string name="library__played_time">Played Time</string>
     <string name="library__hours">hours</string>
-    <string name="library__hours_played">%1$d hrs</string>
     <string name="library__rating">Rating: %1$s/%2$d</string>
     <string name="library__review">Review</string>
     <string name="library__cancel">Cancel</string>
     <string name="library__save">Save</string>
     <string name="library__delete">Delete</string>
-    <string name="library__disabled_fields_message">Some fields are disabled due to %1$s status.</string>
 
     <!-- Library Field Descriptions -->
     <string name="library__status">Status</string>
@@ -297,16 +290,9 @@
     <string name="auth__login_required_title">Login required</string>
     <string name="auth__login_required_message">You need to log in to access this section.</string>
     <string name="auth__login">Log in</string>
-    <string name="auth__logging_in">Opening login page…</string>
-    <string name="auth__login_success">Login successful</string>
-    <string name="auth__login_failed">Login failed</string>
     <string name="auth__cancel">Cancel</string>
-    <string name="auth__continue">Continue</string>
     <string name="auth__logout">Log out</string>
     <string name="auth__logout_confirm_message">Are you sure you want to log out?</string>
-    <string name="auth__deep_link_scheme" translatable="false">gamerlogue</string>
-    <string name="auth__deep_link_host" translatable="false">auth</string>
-    <string name="auth__deep_link_path" translatable="false">callback</string>
 
     <!-- Game Card -->
     <string name="game_card__hours_played">%1$d hrs</string>
@@ -670,8 +656,6 @@
     <string name="settings__open_store">Open store page</string>
     <string name="settings__import_change_match">Change</string>
     <string name="settings__import_accept_match">Accept the suggested match</string>
-    <string name="settings__import_cancel">Cancel</string>
-    <string name="settings__import_search">Search</string>
     <string name="settings__import_search_hint">Search a game</string>
     <string name="settings__import_no_match">No match found</string>
     <string name="settings__import_search_failed">IGDB search failed</string>
@@ -712,7 +696,6 @@
     <string name="settings__service_web_unsupported">Account linking isn't available on the web. Use the Android or desktop app to
         connect your stores.
     </string>
-    <string name="settings__service_login_required">Sign in to continue</string>
     <string name="settings__service_working">Working…</string>
     <string name="settings__service_phase_logged_in">Signed in</string>
     <string name="settings__service_phase_reading">Reading your games…</string>
@@ -754,7 +737,6 @@
     <string name="game__artwork_image">Artwork image</string>
 
     <!-- Profile/Calendar placeholders -->
-    <string name="profile__subtitle">Your profile and settings</string>
     <string name="calendar__backlog_only">Only my backlog</string>
     <string name="calendar__jump_to_day">Go to day</string>
     <string name="calendar__today">Today</string>
@@ -773,7 +755,6 @@
         <item quantity="other">%1$d Columns</item>
     </plurals>
     <string name="gamelist__sort_field">Sort Field</string>
-    <string name="gamelist__sort_direction">Direction</string>
     <string name="gamelist__sort_field_popularity">Popularity</string>
     <string name="gamelist__sort_field_user_rating">User Rating</string>
     <string name="gamelist__sort_field_critics_rating">Critics Rating</string>
@@ -785,7 +766,6 @@
     <string name="gamelist__critics_rating">Critics Rating</string>
     <string name="gamelist__release_status">Release Status</string>
     <string name="gamelist__release_year">Release Year</string>
-    <string name="gamelist__year_any">Any Year</string>
     <string name="gamelist__filter_platforms">Platforms</string>
     <string name="gamelist__filter_player_perspectives">Player Perspective</string>
     <string name="gamelist__filter_categories">Game Category</string>
@@ -1153,14 +1133,6 @@
         <item quantity="one">%1$d game completed</item>
         <item quantity="other">%1$d games completed</item>
     </plurals>
-    <plurals name="profile__followers_count">
-        <item quantity="one">%1$d follower</item>
-        <item quantity="other">%1$d followers</item>
-    </plurals>
-    <plurals name="profile__following_count">
-        <item quantity="one">%1$d following</item>
-        <item quantity="other">%1$d following</item>
-    </plurals>
     <plurals name="lists__count_games">
         <item quantity="one">%1$d game</item>
         <item quantity="other">%1$d games</item>
@@ -1306,7 +1278,6 @@
     <string name="settings__onboarding">Welcome tour</string>
     <string name="settings__onboarding_summary">Show the introduction again</string>
     <string name="sync__tray_sync_now">Sync now</string>
-    <string name="sync__tray_idle">Up to date</string>
     <string name="desktop__search_placeholder">Search games…</string>
     <string name="desktop__menu_preferences">Settings…</string>
     <string name="desktop__menu_check_updates">Check for Updates…</string>

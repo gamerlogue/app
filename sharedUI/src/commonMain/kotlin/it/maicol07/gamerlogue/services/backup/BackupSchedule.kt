@@ -63,12 +63,6 @@ class BackupSchedule(
         settings.getStringOrNullFlow(LAST_ERROR_KEY),
     ) { at, error -> if (at == 0L && error == null) null else BackupRun(at.takeIf { it > 0L }, error) }
 
-    /** The next run's time, null when the automatic backup is off or has never run. */
-    val nextRunAt: Flow<Long?> = combine(
-        settings.getLongFlow(LAST_AT_KEY, 0L),
-        settings.getIntFlow(INTERVAL_KEY, 0),
-    ) { at, hours -> if (hours <= 0 || at == 0L) null else at + hours.hours.inWholeMilliseconds }
-
     /**
      * For as long as the caller lives: keeps the platform's plan in step with the interval and takes a backup when
      * one is due, which also catches up a run the app was closed for.

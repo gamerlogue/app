@@ -88,7 +88,6 @@
     <string name="game__time_to_beat_hastly">Veloce / Speedrun</string>
     <string name="game__time_to_beat_source_igdb">IGDB</string>
     <string name="game__time_to_beat_source_hltb">HLTB</string>
-    <string name="game__details_platforms">Piattaforme</string>
     <string name="game__details_engines">Motori grafici</string>
     <string name="game__details_franchise">Franchise</string>
     <string name="game__details_parent_game">Gioco base</string>
@@ -256,7 +255,6 @@
     <string name="library__add_to_playing">Aggiungi a "In gioco"</string>
     <string name="library__remove_from_playing">Rimuovi da "In gioco"</string>
     <string name="library__edit_in_library">Modifica voce libreria</string>
-    <string name="library__section">Sezione</string>
     <string name="library__completion_status">Stato di completamento</string>
     <string name="library__completion_main_story">Storia principale</string>
     <string name="library__completion_main_plus_sides">Storia + Secondarie</string>
@@ -264,8 +262,6 @@
     <string name="library__owned">Posseduto</string>
     <string name="library__owned_on">Posseduto su</string>
     <string name="library__edition">Edizione</string>
-    <string name="library__select_edition">Seleziona edizione</string>
-    <string name="library__no_edition">Nessuna edizione specifica</string>
     <string name="library__standard_edition">Edizione standard</string>
     <string name="library__platforms">Piattaforme</string>
     <string name="library__dates">Date</string>
@@ -273,13 +269,11 @@
     <string name="library__end_date">Data di fine</string>
     <string name="library__played_time">Tempo di gioco</string>
     <string name="library__hours">ore</string>
-    <string name="library__hours_played">%1$d ore</string>
     <string name="library__rating">Voto: %1$s/%2$d</string>
     <string name="library__review">Recensione</string>
     <string name="library__cancel">Annulla</string>
     <string name="library__save">Salva</string>
     <string name="library__delete">Elimina</string>
-    <string name="library__disabled_fields_message">Alcuni campi sono disabilitati a causa dello stato %1$s.</string>
 
     <!-- Library Field Descriptions -->
     <string name="library__status">Stato</string>
@@ -298,11 +292,7 @@
     <string name="auth__login_required_title">Accesso richiesto</string>
     <string name="auth__login_required_message">Devi effettuare l'accesso per accedere a questa sezione.</string>
     <string name="auth__login">Accedi</string>
-    <string name="auth__logging_in">Apertura pagina di accesso…</string>
-    <string name="auth__login_success">Accesso effettuato con successo</string>
-    <string name="auth__login_failed">Accesso fallito</string>
     <string name="auth__cancel">Annulla</string>
-    <string name="auth__continue">Continua</string>
     <string name="auth__logout">Esci</string>
     <string name="auth__logout_confirm_message">Vuoi davvero uscire?</string>
 
@@ -668,8 +658,6 @@
     <string name="settings__open_store">Apri pagina dello store</string>
     <string name="settings__import_change_match">Cambia</string>
     <string name="settings__import_accept_match">Accetta il match suggerito</string>
-    <string name="settings__import_cancel">Annulla</string>
-    <string name="settings__import_search">Cerca</string>
     <string name="settings__import_search_hint">Cerca un gioco</string>
     <string name="settings__import_no_match">Nessuna corrispondenza</string>
     <string name="settings__import_search_failed">Ricerca su IGDB non riuscita</string>
@@ -713,7 +701,6 @@
     <string name="settings__service_web_unsupported">Il collegamento degli account non è disponibile sul web. Usa l'app Android o
         desktop per collegare i tuoi store.
     </string>
-    <string name="settings__service_login_required">Accedi per continuare</string>
     <string name="settings__service_working">Operazione in corso…</string>
     <string name="settings__service_phase_logged_in">Accesso effettuato</string>
     <string name="settings__service_phase_reading">Lettura dei tuoi giochi…</string>
@@ -755,7 +742,6 @@
     <string name="game__artwork_image">Immagine artwork</string>
 
     <!-- Profile/Calendar placeholders -->
-    <string name="profile__subtitle">Il tuo profilo e le impostazioni</string>
     <string name="calendar__backlog_only">Solo il mio backlog</string>
     <string name="calendar__jump_to_day">Vai al giorno</string>
     <string name="calendar__today">Oggi</string>
@@ -775,7 +761,6 @@
         <item quantity="other">%1$d Colonne</item>
     </plurals>
     <string name="gamelist__sort_field">Ordina Per</string>
-    <string name="gamelist__sort_direction">Ordine</string>
     <string name="gamelist__sort_field_popularity">Popolarità</string>
     <string name="gamelist__sort_field_user_rating">Voto Utenti</string>
     <string name="gamelist__sort_field_critics_rating">Voto Critica</string>
@@ -787,7 +772,6 @@
     <string name="gamelist__critics_rating">Valutazione Critica</string>
     <string name="gamelist__release_status">Stato di Uscita</string>
     <string name="gamelist__release_year">Anno di Uscita</string>
-    <string name="gamelist__year_any">Tutti gli anni</string>
     <string name="gamelist__filter_platforms">Piattaforme</string>
     <string name="gamelist__filter_player_perspectives">Prospettiva</string>
     <string name="gamelist__filter_categories">Categoria Gioco</string>
@@ -1163,14 +1147,6 @@
         <item quantity="many">%1$d giochi completati</item>
         <item quantity="other">%1$d giochi completati</item>
     </plurals>
-    <plurals name="profile__followers_count">
-        <item quantity="one">%1$d follower</item>
-        <item quantity="other">%1$d follower</item>
-    </plurals>
-    <plurals name="profile__following_count">
-        <item quantity="one">%1$d seguito</item>
-        <item quantity="other">%1$d seguiti</item>
-    </plurals>
     <plurals name="lists__count_games">
         <item quantity="one">%1$d gioco</item>
         <item quantity="other">%1$d giochi</item>
@@ -1318,7 +1294,6 @@
     <string name="settings__onboarding">Tour di benvenuto</string>
     <string name="settings__onboarding_summary">Rivedi l’introduzione</string>
     <string name="sync__tray_sync_now">Sincronizza ora</string>
-    <string name="sync__tray_idle">Aggiornato</string>
     <string name="desktop__search_placeholder">Cerca giochi…</string>
     <string name="desktop__menu_preferences">Impostazioni…</string>
     <string name="desktop__menu_check_updates">Controlla aggiornamenti…</string>

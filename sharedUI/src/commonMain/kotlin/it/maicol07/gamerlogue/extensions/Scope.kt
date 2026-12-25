@@ -5,7 +5,6 @@ import it.maicol07.spraypaintkt.JsonApiCollectionResponse
 import it.maicol07.spraypaintkt.JsonApiException
 import it.maicol07.spraypaintkt.Resource
 import it.maicol07.spraypaintkt.Scope
-import it.maicol07.spraypaintkt.interfaces.HttpClientResponse
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -101,12 +100,6 @@ fun <R : Resource> JsonApiCollectionResponse.toPage(factory: () -> R): ResourceP
 /** The application error `code` of a JSON:API failure (e.g. `profile_private`), if the body has one. */
 val Throwable.jsonApiErrorCode: String?
     get() = (this as? JsonApiException)?.let { runCatching { it.errors.firstOrNull()?.code }.getOrNull() }
-
-/** A 2xx response, the only ones the backend answers a successful write with. */
-val HttpClientResponse.isSuccessful: Boolean
-    get() = statusCode in SuccessStatusRange
-
-private val SuccessStatusRange = 200..299
 
 /**
  * A copy of this resource's id, attributes and relationships in a new instance built by [factory].

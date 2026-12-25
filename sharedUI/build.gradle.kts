@@ -128,7 +128,6 @@ kotlin {
             implementation(libs.multiplatform.settings.coroutines)
             implementation(libs.multiplatform.settings.make.observable)
             implementation(libs.flagpack.compose)
-            implementation(libs.countries.core)
             // Backup encryption: JDK on Android/desktop, WebCrypto on the web.
             implementation(libs.cryptography.core)
             implementation(libs.cryptography.provider.optimal)
@@ -343,14 +342,12 @@ symbolCraft {
         "explosion",
         "explore",
         "family_star",
-        "filter_list",
         "flutter_dash",
         "folder",
         "grid_4x4",
         "group",
         "help",
         "history",
-        "home",
         "hourglass",
         "info",
         "inventory_2",
@@ -429,15 +426,12 @@ symbolCraft {
         "visibility",
         "wand_stars",
         "web_traffic",
-        "account_circle",
         "add_reaction",
-        "bar_chart",
         "block",
         "chat_bubble",
         "favorite",
         "flag",
         "format_list_bulleted",
-        "image",
         "lock",
         "notifications",
         "notification_add",
