@@ -25,6 +25,8 @@ permissions:
 env:
   ORG_GRADLE_PROJECT_githubPackagesUsername: ${{ github.actor }}
   ORG_GRADLE_PROJECT_githubPackagesPassword: ${{ secrets.GITHUB_TOKEN }}
+  # Dependabot and fork PRs get no secrets: they build as local. A release without it must not compile.
+  APP_ENV: ${{ secrets.APP_ENV || (inputs.release && 'missing_secret' || 'local') }}
 
 jobs:
   # ----------------------------------------------------------------
@@ -43,7 +45,7 @@ jobs:
 
       - uses: ./.github/actions/setup-build
         with:
-          app_env: ${{ secrets.APP_ENV }}
+          app_env: ${{ env.APP_ENV }}
 
       # Firebase config for push notifications: without the secret the app builds without push.
       - name: Create google-services.json
@@ -139,7 +141,7 @@ jobs:
 
       - uses: ./.github/actions/setup-build
         with:
-          app_env: ${{ secrets.APP_ENV }}
+          app_env: ${{ env.APP_ENV }}
 
       # The desktop app ships as a GraalVM native image (the Nucleus plugin provisions GraalVM itself); native-image
       # links with the platform's C toolchain, which Linux needs these for.
@@ -193,7 +195,7 @@ jobs:
 
       - uses: ./.github/actions/setup-build
         with:
-          app_env: ${{ secrets.APP_ENV }}
+          app_env: ${{ env.APP_ENV }}
 
       - name: Build Web Distribution
         run: ./gradlew :webApp:composeCompatibilityBrowserDistribution
