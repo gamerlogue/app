@@ -58,6 +58,7 @@ import it.maicol07.gamerlogue.ui.components.game.CoverImage
 import it.maicol07.gamerlogue.ui.components.game.GameBannerImage
 import it.maicol07.gamerlogue.ui.components.game.GameCoverImage
 import it.maicol07.gamerlogue.ui.components.game.Image
+import it.maicol07.gamerlogue.ui.components.game.Ratio169
 import it.maicol07.gamerlogue.ui.components.imageviewer.FullscreenImageViewer
 import it.maicol07.gamerlogue.ui.views.list.GameListPreset
 

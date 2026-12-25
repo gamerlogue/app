@@ -49,8 +49,6 @@ import gamerlogue.sharedui.generated.resources.common__more_options
 import gamerlogue.sharedui.generated.resources.settings__linked_services
 import gamerlogue.sharedui.generated.resources.settings__linked_services_disclaimer
 import gamerlogue.sharedui.generated.resources.settings__linked_services_hint
-import gamerlogue.sharedui.generated.resources.settings__service_backloggd
-import gamerlogue.sharedui.generated.resources.settings__service_backloggery
 import gamerlogue.sharedui.generated.resources.settings__service_category_console
 import gamerlogue.sharedui.generated.resources.settings__service_category_pc
 import gamerlogue.sharedui.generated.resources.settings__service_category_reviews
@@ -59,24 +57,11 @@ import gamerlogue.sharedui.generated.resources.settings__service_connect
 import gamerlogue.sharedui.generated.resources.settings__service_disconnect
 import gamerlogue.sharedui.generated.resources.settings__service_disconnect_message
 import gamerlogue.sharedui.generated.resources.settings__service_disconnect_title
-import gamerlogue.sharedui.generated.resources.settings__service_epic
-import gamerlogue.sharedui.generated.resources.settings__service_gog
-import gamerlogue.sharedui.generated.resources.settings__service_grouvee
-import gamerlogue.sharedui.generated.resources.settings__service_howlongtobeat
-import gamerlogue.sharedui.generated.resources.settings__service_infinite_backlog
-import gamerlogue.sharedui.generated.resources.settings__service_metacritic
-import gamerlogue.sharedui.generated.resources.settings__service_nintendo
 import gamerlogue.sharedui.generated.resources.settings__service_open_profile
-import gamerlogue.sharedui.generated.resources.settings__service_opencritic
 import gamerlogue.sharedui.generated.resources.settings__service_pc_only
-import gamerlogue.sharedui.generated.resources.settings__service_playstation
 import gamerlogue.sharedui.generated.resources.settings__service_refresh_profile
 import gamerlogue.sharedui.generated.resources.settings__service_resync_ids
-import gamerlogue.sharedui.generated.resources.settings__service_stash
-import gamerlogue.sharedui.generated.resources.settings__service_steam
-import gamerlogue.sharedui.generated.resources.settings__service_ubisoft
 import gamerlogue.sharedui.generated.resources.settings__service_web_unsupported
-import gamerlogue.sharedui.generated.resources.settings__service_xbox
 import gamerlogue.sharedui.generated.resources.sync__matches
 import io.github.fopwoc.nav3ksp.annotation.Branch
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.EditNoteW500Rounded
@@ -111,6 +96,7 @@ import it.maicol07.gamerlogue.ui.components.ConfirmDialog
 import it.maicol07.gamerlogue.ui.components.HintCard
 import it.maicol07.gamerlogue.ui.components.SectionIcon
 import it.maicol07.gamerlogue.ui.components.TooltipBox
+import it.maicol07.gamerlogue.ui.components.labelRes
 import it.maicol07.gamerlogue.ui.components.layout.ExpandArrow
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.readableWidth
@@ -525,26 +511,6 @@ internal fun ExternalService.logoUrl(): String? = when (this) {
         "https://play-lh.googleusercontent.com/_tk5SamI5kPyLodXp0hLMSMBK3AFeoImF0ZtIzdsS-xYVRHWnTnOw9wCk9sedN3QXi9jL898L3bU62d61P2_gg=s96"
 
     else -> null
-}
-
-// One branch per service; a map would only lose the exhaustiveness check.
-@Suppress("CyclomaticComplexMethod")
-internal fun ExternalService.labelRes(): StringResource = when (this) {
-    ExternalService.STEAM -> Res.string.settings__service_steam
-    ExternalService.PLAYSTATION -> Res.string.settings__service_playstation
-    ExternalService.XBOX -> Res.string.settings__service_xbox
-    ExternalService.GOG -> Res.string.settings__service_gog
-    ExternalService.EPIC -> Res.string.settings__service_epic
-    ExternalService.NINTENDO -> Res.string.settings__service_nintendo
-    ExternalService.UBISOFT -> Res.string.settings__service_ubisoft
-    ExternalService.BACKLOGGERY -> Res.string.settings__service_backloggery
-    ExternalService.BACKLOGGD -> Res.string.settings__service_backloggd
-    ExternalService.HOWLONGTOBEAT -> Res.string.settings__service_howlongtobeat
-    ExternalService.GROUVEE -> Res.string.settings__service_grouvee
-    ExternalService.INFINITE_BACKLOG -> Res.string.settings__service_infinite_backlog
-    ExternalService.STASH -> Res.string.settings__service_stash
-    ExternalService.METACRITIC -> Res.string.settings__service_metacritic
-    ExternalService.OPENCRITIC -> Res.string.settings__service_opencritic
 }
 
 private fun ServiceCategory.labelRes(): StringResource = when (this) {

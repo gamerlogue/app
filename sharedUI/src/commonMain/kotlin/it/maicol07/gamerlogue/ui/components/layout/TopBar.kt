@@ -50,12 +50,12 @@ import it.maicol07.gamerlogue.services.SyncQueue
 import it.maicol07.gamerlogue.services.SyncResult
 import it.maicol07.gamerlogue.services.SyncScheduler
 import it.maicol07.gamerlogue.ui.components.TooltipBox
+import it.maicol07.gamerlogue.ui.components.label
+import it.maicol07.gamerlogue.ui.components.labelRes
+import it.maicol07.gamerlogue.ui.components.text
 import it.maicol07.gamerlogue.ui.navigation.AppNavigationState
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
-import it.maicol07.gamerlogue.ui.views.settings.categories.label
-import it.maicol07.gamerlogue.ui.views.settings.categories.labelRes
-import it.maicol07.gamerlogue.ui.views.settings.categories.text
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject

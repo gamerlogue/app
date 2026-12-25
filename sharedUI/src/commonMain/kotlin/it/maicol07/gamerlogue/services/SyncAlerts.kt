@@ -12,8 +12,8 @@ import gamerlogue.sharedui.generated.resources.sync__notification_removed
 import gamerlogue.sharedui.generated.resources.sync__notification_to_confirm
 import it.maicol07.gamerlogue.core.LocalNotifier
 import it.maicol07.gamerlogue.core.NotificationChannel
+import it.maicol07.gamerlogue.ui.components.labelRes
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
-import it.maicol07.gamerlogue.ui.views.settings.categories.labelRes
 import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString

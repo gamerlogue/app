@@ -12,8 +12,8 @@ import it.maicol07.gamerlogue.core.NotificationChannel
 import it.maicol07.gamerlogue.core.canPostNotifications
 import it.maicol07.gamerlogue.core.createNotificationChannels
 import it.maicol07.gamerlogue.core.openAppIntent
+import it.maicol07.gamerlogue.ui.components.labelRes
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
-import it.maicol07.gamerlogue.ui.views.settings.categories.labelRes
 import org.jetbrains.compose.resources.getString
 
 /**

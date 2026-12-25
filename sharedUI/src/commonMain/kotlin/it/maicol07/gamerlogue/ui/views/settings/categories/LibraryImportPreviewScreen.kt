@@ -116,6 +116,7 @@ import it.maicol07.gamerlogue.ui.components.GroupedMenu
 import it.maicol07.gamerlogue.ui.components.HintCard
 import it.maicol07.gamerlogue.ui.components.RemoteImage
 import it.maicol07.gamerlogue.ui.components.StatusMessage
+import it.maicol07.gamerlogue.ui.components.labelRes
 import it.maicol07.gamerlogue.ui.components.layout.AppTopBar
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata

@@ -37,6 +37,7 @@ import it.maicol07.gamerlogue.services.EntryChange
 import it.maicol07.gamerlogue.services.ExternalService
 import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.components.game.rememberPlatforms
+import it.maicol07.gamerlogue.ui.components.labelRes
 import it.maicol07.gamerlogue.ui.components.layout.AdaptiveModalSheet
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource

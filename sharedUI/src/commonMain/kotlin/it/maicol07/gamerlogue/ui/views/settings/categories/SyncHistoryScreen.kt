@@ -43,9 +43,6 @@ import gamerlogue.sharedui.generated.resources.sync__cancel_all
 import gamerlogue.sharedui.generated.resources.sync__help
 import gamerlogue.sharedui.generated.resources.sync__history
 import gamerlogue.sharedui.generated.resources.sync__history_empty
-import gamerlogue.sharedui.generated.resources.sync__kind_library
-import gamerlogue.sharedui.generated.resources.sync__kind_reviews
-import gamerlogue.sharedui.generated.resources.sync__kind_wishlist
 import gamerlogue.sharedui.generated.resources.sync__removed_confirm_text
 import gamerlogue.sharedui.generated.resources.sync__removed_confirm_title
 import gamerlogue.sharedui.generated.resources.sync__removed_delete
@@ -76,6 +73,8 @@ import it.maicol07.gamerlogue.services.SyncTrigger
 import it.maicol07.gamerlogue.ui.components.EmptyState
 import it.maicol07.gamerlogue.ui.components.SectionIcon
 import it.maicol07.gamerlogue.ui.components.TooltipBox
+import it.maicol07.gamerlogue.ui.components.label
+import it.maicol07.gamerlogue.ui.components.labelRes
 import it.maicol07.gamerlogue.ui.components.layout.AppAlertDialog
 import it.maicol07.gamerlogue.ui.components.layout.ExpandArrow
 import it.maicol07.gamerlogue.ui.components.layout.ReadableWidthLayout
@@ -334,13 +333,6 @@ private val SyncResult.label
         SyncResult.CHECK_REQUIRED -> Res.string.sync__result_check_required
         SyncResult.CANCELLED -> Res.string.sync__result_cancelled
         SyncResult.INTERRUPTED -> Res.string.sync__result_interrupted
-    }
-
-internal val SyncKind.label
-    get() = when (this) {
-        SyncKind.WISHLIST -> Res.string.sync__kind_wishlist
-        SyncKind.LIBRARY -> Res.string.sync__kind_library
-        SyncKind.REVIEWS -> Res.string.sync__kind_reviews
     }
 
 private val SyncTrigger.label

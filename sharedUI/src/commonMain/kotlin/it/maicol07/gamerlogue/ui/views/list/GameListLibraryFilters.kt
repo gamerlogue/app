@@ -67,11 +67,11 @@ import it.maicol07.gamerlogue.services.ServiceCategory
 import it.maicol07.gamerlogue.ui.components.SingleSelectConnectedButtonGroup
 import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.components.formatDate
+import it.maicol07.gamerlogue.ui.components.labelRes
 import it.maicol07.gamerlogue.ui.components.layout.ModalOpenEffect
 import it.maicol07.gamerlogue.ui.components.pickerMillisToDate
 import it.maicol07.gamerlogue.ui.components.toPickerMillis
 import it.maicol07.gamerlogue.ui.views.settings.categories.icon
-import it.maicol07.gamerlogue.ui.views.settings.categories.labelRes
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 

@@ -107,6 +107,7 @@ import it.maicol07.gamerlogue.ui.components.RemoteImage
 import it.maicol07.gamerlogue.ui.components.game.CoverBadge
 import it.maicol07.gamerlogue.ui.components.game.GameBannerImage
 import it.maicol07.gamerlogue.ui.components.game.GameCoverCard
+import it.maicol07.gamerlogue.ui.components.game.Ratio169
 import it.maicol07.gamerlogue.ui.components.imageviewer.FullscreenImageViewer
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import it.maicol07.gamerlogue.ui.views.discover.SeeAllButton

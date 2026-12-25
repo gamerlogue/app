@@ -22,8 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import gamerlogue.sharedui.generated.resources.Res
-import gamerlogue.sharedui.generated.resources.settings__service_phase_reading
-import gamerlogue.sharedui.generated.resources.settings__service_phase_writing
 import gamerlogue.sharedui.generated.resources.sync__cancel
 import gamerlogue.sharedui.generated.resources.sync__duration_hours
 import gamerlogue.sharedui.generated.resources.sync__duration_minutes
@@ -31,11 +29,9 @@ import gamerlogue.sharedui.generated.resources.sync__duration_seconds
 import gamerlogue.sharedui.generated.resources.sync__elapsed
 import gamerlogue.sharedui.generated.resources.sync__in
 import gamerlogue.sharedui.generated.resources.sync__next_periodic
-import gamerlogue.sharedui.generated.resources.sync__notification_progress
 import gamerlogue.sharedui.generated.resources.sync__pending_push
 import gamerlogue.sharedui.generated.resources.sync__skip
 import gamerlogue.sharedui.generated.resources.sync__soon
-import gamerlogue.sharedui.generated.resources.sync__stage_signing_in
 import gamerlogue.sharedui.generated.resources.sync__status_running
 import gamerlogue.sharedui.generated.resources.sync__status_running_progress
 import gamerlogue.sharedui.generated.resources.sync__status_waiting
@@ -47,8 +43,9 @@ import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.services.DueSync
 import it.maicol07.gamerlogue.services.ExternalService
 import it.maicol07.gamerlogue.services.SyncQueue
-import it.maicol07.gamerlogue.services.SyncStage
-import it.maicol07.gamerlogue.services.SyncStep
+import it.maicol07.gamerlogue.ui.components.label
+import it.maicol07.gamerlogue.ui.components.labelRes
+import it.maicol07.gamerlogue.ui.components.text
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
@@ -181,19 +178,6 @@ private fun CloseButton(description: String, onClick: () -> Unit) =
     IconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
         Icon(Icons.CloseW500Rounded, contentDescription = description)
     }
-
-/** "Writing… 12 of 40"; the count only once the step knows its total. */
-@Composable
-internal fun SyncStep.text(): String {
-    val label = stringResource(
-        when (stage) {
-            SyncStage.SIGNING_IN -> Res.string.sync__stage_signing_in
-            SyncStage.READING -> Res.string.settings__service_phase_reading
-            SyncStage.WRITING -> Res.string.settings__service_phase_writing
-        },
-    )
-    return if (total > 0) "$label ${stringResource(Res.string.sync__notification_progress, done, total)}" else label
-}
 
 /** "in 3 min" until [at], "soon" once it's past (the platform hasn't run it yet). */
 @Composable

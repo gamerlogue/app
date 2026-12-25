@@ -37,6 +37,8 @@ import it.maicol07.gamerlogue.services.SyncKind
 import it.maicol07.gamerlogue.services.SyncResult
 import it.maicol07.gamerlogue.services.SyncRun
 import it.maicol07.gamerlogue.services.SyncTrigger
+import it.maicol07.gamerlogue.ui.components.label
+import it.maicol07.gamerlogue.ui.components.labelRes
 import it.maicol07.gamerlogue.ui.components.layout.AppAlertDialog
 import org.jetbrains.compose.resources.stringResource
 

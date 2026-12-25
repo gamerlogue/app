@@ -20,8 +20,6 @@ import it.maicol07.gamerlogue.data.SiteTimesToBeat
 import it.maicol07.gamerlogue.ui.views.game.ReviewStats
 import it.maicol07.gamerlogue.ui.views.list.GameListPreset
 
-const val Ratio169 = 16f / 9f
-
 private val ToolbarClearance = 96.dp
 
 /** Width of the reference column beside the main one; the rest of the page is the main column. */

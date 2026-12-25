@@ -15,6 +15,7 @@ import gamerlogue.sharedui.generated.resources.settings__service_resync_ids
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import it.maicol07.gamerlogue.services.ExternalService
+import it.maicol07.gamerlogue.ui.components.labelRes
 import it.maicol07.gamerlogue.ui.string
 
 // Steam: a bundled logo, so the row loads no remote image.

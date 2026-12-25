@@ -26,6 +26,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Und
 import it.maicol07.gamerlogue.services.SyncGame
 import it.maicol07.gamerlogue.services.SyncRun
 import it.maicol07.gamerlogue.services.UndoReport
+import it.maicol07.gamerlogue.ui.components.labelRes
 import it.maicol07.gamerlogue.ui.components.layout.AppAlertDialog
 import org.jetbrains.compose.resources.stringResource
 

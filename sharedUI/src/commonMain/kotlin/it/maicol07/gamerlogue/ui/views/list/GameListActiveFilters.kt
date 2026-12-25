@@ -42,8 +42,8 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Clo
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.RefreshW500Rounded
 import it.maicol07.gamerlogue.extensions.igdb.localizedName
 import it.maicol07.gamerlogue.ui.components.currentRatingScale
+import it.maicol07.gamerlogue.ui.components.labelRes
 import it.maicol07.gamerlogue.ui.theme.Dimens
-import it.maicol07.gamerlogue.ui.views.settings.categories.labelRes
 import org.jetbrains.compose.resources.stringResource
 
 private val ChipGap = 8.dp

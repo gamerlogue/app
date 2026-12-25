@@ -53,6 +53,7 @@ import it.maicol07.gamerlogue.services.signedOutAccountSettings
 import it.maicol07.gamerlogue.services.testSyncStorage
 import it.maicol07.gamerlogue.ui.WithTestKoin
 import it.maicol07.gamerlogue.ui.components.WebSession
+import it.maicol07.gamerlogue.ui.components.labelRes
 import it.maicol07.gamerlogue.ui.defaultPreferences
 import it.maicol07.gamerlogue.ui.string
 import java.util.prefs.Preferences

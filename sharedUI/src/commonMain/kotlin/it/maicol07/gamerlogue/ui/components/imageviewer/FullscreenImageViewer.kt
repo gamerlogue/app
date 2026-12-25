@@ -102,8 +102,8 @@ import it.maicol07.gamerlogue.SystemBarsVisible
 import it.maicol07.gamerlogue.clipEntryFor
 import it.maicol07.gamerlogue.extensions.openURL
 import it.maicol07.gamerlogue.ui.components.GroupedMenu
+import it.maicol07.gamerlogue.ui.components.game.Ratio169
 import it.maicol07.gamerlogue.ui.components.layout.readableWidth
-import it.maicol07.gamerlogue.ui.views.game.components.Ratio169
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
