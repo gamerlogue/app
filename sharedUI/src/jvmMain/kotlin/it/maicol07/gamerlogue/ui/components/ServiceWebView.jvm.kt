@@ -16,6 +16,7 @@ import dev.nucleusframework.webview.web.WebViewState
 import dev.nucleusframework.webview.web.rememberWebViewNavigator
 import dev.nucleusframework.webview.web.rememberWebViewState
 import it.maicol07.gamerlogue.services.SyncScripts
+import it.maicol07.gamerlogue.services.WebSession
 import it.maicol07.gamerlogue.services.liveServiceCookies
 import kotlinx.serialization.json.Json
 

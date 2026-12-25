@@ -7,8 +7,6 @@ import com.russhwolf.settings.coroutines.getIntFlow
 import it.maicol07.gamerlogue.core.LibraryChange
 import it.maicol07.gamerlogue.core.LibraryChanges
 import it.maicol07.gamerlogue.data.GameLibraryStatus
-import it.maicol07.gamerlogue.ui.components.LoginTimeoutException
-import it.maicol07.gamerlogue.ui.components.WebSession
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException

@@ -1,7 +1,5 @@
 package it.maicol07.gamerlogue.services
 
-import it.maicol07.gamerlogue.ui.components.SyncPhase
-import it.maicol07.gamerlogue.ui.components.WebSession
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds
 

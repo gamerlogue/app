@@ -16,12 +16,12 @@ import it.maicol07.gamerlogue.services.InProcessSyncScheduler
 import it.maicol07.gamerlogue.services.ReminderScheduler
 import it.maicol07.gamerlogue.services.SyncScheduler
 import it.maicol07.gamerlogue.services.SyncStorage
+import it.maicol07.gamerlogue.services.WebSession
 import it.maicol07.gamerlogue.services.WebSyncStorage
 import it.maicol07.gamerlogue.services.backup.AppLoopBackupScheduler
 import it.maicol07.gamerlogue.services.backup.BackupScheduler
 import it.maicol07.gamerlogue.services.backup.BackupSecrets
 import it.maicol07.gamerlogue.services.backup.SessionBackupSecrets
-import it.maicol07.gamerlogue.ui.components.WebSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.koin.core.annotation.Configuration

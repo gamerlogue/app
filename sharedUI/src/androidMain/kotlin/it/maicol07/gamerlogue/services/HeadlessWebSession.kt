@@ -12,8 +12,6 @@ import android.webkit.WebViewClient
 import co.touchlab.kermit.Logger
 import it.maicol07.gamerlogue.extensions.loggableUrl
 import it.maicol07.gamerlogue.extensions.runCatchingCancellable
-import it.maicol07.gamerlogue.ui.components.SyncPhase
-import it.maicol07.gamerlogue.ui.components.WebSession
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine

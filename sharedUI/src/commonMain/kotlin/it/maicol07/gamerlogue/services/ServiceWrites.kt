@@ -1,10 +1,4 @@
-package it.maicol07.gamerlogue.ui.components
-
-import it.maicol07.gamerlogue.services.ExternalGameRef
-import it.maicol07.gamerlogue.services.LibrarySync
-import it.maicol07.gamerlogue.services.ScriptWriteException
-import it.maicol07.gamerlogue.services.StatusChange
-import it.maicol07.gamerlogue.services.WebStep
+package it.maicol07.gamerlogue.services
 
 /** Checkpoint confirmed writes before starting another bounded WebView script. */
 internal suspend fun <T> WebSession.writeBatches(

@@ -20,8 +20,6 @@ import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.data.ProfileApi
 import it.maicol07.gamerlogue.services.connectors.BackloggdConnector
 import it.maicol07.gamerlogue.services.connectors.StashConnector
-import it.maicol07.gamerlogue.ui.components.SyncPhase
-import it.maicol07.gamerlogue.ui.components.WebSession
 import it.maicol07.gamerlogue.ui.defaultPreferences
 import kotlinx.coroutines.test.runTest
 import okio.Buffer

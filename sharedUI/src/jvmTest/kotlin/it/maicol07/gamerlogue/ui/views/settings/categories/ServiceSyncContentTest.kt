@@ -25,9 +25,9 @@ import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import it.maicol07.gamerlogue.services.SkipReason
 import it.maicol07.gamerlogue.services.SkippedWrite
+import it.maicol07.gamerlogue.services.SyncPhase
 import it.maicol07.gamerlogue.ui.components.BatchProgress
 import it.maicol07.gamerlogue.ui.components.StepProgress
-import it.maicol07.gamerlogue.ui.components.SyncPhase
 import it.maicol07.gamerlogue.ui.pluralString
 import it.maicol07.gamerlogue.ui.string
 import java.util.concurrent.atomic.AtomicInteger

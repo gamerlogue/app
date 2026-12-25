@@ -9,9 +9,6 @@ import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.data.ProfileApi
 import it.maicol07.gamerlogue.extensions.igdb.baseGameId
-import it.maicol07.gamerlogue.ui.components.SyncPhase
-import it.maicol07.gamerlogue.ui.components.WebSession
-import it.maicol07.gamerlogue.ui.components.writeBatches
 import kotlinx.coroutines.TimeoutCancellationException
 import org.koin.core.annotation.Single
 import kotlin.uuid.Uuid

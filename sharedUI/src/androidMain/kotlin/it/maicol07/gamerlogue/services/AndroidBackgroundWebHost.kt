@@ -1,7 +1,6 @@
 package it.maicol07.gamerlogue.services
 
 import android.content.Context
-import it.maicol07.gamerlogue.ui.components.WebSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

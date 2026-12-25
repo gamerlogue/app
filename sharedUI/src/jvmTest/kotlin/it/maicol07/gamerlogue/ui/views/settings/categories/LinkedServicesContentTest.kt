@@ -46,13 +46,13 @@ import it.maicol07.gamerlogue.services.SyncHistory
 import it.maicol07.gamerlogue.services.SyncRunner
 import it.maicol07.gamerlogue.services.TrackerSync
 import it.maicol07.gamerlogue.services.UbisoftApi
+import it.maicol07.gamerlogue.services.WebSession
 import it.maicol07.gamerlogue.services.WishlistSyncState
 import it.maicol07.gamerlogue.services.XboxApi
 import it.maicol07.gamerlogue.services.settingsKey
 import it.maicol07.gamerlogue.services.signedOutAccountSettings
 import it.maicol07.gamerlogue.services.testSyncStorage
 import it.maicol07.gamerlogue.ui.WithTestKoin
-import it.maicol07.gamerlogue.ui.components.WebSession
 import it.maicol07.gamerlogue.ui.components.labelRes
 import it.maicol07.gamerlogue.ui.defaultPreferences
 import it.maicol07.gamerlogue.ui.string

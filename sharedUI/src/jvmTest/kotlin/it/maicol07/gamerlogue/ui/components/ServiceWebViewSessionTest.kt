@@ -6,6 +6,7 @@ import io.kotest.matchers.shouldBe
 import it.maicol07.gamerlogue.services.DataSource
 import it.maicol07.gamerlogue.services.LibrarySync
 import it.maicol07.gamerlogue.services.ServiceConnector
+import it.maicol07.gamerlogue.services.SyncPhase
 import it.maicol07.gamerlogue.services.SyncScripts
 import it.maicol07.gamerlogue.services.WebStep
 import it.maicol07.gamerlogue.services.connectors.StashConnector

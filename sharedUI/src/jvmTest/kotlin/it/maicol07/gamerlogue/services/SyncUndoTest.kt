@@ -27,8 +27,6 @@ import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.data.ProfileApi
 import it.maicol07.gamerlogue.extensions.detachedCopy
 import it.maicol07.gamerlogue.services.connectors.BackloggeryConnector
-import it.maicol07.gamerlogue.ui.components.SyncPhase
-import it.maicol07.gamerlogue.ui.components.WebSession
 import it.maicol07.gamerlogue.ui.defaultPreferences
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json

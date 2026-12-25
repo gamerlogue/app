@@ -19,6 +19,7 @@ import com.parkwoocheol.composewebview.rememberWebViewController
 import com.parkwoocheol.composewebview.rememberWebViewJsBridge
 import com.parkwoocheol.composewebview.rememberWebViewState
 import it.maicol07.gamerlogue.services.SyncScripts
+import it.maicol07.gamerlogue.services.WebSession
 import it.maicol07.gamerlogue.services.configureServiceWebView
 import it.maicol07.gamerlogue.services.webViewNestedScrollModifier
 import kotlinx.serialization.json.JsonElement

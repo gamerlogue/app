@@ -5,11 +5,6 @@ import co.touchlab.kermit.Logger
 import com.russhwolf.settings.ObservableSettings
 import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.extensions.igdb.baseGameId
-import it.maicol07.gamerlogue.ui.components.SyncPhase
-import it.maicol07.gamerlogue.ui.components.WebSession
-import it.maicol07.gamerlogue.ui.components.confirmLibraryAdditions
-import it.maicol07.gamerlogue.ui.components.writeBatches
-import it.maicol07.gamerlogue.ui.components.writeEach
 import kotlinx.coroutines.currentCoroutineContext
 import org.koin.core.annotation.Single
 import kotlin.time.Clock
