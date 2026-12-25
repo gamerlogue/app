@@ -80,6 +80,19 @@
     <string name="game__keywords_title">Parole chiave e Tag</string>
     <string name="game__alternative_names_title">Titoli alternativi</string>
     <string name="game__multiplayer_title">Dettagli Multiplayer e Co-op</string>
+    <string name="game__multiplayer_online_coop">Co-op online</string>
+    <string name="game__multiplayer_offline_coop">Co-op locale</string>
+    <string name="game__multiplayer_campaign_coop">Co-op campagna</string>
+    <string name="game__multiplayer_split_screen">Schermo condiviso</string>
+    <string name="game__multiplayer_lan_coop">Co-op LAN</string>
+    <string name="game__multiplayer_drop_in">Co-op drop-in/drop-out</string>
+    <string name="game__multiplayer_online">Multigiocatore online</string>
+    <string name="game__multiplayer_offline">Multigiocatore locale</string>
+    <plurals name="game__multiplayer_limit">
+        <item quantity="one">%1$s (fino a %2$d giocatore)</item>
+        <item quantity="many">%1$s (fino a %2$d giocatori)</item>
+        <item quantity="other">%1$s (fino a %2$d giocatori)</item>
+    </plurals>
     <string name="game__age_ratings_title">Classificazione per età</string>
     <string name="game_time_to_beat">Longevità</string>
     <string name="game__time_to_beat_main">Storia principale</string>

@@ -7,6 +7,15 @@ import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.game__game_modes_title
 import gamerlogue.sharedui.generated.resources.game__genres_title
 import gamerlogue.sharedui.generated.resources.game__keywords_title
+import gamerlogue.sharedui.generated.resources.game__multiplayer_campaign_coop
+import gamerlogue.sharedui.generated.resources.game__multiplayer_drop_in
+import gamerlogue.sharedui.generated.resources.game__multiplayer_lan_coop
+import gamerlogue.sharedui.generated.resources.game__multiplayer_limit
+import gamerlogue.sharedui.generated.resources.game__multiplayer_offline
+import gamerlogue.sharedui.generated.resources.game__multiplayer_offline_coop
+import gamerlogue.sharedui.generated.resources.game__multiplayer_online
+import gamerlogue.sharedui.generated.resources.game__multiplayer_online_coop
+import gamerlogue.sharedui.generated.resources.game__multiplayer_split_screen
 import gamerlogue.sharedui.generated.resources.game__multiplayer_title
 import gamerlogue.sharedui.generated.resources.game__player_perspectives_title
 import gamerlogue.sharedui.generated.resources.game__themes_title
@@ -21,6 +30,8 @@ import it.maicol07.gamerlogue.extensions.igdb.icon
 import it.maicol07.gamerlogue.extensions.igdb.localizedName
 import it.maicol07.gamerlogue.ui.views.list.GameListPreset
 import it.maicol07.gamerlogue.ui.views.list.GameListPresetType
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Keywords are a long tail; only the most relevant ones are worth the vertical space. */
@@ -70,37 +81,37 @@ internal fun GameGenresAndThemes(game: Game, onPresetClick: (GameListPreset) -> 
     }
 }
 
+/** A multiplayer feature of a game, with its player limit: 0, as on IGDB, when unknown. */
+private data class MultiplayerDetail(val label: StringResource, val limit: Int)
+
 @Composable
 internal fun GameMultiplayerDetails(game: Game) {
-    if (game.multiplayer_modes.isEmpty()) return
-
-    // ponytail: the labels below are hardcoded Italian; they need string resources with a player
-    // count argument before this section reads correctly in any other language.
     val details = remember(game) {
         buildList {
             for (mode in game.multiplayer_modes) {
-                if (mode.onlinecoop) add("Co-Op Online" + playerLimit(mode.onlinecoopmax))
-                if (mode.offlinecoop) add("Co-Op Locale" + playerLimit(mode.offlinecoopmax))
-                if (mode.campaigncoop) add("Co-Op Campagna")
-                if (mode.splitscreen) add("Schermo Condiviso (Split Screen)")
-                if (mode.lancoop) add("Co-Op LAN")
-                if (mode.dropin) add("Co-Op Drop-in/Drop-out")
-                if (mode.onlinemax > 1) add("Multiplayer Online" + playerLimit(mode.onlinemax))
-                if (mode.offlinemax > 1) add("Multiplayer Locale" + playerLimit(mode.offlinemax))
+                if (mode.onlinecoop) add(MultiplayerDetail(Res.string.game__multiplayer_online_coop, mode.onlinecoopmax))
+                if (mode.offlinecoop) add(MultiplayerDetail(Res.string.game__multiplayer_offline_coop, mode.offlinecoopmax))
+                if (mode.campaigncoop) add(MultiplayerDetail(Res.string.game__multiplayer_campaign_coop, 0))
+                if (mode.splitscreen) add(MultiplayerDetail(Res.string.game__multiplayer_split_screen, 0))
+                if (mode.lancoop) add(MultiplayerDetail(Res.string.game__multiplayer_lan_coop, 0))
+                if (mode.dropin) add(MultiplayerDetail(Res.string.game__multiplayer_drop_in, 0))
+                if (mode.onlinemax > 1) add(MultiplayerDetail(Res.string.game__multiplayer_online, mode.onlinemax))
+                if (mode.offlinemax > 1) add(MultiplayerDetail(Res.string.game__multiplayer_offline, mode.offlinemax))
             }
         }.distinct()
     }
     if (details.isEmpty()) return
 
     ChipSection(stringResource(Res.string.game__multiplayer_title), Icons.GroupW500Rounded) {
-        for (detail in details) {
-            InfoChip(detail, icon = null)
+        for ((label, limit) in details) {
+            val name = stringResource(label)
+            InfoChip(
+                if (limit > 0) pluralStringResource(Res.plurals.game__multiplayer_limit, limit, name, limit) else name,
+                icon = null,
+            )
         }
     }
 }
-
-/** IGDB uses 0 for "unknown": no limit suffix then. */
-private fun playerLimit(count: Int) = if (count > 0) " (fino a $count giocatori)" else ""
 
 @Composable
 internal fun GameKeywords(game: Game, onPresetClick: (GameListPreset) -> Unit) {
