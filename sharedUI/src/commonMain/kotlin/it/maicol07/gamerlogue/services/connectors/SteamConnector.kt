@@ -190,6 +190,7 @@ class SteamConnector : ServiceConnector(
             SyncScripts.wrap(
                 """
             const ids = ${refs.uidJsonArray()};
+            const refused = [];
             for (const id of ids) {
                 if (__glCancelled()) break;
                 // Sent one at a time: without a progress ping a long backlog trips the step's idle timeout.
@@ -199,8 +200,25 @@ class SteamConnector : ServiceConnector(
                     { method: 'POST', body, credentials: 'include' });
                 let j = r.ok ? await r.json().catch(function() { return null; }) : null;
                 if (j && j.success) out.push({ uid: id, name: '' });
-                else console.log('[GL] steam wishlist add ' + id + ' refused: HTTP ' + r.status + ' ' + JSON.stringify(j));
+                else {
+                    refused.push(id);
+                    console.log('[GL] steam wishlist add ' + id + ' refused: HTTP ' + r.status + ' ' + JSON.stringify(j));
+                }
             }
+            // A refusal gives no reason: a game the wishlist holds anyway counts as added, the others are logged.
+            if (refused.length) try {
+                let ud = await (await fetch('/dynamicstore/userdata/', { credentials: 'include', cache: 'no-store' })).json();
+                let listed = (ud.rgWishlist || []).map(String);
+                let owned = (ud.rgOwnedApps || []).map(String);
+                let cookie = (document.cookie.match(/(?:^|; )sessionid=([^;]*)/) || [])[1];
+                console.log('[GL] steam wishlist recheck: listed=' + listed.length
+                    + ' session matches=' + (!!cookie && cookie === window.g_sessionID));
+                for (const id of refused) {
+                    if (listed.includes(id)) out.push({ uid: id, name: '' });
+                    else console.log('[GL] steam wishlist ' + id + ' not listed, owned=' + owned.includes(id)
+                        + ' ignored=' + (id in (ud.rgIgnoredApps || {})));
+                }
+            } catch (e) { console.log('[GL] steam wishlist recheck err ' + e); }
                 """.trimIndent()
             )
         )
