@@ -179,7 +179,7 @@ jobs:
              desktopApp/build/compose/binaries/main/graalvm-nsis/*.blockmap
              desktopApp/build/compose/binaries/main/graalvm-nsis/latest.yml
              desktopApp/build/compose/binaries/main/graalvm-dmg/*.dmg
-          if-no-files-found: ignore
+          if-no-files-found: error
 
   # ----------------------------------------------------------------
   # Web Build Job
