@@ -51,7 +51,7 @@ jobs:
       contents: read
       packages: read
       security-events: write
-    env:
+    env: &github_packages
       ORG_GRADLE_PROJECT_githubPackagesUsername: ${{ github.actor }}
       ORG_GRADLE_PROJECT_githubPackagesPassword: ${{ secrets.GITHUB_TOKEN }}
     steps:
@@ -64,6 +64,23 @@ jobs:
         with:
           sarif_file: build/reports/detekt/merge.sarif
           category: detekt
+
+  test:
+    name: Tests
+    if: *not_release
+    runs-on: ubuntu-latest
+    env: *github_packages
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-build
+      - run: ./gradlew :sharedUI:jvmTest
+      - name: Upload the test report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-report
+          path: sharedUI/build/reports/tests/jvmTest/
+          if-no-files-found: ignore
 
   release:
     needs: [security, build]
