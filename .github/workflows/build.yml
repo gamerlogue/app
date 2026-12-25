@@ -41,19 +41,9 @@ jobs:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
 
-      - name: Set up JDK 25
-        uses: actions/setup-java@v6
+      - uses: ./.github/actions/setup-build
         with:
-          java-version: '25'
-          distribution: 'temurin'
-
-      # Saves the dependencies and the build cache on every main run (setup-java's cache only on a new key).
-      - uses: gradle/actions/setup-gradle@v6
-
-      - name: Create local.properties
-        env:
-          APP_ENV: ${{ secrets.APP_ENV }}
-        run: echo "APP_ENV=$APP_ENV" >> local.properties
+          app_env: ${{ secrets.APP_ENV }}
 
       # Firebase config for push notifications: without the secret the app builds without push.
       - name: Create google-services.json
@@ -147,20 +137,9 @@ jobs:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
 
-      - name: Set up JDK 25
-        uses: actions/setup-java@v6
+      - uses: ./.github/actions/setup-build
         with:
-          java-version: '25'
-          distribution: 'temurin'
-
-      # Saves the dependencies and the build cache on every main run (setup-java's cache only on a new key).
-      - uses: gradle/actions/setup-gradle@v6
-
-      - name: Create local.properties
-        shell: bash
-        env:
-          APP_ENV: ${{ secrets.APP_ENV }}
-        run: echo "APP_ENV=$APP_ENV" >> local.properties
+          app_env: ${{ secrets.APP_ENV }}
 
       # The desktop app ships as a GraalVM native image (the Nucleus plugin provisions GraalVM itself); native-image
       # links with the platform's C toolchain, which Linux needs these for.
@@ -212,19 +191,9 @@ jobs:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
 
-      - name: Set up JDK 25
-        uses: actions/setup-java@v6
+      - uses: ./.github/actions/setup-build
         with:
-          java-version: '25'
-          distribution: 'temurin'
-
-      # Saves the dependencies and the build cache on every main run (setup-java's cache only on a new key).
-      - uses: gradle/actions/setup-gradle@v6
-
-      - name: Create local.properties
-        env:
-          APP_ENV: ${{ secrets.APP_ENV }}
-        run: echo "APP_ENV=$APP_ENV" >> local.properties
+          app_env: ${{ secrets.APP_ENV }}
 
       - name: Build Web Distribution
         run: ./gradlew :webApp:composeCompatibilityBrowserDistribution
