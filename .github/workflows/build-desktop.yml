@@ -38,7 +38,7 @@ jobs:
       # hit its rate limit (HTTP 403).
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     strategy:
-      # A release still gets the installers of the other systems.
+      # So that a re-run only repeats the system that failed.
       fail-fast: false
       matrix:
         os: ${{ fromJSON(inputs.runners) }}

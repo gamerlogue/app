@@ -115,6 +115,8 @@ jobs:
     with:
       # Repo variable PRERELEASE=true: the next merged release PR is a pre-release (Play: beta).
       prerelease: ${{ vars.PRERELEASE == 'true' }}
+      # Published by release_assets once every build is attached.
+      draft: true
       # The Play listing's languages: publish_play_store uploads them as the release notes.
       play_whatsnew_locales: en-US it-IT
     # No bump: the app versions come from the git tags (gitSemVer).
@@ -152,11 +154,12 @@ jobs:
       release: true
     secrets: inherit
 
-  # Also uploads what was built when another platform failed
+  # Only with every build: a published release may accept no more assets (immutable releases). When one
+  # fails the release stays a draft, and re-running the failed jobs completes it.
   release_assets:
-    name: Upload Release Assets
+    name: Publish the release
     needs: [release, release_build_android, release_build_desktop, release_build_web]
-    if: ${{ !cancelled() && needs.release.outputs.tag }}
+    if: ${{ !cancelled() && needs.release.outputs.tag && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -215,6 +218,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: find artifacts -type f -exec gh release upload "$VERSION" --repo "$GITHUB_REPOSITORY" --clobber {} +
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "$VERSION" --repo "$GITHUB_REPOSITORY" --draft=false
 
   deploy_web:
     name: Deploy to GitHub Pages
