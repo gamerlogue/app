@@ -13,10 +13,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -41,6 +39,7 @@ import it.maicol07.gamerlogue.extensions.expressiveShape
 import it.maicol07.gamerlogue.extensions.getDisplayLanguage
 import it.maicol07.gamerlogue.extensions.getFlag
 import it.maicol07.gamerlogue.ui.components.layout.AdaptiveModalSheet
+import it.maicol07.gamerlogue.ui.components.layout.rememberExpandedSheetState
 import org.jetbrains.compose.resources.stringResource
 
 // IGDB language support type ids.
@@ -65,10 +64,7 @@ fun LanguagesBottomSheet(
     onDismissRequest: () -> Unit = { }
 ) = AdaptiveModalSheet(
     onDismissRequest = onDismissRequest,
-    sheetState = rememberBottomSheetState(
-        SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-    )
+    sheetState = rememberExpandedSheetState()
 ) {
     val currentLocale = LocalLocale.current
 

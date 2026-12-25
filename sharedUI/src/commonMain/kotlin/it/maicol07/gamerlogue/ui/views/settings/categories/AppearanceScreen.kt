@@ -1,11 +1,6 @@
 package it.maicol07.gamerlogue.ui.views.settings.categories
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -58,11 +53,10 @@ import it.maicol07.gamerlogue.ui.components.layout.ContentWidth
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
 import it.maicol07.gamerlogue.ui.components.layout.WindowBackdrop
-import it.maicol07.gamerlogue.ui.components.layout.readableWidth
 import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
 import it.maicol07.gamerlogue.ui.navigation.RootTree
 import it.maicol07.gamerlogue.ui.theme.AppTheme
-import it.maicol07.gamerlogue.ui.theme.Dimens
+import it.maicol07.gamerlogue.ui.views.settings.components.SettingsPageColumn
 import it.maicol07.gamerlogue.ui.views.settings.components.SingleChoiceAlertDialog
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -74,14 +68,7 @@ private const val COMMON_SEGMENTS = 3
 @Branch(RootTree::class, metadata = DetailPaneMetadata::class)
 @Composable
 fun AppearanceView() = ScreenScaffold(title = Res.string.settings__appearance) {
-    Column(
-        Modifier
-            .padding(horizontal = Dimens.ScreenPadding)
-            .verticalScroll(rememberScrollState())
-            .readableWidth()
-            .navigationBarsPadding()
-            .padding(bottom = Dimens.ScreenPadding)
-    ) {
+    SettingsPageColumn {
         AppearanceSettings()
     }
 }

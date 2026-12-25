@@ -12,9 +12,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -24,6 +22,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Key
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
 import it.maicol07.gamerlogue.ui.components.layout.AdaptiveModalSheet
+import it.maicol07.gamerlogue.ui.components.layout.rememberExpandedSheetState
 import it.maicol07.gamerlogue.ui.views.list.GameListPreset
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -39,10 +38,7 @@ fun MetadataChooserSheet(
     onDismissRequest: () -> Unit
 ) = AdaptiveModalSheet(
     onDismissRequest = onDismissRequest,
-    sheetState = rememberBottomSheetState(
-        SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-    )
+    sheetState = rememberExpandedSheetState()
 ) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = PaddingValues(16.dp)) {
         item {

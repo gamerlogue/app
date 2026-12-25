@@ -36,6 +36,14 @@ import androidx.window.core.layout.WindowSizeClass
 private val SideSheetWidth = 400.dp
 private val SideSheetCorner = 16.dp
 
+/** The state of a sheet that opens at its full height, with no partially expanded stop. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun rememberExpandedSheetState(): SheetState = rememberBottomSheetState(
+    SheetValue.Hidden,
+    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+)
+
 /**
  * A [ModalBottomSheet] on compact windows, a modal side sheet at the end edge from the medium width up, where a
  * sheet rising from the bottom leaves most of the window empty.

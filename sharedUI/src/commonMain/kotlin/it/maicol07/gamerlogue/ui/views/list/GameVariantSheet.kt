@@ -15,9 +15,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +36,7 @@ import it.maicol07.gamerlogue.extensions.igdb.gameCategoryStringResource
 import it.maicol07.gamerlogue.services.GameMatcher
 import it.maicol07.gamerlogue.ui.components.HintCard
 import it.maicol07.gamerlogue.ui.components.layout.AdaptiveModalSheet
+import it.maicol07.gamerlogue.ui.components.layout.rememberExpandedSheetState
 import it.maicol07.gamerlogue.ui.views.library.components.EditionCover
 import it.maicol07.gamerlogue.ui.views.settings.components.SettingsGroupHeader
 import kotlinx.coroutines.Job
@@ -99,10 +98,7 @@ private fun GameVariantSheet(
     // A fixed top margin: by default the content pads the status bar minus the sheet's offset, so a sheet almost as
     // tall as the screen changes height while dragged and its anchors snap it back under the finger, again and again.
     modifier = Modifier.statusBarsPadding(),
-    sheetState = rememberBottomSheetState(
-        SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-    ),
+    sheetState = rememberExpandedSheetState(),
 ) {
     if (variants == null) {
         Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
