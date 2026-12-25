@@ -2,11 +2,11 @@ package it.maicol07.gamerlogue.services
 
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.LibraryEntrySchema.CompletionStatus
 import it.maicol07.gamerlogue.data.LibraryEntrySchema.CompletionStatus.FULL_100
 import it.maicol07.gamerlogue.data.LibraryEntrySchema.CompletionStatus.MAIN_PLUS_SIDES
 import it.maicol07.gamerlogue.data.LibraryEntrySchema.CompletionStatus.MAIN_STORY
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 
 class CompletionSyncTest : StringSpec({
     val levels = setOf(MAIN_STORY, FULL_100)

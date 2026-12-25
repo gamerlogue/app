@@ -4,7 +4,6 @@ import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.library__completion_100
 import gamerlogue.sharedui.generated.resources.library__completion_main_plus_sides
 import gamerlogue.sharedui.generated.resources.library__completion_main_story
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import it.maicol07.spraypaintkt_annotation.Attr
 import it.maicol07.spraypaintkt_annotation.Relation
 import it.maicol07.spraypaintkt_annotation.ResourceSchema

@@ -15,6 +15,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import it.maicol07.gamerlogue.core.ExceptionReporter
 import it.maicol07.gamerlogue.core.LibraryChanges
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.data.ProfileApi
 import it.maicol07.gamerlogue.services.connectors.BackloggdConnector
@@ -22,7 +23,6 @@ import it.maicol07.gamerlogue.services.connectors.StashConnector
 import it.maicol07.gamerlogue.ui.components.SyncPhase
 import it.maicol07.gamerlogue.ui.components.WebSession
 import it.maicol07.gamerlogue.ui.defaultPreferences
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import kotlinx.coroutines.test.runTest
 import okio.Buffer
 import okio.fakefilesystem.FakeFileSystem

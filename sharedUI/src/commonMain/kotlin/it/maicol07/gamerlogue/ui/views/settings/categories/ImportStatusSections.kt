@@ -13,12 +13,12 @@ import gamerlogue.sharedui.generated.resources.settings__import_group_excluded
 import gamerlogue.sharedui.generated.resources.settings__import_group_to_review
 import gamerlogue.sharedui.generated.resources.settings__import_group_to_update
 import gamerlogue.sharedui.generated.resources.settings__import_selected
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.services.ExternalService
 import it.maicol07.gamerlogue.services.SkippedWrite
 import it.maicol07.gamerlogue.ui.components.layout.CollapsibleSectionHeader
 import it.maicol07.gamerlogue.ui.components.layout.collapsibleSection
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource

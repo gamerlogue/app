@@ -8,10 +8,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
 import it.maicol07.gamerlogue.ui.views.game.GameDetailViewModel
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import it.maicol07.gamerlogue.ui.views.library.components.GameAddEditLibrarySheet
 import it.maicol07.gamerlogue.ui.views.library.components.RemoveReviewedEntryDialog
 import it.maicol07.gamerlogue.ui.views.userlist.AddToListSheet

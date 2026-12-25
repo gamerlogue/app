@@ -21,11 +21,11 @@ import io.ktor.http.headersOf
 import it.maicol07.gamerlogue.core.AppPreferences
 import it.maicol07.gamerlogue.core.ExceptionReporter
 import it.maicol07.gamerlogue.core.LibraryChanges
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.data.ProfileApi
 import it.maicol07.gamerlogue.services.connectors.BackloggdConnector
 import it.maicol07.gamerlogue.ui.defaultPreferences
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import it.maicol07.gamerlogue.ui.views.settings.categories.ImportHandoff
 import it.maicol07.gamerlogue.ui.views.settings.categories.ImportMode
 import it.maicol07.gamerlogue.ui.views.settings.categories.LibraryImportViewModel

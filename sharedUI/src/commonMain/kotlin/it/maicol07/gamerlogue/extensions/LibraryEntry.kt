@@ -1,9 +1,9 @@
 package it.maicol07.gamerlogue.extensions
 
 import at.released.igdbclient.model.Game
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.extensions.igdb.baseGameId
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import it.maicol07.spraypaintkt.Scope
 import it.maicol07.spraypaintkt.SortDirection
 

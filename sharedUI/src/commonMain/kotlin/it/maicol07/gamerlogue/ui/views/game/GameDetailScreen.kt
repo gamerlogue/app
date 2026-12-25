@@ -44,6 +44,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Sea
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.ShareW500Rounded
 import it.maicol07.gamerlogue.core.GameShortcutEffect
 import it.maicol07.gamerlogue.core.appLink
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.extensions.igdb.baseGameId
 import it.maicol07.gamerlogue.extensions.igdb.detailNavKey
 import it.maicol07.gamerlogue.extensions.igdb.isReleased
@@ -65,7 +66,6 @@ import it.maicol07.gamerlogue.ui.views.game.components.GameLibrarySheets
 import it.maicol07.gamerlogue.ui.views.game.components.GameToolbar
 import it.maicol07.gamerlogue.ui.views.game.components.gameDetailContent
 import it.maicol07.gamerlogue.ui.views.game.components.rememberGameLibraryActions
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf

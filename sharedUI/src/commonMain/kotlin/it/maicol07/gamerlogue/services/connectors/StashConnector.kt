@@ -2,6 +2,7 @@ package it.maicol07.gamerlogue.services.connectors
 
 import com.russhwolf.settings.ObservableSettings
 import io.ktor.http.encodeURLPathPart
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.services.ExternalService
 import it.maicol07.gamerlogue.services.IgdbKey
 import it.maicol07.gamerlogue.services.ServiceConnector
@@ -10,7 +11,6 @@ import it.maicol07.gamerlogue.services.WebStep
 import it.maicol07.gamerlogue.services.settingsKey
 import it.maicol07.gamerlogue.services.webProfile
 import it.maicol07.gamerlogue.services.webRefs
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 

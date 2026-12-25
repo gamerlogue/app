@@ -22,6 +22,7 @@ import io.ktor.http.headersOf
 import it.maicol07.gamerlogue.core.AppPreferences
 import it.maicol07.gamerlogue.core.ExceptionReporter
 import it.maicol07.gamerlogue.core.LibraryChanges
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.ProfileApi
 import it.maicol07.gamerlogue.services.BundleFixtureIgdb
 import it.maicol07.gamerlogue.services.ExternalGameRef
@@ -37,7 +38,6 @@ import it.maicol07.gamerlogue.services.connectors.BackloggeryConnector
 import it.maicol07.gamerlogue.services.connectors.SteamConnector
 import it.maicol07.gamerlogue.services.testSyncStorage
 import it.maicol07.gamerlogue.ui.defaultPreferences
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable

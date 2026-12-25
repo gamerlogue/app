@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import at.released.igdbclient.model.Game
 import co.touchlab.kermit.Logger
 import it.maicol07.gamerlogue.core.StateViewModel
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.extensions.igdb.baseGameId
 import it.maicol07.gamerlogue.services.EntryChange
@@ -28,7 +29,6 @@ import it.maicol07.gamerlogue.services.metadataPushes
 import it.maicol07.gamerlogue.services.onePerGame
 import it.maicol07.gamerlogue.services.platformIdsFor
 import it.maicol07.gamerlogue.services.playedIds
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import org.koin.core.annotation.InjectedParam

@@ -4,11 +4,11 @@ import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus.BACKLOG
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus.COMPLETED
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus.PAUSED
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus.PLAYING
+import it.maicol07.gamerlogue.data.GameLibraryStatus
+import it.maicol07.gamerlogue.data.GameLibraryStatus.BACKLOG
+import it.maicol07.gamerlogue.data.GameLibraryStatus.COMPLETED
+import it.maicol07.gamerlogue.data.GameLibraryStatus.PAUSED
+import it.maicol07.gamerlogue.data.GameLibraryStatus.PLAYING
 
 /** The three-way merge decides what an unattended sync writes on both sides, so a wrong branch loses data. */
 class PlanSyncTest : StringSpec({

@@ -35,6 +35,7 @@ import it.maicol07.gamerlogue.core.isDevVersion
 import it.maicol07.gamerlogue.core.isNewerVersion
 import it.maicol07.gamerlogue.core.rememberAppUpdater
 import it.maicol07.gamerlogue.core.rememberInAppReview
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.di.KoinApp
 import it.maicol07.gamerlogue.services.AccountSettingsSync
 import it.maicol07.gamerlogue.services.ReminderScheduler
@@ -63,7 +64,6 @@ import it.maicol07.gamerlogue.ui.navigation.TopLevelNavKeys
 import it.maicol07.gamerlogue.ui.navigation.rememberAppNavigationState
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
 import it.maicol07.gamerlogue.ui.theme.AppTheme
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import it.maicol07.gamerlogue.ui.views.onboarding.OnboardingHost
 import kotlinx.coroutines.flow.filter
 import kotlinx.datetime.Month

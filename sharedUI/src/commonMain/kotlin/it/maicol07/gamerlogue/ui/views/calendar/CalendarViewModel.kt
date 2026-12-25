@@ -13,6 +13,7 @@ import com.github.michaelbull.result.get
 import it.maicol07.gamerlogue.core.AppPreferences
 import it.maicol07.gamerlogue.core.LibraryChanges
 import it.maicol07.gamerlogue.core.StateViewModel
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.extensions.ApicalypseQueryBuilderWhereBuilder
 import it.maicol07.gamerlogue.extensions.allPages
@@ -21,7 +22,6 @@ import it.maicol07.gamerlogue.extensions.igdb.releaseDay
 import it.maicol07.gamerlogue.extensions.multiqueryResults
 import it.maicol07.gamerlogue.extensions.sort
 import it.maicol07.gamerlogue.extensions.where
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import it.maicol07.gamerlogue.ui.views.list.FilterOptions
 import it.maicol07.gamerlogue.ui.views.list.GameListFilterState
 import it.maicol07.gamerlogue.ui.views.list.applyFilters

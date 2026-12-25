@@ -4,10 +4,10 @@ import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.maps.shouldContainExactly
 import io.kotest.matchers.maps.shouldNotContainKey
 import io.kotest.matchers.shouldBe
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.data.LibraryEntrySchema.CompletionStatus
 import it.maicol07.gamerlogue.extensions.currentUserEntries
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import kotlinx.datetime.LocalDate
 import it.maicol07.spraypaintkt.SortDirection as ApiSortDirection
 

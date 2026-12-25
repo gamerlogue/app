@@ -1,5 +1,6 @@
 package it.maicol07.gamerlogue.services.backup
 
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.data.LibraryEntrySchema.CompletionStatus
 import it.maicol07.gamerlogue.data.ListTier
@@ -8,7 +9,6 @@ import it.maicol07.gamerlogue.data.UserList
 import it.maicol07.gamerlogue.data.UserListItem
 import it.maicol07.gamerlogue.extensions.allPages
 import it.maicol07.gamerlogue.extensions.currentUserEntries
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import kotlinx.serialization.Serializable
 import org.koin.core.annotation.Single
 import kotlin.math.roundToInt

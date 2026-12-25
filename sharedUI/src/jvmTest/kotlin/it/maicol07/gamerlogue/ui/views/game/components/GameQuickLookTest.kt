@@ -24,12 +24,12 @@ import gamerlogue.sharedui.generated.resources.lists__add_to_list
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.ui.WithTestKoin
 import it.maicol07.gamerlogue.ui.defaultPreferences
 import it.maicol07.gamerlogue.ui.string
 import it.maicol07.gamerlogue.ui.views.game.GameDetailViewModel
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import java.time.Instant
 
 @OptIn(ExperimentalTestApi::class)

@@ -5,9 +5,9 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import it.maicol07.gamerlogue.core.appLink
 import it.maicol07.gamerlogue.core.appLinkDestination
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.services.ExternalService
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import it.maicol07.gamerlogue.ui.views.settings.categories.ServiceSyncAction
 import it.maicol07.gamerlogue.ui.views.social.ConnectionsKind
 

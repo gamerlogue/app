@@ -6,6 +6,7 @@ import com.russhwolf.settings.ObservableSettings
 import com.russhwolf.settings.coroutines.getBooleanOrNullStateFlow
 import com.russhwolf.settings.coroutines.getStringOrNullStateFlow
 import it.maicol07.gamerlogue.applyAppLanguage
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.ReviewAspect
 import it.maicol07.gamerlogue.isAndroidEmulator
 import it.maicol07.gamerlogue.services.ExternalService
@@ -16,7 +17,6 @@ import it.maicol07.gamerlogue.ui.components.ReviewMode
 import it.maicol07.gamerlogue.ui.components.layout.ContentWidth
 import it.maicol07.gamerlogue.ui.components.layout.WindowBackdrop
 import it.maicol07.gamerlogue.ui.theme.AppTheme
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import it.maicol07.gamerlogue.ui.views.settings.utils.SettingsKeys
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

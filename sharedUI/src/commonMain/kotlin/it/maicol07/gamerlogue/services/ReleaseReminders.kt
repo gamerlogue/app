@@ -18,13 +18,13 @@ import gamerlogue.sharedui.generated.resources.reminders__release_soon
 import it.maicol07.gamerlogue.auth.AuthTokenProvider
 import it.maicol07.gamerlogue.core.LocalNotifier
 import it.maicol07.gamerlogue.core.NotificationChannel
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.extensions.allPages
 import it.maicol07.gamerlogue.extensions.currentUserEntries
 import it.maicol07.gamerlogue.extensions.igdb.releaseDayLabel
 import it.maicol07.gamerlogue.extensions.where
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import it.maicol07.spraypaintkt.JsonApiException
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate

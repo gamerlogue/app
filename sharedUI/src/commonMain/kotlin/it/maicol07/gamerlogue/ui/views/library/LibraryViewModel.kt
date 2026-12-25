@@ -9,6 +9,7 @@ import co.touchlab.kermit.Logger
 import com.github.michaelbull.result.unwrap
 import com.github.michaelbull.result.unwrapError
 import it.maicol07.gamerlogue.core.StateViewModel
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.extensions.currentUserEntries
 import it.maicol07.gamerlogue.extensions.totalItems

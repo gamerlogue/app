@@ -1,4 +1,4 @@
-package it.maicol07.gamerlogue.ui.views.library
+package it.maicol07.gamerlogue.data
 
 import androidx.compose.ui.graphics.vector.ImageVector
 import gamerlogue.sharedui.generated.resources.Res

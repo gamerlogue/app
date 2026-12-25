@@ -57,6 +57,7 @@ import gamerlogue.sharedui.generated.resources.stats__reviews
 import gamerlogue.sharedui.generated.resources.wrapped__open
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.AndroidWifi3BarAlertW500Rounded
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.MAX_RATING
 import it.maicol07.gamerlogue.data.UserStats
 import it.maicol07.gamerlogue.data.minutesToHours
@@ -64,7 +65,6 @@ import it.maicol07.gamerlogue.ui.components.RatingScale
 import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.components.layout.loadingItem
 import it.maicol07.gamerlogue.ui.theme.Dimens
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 

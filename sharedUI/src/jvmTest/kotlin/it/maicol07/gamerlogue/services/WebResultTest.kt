@@ -4,7 +4,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 
 class WebResultTest : StringSpec({
     "failed writes preserve confirmations before the failure" {

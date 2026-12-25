@@ -28,6 +28,7 @@ import com.github.michaelbull.result.get
 import com.github.michaelbull.result.unwrap
 import it.maicol07.gamerlogue.auth.AuthTokenProvider
 import it.maicol07.gamerlogue.core.StateViewModel
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.extensions.ApicalypseQueryBuilderWhereBuilder
 import it.maicol07.gamerlogue.extensions.allPages
@@ -43,7 +44,6 @@ import it.maicol07.gamerlogue.extensions.userEntries
 import it.maicol07.gamerlogue.extensions.where
 import it.maicol07.gamerlogue.services.EventGamesStream
 import it.maicol07.gamerlogue.ui.views.discover.DiscoverSection
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

@@ -42,6 +42,7 @@ import gamerlogue.sharedui.generated.resources.badge__reviews_50
 import it.maicol07.gamerlogue.core.PagedState
 import it.maicol07.gamerlogue.data.Activity
 import it.maicol07.gamerlogue.data.ActivityVerb
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.extensions.actorId
 import it.maicol07.gamerlogue.extensions.displayTimestamp
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
@@ -55,7 +56,6 @@ import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.components.game.CoverImage
 import it.maicol07.gamerlogue.ui.components.user.UserAvatar
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource

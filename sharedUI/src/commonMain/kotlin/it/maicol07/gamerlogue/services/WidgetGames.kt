@@ -2,12 +2,12 @@ package it.maicol07.gamerlogue.services
 
 import at.released.igdbclient.model.Game
 import it.maicol07.gamerlogue.auth.AuthTokenProvider
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.IgdbLookup
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.extensions.allPages
 import it.maicol07.gamerlogue.extensions.currentUserEntries
 import it.maicol07.gamerlogue.extensions.igdb.isReleased
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import org.koin.core.annotation.Single
 
 /**

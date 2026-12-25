@@ -7,11 +7,11 @@ import androidx.savedstate.serialization.decodeFromSavedState
 import androidx.savedstate.serialization.encodeToSavedState
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.services.ExternalService
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTreeLayout
 import it.maicol07.gamerlogue.ui.views.discover.DiscoverSection
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import it.maicol07.gamerlogue.ui.views.list.GameListPreset
 import it.maicol07.gamerlogue.ui.views.list.GameListPresetType
 import it.maicol07.gamerlogue.ui.views.list.GamePick

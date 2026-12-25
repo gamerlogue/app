@@ -3,6 +3,7 @@ package it.maicol07.gamerlogue.ui.components
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.services.DataSource
 import it.maicol07.gamerlogue.services.ExternalGameRef
 import it.maicol07.gamerlogue.services.LibrarySync
@@ -10,7 +11,6 @@ import it.maicol07.gamerlogue.services.ScriptWriteException
 import it.maicol07.gamerlogue.services.ServiceConnector
 import it.maicol07.gamerlogue.services.StatusChange
 import it.maicol07.gamerlogue.services.WebStep
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 
 private class BulkWriteSession(private val failAt: Int?) : WebSession {
     override val currentUrl: String? = null

@@ -2,10 +2,10 @@ package it.maicol07.gamerlogue.services
 
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.data.LibraryEntrySchema.CompletionStatus.FULL_100
 import it.maicol07.gamerlogue.data.LibraryEntrySchema.CompletionStatus.MAIN_STORY
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 
 class MetadataImportsTest : StringSpec({
     "imports raise the play time and fill the completion of completed games only" {

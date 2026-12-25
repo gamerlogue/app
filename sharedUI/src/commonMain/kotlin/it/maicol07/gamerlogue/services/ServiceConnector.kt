@@ -3,8 +3,8 @@
 package it.maicol07.gamerlogue.services
 
 import at.released.igdbclient.model.Game
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.LibraryEntrySchema.CompletionStatus
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json

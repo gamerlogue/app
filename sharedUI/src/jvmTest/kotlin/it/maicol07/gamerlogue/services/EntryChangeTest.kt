@@ -5,9 +5,9 @@ import at.released.igdbclient.model.Platform
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.services.connectors.SteamConnector
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 
 private const val WINDOWS = 6
 

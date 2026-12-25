@@ -2,9 +2,9 @@ package it.maicol07.gamerlogue.services
 
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.data.LibraryEntrySchema.CompletionStatus
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 
 class MetadataPushTest : StringSpec({
     fun entry(id: Int, minutes: Int?, start: String? = null, end: String? = null) = LibraryEntry().apply {

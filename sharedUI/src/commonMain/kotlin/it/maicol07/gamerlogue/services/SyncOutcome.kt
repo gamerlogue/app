@@ -1,6 +1,6 @@
 package it.maicol07.gamerlogue.services
 
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import kotlinx.serialization.Serializable
 
 /**

@@ -13,9 +13,9 @@ import gamerlogue.sharedui.generated.resources.library__delete
 import gamerlogue.sharedui.generated.resources.library__save
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
+import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.LibraryEntrySchema.CompletionStatus
 import it.maicol07.gamerlogue.ui.string
-import it.maicol07.gamerlogue.ui.views.library.GameLibraryStatus
 
 @OptIn(ExperimentalTestApi::class)
 class AddToLibrarySheetControlsTest : StringSpec({
