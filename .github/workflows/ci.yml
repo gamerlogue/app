@@ -83,7 +83,8 @@ jobs:
           if-no-files-found: ignore
 
   release:
-    needs: [security, build]
+    # Not commit_lint: a pushed commit message can no longer be fixed.
+    needs: [security, build, detekt, test]
     # The checks skip the release PR merge: skipped needs must not skip the release, failed or
     # cancelled ones must (failure() misses the cancelled ones).
     if: github.event_name == 'push' && !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
