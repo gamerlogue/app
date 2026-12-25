@@ -53,9 +53,7 @@ jobs:
       - name: Create local.properties
         env:
           APP_ENV: ${{ secrets.APP_ENV }}
-        run: |
-          touch local.properties
-          echo "APP_ENV=$APP_ENV" >> local.properties
+        run: echo "APP_ENV=$APP_ENV" >> local.properties
 
       # Firebase config for push notifications: without the secret the app builds without push.
       - name: Create google-services.json
@@ -73,9 +71,6 @@ jobs:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > release.keystore
-
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
 
       - name: Build APK (Debug)
         if: ${{ !inputs.release }}
@@ -161,19 +156,11 @@ jobs:
       # Saves the dependencies and the build cache on every main run (setup-java's cache only on a new key).
       - uses: gradle/actions/setup-gradle@v6
 
-      # Windows specific setup (sometimes needed for WiX, but usually pre-installed)
-
       - name: Create local.properties
         shell: bash
         env:
           APP_ENV: ${{ secrets.APP_ENV }}
-        run: |
-          touch local.properties
-          echo "APP_ENV=$APP_ENV" >> local.properties
-
-      - name: Grant execute permission for gradlew
-        if: runner.os != 'Windows'
-        run: chmod +x gradlew
+        run: echo "APP_ENV=$APP_ENV" >> local.properties
 
       # The desktop app ships as a GraalVM native image (the Nucleus plugin provisions GraalVM itself); native-image
       # links with the platform's C toolchain, which Linux needs these for.
@@ -237,12 +224,7 @@ jobs:
       - name: Create local.properties
         env:
           APP_ENV: ${{ secrets.APP_ENV }}
-        run: |
-          touch local.properties
-          echo "APP_ENV=$APP_ENV" >> local.properties
-
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
+        run: echo "APP_ENV=$APP_ENV" >> local.properties
 
       - name: Build Web Distribution
         run: ./gradlew :webApp:composeCompatibilityBrowserDistribution
