@@ -1,0 +1,52 @@
+name: Build web
+
+# Reusable: builds the web app and uploads it as an artifact.
+# Read-only on purpose, publishing happens in the callers.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Git ref to build (empty for the triggering one)
+        type: string
+        default: ''
+      release:
+        description: Release build
+        type: boolean
+        required: true
+
+permissions:
+  contents: read
+  packages: read
+
+env:
+  ORG_GRADLE_PROJECT_githubPackagesUsername: ${{ github.actor }}
+  ORG_GRADLE_PROJECT_githubPackagesPassword: ${{ secrets.GITHUB_TOKEN }}
+  # Dependabot and fork PRs get no secrets: they build as local. A release without it must not compile.
+  APP_ENV: ${{ secrets.APP_ENV || (inputs.release && 'missing_secret' || 'local') }}
+
+jobs:
+  web_build:
+    name: Web Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup-build
+        with:
+          app_env: ${{ env.APP_ENV }}
+
+      - name: Build Web Distribution
+        run: ./gradlew :webApp:composeCompatibilityBrowserDistribution
+
+      - name: Upload Web Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-app
+          path: webApp/build/dist/composeWebCompatibility/productionExecutable/
+          if-no-files-found: error
+          # .well-known/assetlinks.json verifies the Android App Links to the game pages.
+          include-hidden-files: true

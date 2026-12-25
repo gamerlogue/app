@@ -1,0 +1,109 @@
+name: Build Android
+
+# Reusable: builds the Android app and uploads the outputs as artifacts.
+# Read-only on purpose, publishing happens in the callers.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Git ref to build (empty for the triggering one)
+        type: string
+        default: ''
+      release:
+        description: Signed Android release build instead of the debug one
+        type: boolean
+        required: true
+
+permissions:
+  contents: read
+  packages: read
+
+env:
+  ORG_GRADLE_PROJECT_githubPackagesUsername: ${{ github.actor }}
+  ORG_GRADLE_PROJECT_githubPackagesPassword: ${{ secrets.GITHUB_TOKEN }}
+  # Dependabot and fork PRs get no secrets: they build as local. A release without it must not compile.
+  APP_ENV: ${{ secrets.APP_ENV || (inputs.release && 'missing_secret' || 'local') }}
+
+jobs:
+  android_build:
+    name: Android Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup-build
+        with:
+          app_env: ${{ env.APP_ENV }}
+
+      # Firebase config for push notifications: without the secret the app builds without push.
+      - name: Create google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > androidApp/google-services.json
+          fi
+
+      # Decode Keystore for Release builds
+      - name: Decode Keystore
+        if: inputs.release
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > release.keystore
+
+      - name: Build APK (Debug)
+        if: ${{ !inputs.release }}
+        run: ./gradlew :androidApp:assembleDebug
+
+      - name: Upload Debug APK
+        if: ${{ !inputs.release }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-debug-apk
+          path: androidApp/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+
+      # ndk.debugSymbolLevel needs the NDK AGP defaults to (see `--info` of strip*DebugSymbols): without it
+      # the native symbols are silently skipped and Play warns about the bundle. Bump along with AGP.
+      - name: Install NDK
+        if: inputs.release
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358" > /dev/null
+
+      - name: Build Release Bundle & APK
+        if: inputs.release
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_PATH: release.keystore
+        # Two runs: only the Play bundle drops the self-update permission (-PplayStore), the GitHub APKs keep it.
+        run: |
+          ./gradlew :androidApp:bundleRelease -PplayStore
+          ./gradlew :androidApp:assembleRelease
+
+      - name: Upload Release Artifacts
+        if: inputs.release
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-release
+          path: |
+            androidApp/build/outputs/apk/**/*.apk
+            androidApp/build/outputs/bundle/**/*.aab
+          if-no-files-found: error
+
+      # Separate artifact: per-flavor files share names, so the release job zips them per flavor
+      - name: Upload Release Debug Symbols
+        if: inputs.release
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-debug-symbols
+          path: |
+            androidApp/build/outputs/mapping/
+            androidApp/build/outputs/native-debug-symbols/
+          if-no-files-found: error

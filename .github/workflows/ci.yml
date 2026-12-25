@@ -25,8 +25,7 @@ jobs:
   commit_lint:
     uses: maicol07/actions/.github/workflows/commit-lint.yml@v2
 
-  # Own workflow: the Android, desktop and web build matrix.
-  build:
+  build_android:
     name: Build
     # Same skip as the checks: the release PR only adds the changelog to code built on main, and
     # the release builds compile it again.
@@ -34,7 +33,26 @@ jobs:
       !(github.head_ref == 'release/next' && github.event.pull_request.head.repo.full_name == github.repository) && !(github.event_name == 'push' && (
         startsWith(github.event.head_commit.message, 'chore(release):') ||
         (startsWith(github.event.head_commit.message, 'Merge pull request') && contains(github.event.head_commit.message, '/release/next'))))
-    uses: ./.github/workflows/build.yml
+    uses: ./.github/workflows/build-android.yml
+    with:
+      release: false
+    secrets: inherit
+
+  build_desktop:
+    name: Build
+    if: *not_release
+    uses: ./.github/workflows/build-desktop.yml
+    with:
+      release: false
+      # macOS has its own workflow (macos.yml): it takes about an hour, and its runners are often unavailable,
+      # which fails the run even with continue-on-error.
+      runners: '["ubuntu-latest", "windows-latest"]'
+    secrets: inherit
+
+  build_web:
+    name: Build
+    if: *not_release
+    uses: ./.github/workflows/build-web.yml
     with:
       release: false
     secrets: inherit
@@ -84,7 +102,7 @@ jobs:
 
   release:
     # Not commit_lint: a pushed commit message can no longer be fixed.
-    needs: [security, build, detekt, test]
+    needs: [security, build_android, build_desktop, build_web, detekt, test]
     # The checks skip the release PR merge: skipped needs must not skip the release, failed or
     # cancelled ones must (failure() misses the cancelled ones).
     if: github.event_name == 'push' && !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
@@ -101,40 +119,37 @@ jobs:
       play_whatsnew_locales: en-US it-IT
     # No bump: the app versions come from the git tags (gitSemVer).
 
-  # One call per platform: a reusable workflow is a single need, so with one call the Play and Pages
-  # publishing waited for the slowest build (web) too.
+  # One call per platform, so that the Play and Pages publishing only wait for their own build.
   # !cancelled(): otherwise the checks skipped on the release merge skip these jobs too.
   release_build_android:
     name: Release build (Android)
     needs: release
     if: ${{ !cancelled() && needs.release.outputs.tag }}
-    uses: ./.github/workflows/build.yml
+    uses: ./.github/workflows/build-android.yml
     with:
       ref: ${{ needs.release.outputs.tag }}
       release: true
-      platform: android
     secrets: inherit
 
   release_build_desktop:
     name: Release build (desktop)
     needs: release
     if: ${{ !cancelled() && needs.release.outputs.tag }}
-    uses: ./.github/workflows/build.yml
+    uses: ./.github/workflows/build-desktop.yml
     with:
       ref: ${{ needs.release.outputs.tag }}
       release: true
-      platform: desktop
+      runners: '["ubuntu-latest", "windows-latest", "macos-latest"]'
     secrets: inherit
 
   release_build_web:
     name: Release build (web)
     needs: release
     if: ${{ !cancelled() && needs.release.outputs.tag }}
-    uses: ./.github/workflows/build.yml
+    uses: ./.github/workflows/build-web.yml
     with:
       ref: ${{ needs.release.outputs.tag }}
       release: true
-      platform: web
     secrets: inherit
 
   # Also uploads what was built when another platform failed

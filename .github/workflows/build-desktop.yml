@@ -1,0 +1,85 @@
+name: Build desktop
+
+# Reusable: builds the desktop installers, one job per runner (native-image cannot cross-compile), and uploads
+# them as artifacts.
+# Read-only on purpose, publishing happens in the callers.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Git ref to build (empty for the triggering one)
+        type: string
+        default: ''
+      release:
+        description: Release build
+        type: boolean
+        required: true
+      runners:
+        description: JSON array of the runners to build on
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  packages: read
+
+env:
+  ORG_GRADLE_PROJECT_githubPackagesUsername: ${{ github.actor }}
+  ORG_GRADLE_PROJECT_githubPackagesPassword: ${{ secrets.GITHUB_TOKEN }}
+  # Dependabot and fork PRs get no secrets: they build as local. A release without it must not compile.
+  APP_ENV: ${{ secrets.APP_ENV || (inputs.release && 'missing_secret' || 'local') }}
+
+jobs:
+  desktop_build:
+    name: Desktop Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    env:
+      # The Nucleus plugin looks up the GraalVM release on the GitHub API; unauthenticated, the shared runners' IPs
+      # hit its rate limit (HTTP 403).
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    strategy:
+      # A release still gets the installers of the other systems.
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.runners) }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup-build
+        with:
+          app_env: ${{ env.APP_ENV }}
+
+      # The desktop app ships as a GraalVM native image (the Nucleus plugin provisions GraalVM itself); native-image
+      # links with the platform's C toolchain, which Linux needs these for.
+      - name: Install native-image prerequisites (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y build-essential zlib1g-dev patchelf
+
+      - name: Free the memory for native-image (macOS)
+        if: runner.os == 'macOS'
+        # The runner has 7 GB: compile first, then stop the Gradle and Kotlin daemons to leave them to native-image.
+        run: |
+          ./gradlew :desktopApp:classes
+          ./gradlew --stop
+          pkill -f KotlinCompileDaemon || true
+
+      # In the default shell of each system: Git Bash on Windows puts its own link.exe before MSVC's.
+      - name: Build Desktop App
+        run: ./gradlew :desktopApp:${{ runner.os == 'Linux' && 'packageGraalvmDeb' || runner.os == 'Windows' && 'packageGraalvmNsis' || 'packageGraalvmDmg -Dorg.gradle.jvmargs=-Xmx2G' }}
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: desktop-${{ runner.os }}
+          # Next to the installers, the Windows updater's feed (latest.yml) and block map (differential downloads).
+          path: |
+             desktopApp/build/compose/binaries/main/graalvm-deb/*.deb
+             desktopApp/build/compose/binaries/main/graalvm-nsis/*.exe
+             desktopApp/build/compose/binaries/main/graalvm-nsis/*.blockmap
+             desktopApp/build/compose/binaries/main/graalvm-nsis/latest.yml
+             desktopApp/build/compose/binaries/main/graalvm-dmg/*.dmg
+          if-no-files-found: error
