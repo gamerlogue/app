@@ -23,3 +23,6 @@ updates:
       gradle:
         patterns:
           - "*"
+    ignore:
+      # It has to match the Skiko of compose-multiplatform: bump it by hand along with that.
+      - dependency-name: "org.jetbrains.skiko:*"
