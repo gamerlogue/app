@@ -4,6 +4,7 @@ import com.russhwolf.settings.PreferencesSettings
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import it.maicol07.gamerlogue.services.DataSource
+import it.maicol07.gamerlogue.services.LibrarySync
 import it.maicol07.gamerlogue.services.ServiceConnector
 import it.maicol07.gamerlogue.services.SyncScripts
 import it.maicol07.gamerlogue.services.WebStep
@@ -107,6 +108,27 @@ class ServiceWebViewSessionTest : StringSpec({
             browser.lastLoadedUrl = target
             read.await() shouldBe "\"ok\""
             browser.injectedScripts.size shouldBe 1
+        }
+    }
+
+    "confirmPush waits for the user's selection, then clears the checklist" {
+        runTest {
+            val session = ServiceWebViewSession(FakeBrowser(), bridgeBootstrap = "")
+            val games = listOf(1, 2).map { LibrarySync.OutgoingGame(it, "$it", "Game $it", null, null) }
+
+            val confirm = async { session.confirmPush(games) }
+            delay(1)
+            session.pendingConfirm shouldBe games
+
+            session.resolveConfirm(games.take(1))
+            confirm.await() shouldBe games.take(1)
+            session.pendingConfirm shouldBe null
+        }
+    }
+
+    "confirmPush has nothing to ask without games" {
+        runTest {
+            ServiceWebViewSession(FakeBrowser(), bridgeBootstrap = "").confirmPush(emptyList()) shouldBe emptyList()
         }
     }
 })

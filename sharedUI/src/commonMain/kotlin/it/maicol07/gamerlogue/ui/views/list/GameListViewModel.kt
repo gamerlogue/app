@@ -666,7 +666,7 @@ private fun ApicalypseQueryBuilderWhereBuilder.anyOf(field: IgdbRequestFieldDsl<
 }
 
 /** Sort clause of a custom filter; popularity falls back to the user rating outside a section's query. */
-private fun ApicalypseQueryBuilder.applySort(filter: GameListFilterState) {
+internal fun ApicalypseQueryBuilder.applySort(filter: GameListFilterState) {
     val order = if (filter.sortDirection == SortDirection.DESC) SortOrder.DESC else SortOrder.ASC
     // IGDB rejects a query carrying both `search` and `sort`: search results are relevancy-ordered.
     when (if (filter.searchQuery.isNotBlank()) null else filter.sortField) {
