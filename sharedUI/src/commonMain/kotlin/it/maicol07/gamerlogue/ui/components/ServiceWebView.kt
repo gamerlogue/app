@@ -310,10 +310,12 @@ class ServiceWebViewSession internal constructor(
         val deferred = CompletableDeferred<List<LibrarySync.OutgoingGame>>()
         confirm = deferred
         pendingConfirm = games
-        val selected = deferred.await()
-        pendingConfirm = null
-        confirm = null
-        return selected
+        try {
+            return deferred.await()
+        } finally {
+            pendingConfirm = null
+            confirm = null
+        }
     }
 
     /** Called by the checklist body with the user's selection. */

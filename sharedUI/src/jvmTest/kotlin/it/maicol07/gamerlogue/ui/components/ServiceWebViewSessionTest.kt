@@ -12,6 +12,7 @@ import it.maicol07.gamerlogue.services.WebStep
 import it.maicol07.gamerlogue.services.connectors.StashConnector
 import it.maicol07.gamerlogue.services.settingsKey
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import java.util.prefs.Preferences
@@ -130,6 +131,18 @@ class ServiceWebViewSessionTest : StringSpec({
     "confirmPush has nothing to ask without games" {
         runTest {
             ServiceWebViewSession(FakeBrowser(), bridgeBootstrap = "").confirmPush(emptyList()) shouldBe emptyList()
+        }
+    }
+
+    "a cancelled confirmPush leaves no checklist behind" {
+        runTest {
+            val session = ServiceWebViewSession(FakeBrowser(), bridgeBootstrap = "")
+            val confirm = async { session.confirmPush(listOf(LibrarySync.OutgoingGame(1, "1", "Game", null, null))) }
+            delay(1)
+
+            confirm.cancelAndJoin()
+
+            session.pendingConfirm shouldBe null
         }
     }
 })
