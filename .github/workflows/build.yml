@@ -128,6 +128,8 @@ jobs:
       # hit its rate limit (HTTP 403).
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     strategy:
+      # A release still gets the installers of the other systems.
+      fail-fast: false
       matrix:
         # Outside releases macOS has its own workflow (macos.yml): it takes about an hour, and its runners are often
         # unavailable, which fails the run even with continue-on-error.
