@@ -11,7 +11,7 @@ on:
         type: string
         default: ''
       release:
-        description: Release build
+        description: Fully optimized native image instead of the quick one
         type: boolean
         required: true
       runners:
@@ -69,7 +69,7 @@ jobs:
 
       # In the default shell of each system: Git Bash on Windows puts its own link.exe before MSVC's.
       - name: Build Desktop App
-        run: ./gradlew :desktopApp:${{ runner.os == 'Linux' && 'packageGraalvmDeb' || runner.os == 'Windows' && 'packageGraalvmNsis' || 'packageGraalvmDmg -Dorg.gradle.jvmargs=-Xmx2G' }}
+        run: ./gradlew :desktopApp:${{ runner.os == 'Linux' && 'packageGraalvmDeb' || runner.os == 'Windows' && 'packageGraalvmNsis' || 'packageGraalvmDmg -Dorg.gradle.jvmargs=-Xmx2G' }} ${{ !inputs.release && '-PquickNativeImage' || '' }}
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v7

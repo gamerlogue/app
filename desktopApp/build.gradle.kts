@@ -1,3 +1,4 @@
+import dev.nucleusframework.desktop.application.dsl.NativeImageOptimization
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
@@ -84,6 +85,10 @@ nucleus.application {
     graalvm {
         isEnabled = true
         imageName = "gamerlogue"
+        // CI outside releases (-PquickNativeImage): faster to compile, slower to run.
+        if (providers.gradleProperty("quickNativeImage").isPresent) {
+            optimization = NativeImageOptimization.QUICK_BUILD
+        }
     }
 
     nativeDistributions {
