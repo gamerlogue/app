@@ -151,22 +151,17 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y build-essential zlib1g-dev patchelf
 
-      - name: Build Desktop App (Linux Deb)
-        if: runner.os == 'Linux'
-        run: ./gradlew :desktopApp:packageGraalvmDeb
-
-      - name: Build Desktop App (Windows NSIS)
-        if: runner.os == 'Windows'
-        run: ./gradlew :desktopApp:packageGraalvmNsis
-
-      - name: Build Desktop App (macOS Dmg)
+      - name: Free the memory for native-image (macOS)
         if: runner.os == 'macOS'
         # The runner has 7 GB: compile first, then stop the Gradle and Kotlin daemons to leave them to native-image.
         run: |
           ./gradlew :desktopApp:classes
           ./gradlew --stop
           pkill -f KotlinCompileDaemon || true
-          ./gradlew :desktopApp:packageGraalvmDmg -Dorg.gradle.jvmargs=-Xmx2G
+
+      # In the default shell of each system: Git Bash on Windows puts its own link.exe before MSVC's.
+      - name: Build Desktop App
+        run: ./gradlew :desktopApp:${{ runner.os == 'Linux' && 'packageGraalvmDeb' || runner.os == 'Windows' && 'packageGraalvmNsis' || 'packageGraalvmDmg -Dorg.gradle.jvmargs=-Xmx2G' }}
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v7
