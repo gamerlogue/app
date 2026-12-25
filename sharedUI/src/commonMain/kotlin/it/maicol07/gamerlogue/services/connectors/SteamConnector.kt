@@ -120,7 +120,8 @@ class SteamConnector : ServiceConnector(
         console.log('[GL] steam readWishlist at ' + location.href);
         // The store's own userdata (cookie session, private wishlists included) gives the appids; GetItems, which
         // needs no token, resolves names in bulk. Steam no longer hands web pages a WebAPI token (2026-12).
-        let ud = await (await fetch('/dynamicstore/userdata/', { credentials: 'include' })).json();
+        // Steam lets the browser cache it for an hour, which would hide the games a sync has just added.
+        let ud = await (await fetch('/dynamicstore/userdata/', { credentials: 'include', cache: 'no-store' })).json();
         if (!ud.rgWishlist) throw new Error('Steam userdata without a wishlist (signed out?)');
         let ids = ud.rgWishlist.map(String);
         console.log('[GL] wishlist ids=' + ids.length);
