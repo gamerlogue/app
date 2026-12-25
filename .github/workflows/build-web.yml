@@ -1,6 +1,6 @@
 name: Build web
 
-# Reusable: builds the web app and uploads it as an artifact.
+# Reusable: builds the web app and, on a release, uploads it as an artifact.
 # Read-only on purpose, publishing happens in the callers.
 on:
   workflow_call:
@@ -10,7 +10,7 @@ on:
         type: string
         default: ''
       release:
-        description: Release build
+        description: Optimized distribution, uploaded, instead of the compile check
         type: boolean
         required: true
 
@@ -39,10 +39,17 @@ jobs:
         with:
           app_env: ${{ env.APP_ENV }}
 
+      # Without the distribution's wasm-opt, which alone takes about 11 minutes: only what ships needs it.
+      - name: Compile Web App
+        if: ${{ !inputs.release }}
+        run: ./gradlew :webApp:compileProductionExecutableKotlinWasmJs :webApp:jsBrowserDistribution
+
       - name: Build Web Distribution
+        if: inputs.release
         run: ./gradlew :webApp:composeCompatibilityBrowserDistribution
 
       - name: Upload Web Artifact
+        if: inputs.release
         uses: actions/upload-artifact@v7
         with:
           name: web-app
