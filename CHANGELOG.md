@@ -1,5 +1,253 @@
 # Changelog
 
+<a name="0.16.0"></a>
+## [0.16.0](https://github.com/gamerlogue/app/compare/0.15.0...0.16.0)
+
+> Released on December 25, 2026
+
+### ✨ Features
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/297e910bb0a420858555fcc7f2ddc84e2f5d700c"><code>297e910</code></a> <b>sync:</b> ✨ split store bundles into their games</summary>
+
+  > A bundle sold as one app (Evoland Legendary Edition, Kingdom Hearts HD 1.5+2.5 ReMIX) had no match. It now becomes
+  > one row per game, as IGDB lists them, with its play time shared out by how long each game takes.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/ef34ed365cc0e6b98c0c873150882a62db1acfb8"><code>ef34ed3</code></a> <b>sync:</b> ✨ choose the platform of the games imported from Steam</summary>
+
+  > A default platform for Steam in the linked services, used where the game releases on it, and a menu in the import
+  > preview to change it for a single game.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/f994db8e8614321a945f809c027bad1dfcde47cd"><code>f994db8</code></a> <b>updates:</b> ✨ show the notes of the skipped versions before updating</summary>
+
+  > The update dialog lists every version between the installed one and the new one.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/bdf1d48fb53f8bf6a80f663f7366a8c71b857037"><code>bdf1d48</code></a> <b>updates:</b> ✨ open the changelog screen after an update</summary>
+
+  > It replaces the dialog, with every version installed since the last launch already open.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/872692b9de1108a47856ec3bc51369de27ab93fa"><code>872692b</code></a> <b>sync:</b> ✨ undo a sync, whole or one game at a time</summary>
+
+  > A recorded run keeps what it changed in the library and on the service, so
+  > the history can take it back on both sides wherever the value is still the
+  > one the sync left.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/95306eeddf4cdf811d2435ea6bc38bd42b4fd0d2"><code>95306ee</code></a> <b>sync:</b> ✨ edit and delete the saved matches of a service</summary>
+
+  > Each linked service lists its picked, synced and ignored games: a match can
+  > be changed or forgotten, and an ignored game asked about again.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/d6a1f6827d15d29548591190a480480e82f1641e"><code>d6a1f68</code></a> <b>sync:</b> ✨ share the settings and the sync state between devices</summary>
+
+  > The preferences, the options of the linked services, their baselines and
+  > the matches picked by hand follow the account. Changes merge three-way per
+  > game, around each sync and shortly after an edit. A service takes part only
+  > while it is connected on the device and with the same store account, so a
+  > disconnect stays local. Store sign-ins stay on each device.
+
+  </details>
+
+### 🐛 Bug Fixes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/340afffc06c8e98148d850f30e688930db2c884c"><code>340afff</code></a> <b>sync:</b> 🐛 confirm each game sent to the Steam wishlist</summary>
+
+  > A long backlog tripped the 25 s idle timeout, since the script reported no progress, and Steam answers a refusal
+  > with HTTP 200, so refused games were counted as added. Report progress, stop on cancel and count only the games
+  > Steam confirms.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/7f2c9309214871be3551a2eb4f3bdb7e397eb8e4"><code>7f2c930</code></a> <b>sync:</b> 🐛 stop desktop background syncs from asking to sign in again</summary>
+
+  > The hidden WebView loses a navigation asked for before its first page is in: the run stayed on a blank page until
+  > its sign-in timed out. Wait for that page first.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/47cec76fd1f30e8375e478b6528b345363fc7cd4"><code>47cec76</code></a> <b>updates:</b> 🐛 make the headings of the release notes stand out</summary>
+
+  > They had the size of the text around them. Text right after a heading is no longer taken for part of it.
+
+  </details>
+- [`4cb1449`](https://github.com/gamerlogue/app/commit/4cb144982a9b181753d66c0825bb6c75be58200f) **sync:** 🐛 clear the push checklist when its sync is cancelled
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/464605a798ba89c67a8b5b8e2d2b801c3813d56f"><code>464605a</code></a> <b>game:</b> 🌐 translate the multiplayer details</summary>
+
+  > They were always in Italian, whatever the language of the app.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/328b53b0ed1d7ba55cd2290675f87aafe240d475"><code>328b53b</code></a> <b>sync:</b> 🐛 report a stuck browser check as such in the background</summary>
+
+  > The unattended sign-in wait ran out before the session's own wait for the
+  > anti-bot check, so a Cloudflare challenge (Stash) was always reported as a
+  > missing sign-in.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/e3785f8d358820886a4f29310a481df9e9ccce98"><code>e3785f8</code></a> <b>ci:</b> 🐛 build the Dependabot PRs without the APP_ENV secret</summary>
+
+  > They get no secrets, and the empty APP_ENV generated a BuildConfig that does not
+  > compile. They build as local; a release without the secret still fails.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/fce072ce42d41f8bea2a2685aca26fd64c7de4da"><code>fce072c</code></a> <b>ci:</b> 🐛 keep the other desktop builds going when one fails</summary>
+
+  > The failed system cancelled the ones still running, which the release would have
+  > published.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/6754a1e79eb18a4de7f742a14112e44a7bdc5977"><code>6754a1e</code></a> <b>ci:</b> 🐛 fail the desktop build that leaves no installer</summary>
+
+  > The release went out without it and nothing reported it.
+
+  </details>
+
+### ♻️ Code Refactoring
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/2949bad04298c0a48e48661b0e8696bd50398401"><code>2949bad</code></a> <b>backup:</b> ♻️ move the untyped settings access out of the backup</summary>
+
+  > Reading a setting without knowing its type, and writing it back with the
+  > right one, is also what sharing the settings between devices needs.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/67a7415bea9f407f1ae9dc37630d23b0433bbf35"><code>67a7415</code></a> 🔥 remove unused code, strings, icons and a dependency</summary>
+
+  > Nothing referenced them any more, countries-core included.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/4a5f6746cd2f47c5bb2e932153c13c3e3d3325f2"><code>4a5f674</code></a> <b>ui:</b> ♻️ share the full-height sheet state and the settings page column</summary>
+
+  > Seven sheets and three settings pages each spelled out the same one.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/9241e09dbca48abc6b203d3d57aaabc8462d5083"><code>9241e09</code></a> <b>library:</b> 🚚 move GameLibraryStatus to the data package</summary>
+
+  > The data layer, the services and the extensions all use it: it is not a
+  > part of the library screen.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/2df6b67aed8652ace5b7b065b982cd011e305507"><code>2df6b67</code></a> <b>ui:</b> 🚚 move the sync labels and the 16:9 ratio to the shared components</summary>
+
+  > Shared components must not import from the screens.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/61307bfd02d634ad4e0a20a991bccda9159ac88c"><code>61307bf</code></a> <b>sync:</b> 🚚 move the web session contract to the services</summary>
+
+  > The syncs drive a session without knowing the WebView behind it.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/fe44b9cbcd81dbccb32f2ccd0fbbc80602889f75"><code>fe44b9c</code></a> <b>sync:</b> ♻️ split the bridge parsing and the scripts from ServiceConnector</summary>
+
+  > The injected scripts are unchanged.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/5a6627cc8ff2f4ee7d3c083e171a9030b3dc0ee6"><code>5a6627c</code></a> <b>list:</b> ♻️ split the filter state and controls from the game list</summary>
+
+  > The view model keeps the loading, the filter sheet its sections.
+
+  </details>
+
+### ✅ Tests
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/2cd51a6036d873e35413f8ca5cd5e97b89a43e50"><code>2cd51a6</code></a> ✅ cover the game list query and the push confirmation</summary>
+
+  > They pin the behavior of the code the next refactors move around.
+
+  </details>
+
+### 👷 CI changes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/7d7834d2e4b12060cc7955f3c08975582f1c0351"><code>7d7834d</code></a> 👷 build macOS in a workflow of its own</summary>
+
+  > The macOS build takes about an hour and held back the release PR; when no runner was available it also failed the whole run, continue-on-error or not. Releases still build it in ci.yml.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/500109ac212e132c3fd3c1bb9e4e147f170b4e14"><code>500109a</code></a> ⚡️ stop the Gradle and Kotlin daemons before the macOS native image</summary>
+
+  > The runner has 7 GB of memory and native-image spent half of its 50 minutes in garbage collection.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/63bd82061bc36529cc639c8434237a4f351ff662"><code>63bd820</code></a> 🔒 run the checks on a fork PR from a release&#x2F;next branch</summary>
+
+  > Anyone could name a branch release/next to skip them, and a skipped
+  > required check counts as passed. Same condition as maicol07/actions v2.2.0.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/f8e113c3c646206d6daf16487262c419391e24f3"><code>f8e113c</code></a> 🔒 run the macOS build on a fork PR from a release&#x2F;next branch</summary>
+
+  > Same condition as ci.yml: anyone could name a branch release/next to skip it.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/ec3f0b64420fe1aadc15febf46b7d3d93056061d"><code>ec3f0b6</code></a> 🔥 drop the redundant build steps</summary>
+
+  > gradlew is already executable in git, >> creates local.properties, and the
+  > WiX comment introduced no step.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/ca35ea2be697dde0899f86c55a5af457e7c67ab1"><code>ca35ea2</code></a> ♻️ share the build setup between the jobs</summary>
+
+  > JDK, Gradle and local.properties in a composite action, used by the builds and
+  > detekt. Dependabot only looks at the workflows for "/", so it gets the action's
+  > folder too.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/ed383a927fd731270fa328f4a807cee41559fcab"><code>ed383a9</code></a> ✅ run the tests</summary>
+
+  > jvmTest only ever ran locally.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/edaad8558cbf56dea5fe3a5ed31c3098592a79e3"><code>edaad85</code></a> 👷 release only after detekt and the tests</summary>
+
+  > Not after commit_lint: a pushed commit message can no longer be fixed.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/34af1c5cffcb312fae6c1c8380a21be33c0580a5"><code>34af1c5</code></a> ♻️ package the desktop app in a single step</summary>
+
+  > Each runner skipped the steps of the other systems.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/3ab492c60d2c656f4384a081e410fefc4eee9672"><code>3ab492c</code></a> ♻️ split the build workflow by platform</summary>
+
+  > A call for one platform listed the jobs of the others as skipped. The check
+  > names stay the same.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/0445e5498a923c4ad8f1904085fe9f78cf5085c3"><code>0445e54</code></a> ⚡️ skip wasm-opt outside the releases</summary>
+
+  > It took about 11 of the 14 minutes of the web build. Both production targets
+  > are still compiled; the web-app artifact, only used by the release jobs, is no
+  > longer uploaded.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/651b89fb4b54151d0c896f225838395ec70e3c2e"><code>651b89f</code></a> ⚡️ build a quick native image outside the releases</summary>
+
+  > -PquickNativeImage compiles it with -Ob: compiling the methods takes 4 of the
+  > 9 minutes of native-image. The releases keep the default optimization.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/6d6f7a96762eff84eaeeb50400a256caa846bbf1"><code>6d6f7a9</code></a> 👷 publish the release once every build is attached</summary>
+
+  > It went out with no assets, which followed more than an hour later, and an
+  > immutable release would refuse them. Needs the `draft` input of
+  > maicol07/actions' release.yml.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/0d79a9fde9ce4e57df667a9ac6bd388054542f8c"><code>0d79a9f</code></a> 💚 run the tests under a virtual display</summary>
+
+  > Sketch asks AWT for the screen size, which throws a HeadlessException on the runner.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/ed7dec41c5a9b317299c09507f7d890778c203dd"><code>ed7dec4</code></a> 🔧 keep Dependabot off Skiko</summary>
+
+  > It has to match the version compose-multiplatform uses: a newer one breaks the UI at runtime.
+
+  </details>
+
+### 🔀 Pull Requests
+
+- [`780415c`](https://github.com/gamerlogue/app/commit/780415c3ae97be3815e2c2489c00f075a4622a84) Merge pull request #46 from gamerlogue/release/next
+
 <a name="0.15.0"></a>
 ## [0.15.0](https://github.com/gamerlogue/app/compare/0.14.0...0.15.0)
 
