@@ -28,11 +28,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.dp
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.settings__service_import_library
@@ -40,6 +42,9 @@ import gamerlogue.sharedui.generated.resources.settings__service_import_platform
 import gamerlogue.sharedui.generated.resources.settings__service_import_reviews
 import gamerlogue.sharedui.generated.resources.settings__service_platform_all
 import gamerlogue.sharedui.generated.resources.settings__service_read_only
+import gamerlogue.sharedui.generated.resources.settings__service_review_language
+import gamerlogue.sharedui.generated.resources.settings__service_review_language_hint
+import gamerlogue.sharedui.generated.resources.settings__service_review_language_none
 import gamerlogue.sharedui.generated.resources.settings__service_sync_library
 import gamerlogue.sharedui.generated.resources.settings__service_sync_now
 import gamerlogue.sharedui.generated.resources.settings__service_sync_now_tooltip
@@ -55,14 +60,18 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Pla
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.RateReviewW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SyncW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.ThumbUpW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.TranslateW500Rounded
+import it.maicol07.gamerlogue.extensions.displayName
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
 import it.maicol07.gamerlogue.services.ExternalService
 import it.maicol07.gamerlogue.services.PC_PLATFORM_NAMES
+import it.maicol07.gamerlogue.services.ai.TranslationLanguage
 import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
 import it.maicol07.gamerlogue.ui.components.layout.rememberCollapsibleHeaderShapes
 import it.maicol07.gamerlogue.ui.theme.Dimens
+import it.maicol07.gamerlogue.ui.views.settings.components.SingleChoiceAlertDialog
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -137,6 +146,7 @@ internal fun ServiceActions(
     onReviewSyncNow: () -> Unit,
     thumbsUpFrom: Int?,
     onThumbsUpFrom: (Int) -> Unit,
+    reviewLanguage: ReviewLanguage?,
     onImport: (() -> Unit)?,
     platformChoices: List<Int>,
     importPlatform: Int?,
@@ -146,8 +156,9 @@ internal fun ServiceActions(
 ) = SegmentedListLayout(modifier.fillMaxWidth()) {
     // The thumbs-up threshold belongs to the review sync, under its row.
     val thumbs = thumbsUpFrom.takeIf { reviewSync != null }
+    val language = reviewLanguage.takeIf { reviewSync != null }
     val platform = if (platformChoices.isEmpty()) 0 else 1
-    val after = listOfNotNull(reviewSync, thumbs).size + platform
+    val after = listOfNotNull(reviewSync, language, thumbs).size + platform
     val library = if (librarySync != null || onImport != null) 1 else 0
     val count = segmentOffset + library + (if (wishlistSync != null) 1 else 0) + after
     val libraryIndex = count - 1 - after
@@ -205,6 +216,7 @@ internal fun ServiceActions(
             shapes = ListItemDefaults.segmentedShapes(count - after + platform, count),
         )
     }
+    if (language != null) ReviewLanguageItem(language, ListItemDefaults.segmentedShapes(count - after + platform + 1, count))
     if (thumbs != null) ThumbsUpItem(thumbs, onThumbsUpFrom, ListItemDefaults.segmentedShapes(count - 1, count))
 }
 
@@ -236,6 +248,44 @@ private fun ImportPlatformItem(choices: List<Int>, selected: Int?, onChange: (In
             }
         },
     ) { Text(stringResource(Res.string.settings__service_import_platform)) }
+}
+
+/** The language a service gets the reviews in, null = as they are written. */
+internal class ReviewLanguage(val selected: TranslationLanguage?, val onChange: (TranslationLanguage?) -> Unit)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ReviewLanguageItem(language: ReviewLanguage, shapes: ListItemShapes) {
+    var choosing by remember { mutableStateOf(false) }
+    SegmentedListItem(
+        onClick = { choosing = true },
+        shapes = shapes,
+        colors = ListItemDefaults.expressiveSegmentedColors(),
+        leadingContent = { Icon(Icons.TranslateW500Rounded, contentDescription = null) },
+        supportingContent = {
+            Text(
+                language.selected?.let { stringResource(Res.string.settings__service_review_language_hint, Locale(it.code).displayName()) }
+                    ?: stringResource(Res.string.settings__service_review_language_none)
+            )
+        },
+    ) { Text(stringResource(Res.string.settings__service_review_language)) }
+    if (choosing) {
+        SingleChoiceAlertDialog(
+            dialogTitle = stringResource(Res.string.settings__service_review_language),
+            selectedItem = language.selected,
+            items = TranslationLanguage.entries,
+            onItemSelect = {
+                language.onChange(it)
+                choosing = false
+            },
+            onClear = {
+                language.onChange(null)
+                choosing = false
+            },
+            onDismiss = { choosing = false },
+            itemTitle = { Locale(it.code).displayName() },
+        )
+    }
 }
 
 /** For a service with only thumbs, the rating from which a review is sent as a thumbs up. */

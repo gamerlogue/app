@@ -1347,6 +1347,15 @@
     <string name="ai__cloud_no_models">The service offers no models to this key</string>
     <string name="ai__cloud_continue">Continue</string>
     <string name="ai__model_browser">Included in the browser. Translations only</string>
+    <string name="settings__service_review_language">Language of the reviews sent</string>
+    <string name="settings__service_review_language_hint">%1$s: you approve each translation when you save the review</string>
+    <string name="settings__service_review_language_none">As you write them</string>
+    <string name="settings__service_skip_translation">Waiting for its translation: open the review and save it to approve one</string>
+    <string name="translation__approve">Approve</string>
+    <string name="translation__not_now">Not now</string>
+    <string name="translation__review_title">Review in %1$s</string>
+    <string name="translation__review_message">This is the text %1$s will get. Until you approve it, the review isn't sent there.</string>
+    <string name="translation__use_original">Use the original text</string>
     <string name="translation__title">Translation</string>
     <string name="translation__translate">Translate</string>
     <string name="translation__show_original">Show original</string>

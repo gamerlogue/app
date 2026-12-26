@@ -279,6 +279,7 @@ class AccountSettingsSync(
             SyncCoordinator.WISHLIST_SYNC,
             SyncCoordinator.REVIEW_SYNC,
             SyncRunner.THUMBS_UP_KEY,
+            ReviewTranslations.LANGUAGE_KEY,
             IMPORT_PLATFORM_KEY,
             ServiceConnector.HANDLE_KEY,
         )

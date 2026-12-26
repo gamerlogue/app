@@ -13,6 +13,7 @@ import it.maicol07.gamerlogue.services.LibraryLoadException
 import it.maicol07.gamerlogue.services.LibrarySync
 import it.maicol07.gamerlogue.services.LoginTimeoutException
 import it.maicol07.gamerlogue.services.ReviewSyncState
+import it.maicol07.gamerlogue.services.ReviewTranslations
 import it.maicol07.gamerlogue.services.ScriptWriteException
 import it.maicol07.gamerlogue.services.ServiceConnector
 import it.maicol07.gamerlogue.services.ServiceProfile
@@ -24,6 +25,7 @@ import it.maicol07.gamerlogue.services.SyncPhase
 import it.maicol07.gamerlogue.services.SyncRunner
 import it.maicol07.gamerlogue.services.TrackerSync
 import it.maicol07.gamerlogue.services.WebSession
+import it.maicol07.gamerlogue.services.ai.TranslationLanguage
 import it.maicol07.gamerlogue.services.clearServiceCookies
 import it.maicol07.gamerlogue.services.connectors.BackloggeryConnector
 import it.maicol07.gamerlogue.services.settingsKey
@@ -82,6 +84,7 @@ class LinkedServicesViewModel(
     private val coordinator: SyncCoordinator,
     private val reviewState: ReviewSyncState,
     private val preferences: AppPreferences,
+    private val translations: ReviewTranslations,
 ) : StateViewModel<LinkedServicesViewModel.UiState>(UiState()) {
 
     data class ServiceState(
@@ -90,6 +93,8 @@ class LinkedServicesViewModel(
         val librarySync: Boolean = false,
         val reviewSync: Boolean = false,
         val thumbsUpFrom: Int = SyncRunner.DEFAULT_THUMBS_UP,
+        /** The language its reviews are sent in, null = as written. */
+        val reviewLanguage: TranslationLanguage? = null,
         /** The default platform of what is imported from here, null = all of the store's. */
         val importPlatform: Int? = null,
         val lastSyncAt: Long? = null,
@@ -103,6 +108,8 @@ class LinkedServicesViewModel(
     )
 
     private val json = Json { ignoreUnknownKeys = true }
+
+    val aiEnabled: StateFlow<Boolean> = preferences.aiEnabled
 
     /** Hours between the periodic syncs, 0 = off (see [SyncCoordinator]). */
     val syncPeriodHours: StateFlow<Int>
@@ -154,6 +161,11 @@ class LinkedServicesViewModel(
 
     fun setThumbsUpFrom(service: ExternalService, rating: Int) {
         settings.putInt(key(service, SyncRunner.THUMBS_UP_KEY), rating)
+        refresh(service)
+    }
+
+    fun setReviewLanguage(service: ExternalService, language: TranslationLanguage?) {
+        translations.setLanguage(service, language)
         refresh(service)
     }
 
@@ -338,6 +350,7 @@ class LinkedServicesViewModel(
         librarySync = settings.getBoolean(key(service, SyncCoordinator.LIBRARY_SYNC), false),
         reviewSync = settings.getBoolean(key(service, SyncCoordinator.REVIEW_SYNC), false),
         thumbsUpFrom = settings.getInt(key(service, SyncRunner.THUMBS_UP_KEY), SyncRunner.DEFAULT_THUMBS_UP),
+        reviewLanguage = translations.language(service),
         importPlatform = preferences.importPlatform(service),
         lastSyncAt = lastSyncAt(service),
         profile = profile(service),
@@ -370,6 +383,7 @@ class LinkedServicesViewModel(
             settings.remove(key(service, SyncCoordinator.LIBRARY_SYNC))
             settings.remove(key(service, SyncCoordinator.REVIEW_SYNC))
             settings.remove(key(service, SyncRunner.THUMBS_UP_KEY))
+            translations.setLanguage(service, null)
             preferences.setImportPlatform(service, null)
             settings.remove(key(service, SyncRunner.LAST_SYNC_AT))
             settings.remove(key(service, "profile"))

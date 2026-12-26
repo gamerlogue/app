@@ -15,7 +15,7 @@ import kotlin.time.Clock
  * write or sign-in throws; [SyncCoordinator] records which.
  */
 // The shared flows plus the write helpers they need, moved together out of the view model.
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions", "LongParameterList")
 @Single
 class SyncRunner(
     private val connectors: Map<ExternalService, ServiceConnector>,
@@ -24,6 +24,7 @@ class SyncRunner(
     private val trackerSync: TrackerSync,
     private val matcher: GameMatcher,
     private val reviewState: ReviewSyncState,
+    private val translations: ReviewTranslations,
 ) {
     /**
      * Whether [kind] can run for [service] with nobody to review it: the service supports it and, for a library
@@ -66,6 +67,7 @@ class SyncRunner(
         val local = entries.associate { it.gameId to localReview(it) }
         val canAdd = connector.canAddReviews
         val plan = planReviewSync(local, remote, reviewState.base(service), step, connector.writesReviews, canAdd)
+            .let { if (translations.language(service) == null) it else it.keepingOriginals() }
         reviewState.record(service, plan.agreed)
         // Named and shown as IGDB knows the game, like the history.
         val games = gamesById(plan.changes.map { it.gameId })
@@ -74,21 +76,15 @@ class SyncRunner(
         )
         val (pulls, kept) = chosen.partition { it.winner == SyncSide.REMOTE }
         // A service only pulled from: keeping Gamerlogue's review settles the conflict, so later runs don't ask again.
-        val (pushes, held) = if (connector.writesReviews) kept to emptyList() else emptyList<ReviewSyncChange>() to kept
+        val (toPush, held) = if (connector.writesReviews) kept to emptyList() else emptyList<ReviewSyncChange>() to kept
         reviewState.record(service, held.associate { it.gameId to SyncedReview(it.uid, it.local, it.remote) })
         val pulled = librarySync.applyReviews(pulls.associate { it.gameId to it.remote }, entries)
         reviewState.record(
             service,
             pulls.filter { it.gameId in pulled }.associate { it.gameId to SyncedReview(it.uid, it.remote, it.remote) },
         )
-        // A service with no rating compares texts only, so its changes carry none: the thumb comes from the entry's.
-        val thumbsUpFrom = settings.getInt(service.settingsKey(THUMBS_UP_KEY), DEFAULT_THUMBS_UP)
-        val outgoing = pushes.map { c ->
-            val rating = local.getValue(c.gameId).value.rating
-            val recommended = rating?.takeIf { step == null }?.let { it >= thumbsUpFrom }
-            val rounded = rating?.let { r -> step?.let { roundToStep(r, it) } }
-            ReviewChange(c.gameId, c.uid, c.name, rounded, c.local.text, recommended)
-        }
+        val outgoing = outgoingReviews(connector, session, toPush, local)
+        val pushes = toPush.filter { c -> outgoing.any { it.gameId == c.gameId } }
         val missed = mutableListOf<String>()
         val record: suspend (List<ReviewChange>, List<ExternalGameRef>) -> Unit = { batch, written ->
             missed += unconfirmed(batch, written) { listOf(it.gameId.toString(), it.uid, it.name) }.map { it.name }
@@ -105,7 +101,7 @@ class SyncRunner(
                 ?.let { write -> session.read(write(outgoing), SyncPhase.WRITING).also { record(outgoing, it) }.size }
             ?: 0
         setLastSyncAt(service)
-        val skipped = session.leftOut(missed, outgoing.associate { it.name to it.gameId })
+        val skipped = session.leftOut(missed, toPush.associate { it.name to it.gameId })
         val left = skipped.mapTo(mutableSetOf()) { it.name }
         return SyncOutcome.ReviewsSynced(
             pulled.size,
@@ -116,6 +112,33 @@ class SyncRunner(
             sent = outgoing.filterNot { it.name in left }.map { syncGame(it.gameId, games, null, it.name) },
             toConfirm = unsure.map { it.pending() },
         )
+    }
+
+    /**
+     * [changes] as the service gets them, their text in its language (see [ReviewTranslations]). The ones whose
+     * translation isn't approved yet are reported and left out, so the next sync finds them again.
+     */
+    private suspend fun outgoingReviews(
+        connector: ServiceConnector,
+        session: WebSession,
+        changes: List<ReviewSyncChange>,
+        local: Map<Int, LocalReview>,
+    ): List<ReviewChange> {
+        val language = translations.language(connector.service)
+        val step = connector.reviewRatingStep
+        // A service with no rating compares texts only, so its changes carry none: the thumb comes from the entry's.
+        val thumbsUpFrom = settings.getInt(connector.service.settingsKey(THUMBS_UP_KEY), DEFAULT_THUMBS_UP)
+        return changes.mapNotNull { c ->
+            val text = c.local.text?.let { if (language == null) it else translations.approved(c.gameId, language, it) }
+            if (text == null && c.local.text != null) {
+                session.reportSkip(SkippedWrite(c.name, SkipReason.TRANSLATION_TO_APPROVE))
+                return@mapNotNull null
+            }
+            val rating = local.getValue(c.gameId).value.rating
+            val recommended = rating?.takeIf { step == null }?.let { it >= thumbsUpFrom }
+            val rounded = rating?.let { r -> step?.let { roundToStep(r, it) } }
+            ReviewChange(c.gameId, c.uid, c.name, rounded, text, recommended)
+        }
     }
 
     /**

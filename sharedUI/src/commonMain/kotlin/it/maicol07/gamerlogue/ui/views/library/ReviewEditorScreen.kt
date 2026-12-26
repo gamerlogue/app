@@ -113,6 +113,9 @@ import it.maicol07.gamerlogue.data.ReviewSection
 import it.maicol07.gamerlogue.data.weightedRating
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.navigationBarsSpacer
+import it.maicol07.gamerlogue.services.ApprovedTranslation
+import it.maicol07.gamerlogue.services.PendingTranslation
+import it.maicol07.gamerlogue.services.ReviewTranslations
 import it.maicol07.gamerlogue.ui.components.EmptyState
 import it.maicol07.gamerlogue.ui.components.RatingBadge
 import it.maicol07.gamerlogue.ui.components.ReviewMode
@@ -149,6 +152,7 @@ class ReviewEditorViewModel(@InjectedParam private val entryId: String) : BaseVi
     private val lookup by inject<IgdbLookup>()
     private val libraryChanges by inject<LibraryChanges>()
     private val preferences by inject<AppPreferences>()
+    private val translations by inject<ReviewTranslations>()
 
     /** Read once: switching the setting does not reshape an editor already open. */
     val detailedReview = preferences.reviewMode.value == ReviewMode.DETAILED
@@ -157,6 +161,10 @@ class ReviewEditorViewModel(@InjectedParam private val entryId: String) : BaseVi
     var game by mutableStateOf<Game?>(null)
     var loading by mutableStateOf(true)
     var saveLoading by mutableStateOf(false)
+
+    /** The saved review's translations to approve before the linked services get it. */
+    var pendingTranslations by mutableStateOf(emptyList<PendingTranslation>())
+        private set
 
     var rating by mutableStateOf<Float?>(null)
     val review = RichTextState()
@@ -212,7 +220,19 @@ class ReviewEditorViewModel(@InjectedParam private val entryId: String) : BaseVi
     fun wholeReview(): String = (listOf(review) + sections.map { it.review }.filter { detailedReview })
         .map { it.toMarkdown() }.filter(String::isNotBlank).joinToString("\n\n")
 
-    /** [onSaved] runs only once the server accepted the review. */
+    /** Settles the first of [pendingTranslations] with [approved], or leaves it for the next save (null). */
+    fun settleTranslation(approved: String?, onAllSettled: () -> Unit) = viewModelScope.launch {
+        val pending = pendingTranslations.first()
+        if (approved != null) {
+            translations.approve(pending.gameId, pending.language, ApprovedTranslation(pending.text, approved))
+            // The sync the save started may already have left this review out.
+            libraryChanges.notifyChanged(LibraryChange.Reviewed)
+        }
+        pendingTranslations -= pending
+        if (pendingTranslations.isEmpty()) onAllSettled()
+    }
+
+    /** [onSaved] runs only once the server accepted the review and there is no translation to approve. */
     fun save(onSaved: () -> Unit) = viewModelScope.launch {
         val entry = entry ?: return@launch
         saveLoading = true
@@ -227,8 +247,9 @@ class ReviewEditorViewModel(@InjectedParam private val entryId: String) : BaseVi
         val saved = safeRequest { entry.save() }.isOk
         saveLoading = false
         if (saved) {
+            if (preferences.aiEnabled.value) pendingTranslations = translations.pending(entry)
             libraryChanges.notifyChanged(LibraryChange.Reviewed)
-            onSaved()
+            if (pendingTranslations.isEmpty()) onSaved()
         }
     }
 
@@ -282,6 +303,13 @@ fun ReviewEditorView(entryId: String) {
                         onOpenReview = { navigationState.backStack.add(RootNavTree.ReviewDetail(entryId, null)) },
                         onSave = { viewModel.save { navigationState.backStack.removeLastOrNull() } }
                     )
+                    viewModel.pendingTranslations.firstOrNull()?.let { pending ->
+                        key(pending) {
+                            ReviewTranslationDialog(pending) { approved ->
+                                viewModel.settleTranslation(approved) { navigationState.backStack.removeLastOrNull() }
+                            }
+                        }
+                    }
                 }
             }
         }

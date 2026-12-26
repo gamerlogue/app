@@ -19,7 +19,6 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
-import it.maicol07.gamerlogue.core.AppPreferences
 import it.maicol07.gamerlogue.core.ExceptionReporter
 import it.maicol07.gamerlogue.core.LibraryChanges
 import it.maicol07.gamerlogue.data.GameLibraryStatus
@@ -192,7 +191,7 @@ class SyncUndoTest : StringSpec({
             modules(
                 module {
                     single(named("JsonApiHttpClient")) { client }
-                    single { AppPreferences(settings) }
+                    single { defaultPreferences() }
                 },
             )
         }
@@ -205,7 +204,8 @@ class SyncUndoTest : StringSpec({
             val tracker = TrackerSync(testSyncStorage(), matcher, librarySync)
             val reviews = ReviewSyncState(testSyncStorage())
             val connectors = mapOf<ExternalService, ServiceConnector>(Service to BackloggeryConnector())
-            val runner = SyncRunner(connectors, settings, librarySync, tracker, matcher, reviews)
+            val translations = ReviewTranslations(settings, testSyncStorage())
+            val runner = SyncRunner(connectors, settings, librarySync, tracker, matcher, reviews, translations)
             val history = SyncHistory(testSyncStorage())
             val session = TrackerSession(
                 """[{"uid":"bg-4","gameId":4,"status":"PLAYING"},{"uid":"bg-5","gameId":5,"status":"COMPLETED"}]""",

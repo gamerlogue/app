@@ -151,6 +151,7 @@ class TrackerSyncTest : StringSpec({
                     tracker,
                     matcher,
                     ReviewSyncState(testSyncStorage()),
+                    ReviewTranslations(settings, testSyncStorage()),
                 )
                 val readsNothing = object : WebSession {
                     override val currentUrl: String = "https://backloggd.com/"

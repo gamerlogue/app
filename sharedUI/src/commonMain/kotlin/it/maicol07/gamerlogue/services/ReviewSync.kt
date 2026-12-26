@@ -77,7 +77,7 @@ internal fun roundToStep(rating: Int, step: Int): Int = ((rating.toDouble() / st
     MAX_RATING
 )
 
-private fun normalizeText(text: String?): String? =
+internal fun normalizeText(text: String?): String? =
     text?.replace("\r\n", "\n")?.replace(Regex("\n{3,}"), "\n\n")?.trim()?.ifEmpty { null }
 
 /**
@@ -127,6 +127,13 @@ fun planReviewSync(
     }
     return ReviewPlan(changes, agreed)
 }
+
+/**
+ * The plan for a service that holds translations: its review never replaces the one written in Gamerlogue without
+ * asking, since even a new rating there comes with the translated text.
+ */
+internal fun ReviewPlan.keepingOriginals() =
+    copy(changes = changes.map { if (it.winner == SyncSide.REMOTE && it.local.text != null) it.copy(winner = null) else it })
 
 /** What [planReviewSync] does with one game: record it as agreed, leave it, or change it ([Change.winner] null: a conflict). */
 private sealed interface ReviewDecision {

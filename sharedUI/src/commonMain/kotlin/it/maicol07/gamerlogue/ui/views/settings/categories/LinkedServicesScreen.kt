@@ -152,6 +152,7 @@ internal fun LinkedServicesContent(
     navigateToMatches: (ExternalService) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val aiEnabled by viewModel.aiEnabled.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
 
     // A sync flow runs on its own screen (its own ViewModel instance) and persists to settings; re-read
@@ -287,6 +288,9 @@ internal fun LinkedServicesContent(
                 // A service with only thumbs takes the rating that makes one a thumbs up.
                 thumbsUpFrom = state.thumbsUpFrom.takeIf { viewModel.connector(service).reviewRatingStep == null },
                 onThumbsUpFrom = { viewModel.setThumbsUpFrom(service, it) },
+                reviewLanguage = ReviewLanguage(state.reviewLanguage) { viewModel.setReviewLanguage(service, it) }
+                    // One already set can still be cleared with AI off.
+                    .takeIf { viewModel.connector(service).writesReviews && (aiEnabled || state.reviewLanguage != null) },
                 // A review-only service has no library to import: its reviews come with the review sync.
                 onImport = { navigateToSync(service, ServiceSyncAction.IMPORT_LIBRARY) }
                     .takeUnless { service.category == ServiceCategory.REVIEWS },

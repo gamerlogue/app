@@ -6,16 +6,21 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.intl.Locale
 import gamerlogue.sharedui.generated.resources.Res
+import gamerlogue.sharedui.generated.resources.common_select
 import gamerlogue.sharedui.generated.resources.settings__service_import_library
 import gamerlogue.sharedui.generated.resources.settings__service_import_reviews
 import gamerlogue.sharedui.generated.resources.settings__service_read_only
+import gamerlogue.sharedui.generated.resources.settings__service_review_language
 import gamerlogue.sharedui.generated.resources.settings__service_sync_library
 import gamerlogue.sharedui.generated.resources.settings__service_sync_now
 import gamerlogue.sharedui.generated.resources.settings__service_sync_reviews
 import gamerlogue.sharedui.generated.resources.settings__service_sync_wishlist
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
+import it.maicol07.gamerlogue.extensions.displayName
+import it.maicol07.gamerlogue.services.ai.TranslationLanguage
 import it.maicol07.gamerlogue.ui.string
 
 @OptIn(ExperimentalTestApi::class)
@@ -88,6 +93,23 @@ class ServiceActionsTest : StringSpec({
         }
     }
 
+    "the language of the reviews sent is picked among the known ones" {
+        val picked = mutableListOf<TranslationLanguage?>()
+        var english = ""
+        runComposeUiTest {
+            setContent {
+                english = Locale("en").displayName()
+                Actions(reviewSync = true, reviewLanguage = ReviewLanguage(TranslationLanguage.ITALIAN) { picked += it })
+            }
+
+            onNodeWithText(string(Res.string.settings__service_review_language)).performClick()
+            onNodeWithText(english).performClick()
+            onNodeWithText(string(Res.string.common_select)).performClick()
+            waitForIdle()
+            picked shouldBe listOf(TranslationLanguage.ENGLISH)
+        }
+    }
+
     "reviews the app cannot write are imported" {
         runComposeUiTest {
             setContent { Actions(librarySync = null, reviewSync = true, writesReviews = false) }
@@ -106,6 +128,7 @@ private fun Actions(
     writesLibrary: Boolean = true,
     reviewSync: Boolean? = null,
     writesReviews: Boolean = true,
+    reviewLanguage: ReviewLanguage? = null,
     onImport: (() -> Unit)? = null,
     onEvent: (String) -> Unit = {},
 ) = ServiceActions(
@@ -122,6 +145,7 @@ private fun Actions(
     onReviewSyncNow = { onEvent("reviews now") },
     thumbsUpFrom = null,
     onThumbsUpFrom = {},
+    reviewLanguage = reviewLanguage,
     onImport = onImport,
     platformChoices = emptyList(),
     importPlatform = null,

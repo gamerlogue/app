@@ -1364,6 +1364,15 @@
     <string name="ai__cloud_no_models">Il servizio non offre modelli a questa chiave</string>
     <string name="ai__cloud_continue">Continua</string>
     <string name="ai__model_browser">Incluso nel browser. Solo traduzioni</string>
+    <string name="settings__service_review_language">Lingua delle recensioni inviate</string>
+    <string name="settings__service_review_language_hint">%1$s: approvi ogni traduzione quando salvi la recensione</string>
+    <string name="settings__service_review_language_none">Come le scrivi</string>
+    <string name="settings__service_skip_translation">In attesa della traduzione: apri la recensione e salvala per approvarne una</string>
+    <string name="translation__approve">Approva</string>
+    <string name="translation__not_now">Non ora</string>
+    <string name="translation__review_title">Recensione in %1$s</string>
+    <string name="translation__review_message">Questo è il testo che verrà inviato a %1$s. Finché non lo approvi, la recensione non viene inviata.</string>
+    <string name="translation__use_original">Usa il testo originale</string>
     <string name="translation__title">Traduzione</string>
     <string name="translation__translate">Traduci</string>
     <string name="translation__show_original">Mostra originale</string>

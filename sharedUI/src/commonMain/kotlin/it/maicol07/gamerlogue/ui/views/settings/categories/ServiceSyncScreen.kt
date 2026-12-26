@@ -93,6 +93,7 @@ import gamerlogue.sharedui.generated.resources.settings__service_skip_rejected
 import gamerlogue.sharedui.generated.resources.settings__service_skip_software
 import gamerlogue.sharedui.generated.resources.settings__service_skip_test_version
 import gamerlogue.sharedui.generated.resources.settings__service_skip_text_too_short
+import gamerlogue.sharedui.generated.resources.settings__service_skip_translation
 import gamerlogue.sharedui.generated.resources.settings__service_skip_unconfirmed
 import gamerlogue.sharedui.generated.resources.settings__service_skip_unreadable
 import gamerlogue.sharedui.generated.resources.settings__service_skip_unsupported_account
@@ -678,6 +679,7 @@ internal val SkipReason.label: StringResource
         SkipReason.UNCONFIRMED -> Res.string.settings__service_skip_unconfirmed
         SkipReason.UNSUPPORTED_ACCOUNT -> Res.string.settings__service_skip_unsupported_account
         SkipReason.TEXT_TOO_SHORT -> Res.string.settings__service_skip_text_too_short
+        SkipReason.TRANSLATION_TO_APPROVE -> Res.string.settings__service_skip_translation
         SkipReason.NO_PLAY_TIME -> Res.string.settings__service_skip_no_play_time
         SkipReason.TEST_VERSION -> Res.string.settings__service_skip_test_version
         SkipReason.SOFTWARE -> Res.string.settings__service_skip_software

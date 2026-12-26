@@ -129,7 +129,8 @@ class GameMatcherExplicitIdTest : StringSpec({
                 val connector = BackloggeryConnector()
                 val connectors = mapOf<ExternalService, ServiceConnector>(ExternalService.BACKLOGGERY to connector)
                 val reviews = ReviewSyncState(testSyncStorage(Dispatchers.Main))
-                val runner = SyncRunner(connectors, settings, library, tracker, matcher, reviews)
+                val translations = ReviewTranslations(settings, testSyncStorage(Dispatchers.Main))
+                val runner = SyncRunner(connectors, settings, library, tracker, matcher, reviews, translations)
                 val noBackground = object : BackgroundWebHost {
                     override suspend fun <T> withSession(block: suspend (WebSession) -> T): T =
                         error("No background syncs expected")
@@ -137,7 +138,9 @@ class GameMatcherExplicitIdTest : StringSpec({
                 val history = SyncHistory(testSyncStorage(Dispatchers.Main))
                 val coordinator = SyncCoordinator(settings, runner, history, noBackground, LibraryChanges(), signedOutAccountSettings())
                 val viewModel =
-                    LinkedServicesViewModel(connectors, settings, library, tracker, runner, coordinator, reviews, AppPreferences(settings))
+                    LinkedServicesViewModel(
+                        connectors, settings, library, tracker, runner, coordinator, reviews, AppPreferences(settings), translations,
+                    )
 
                 // Both variables are assigned by the WebSession callbacks below.
                 @Suppress("CanBeVal")

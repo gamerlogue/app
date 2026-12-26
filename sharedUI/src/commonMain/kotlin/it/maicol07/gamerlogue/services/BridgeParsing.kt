@@ -74,6 +74,9 @@ enum class SkipReason(val fromRead: Boolean = false) {
     /** The review text is too short for the service: only the rating went. */
     TEXT_TOO_SHORT,
 
+    /** The review waits for the user to approve its translation (see [ReviewTranslations]). */
+    TRANSLATION_TO_APPROVE,
+
     /** The service tells a completion level by the time logged for it, and the game has none: the level wasn't set. */
     NO_PLAY_TIME,
 

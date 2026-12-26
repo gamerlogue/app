@@ -40,6 +40,7 @@ import it.maicol07.gamerlogue.services.MatchMemory
 import it.maicol07.gamerlogue.services.NintendoApi
 import it.maicol07.gamerlogue.services.PsnApi
 import it.maicol07.gamerlogue.services.ReviewSyncState
+import it.maicol07.gamerlogue.services.ReviewTranslations
 import it.maicol07.gamerlogue.services.ServiceConnector
 import it.maicol07.gamerlogue.services.SyncCoordinator
 import it.maicol07.gamerlogue.services.SyncHistory
@@ -150,10 +151,13 @@ private class Rig {
         )
         val tracker = TrackerSync(testSyncStorage(), matcher, library)
         val reviews = ReviewSyncState(testSyncStorage())
-        val runner = SyncRunner(connectors, settings, library, tracker, matcher, reviews)
+        val translations = ReviewTranslations(settings, testSyncStorage())
+        val runner = SyncRunner(connectors, settings, library, tracker, matcher, reviews, translations)
         val history = SyncHistory(testSyncStorage())
         val coordinator = SyncCoordinator(settings, runner, history, NoBackground, LibraryChanges(), signedOutAccountSettings())
-        viewModel = LinkedServicesViewModel(connectors, settings, library, tracker, runner, coordinator, reviews, AppPreferences(settings))
+        viewModel = LinkedServicesViewModel(
+            connectors, settings, library, tracker, runner, coordinator, reviews, AppPreferences(settings), translations,
+        )
     }
 }
 
