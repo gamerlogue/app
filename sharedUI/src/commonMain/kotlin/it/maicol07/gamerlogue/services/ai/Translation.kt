@@ -27,10 +27,24 @@ enum class TranslationLanguage(val code: String, val englishName: String) {
     }
 }
 
-/** What a text to translate is written in, as the prompt calls it. */
-enum class TextMarkup(val englishName: String) {
-    MARKDOWN("Markdown"),
-    HTML("HTML tags"),
+/** What a text to translate is written in, as the prompt calls it; [kept] is what an engine that knows no markup must not get. */
+enum class TextMarkup(val englishName: String, private val kept: Regex) {
+    /** Line breaks and what starts a heading, a quote or a list's item. */
+    MARKDOWN("Markdown", Regex("""\s*\n\s*(?:(?:[-*+>#]+|\d+\.)[ \t]+)*|^(?:(?:[-*+>#]+|\d+\.)[ \t]+)+""")),
+    HTML("HTML tags", Regex("""\s*<[^>]*>\s*|\s*\n\s*""")),
+    ;
+
+    /** [text] with [translate] applied to its words only, all at once, in their order. */
+    internal suspend fun translateWords(text: String, translate: suspend (List<String>) -> List<String>): String {
+        val kept = kept.findAll(text).toList()
+        val starts = listOf(0) + kept.map { it.range.last + 1 }
+        val ends = kept.map { it.range.first } + text.length
+        val pieces = starts.zip(ends) { start, end -> text.substring(start, end) }
+        val translated = translate(pieces.filter { it.any(Char::isLetter) }).iterator()
+        return pieces.mapIndexed { i, piece ->
+            (if (piece.any(Char::isLetter)) translated.next() else piece) + kept.getOrNull(i)?.value.orEmpty()
+        }.joinToString("")
+    }
 }
 
 /**

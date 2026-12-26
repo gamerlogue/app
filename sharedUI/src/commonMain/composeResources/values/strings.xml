@@ -1313,6 +1313,7 @@
     <string name="ai__error_key">The service refused the key</string>
     <string name="ai__error_quota">Too many requests, or no credit left with the service</string>
     <string name="ai__error_refused">The AI refused to answer about this text</string>
+    <string name="ai__error_tap_again">The browser is getting ready to translate: tap again</string>
     <string name="ai__error_unreachable">The service can't be reached</string>
     <string name="ai__model_nano">Included in Android. For short texts</string>
     <string name="ai__cloud_title">Online services</string>
@@ -1329,6 +1330,7 @@
     <string name="ai__cloud_model">%1$s model</string>
     <string name="ai__cloud_no_models">The service offers no models to this key</string>
     <string name="ai__cloud_continue">Continue</string>
+    <string name="ai__model_browser">Included in the browser. Translations only</string>
     <string name="translation__title">Translation</string>
     <string name="translation__translate">Translate</string>
     <string name="translation__show_original">Show original</string>

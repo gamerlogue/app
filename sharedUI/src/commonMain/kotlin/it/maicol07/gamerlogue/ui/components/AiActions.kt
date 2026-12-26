@@ -26,6 +26,7 @@ import gamerlogue.sharedui.generated.resources.ai__error
 import gamerlogue.sharedui.generated.resources.ai__error_key
 import gamerlogue.sharedui.generated.resources.ai__error_quota
 import gamerlogue.sharedui.generated.resources.ai__error_refused
+import gamerlogue.sharedui.generated.resources.ai__error_tap_again
 import gamerlogue.sharedui.generated.resources.ai__error_unreachable
 import it.maicol07.gamerlogue.services.ai.AiAssistant
 import it.maicol07.gamerlogue.services.ai.AiException
@@ -81,6 +82,7 @@ internal val AiException.Reason.message: StringResource
         AiException.Reason.QUOTA -> Res.string.ai__error_quota
         AiException.Reason.NETWORK -> Res.string.ai__error_unreachable
         AiException.Reason.REFUSED -> Res.string.ai__error_refused
+        AiException.Reason.TAP_AGAIN -> Res.string.ai__error_tap_again
         AiException.Reason.OTHER -> Res.string.ai__error
     }
 

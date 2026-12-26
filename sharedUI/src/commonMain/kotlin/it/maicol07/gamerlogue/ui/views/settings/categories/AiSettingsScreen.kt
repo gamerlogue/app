@@ -40,6 +40,7 @@ import gamerlogue.sharedui.generated.resources.ai__error_space
 import gamerlogue.sharedui.generated.resources.ai__local_description
 import gamerlogue.sharedui.generated.resources.ai__local_title
 import gamerlogue.sharedui.generated.resources.ai__model_12b
+import gamerlogue.sharedui.generated.resources.ai__model_browser
 import gamerlogue.sharedui.generated.resources.ai__model_e4b
 import gamerlogue.sharedui.generated.resources.ai__model_nano
 import gamerlogue.sharedui.generated.resources.ai__verifying
@@ -255,6 +256,7 @@ private fun ModelDetails(model: LocalModel, state: ModelState) = Column(vertical
                 LocalModel.GEMMA_4_E4B -> Res.string.ai__model_e4b
                 LocalModel.GEMMA_4_12B -> Res.string.ai__model_12b
                 LocalModel.GEMINI_NANO -> Res.string.ai__model_nano
+                LocalModel.BROWSER -> Res.string.ai__model_browser
             }
         )
     )

@@ -37,6 +37,9 @@ class AiException(message: String, cause: Throwable? = null, val reason: Reason 
         QUOTA,
         NETWORK,
         REFUSED,
+
+        /** The browser allows its next download only from another tap. */
+        TAP_AGAIN,
         OTHER,
     }
 }

@@ -1,6 +1,5 @@
 package it.maicol07.gamerlogue.services.ai
 
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /** A model that runs on the device. Stored in the settings by name: don't rename. */
@@ -8,6 +7,8 @@ enum class LocalModel(
     val title: String,
     /** What the app downloads for it; null for a model the system downloads and keeps by itself. */
     val file: ModelFile?,
+    /** Whether it can't answer other prompts. */
+    val onlyTranslates: Boolean = false,
 ) : AiEngine {
     GEMMA_4_E4B(
         title = "Gemma 4 E4B",
@@ -30,6 +31,9 @@ enum class LocalModel(
         ),
     ),
     GEMINI_NANO(title = "Gemini Nano", file = null),
+
+    /** The Translator API of some desktop browsers. */
+    BROWSER(title = "Browser", file = null, onlyTranslates = true),
 }
 
 /** A model's file. The [url] is pinned to a revision, so [sha256] and [sizeBytes] always match it. */
@@ -76,22 +80,4 @@ interface LocalAi {
 
     /** The engine running [model], which must be [ModelState.Ready]. */
     fun generator(model: LocalModel): TextGenerator
-}
-
-/** The platforms with no engine for [LocalModel]s. */
-object NoLocalAi : LocalAi {
-    override val models: StateFlow<List<LocalModel>> = MutableStateFlow(emptyList())
-    override val states: StateFlow<Map<LocalModel, ModelState>> = MutableStateFlow(emptyMap())
-
-    override fun download(model: LocalModel) = unsupported()
-
-    override fun cancelDownload(model: LocalModel) = unsupported()
-
-    override suspend fun delete(model: LocalModel) = unsupported()
-
-    override fun stop() = unsupported()
-
-    override fun generator(model: LocalModel): TextGenerator = unsupported()
-
-    private fun unsupported(): Nothing = throw UnsupportedOperationException("No on-device AI here")
 }
