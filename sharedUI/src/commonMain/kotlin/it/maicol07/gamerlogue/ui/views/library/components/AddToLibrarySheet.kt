@@ -21,10 +21,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,6 +67,7 @@ import it.maicol07.gamerlogue.ui.components.ConfirmDialog
 import it.maicol07.gamerlogue.ui.components.SingleSelectConnectedButtonGroup
 import it.maicol07.gamerlogue.ui.components.TooltipBox
 import it.maicol07.gamerlogue.ui.components.layout.AdaptiveModalSheet
+import it.maicol07.gamerlogue.ui.components.layout.rememberExpandedSheetState
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -104,7 +103,7 @@ fun GameAddEditLibrarySheet(
 
     // Dismissing by dropping the sheet out of composition skips the slide-out; every programmatic
     // close (cancel, save, delete) has to animate first and only then let the caller remove it.
-    val sheetState = rememberBottomSheetState(SheetValue.Hidden)
+    val sheetState = rememberExpandedSheetState()
     val scope = rememberCoroutineScope()
     val dismiss: () -> Unit = {
         scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
@@ -131,11 +130,7 @@ fun GameAddEditLibrarySheet(
 
     AdaptiveModalSheet(onDismiss, sheetState = sheetState) {
         LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .navigationBarsPadding()
-                .imePadding(),
+            modifier = Modifier.weight(1f, fill = false).fillMaxWidth().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             statusSection((game.version_parent ?: game).name, viewModel, isEditing)
@@ -206,30 +201,28 @@ fun GameAddEditLibrarySheet(
                     }
                 }
             }
-
+        }
+        // Outside the list, so saving never takes scrolling to the end of the form.
+        Column(
+            modifier = Modifier.navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             viewModel.error?.let { error ->
-                item {
-                    Text(
-                        text = stringResource(error),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.fillMaxWidth().animateItem()
-                    )
-                }
-            }
-
-            item {
-                ActionsRow(
-                    saveLoading = viewModel.saveLoading,
-                    deleteLoading = viewModel.deleteLoading,
-                    isEditing = isEditing,
-                    onDismiss = dismiss,
-                    onDelete = { if (existingData?.hasReview == true) confirmDelete = true else delete() },
-                    onSave = { if (viewModel.clearsReview) confirmClearReview = true else save() }
+                Text(
+                    text = stringResource(error),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium
                 )
             }
+            ActionsRow(
+                saveLoading = viewModel.saveLoading,
+                deleteLoading = viewModel.deleteLoading,
+                isEditing = isEditing,
+                onDismiss = dismiss,
+                onDelete = { if (existingData?.hasReview == true) confirmDelete = true else delete() },
+                onSave = { if (viewModel.clearsReview) confirmClearReview = true else save() }
+            )
         }
-        Spacer(modifier = Modifier.height(16.dp))
     }
     if (confirmDelete) RemoveReviewedEntryDialog(onConfirm = delete, onDismiss = { confirmDelete = false })
     if (confirmClearReview) {
