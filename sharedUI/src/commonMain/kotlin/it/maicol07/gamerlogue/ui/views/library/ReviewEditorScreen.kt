@@ -208,6 +208,10 @@ class ReviewEditorViewModel(@InjectedParam private val entryId: String) : BaseVi
         customSectionTitle.clearText()
     }
 
+    /** The overall text and the sections' ones, as they are now. */
+    fun wholeReview(): String = (listOf(review) + sections.map { it.review }.filter { detailedReview })
+        .map { it.toMarkdown() }.filter(String::isNotBlank).joinToString("\n\n")
+
     /** [onSaved] runs only once the server accepted the review. */
     fun save(onSaved: () -> Unit) = viewModelScope.launch {
         val entry = entry ?: return@launch
@@ -331,6 +335,7 @@ private fun ReviewEditorContent(viewModel: ReviewEditorViewModel) {
                                 review = viewModel.review,
                                 spoiler = viewModel.reviewSpoiler,
                                 onSpoilerChange = { viewModel.reviewSpoiler = it },
+                                wholeReview = viewModel::wholeReview,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -362,6 +367,7 @@ private fun ReviewEditorContent(viewModel: ReviewEditorViewModel) {
                             review = viewModel.review,
                             spoiler = viewModel.reviewSpoiler,
                             onSpoilerChange = { viewModel.reviewSpoiler = it },
+                            wholeReview = viewModel::wholeReview,
                             modifier = Modifier.animateItem(placementSpec = motion.defaultSpatialSpec()),
                         )
                     }
@@ -614,6 +620,7 @@ private fun ReviewTextSection(
     review: RichTextState,
     spoiler: Boolean,
     onSpoilerChange: (Boolean) -> Unit,
+    wholeReview: () -> String,
     modifier: Modifier,
 ) = Column(
     modifier = modifier,
@@ -632,6 +639,7 @@ private fun ReviewTextSection(
         minHeight = ReviewFieldMinHeight,
         modifier = Modifier.fillMaxWidth()
     )
+    ReviewAiActions(review, wholeReview, isMarkedAsSpoiler = spoiler, onMarkAsSpoiler = { onSpoilerChange(true) })
     SegmentedListLayout {
         SegmentedListItem(
             checked = spoiler,

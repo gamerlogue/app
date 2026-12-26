@@ -1320,6 +1320,14 @@
     <string name="ai__summary">In short</string>
     <string name="ai__summarize_reviews">Summarize the reviews</string>
     <string name="ai__reviews_summary">What players say</string>
+    <string name="ai__draft">Write from my notes</string>
+    <string name="ai__correct">Correct</string>
+    <string name="ai__find_spoilers">Look for spoilers</string>
+    <string name="ai__no_spoilers">No spoilers found</string>
+    <string name="ai__spoilers_found">These sentences may be spoilers</string>
+    <string name="ai__mark_spoiler">Mark as spoiler</string>
+    <string name="ai__proposal">Proposed text</string>
+    <string name="ai__use_proposal">Use this text</string>
     <string name="ai__model_nano">Included in Android. For short texts</string>
     <string name="ai__cloud_title">Online services</string>
     <string name="ai__cloud_description">With your own key. The texts you translate, summarize or have checked are sent to the service you choose, and only to that one.</string>

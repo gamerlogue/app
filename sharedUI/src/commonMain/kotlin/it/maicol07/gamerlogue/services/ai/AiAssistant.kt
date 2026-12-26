@@ -67,6 +67,18 @@ class AiAssistant(private val preferences: AppPreferences, private val local: Lo
         return splitHtml(notes, generator().maxPromptLength - INSTRUCTIONS_LENGTH).map { ask(notesSummaryPrompt(it, to)) }.joinToString("\n")
     }
 
+    /** A review out of the user's own [notes]. */
+    suspend fun draftReview(notes: String): String =
+        splitForModel(notes, generator().maxAnswerLength).map { ask(draftPrompt(it)) }.joinToString(PARAGRAPH_SEPARATOR)
+
+    /** [text] with its mistakes corrected. */
+    suspend fun correct(text: String): String =
+        splitForModel(text, generator().maxAnswerLength).map { ask(correctionPrompt(it)) }.joinToString(PARAGRAPH_SEPARATOR)
+
+    /** The sentences of [text] that seem to reveal the story. */
+    suspend fun findSpoilers(text: String): List<String> =
+        splitForModel(text, generator().maxAnswerLength).flatMap { spoilersIn(ask(spoilerPrompt(it)), it) }
+
     /** The answer to [prompt], asked once per engine. Throws an [AiException], also when AI is off. */
     suspend fun ask(prompt: String): String = cached(prompt) { it.generate(prompt) }
 
