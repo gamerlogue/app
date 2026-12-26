@@ -46,28 +46,6 @@ class ServiceItemTest : StringSpec({
         }
     }
 
-    "tapping a connected service without collapsible actions opens its profile" {
-        runComposeUiTest {
-            val events = mutableListOf<String>()
-            setContent { Item(connected = true, expanded = null, canOpenProfile = true, onEvent = { events += it }) }
-
-            onNodeWithText(string(Service.labelRes())).performClick()
-
-            events shouldBe listOf("profile")
-        }
-    }
-
-    "tapping a connected service with no public profile does nothing" {
-        runComposeUiTest {
-            val events = mutableListOf<String>()
-            setContent { Item(connected = true, expanded = null, canOpenProfile = false, onEvent = { events += it }) }
-
-            onNodeWithText(string(Service.labelRes())).performClick()
-
-            events shouldBe emptyList()
-        }
-    }
-
     "a connected service can be disconnected, and resynced only where that exists" {
         runComposeUiTest {
             val events = mutableListOf<String>()

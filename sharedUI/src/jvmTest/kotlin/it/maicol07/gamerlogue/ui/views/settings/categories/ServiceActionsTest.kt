@@ -150,5 +150,4 @@ private fun Actions(
     platformChoices = emptyList(),
     importPlatform = null,
     onImportPlatform = {},
-    segmentOffset = 0,
 )

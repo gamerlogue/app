@@ -63,7 +63,6 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Thu
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.TranslateW500Rounded
 import it.maicol07.gamerlogue.extensions.displayName
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
-import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
 import it.maicol07.gamerlogue.services.ExternalService
 import it.maicol07.gamerlogue.services.PC_PLATFORM_NAMES
 import it.maicol07.gamerlogue.services.ai.TranslationLanguage
@@ -74,28 +73,6 @@ import it.maicol07.gamerlogue.ui.theme.Dimens
 import it.maicol07.gamerlogue.ui.views.settings.components.SingleChoiceAlertDialog
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-
-private val NestedListIndent = 16.dp
-
-/**
- * Services as one top-level segmented list. A connected service's actions are a nested list right below it,
- * so the list closes on that service and reopens, spaced, with the next one.
- */
-@Composable
-internal fun ServiceRuns(
-    services: List<ExternalService>,
-    connected: (ExternalService) -> Boolean,
-    item: @Composable (ExternalService, ListItemShapes) -> Unit,
-    actions: @Composable (ExternalService, Modifier) -> Unit,
-) = SegmentedListLayout(Modifier.fillMaxWidth()) {
-    services.chunkedAfter(connected).forEach { run ->
-        run.forEachIndexed { index, service ->
-            item(service, ListItemDefaults.expressiveSegmentedShapes(index, run.size))
-        }
-        val service = run.last()
-        if (connected(service)) actions(service, Modifier.padding(start = NestedListIndent, bottom = Dimens.ItemGap))
-    }
-}
 
 /**
  * Each service as its own segmented group: [item] is the header segment and, once the service is connected,
@@ -128,7 +105,7 @@ internal fun CollapsibleServices(
  * a review-only service). The review row is shown for services whose reads carry reviews ([reviewSync] non-null:
  * its auto-sync flag), as an import when they can't be written ([writesReviews] false). [platformChoices], when any,
  * adds the row setting the default platform of the imported games ([importPlatform], null: all). The rows are shaped
- * as segments after [segmentOffset] leading ones (e.g. a header segment above them in the same group).
+ * as the segments below the service's header row.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -151,16 +128,15 @@ internal fun ServiceActions(
     platformChoices: List<Int>,
     importPlatform: Int?,
     onImportPlatform: (Int?) -> Unit,
-    segmentOffset: Int,
-    modifier: Modifier = Modifier,
-) = SegmentedListLayout(modifier.fillMaxWidth()) {
+) = SegmentedListLayout(Modifier.fillMaxWidth()) {
     // The thumbs-up threshold belongs to the review sync, under its row.
     val thumbs = thumbsUpFrom.takeIf { reviewSync != null }
     val language = reviewLanguage.takeIf { reviewSync != null }
     val platform = if (platformChoices.isEmpty()) 0 else 1
     val after = listOfNotNull(reviewSync, language, thumbs).size + platform
     val library = if (librarySync != null || onImport != null) 1 else 0
-    val count = segmentOffset + library + (if (wishlistSync != null) 1 else 0) + after
+    // The first segment is the header row.
+    val count = 1 + library + (if (wishlistSync != null) 1 else 0) + after
     val libraryIndex = count - 1 - after
     if (wishlistSync != null) {
         SyncToggleItem(
@@ -170,7 +146,7 @@ internal fun ServiceActions(
             icon = Icons.BookmarkW500Rounded,
             label = Res.string.settings__service_sync_wishlist,
             supporting = null,
-            shapes = ListItemDefaults.segmentedShapes(segmentOffset, count),
+            shapes = ListItemDefaults.segmentedShapes(1, count),
         )
     }
     if (librarySync != null) {

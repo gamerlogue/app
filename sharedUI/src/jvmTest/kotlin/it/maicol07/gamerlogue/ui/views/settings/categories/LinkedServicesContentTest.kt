@@ -22,6 +22,7 @@ import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.settings__service_connect
 import gamerlogue.sharedui.generated.resources.settings__service_disconnect
 import gamerlogue.sharedui.generated.resources.settings__service_handle_label
+import gamerlogue.sharedui.generated.resources.settings__service_sync_wishlist
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import io.ktor.client.HttpClient
@@ -87,6 +88,18 @@ class LinkedServicesContentTest : StringSpec({
             rig.navigations shouldBe listOf("STASH CONNECT")
             rig.settings.getStringOrNull(ExternalService.STASH.settingsKey(ServiceConnector.HANDLE_KEY)) shouldBe
                 "player_one"
+        }
+    }
+
+    "a connected store keeps its actions closed until it is tapped" {
+        runComposeUiTest {
+            val rig = Rig()
+            rig.settings.putBoolean(ExternalService.STEAM.settingsKey(SyncCoordinator.CONNECTED), true)
+            show(rig)
+
+            onNodeWithText(string(Res.string.settings__service_sync_wishlist)).assertDoesNotExist()
+            onNodeWithText(string(ExternalService.STEAM.labelRes())).performScrollTo().performClick()
+            onNodeWithText(string(Res.string.settings__service_sync_wishlist)).assertExists()
         }
     }
 

@@ -249,7 +249,7 @@ internal fun LinkedServicesContent(
                     },
                 )
             }
-        val serviceActions: @Composable (ExternalService, Int, Modifier) -> Unit = { service, segmentOffset, modifier ->
+        val serviceActions: @Composable (ExternalService) -> Unit = { service ->
             val state = stateOf(service)
             ServiceActions(
                 wishlistSync = state.wishlistSync.takeIf { viewModel.connector(service).wishlist != null },
@@ -297,47 +297,25 @@ internal fun LinkedServicesContent(
                 platformChoices = viewModel.connector(service).platformChoices,
                 importPlatform = state.importPlatform,
                 onImportPlatform = { viewModel.setImportPlatform(service, it) },
-                segmentOffset = segmentOffset,
-                modifier = modifier,
             )
         }
         ExternalService.entries.groupBy { it.category }.forEach { (category, services) ->
             Column {
                 SettingsGroupHeader(stringResource(category.labelRes()))
-                val connected = { service: ExternalService -> stateOf(service).connected }
-                if (category in listOf(ServiceCategory.TRACKER, ServiceCategory.REVIEWS)) {
-                    // Like the sync preview's sections: each tracker (or review service) is its own group, and a connected one
-                    // collapses its actions, drawn as the segments right below it.
-                    CollapsibleServices(
-                        services = services,
-                        connected = connected,
-                        item = serviceItem,
-                        actions = { serviceActions(it, 1, Modifier) },
-                    )
-                } else {
-                    ServiceRuns(
-                        services = services,
-                        connected = connected,
-                        item = { service, shapes -> serviceItem(service, shapes, null) {} },
-                        actions = { service, modifier -> serviceActions(service, 0, modifier) },
-                    )
-                }
+                CollapsibleServices(
+                    services = services,
+                    connected = { stateOf(it).connected },
+                    item = serviceItem,
+                    actions = serviceActions,
+                )
             }
         }
     }
 }
 
-/** Splits into consecutive chunks, each ending at an element matching [predicate] or at the end of the list. */
-internal fun <T> List<T>.chunkedAfter(predicate: (T) -> Boolean): List<List<T>> =
-    fold(mutableListOf(mutableListOf<T>())) { chunks, item ->
-        chunks.last().add(item)
-        if (predicate(item)) chunks.add(mutableListOf())
-        chunks
-    }.filter { it.isNotEmpty() }
-
 /**
  * Top-level row: service logo + name + connect/disconnect, with the linked account below when connected.
- * A non-null [expanded] makes the row toggle the service's collapsible actions, with an arrow showing the state;
+ * Once connected the row toggles the service's actions, with an arrow showing the [expanded] state (null: not connected);
  * the saved matches, refreshing the profile and, when [onOpenProfile] is non-null, opening the account's public page always sit in
  * the overflow menu.
  */
@@ -358,14 +336,8 @@ internal fun ServiceItem(
 ) {
     val connected = state.connected
 
-    // Tapping connects the service; once connected it toggles the actions when they collapse, and otherwise
-    // opens the linked account's public page (no-op when the store exposes none).
     SegmentedListItem(
-        onClick = when {
-            !connected -> onConnect
-            expanded != null -> onToggleExpand
-            else -> onOpenProfile ?: {}
-        },
+        onClick = if (connected) onToggleExpand else onConnect,
         shapes = shapes,
         colors = ListItemDefaults.expressiveSegmentedColors(),
         leadingContent = {
