@@ -1,5 +1,56 @@
 # Changelog
 
+<a name="0.17.0"></a>
+## [0.17.0](https://github.com/gamerlogue/app/compare/0.16.0...0.17.0)
+
+> Released on December 26, 2026
+
+### ✨ Features
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/9348ebaec90f8e79af1352daf0685b8393862464"><code>9348eba</code></a> <b>settings:</b> ✨ choose how recently played a game must be to import as playing</summary>
+
+  > 7, 14, 30 (default) or 90 days, next to the status of new owned games
+  > and shared between devices like it.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/9812add97e3840db15310c3a820db207b7301e75"><code>9812add</code></a> <b>game:</b> ✨ add collection and completed to the game toolbar</summary>
+
+  > The quick look and the context menu offer them too. A backlog, collection or paused game can now be set as playing in one tap, and a completed game opens its editor instead of being removed.
+
+  </details>
+
+### 🐛 Bug Fixes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/83053616e339574c9c973d1b9bc38337def35d01"><code>8305361</code></a> <b>sync:</b> 🐛 read the Steam wishlist past the browser cache</summary>
+
+  > Steam lets the browser cache dynamicstore/userdata for an hour, so a sync could miss the games just added and
+  > offer them again.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/b670c6d518cf77ced03d6e362ccb6952c6498990"><code>b670c6d</code></a> <b>sync:</b> 🐛 recheck the games Steam refuses to add to the wishlist</summary>
+
+  > Steam refuses with success false and no reason. Read the wishlist again after a refusal: count the games it
+  > already holds as added, and log for the others whether they are owned or ignored and whether the session id matches.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/61d1d2e3755f7f253d6c4c0dc6af2c85e6f77e63"><code>61d1d2e</code></a> <b>library:</b> 🐛 start only recently played Steam games as playing</summary>
+
+  > A new game with any play time was imported as playing, even when last
+  > opened years ago. Steam's last played date now decides: playing within
+  > 30 days, else paused.
+
+  </details>
+- [`62d8928`](https://github.com/gamerlogue/app/commit/62d8928835557c1a46549ef0a6da821f6a875941) **game:** 🐛 keep the shown entry when a quick status change fails
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/a05c3b06c584fe9fa902bc227091a9b5bc33838f"><code>a05c3b0</code></a> <b>library:</b> 🐛 keep the entry sheet&#x27;s actions in view</summary>
+
+  > On phones the sheet opened at half height with its buttons at the end of the form. It now opens in full, with the buttons and the error fixed below the form.
+
+  </details>
+
+### 🔀 Pull Requests
+
+- [`a87cd91`](https://github.com/gamerlogue/app/commit/a87cd91089408f52eca595d2fc13ab5bf92c9099) Merge pull request #47 from gamerlogue/release/next
+
 <a name="0.16.0"></a>
 ## [0.16.0](https://github.com/gamerlogue/app/compare/0.15.0...0.16.0)
 
