@@ -23,6 +23,7 @@ import gamerlogue.sharedui.generated.resources.settings__service_connect
 import gamerlogue.sharedui.generated.resources.settings__service_disconnect
 import gamerlogue.sharedui.generated.resources.settings__service_handle_label
 import gamerlogue.sharedui.generated.resources.settings__service_sync_wishlist
+import gamerlogue.sharedui.generated.resources.settings__sync
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import io.ktor.client.HttpClient
@@ -103,6 +104,17 @@ class LinkedServicesContentTest : StringSpec({
         }
     }
 
+    "the sync settings open from the top of the list" {
+        runComposeUiTest {
+            val rig = Rig()
+            show(rig)
+
+            onNodeWithText(string(Res.string.settings__sync)).performClick()
+
+            rig.navigations shouldBe listOf("sync settings")
+        }
+    }
+
     "disconnecting asks first, then forgets the link" {
         runComposeUiTest {
             val rig = Rig()
@@ -129,7 +141,7 @@ private fun ComposeUiTest.show(rig: Rig) = setContent {
             LinkedServicesContent(
                 viewModel = rig.viewModel,
                 navigateToSync = { service, action -> rig.navigations += "$service $action" },
-                navigateToHistory = { rig.navigations += "history" },
+                navigateToSyncSettings = { rig.navigations += "sync settings" },
                 navigateToMatches = { rig.navigations += "$it matches" },
             )
         }

@@ -15,8 +15,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alorma.compose.settings.ui.expressive.SettingsButtonGroup
 import com.alorma.compose.settings.ui.expressive.SettingsMenuLink
-import com.alorma.compose.settings.ui.expressive.SettingsSwitch
 import gamerlogue.sharedui.generated.resources.Res
+import gamerlogue.sharedui.generated.resources.settings__sync
 import gamerlogue.sharedui.generated.resources.sync__history
 import gamerlogue.sharedui.generated.resources.sync__history_summary
 import gamerlogue.sharedui.generated.resources.sync__owned_import_status
@@ -26,10 +26,8 @@ import gamerlogue.sharedui.generated.resources.sync__period_off
 import gamerlogue.sharedui.generated.resources.sync__period_summary
 import gamerlogue.sharedui.generated.resources.sync__recently_played
 import gamerlogue.sharedui.generated.resources.sync__recently_played_days
-import gamerlogue.sharedui.generated.resources.sync__share_settings
-import gamerlogue.sharedui.generated.resources.sync__share_settings_summary
+import io.github.fopwoc.nav3ksp.annotation.Branch
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
-import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.DevicesW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.HistoryW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Inventory2W500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PlayCircleW500Rounded
@@ -38,15 +36,32 @@ import it.maicol07.gamerlogue.core.AppPreferences
 import it.maicol07.gamerlogue.core.ownedImportStatuses
 import it.maicol07.gamerlogue.core.recentlyPlayedDayChoices
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
-import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
 import it.maicol07.gamerlogue.ui.components.SectionIcon
+import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
+import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
+import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
+import it.maicol07.gamerlogue.ui.navigation.RootTree
+import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
+import it.maicol07.gamerlogue.ui.views.settings.components.SettingsPageColumn
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 
 private val SyncPeriods = listOf(0, 3, 6, 12, 24)
 
 /** The rows of [SyncSettings], for their segmented shapes. */
-private const val SyncSettingsRows = 5
+private const val SyncSettingsRows = 4
+
+@Branch(RootTree::class, metadata = DetailPaneMetadata::class)
+@Composable
+fun SyncSettingsView() = ScreenScaffold(title = Res.string.settings__sync) {
+    val viewModel = koinViewModel<LinkedServicesViewModel>()
+    val periodHours by viewModel.syncPeriodHours.collectAsStateWithLifecycle()
+    val backStack = LocalNavigationState.current.backStack
+    SettingsPageColumn {
+        SyncSettings(periodHours, viewModel::setSyncPeriodHours, onOpenHistory = { backStack.add(RootNavTree.SyncHistory) })
+    }
+}
 
 /** How often the enabled syncs run on their own, where imported owned games go, and the way to the history of every sync. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -56,7 +71,6 @@ internal fun SyncSettings(periodHours: Int, onPeriodSelect: (Int) -> Unit, onOpe
         if (it == 0) stringResource(Res.string.sync__period_off) else stringResource(Res.string.sync__period_hours, it)
     }
     val preferences = koinInject<AppPreferences>()
-    val shareSettings by preferences.shareSettings.collectAsStateWithLifecycle()
     val ownedImportStatus by preferences.ownedImportStatus.collectAsStateWithLifecycle()
     val statusLabels = ownedImportStatuses.associateWith { stringResource(it.displayName) }
     val recentlyPlayedDays by preferences.recentlyPlayedDays.collectAsStateWithLifecycle()
@@ -112,22 +126,6 @@ internal fun SyncSettings(periodHours: Int, onPeriodSelect: (Int) -> Unit, onOpe
             itemTitleMap = { dayLabels.getValue(it) },
             colors = ListItemDefaults.expressiveSegmentedColors(),
             shapes = ListItemDefaults.segmentedShapes(2, SyncSettingsRows),
-        )
-        SettingsSwitch(
-            shareSettings,
-            title = { Text(stringResource(Res.string.sync__share_settings)) },
-            subtitle = { Text(stringResource(Res.string.sync__share_settings_summary)) },
-            icon = {
-                SectionIcon(
-                    Icons.DevicesW500Rounded,
-                    MaterialShapes.Sunny,
-                    MaterialTheme.colorScheme.primaryContainer,
-                    MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-            },
-            onCheckedChange = preferences::setShareSettings,
-            colors = ListItemDefaults.expressiveSegmentedColors(),
-            shapes = ListItemDefaults.expressiveSegmentedShapes(SyncSettingsRows - 2, SyncSettingsRows),
         )
         SettingsMenuLink(
             title = { Text(stringResource(Res.string.sync__history)) },

@@ -317,11 +317,15 @@
     <string name="nav__settings">Settings</string>
     <string name="nav__get_app">Get the app</string>
     <string name="settings__linked_services">Linked Services</string>
-    <string name="settings__appearance">Appearance</string>
+    <string name="settings__appearance">Appearance and language</string>
     <string name="settings__appearance_summary">Theme, device colors, language</string>
     <string name="settings__reviews_summary">Rating scale, review type, section weights</string>
     <string name="settings__linked_services_summary">Steam, PlayStation, Xbox and more</string>
     <string name="settings__group_app">App</string>
+    <string name="settings__group_library">Library and services</string>
+    <string name="settings__group_about">About</string>
+    <string name="settings__sync">Sync and import</string>
+    <string name="settings__sync_summary">How often it runs, status of new games, history</string>
     <string name="settings__group_account">Account</string>
     <string name="settings__group_updates">Updates</string>
     <string name="settings__updates_summary">Check for updates, release channel and what's new</string>
@@ -352,8 +356,7 @@
     <string name="install__apk">APK</string>
     <string name="install__download">Download</string>
     <string name="updates__changelog_empty_hint">Turn on pre-release versions to see the beta builds published so far.</string>
-    <string name="settings__linked_services_disclaimer">You sign in on the service's own page. Links and credentials stay saved on this device only and are never sent anywhere else.</string>
-    <string name="settings__linked_services_hint">Link an account to import its library and keep wishlists and game statuses in sync. Tap a linked tracker to see its options: the switch turns automatic sync on, the ▶ button syncs now after you review the changes.</string>
+    <string name="settings__linked_services_hint">You sign in on the service's own page: links and credentials stay saved on this device only and are never sent anywhere else. Tap a linked service to see its options: the switch turns automatic sync on, the ▶ button syncs now after you review the changes.</string>
     <string name="sync__history">Sync history</string>
     <string name="sync__history_summary">Every sync with its results</string>
     <string name="sync__history_empty">No syncs yet. Automatic and manual syncs show up here with their results.</string>
@@ -846,7 +849,7 @@
     <string name="viewer__saved">Image saved</string>
     <string name="viewer__save_failed">Couldn't save the image</string>
     <string name="viewer__page">%1$d of %2$d</string>
-    <string name="settings__group_advanced">Advanced</string>
+    <string name="settings__group_advanced">Data and advanced</string>
     <string name="settings__server">Server</string>
     <string name="settings__server_summary">Gamerlogue instance and IGDB endpoint</string>
     <string name="settings__server_warning">For advanced users only. Change these addresses only if you know what you are doing: a

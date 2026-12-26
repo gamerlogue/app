@@ -17,6 +17,7 @@ class RoutesTest : StringSpec({
         RootNavTree.GameDetail(1942, "co1abc", "Hades").toPath() shouldBe "/game/1942"
         RootNavTree.GameReviews(1942).toPath() shouldBe "/game/1942/reviews"
         RootNavTree.Appearance.toPath() shouldBe "/settings/appearance"
+        RootNavTree.SyncSettings.toPath() shouldBe "/settings/sync"
         RootNavTree.UserConnections("42", ConnectionsKind.FOLLOWERS).toPath() shouldBe "/user/42/followers"
         RootNavTree.GameList(null, null, null, null, GameLibraryStatus.BACKLOG, null, null).toPath() shouldBe
             "/games?library-status=backlog"

@@ -14,8 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AppBarMenuState
 import androidx.compose.material3.AppBarRow
 import androidx.compose.material3.AppBarRowScope
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -44,10 +42,10 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.alorma.compose.settings.ui.expressive.SettingsMenuLink
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.common__more_options
 import gamerlogue.sharedui.generated.resources.settings__linked_services
-import gamerlogue.sharedui.generated.resources.settings__linked_services_disclaimer
 import gamerlogue.sharedui.generated.resources.settings__linked_services_hint
 import gamerlogue.sharedui.generated.resources.settings__service_category_console
 import gamerlogue.sharedui.generated.resources.settings__service_category_pc
@@ -62,14 +60,16 @@ import gamerlogue.sharedui.generated.resources.settings__service_pc_only
 import gamerlogue.sharedui.generated.resources.settings__service_refresh_profile
 import gamerlogue.sharedui.generated.resources.settings__service_resync_ids
 import gamerlogue.sharedui.generated.resources.settings__service_web_unsupported
+import gamerlogue.sharedui.generated.resources.settings__sync
+import gamerlogue.sharedui.generated.resources.settings__sync_summary
 import gamerlogue.sharedui.generated.resources.sync__matches
 import io.github.fopwoc.nav3ksp.annotation.Branch
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.EditNoteW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.FormatListBulletedW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.JoystickW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.KeyboardArrowRightW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.LinkOffW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.LinkW500Rounded
-import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.LockW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.MoreVertW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.OpenInNewW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.RefreshW500Rounded
@@ -88,6 +88,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.icons.Stea
 import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.icons.UbisoftSimpleIcons
 import io.github.kingsword09.symbolcraft.symbols.icons.svgl.icons.XboxSvgl
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
+import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
 import it.maicol07.gamerlogue.extensions.openURL
 import it.maicol07.gamerlogue.services.ExternalService
 import it.maicol07.gamerlogue.services.ServiceCategory
@@ -128,7 +129,7 @@ fun LinkedServicesView() {
                 navigateToSync = { service, action ->
                     navigationState.backStack.add(RootNavTree.ServiceSync(service, action))
                 },
-                navigateToHistory = { navigationState.backStack.add(RootNavTree.SyncHistory) },
+                navigateToSyncSettings = { navigationState.backStack.add(RootNavTree.SyncSettings) },
                 navigateToMatches = { navigationState.backStack.add(RootNavTree.SyncMatches(it)) },
             )
         } else {
@@ -148,7 +149,7 @@ fun LinkedServicesView() {
 internal fun LinkedServicesContent(
     viewModel: LinkedServicesViewModel,
     navigateToSync: (ExternalService, ServiceSyncAction) -> Unit,
-    navigateToHistory: () -> Unit,
+    navigateToSyncSettings: () -> Unit,
     navigateToMatches: (ExternalService) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -172,29 +173,23 @@ internal fun LinkedServicesContent(
             .padding(bottom = Dimens.ScreenPadding),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Card(
-            shape = MaterialTheme.shapes.large,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-            ),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Row(
-                Modifier.padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(MaterialSymbols.LockW500Rounded, contentDescription = null)
-                Text(
-                    text = stringResource(Res.string.settings__linked_services_disclaimer),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-        }
         HintCard(stringResource(Res.string.settings__linked_services_hint))
-        val periodHours by viewModel.syncPeriodHours.collectAsStateWithLifecycle()
-        SyncSettings(periodHours, viewModel::setSyncPeriodHours, navigateToHistory)
+        SettingsMenuLink(
+            title = { Text(stringResource(Res.string.settings__sync)) },
+            subtitle = { Text(stringResource(Res.string.settings__sync_summary)) },
+            icon = {
+                SectionIcon(
+                    MaterialSymbols.SyncW500Rounded,
+                    MaterialShapes.Cookie6Sided,
+                    MaterialTheme.colorScheme.primaryContainer,
+                    MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            },
+            action = { Icon(MaterialSymbols.KeyboardArrowRightW500Rounded, null) },
+            onClick = navigateToSyncSettings,
+            shapes = ListItemDefaults.expressiveSegmentedShapes(0, 1),
+            colors = ListItemDefaults.expressiveSegmentedColors(),
+        )
 
         val stateOf = { service: ExternalService -> uiState.services[service] ?: LinkedServicesViewModel.ServiceState() }
         val uriHandler = LocalUriHandler.current

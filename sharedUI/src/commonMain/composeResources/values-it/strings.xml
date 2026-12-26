@@ -320,11 +320,15 @@
     <string name="nav__settings">Impostazioni</string>
     <string name="nav__get_app">Ottieni l'app</string>
     <string name="settings__linked_services">Servizi collegati</string>
-    <string name="settings__appearance">Aspetto</string>
+    <string name="settings__appearance">Aspetto e lingua</string>
     <string name="settings__appearance_summary">Tema, colori del dispositivo, lingua</string>
     <string name="settings__reviews_summary">Scala dei voti, tipo di recensione, pesi delle sezioni</string>
     <string name="settings__linked_services_summary">Steam, PlayStation, Xbox e altri</string>
     <string name="settings__group_app">App</string>
+    <string name="settings__group_library">Libreria e servizi</string>
+    <string name="settings__group_about">Informazioni</string>
+    <string name="settings__sync">Sincronizzazione e importazione</string>
+    <string name="settings__sync_summary">Frequenza, stato dei nuovi giochi, storico</string>
     <string name="settings__group_account">Account</string>
     <string name="settings__group_updates">Aggiornamenti</string>
     <string name="settings__updates_summary">Controllo aggiornamenti, canale di rilascio e novità</string>
@@ -355,8 +359,7 @@
     <string name="install__apk">APK</string>
     <string name="install__download">Scarica</string>
     <string name="updates__changelog_empty_hint">Attiva le versioni pre-release per vedere le build beta pubblicate finora.</string>
-    <string name="settings__linked_services_disclaimer">Accedi dalla pagina del servizio. Collegamenti e credenziali restano salvati solo su questo dispositivo e non vengono mai inviati altrove.</string>
-    <string name="settings__linked_services_hint">Collega un account per importare la libreria e tenere sincronizzati wishlist e stati di gioco. Tocca un tracker collegato per vederne le opzioni: l'interruttore attiva la sincronizzazione automatica, il pulsante ▶ sincronizza subito dopo aver rivisto le modifiche.</string>
+    <string name="settings__linked_services_hint">Accedi dalla pagina del servizio: collegamenti e credenziali restano salvati solo su questo dispositivo e non vengono mai inviati altrove. Tocca un servizio collegato per vederne le opzioni: l'interruttore attiva la sincronizzazione automatica, il pulsante ▶ sincronizza subito dopo aver rivisto le modifiche.</string>
     <string name="sync__history">Storico sincronizzazioni</string>
     <string name="sync__history_summary">Ogni sincronizzazione con i suoi esiti</string>
     <string name="sync__history_empty">Ancora nessuna sincronizzazione. Qui compaiono quelle automatiche e manuali, con i loro esiti.</string>
@@ -854,7 +857,7 @@
     <string name="viewer__saved">Immagine salvata</string>
     <string name="viewer__save_failed">Impossibile salvare l'immagine</string>
     <string name="viewer__page">%1$d di %2$d</string>
-    <string name="settings__group_advanced">Avanzate</string>
+    <string name="settings__group_advanced">Dati e avanzate</string>
     <string name="settings__server">Server</string>
     <string name="settings__server_summary">Istanza Gamerlogue ed endpoint IGDB</string>
     <string name="settings__server_warning">Solo per utenti avanzati. Modifica questi indirizzi solo se sai cosa stai facendo: un
