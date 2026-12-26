@@ -3,6 +3,7 @@ package it.maicol07.gamerlogue.services
 import dev.nucleusframework.core.runtime.NucleusApp
 import okio.Path
 import okio.Path.Companion.toPath
+import java.io.File
 
 /**
  * True when run from Gradle (`run`, hot reload), which passes the `.dev` app id (desktopApp/build.gradle.kts): the dev
@@ -24,6 +25,16 @@ internal fun appDataDirectory(): Path {
         os.startsWith("mac") -> home / "Library" / "Application Support" / name
         else -> (env("XDG_DATA_HOME") ?: (home / ".local" / "share")) / name.lowercase().replace(' ', '-')
     }
+}
+
+/**
+ * Where the downloaded AI models go: gigabytes that must not follow a roaming Windows profile, so
+ * `%LOCALAPPDATA%` there rather than [appDataDirectory].
+ */
+internal fun modelsDirectory(): File {
+    val data = appDataDirectory()
+    val base = env("LOCALAPPDATA")?.takeIf { System.getProperty("os.name").startsWith("Windows") }?.div(data.name) ?: data
+    return (base / "models").toFile()
 }
 
 private fun env(name: String): Path? = System.getenv(name)?.takeIf { it.isNotBlank() }?.toPath()

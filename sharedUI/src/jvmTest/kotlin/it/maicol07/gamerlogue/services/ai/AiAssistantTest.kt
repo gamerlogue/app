@@ -1,0 +1,64 @@
+package it.maicol07.gamerlogue.services.ai
+
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.shouldBe
+import it.maicol07.gamerlogue.ui.FakeLocalAi
+import it.maicol07.gamerlogue.ui.aiPreferences
+import it.maicol07.gamerlogue.ui.defaultPreferences
+import kotlinx.coroutines.flow.first
+
+class AiAssistantTest : StringSpec({
+    "it is available only while the chosen model is downloaded" {
+        val preferences = aiPreferences()
+        val local = FakeLocalAi()
+        val translations = AiAssistant(preferences, local)
+        translations.canTranslate.first { it }
+
+        local.states.value = mapOf(LocalModel.GEMMA_4_E4B to ModelState.Downloading(0.5f))
+        translations.canTranslate.first { !it }
+    }
+
+    "with no model chosen nothing is translated" {
+        val preferences = aiPreferences(engine = null)
+        shouldThrow<AiException> { AiAssistant(preferences, FakeLocalAi()).translate("Hi") }
+    }
+
+    "turning AI off stops translations and keeps the chosen model" {
+        val preferences = aiPreferences()
+        val local = FakeLocalAi()
+        val translations = AiAssistant(preferences, local)
+        translations.canTranslate.first { it }
+
+        preferences.setAiEnabled(false)
+        translations.canTranslate.first { !it }
+        shouldThrow<AiException> { translations.translate("Hi") }
+
+        local.prompts shouldBe emptyList()
+        preferences.aiEngine.value shouldBe LocalModel.GEMMA_4_E4B
+    }
+
+    "a text is translated once per language" {
+        val preferences = defaultPreferences {
+            setAiEnabled(true)
+            setAiEngine(LocalModel.GEMMA_4_E4B)
+            setTranslationLanguage(TranslationLanguage.ITALIAN)
+        }
+        val local = FakeLocalAi()
+        val translations = AiAssistant(preferences, local)
+        translations.canTranslate.first { it }
+
+        repeat(2) { translations.translate("Hi") shouldBe "AI: Hi" }
+        preferences.setTranslationLanguage(TranslationLanguage.FRENCH)
+        preferences.translationLanguage.first { it == TranslationLanguage.FRENCH }
+        translations.translate("Hi") shouldBe "AI: Hi"
+
+        local.prompts.size shouldBe 2
+    }
+
+    "the target follows the app's language unless one is chosen" {
+        targetLanguage(TranslationLanguage.GERMAN, "it") shouldBe TranslationLanguage.GERMAN
+        targetLanguage(null, "it") shouldBe TranslationLanguage.ITALIAN
+        targetLanguage(null, "xx") shouldBe TranslationLanguage.ENGLISH
+    }
+})

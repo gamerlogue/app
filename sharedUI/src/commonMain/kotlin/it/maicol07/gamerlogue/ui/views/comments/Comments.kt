@@ -59,6 +59,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Del
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.EditW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.FlagW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.ReplyW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.TranslateW500Rounded
 import it.maicol07.gamerlogue.core.PagedState
 import it.maicol07.gamerlogue.data.Comment
 import it.maicol07.gamerlogue.data.InteractionTarget
@@ -68,6 +69,9 @@ import it.maicol07.gamerlogue.ui.components.layout.loadingItem
 import it.maicol07.gamerlogue.ui.components.social.MarkdownText
 import it.maicol07.gamerlogue.ui.components.social.ReportDialog
 import it.maicol07.gamerlogue.ui.components.social.SpoilerContent
+import it.maicol07.gamerlogue.ui.components.social.TranslatableTexts
+import it.maicol07.gamerlogue.ui.components.social.TranslateAction
+import it.maicol07.gamerlogue.ui.components.social.rememberTranslatable
 import it.maicol07.gamerlogue.ui.components.user.UserAvatar
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import org.jetbrains.compose.resources.StringResource
@@ -179,9 +183,11 @@ private fun CommentItem(comment: Comment, depth: Int, parentAuthor: String?, con
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             CommentMeta(comment)
-            CommentBody(comment, parentAuthor.takeIf { depth > MaxIndentDepth })
+            val text = comment.text.orEmpty()
+            val translatable = rememberTranslatable(remember(text) { listOf(text) })
+            CommentBody(comment, translatable.texts.single(), parentAuthor.takeIf { depth > MaxIndentDepth })
             CommentReactionsRow(comment, context.state, context.viewModel)
-            CommentActions(comment, context, onReport = { reportOpen = true })
+            CommentActions(comment, translatable, context, onReport = { reportOpen = true })
             if (comment.repliesCount > 0) {
                 RepliesToggle(
                     comment,
@@ -195,9 +201,9 @@ private fun CommentItem(comment: Comment, depth: Int, parentAuthor: String?, con
     if (reportOpen) comment.id?.let { ReportDialog(InteractionTarget.COMMENT, it, onDismiss = { reportOpen = false }) }
 }
 
-/** The text; past the indentation limit, prefixed by who it answers, since the layout no longer shows it. */
+/** The [text], translated or not; past the indentation limit, prefixed by who it answers, since the layout no longer shows it. */
 @Composable
-private fun CommentBody(comment: Comment, answered: String?) {
+private fun CommentBody(comment: Comment, text: String, answered: String?) {
     if (answered != null) {
         Text(
             stringResource(Res.string.comments__in_reply_to, answered),
@@ -205,13 +211,18 @@ private fun CommentBody(comment: Comment, answered: String?) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
-    val text = comment.text.orEmpty()
-    SpoilerContent(text, comment.spoiler, Modifier) { MarkdownText(text, MaterialTheme.typography.bodyMedium) }
+    // Keyed on the original, so translating a revealed spoiler doesn't hide it again.
+    SpoilerContent(comment.text.orEmpty(), comment.spoiler, Modifier) { MarkdownText(text, MaterialTheme.typography.bodyMedium) }
 }
 
 /** Reply, then edit and delete when allowed, or report someone else's comment: few enough for icons. */
 @Composable
-private fun CommentActions(comment: Comment, context: CommentsContext, onReport: () -> Unit) = Row(
+private fun CommentActions(
+    comment: Comment,
+    translatable: TranslatableTexts,
+    context: CommentsContext,
+    onReport: () -> Unit,
+) = Row(
     verticalAlignment = Alignment.CenterVertically,
 ) {
     var confirmDelete by remember { mutableStateOf(false) }
@@ -220,6 +231,9 @@ private fun CommentActions(comment: Comment, context: CommentsContext, onReport:
     val canDelete = isMine || (context.contentOwnerId != null && context.contentOwnerId == currentUserId)
     CommentAction(Icons.ReplyW500Rounded, Res.string.comments__reply, loading = false) {
         context.viewModel.startReply(comment)
+    }
+    TranslateAction(translatable) { label, onClick ->
+        CommentAction(Icons.TranslateW500Rounded, label, translatable.isTranslating, onClick)
     }
     if (isMine) {
         CommentAction(Icons.EditW500Rounded, Res.string.comments__edit, loading = false) {

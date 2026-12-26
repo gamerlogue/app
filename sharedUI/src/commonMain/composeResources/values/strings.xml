@@ -1305,4 +1305,26 @@
     <string name="settings__autolaunch">Start at login</string>
     <string name="settings__autolaunch_summary">Keep Gamerlogue in the tray so background syncs and reminders run automatically</string>
     <string name="settings__autolaunch_blocked">Blocked by system settings</string>
+    <string name="settings__ai">Artificial intelligence</string>
+    <string name="settings__ai_summary">Translations, summaries, models</string>
+    <string name="ai__enable">Use AI</string>
+    <string name="ai__enable_description">When off, the app neither shows nor runs anything that uses AI. Downloaded models stay on the disk until you delete them</string>
+    <string name="ai__error">The AI couldn't answer</string>
+    <string name="translation__title">Translation</string>
+    <string name="translation__translate">Translate</string>
+    <string name="translation__show_original">Show original</string>
+    <string name="translation__language">Translate into</string>
+    <string name="translation__language_app">Same as the app</string>
+    <string name="ai__local_title">On this device</string>
+    <string name="ai__local_description">The AI runs on this device: the texts never leave it.</string>
+    <string name="ai__model_e4b">3.5 GB. For most computers, with or without a dedicated graphics card</string>
+    <string name="ai__model_12b">6.4 GB. The best translations; needs a graphics card with at least 12 GB of memory</string>
+    <string name="ai__download">Download</string>
+    <string name="ai__downloading">Downloading: %1$d%</string>
+    <string name="ai__verifying">Verifying the file…</string>
+    <string name="ai__delete">Delete model</string>
+    <string name="ai__delete_message">To use it again you will have to download it again.</string>
+    <string name="ai__error_network">The download stopped. Try again to resume it</string>
+    <string name="ai__error_space">Not enough disk space</string>
+    <string name="ai__error_corrupted">The downloaded file was damaged. Try again</string>
 </resources>

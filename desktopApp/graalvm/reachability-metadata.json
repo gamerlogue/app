@@ -1,6 +1,18 @@
 {
     "reflection": [
         {
+            "type": "com.google.ai.edge.litertlm.LiteRtLmJniException",
+            "jniAccessible": true,
+            "methods": [
+                {
+                    "name": "<init>",
+                    "parameterTypes": [
+                        "java.lang.String"
+                    ]
+                }
+            ]
+        },
+        {
             "type": "androidx.compose.ui.platform.GlobalSnapshotManager$Registration"
         },
         {
@@ -285,6 +297,9 @@
         }
     ],
     "resources": [
+        {
+            "glob": "com/google/ai/edge/litertlm/jni/*/*"
+        },
         {
             "glob": "logback-test.xml"
         },

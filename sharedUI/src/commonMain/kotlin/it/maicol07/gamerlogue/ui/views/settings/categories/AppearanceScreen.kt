@@ -16,7 +16,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalLocale
-import androidx.compose.ui.text.capitalize
 import androidx.compose.ui.text.intl.Locale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alorma.compose.settings.ui.expressive.SettingsButtonGroup
@@ -43,8 +42,8 @@ import it.maicol07.gamerlogue.BuildConfig
 import it.maicol07.gamerlogue.appLanguageSettingsOpener
 import it.maicol07.gamerlogue.core.AppPreferences
 import it.maicol07.gamerlogue.deviceSeedColor
+import it.maicol07.gamerlogue.extensions.displayName
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
-import it.maicol07.gamerlogue.extensions.getDisplayLanguage
 import it.maicol07.gamerlogue.extensions.getFlag
 import it.maicol07.gamerlogue.extensions.supportsSystemAppLanguage
 import it.maicol07.gamerlogue.supportedWindowBackdrops
@@ -312,9 +311,3 @@ private fun DynamicColorsSwitch(
     colors = ListItemDefaults.expressiveSegmentedColors(),
     shapes = shapes
 )
-
-@Composable
-private fun Locale.displayName(): String {
-    val current = LocalLocale.current
-    return getDisplayLanguage(current)?.capitalize(current).orEmpty()
-}

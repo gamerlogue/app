@@ -1322,4 +1322,26 @@
     <string name="settings__autolaunch">Avvia all’accesso</string>
     <string name="settings__autolaunch_summary">Mantieni Gamerlogue nella tray per eseguire automaticamente sincronizzazioni e promemoria</string>
     <string name="settings__autolaunch_blocked">Bloccato dalle impostazioni di sistema</string>
+    <string name="settings__ai">Intelligenza artificiale</string>
+    <string name="settings__ai_summary">Traduzioni, riassunti, modelli</string>
+    <string name="ai__enable">Usa l'IA</string>
+    <string name="ai__enable_description">Se disattivata, l'app non mostra né esegue nulla che usi l'IA. I modelli scaricati restano sul disco finché non li elimini</string>
+    <string name="ai__error">L'IA non è riuscita a rispondere</string>
+    <string name="translation__title">Traduzione</string>
+    <string name="translation__translate">Traduci</string>
+    <string name="translation__show_original">Mostra originale</string>
+    <string name="translation__language">Traduci in</string>
+    <string name="translation__language_app">Come l'app</string>
+    <string name="ai__local_title">Su questo dispositivo</string>
+    <string name="ai__local_description">L'IA funziona su questo dispositivo: i testi non escono mai.</string>
+    <string name="ai__model_e4b">3,5 GB. Per la maggior parte dei computer, con o senza scheda grafica dedicata</string>
+    <string name="ai__model_12b">6,4 GB. Le traduzioni migliori; serve una scheda grafica con almeno 12 GB di memoria</string>
+    <string name="ai__download">Scarica</string>
+    <string name="ai__downloading">Download: %1$d%</string>
+    <string name="ai__verifying">Verifica del file…</string>
+    <string name="ai__delete">Elimina modello</string>
+    <string name="ai__delete_message">Per usarlo di nuovo dovrai riscaricarlo.</string>
+    <string name="ai__error_network">Il download si è interrotto. Riprova per riprenderlo</string>
+    <string name="ai__error_space">Spazio su disco insufficiente</string>
+    <string name="ai__error_corrupted">Il file scaricato era danneggiato. Riprova</string>
 </resources>

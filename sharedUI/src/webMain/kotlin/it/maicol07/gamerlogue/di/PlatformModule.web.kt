@@ -18,6 +18,8 @@ import it.maicol07.gamerlogue.services.SyncScheduler
 import it.maicol07.gamerlogue.services.SyncStorage
 import it.maicol07.gamerlogue.services.WebSession
 import it.maicol07.gamerlogue.services.WebSyncStorage
+import it.maicol07.gamerlogue.services.ai.LocalAi
+import it.maicol07.gamerlogue.services.ai.NoLocalAi
 import it.maicol07.gamerlogue.services.backup.AppLoopBackupScheduler
 import it.maicol07.gamerlogue.services.backup.BackupScheduler
 import it.maicol07.gamerlogue.services.backup.BackupSecrets
@@ -84,4 +86,7 @@ actual object PlatformModule {
     // The browser has no credential store: a password set here lasts until the page is reloaded.
     @Single
     actual fun provideBackupSecrets(scope: Scope): BackupSecrets = SessionBackupSecrets()
+
+    @Single
+    actual fun provideLocalAi(scope: Scope): LocalAi = NoLocalAi
 }

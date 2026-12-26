@@ -80,8 +80,11 @@ import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
 import it.maicol07.gamerlogue.ui.components.reviewSectionTitle
 import it.maicol07.gamerlogue.ui.components.social.LikeButton
+import it.maicol07.gamerlogue.ui.components.social.MarkdownText
 import it.maicol07.gamerlogue.ui.components.social.ReportDialog
-import it.maicol07.gamerlogue.ui.components.social.SpoilerText
+import it.maicol07.gamerlogue.ui.components.social.SpoilerContent
+import it.maicol07.gamerlogue.ui.components.social.TranslateButton
+import it.maicol07.gamerlogue.ui.components.social.rememberTranslatable
 import it.maicol07.gamerlogue.ui.components.user.UserAvatar
 import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
@@ -304,8 +307,13 @@ private fun ReviewContent(
         verticalArrangement = Arrangement.spacedBy(Dimens.SectionGap)
     ) {
         ReviewHeader(entry, game, onGameClick, onUserClick)
-        SpoilerText(entry.review.orEmpty(), entry.reviewSpoiler, MaterialTheme.typography.bodyLarge)
-        ReviewSections(entry)
+        // The review and its sections translate together. Spoilers stay keyed on the original: translating hides nothing again.
+        val originals = remember(entry) { listOf(entry.review.orEmpty()) + entry.reviewSections.map { it.review } }
+        val translatable = rememberTranslatable(originals)
+        SpoilerContent(originals.first(), entry.reviewSpoiler, Modifier) {
+            MarkdownText(translatable.texts.first(), MaterialTheme.typography.bodyLarge)
+        }
+        ReviewSections(entry, translatable.texts.drop(1))
         Row(verticalAlignment = Alignment.CenterVertically) {
             LikeButton(like.liked, like.count, loading = liking, onClick = onLike)
             if (!isMine) {
@@ -313,6 +321,7 @@ private fun ReviewContent(
                     Icon(Icons.FlagW500Rounded, contentDescription = stringResource(Res.string.profile__report))
                 }
             }
+            TranslateButton(translatable)
         }
     }
     if (reportOpen) entry.id?.let { ReportDialog(InteractionTarget.REVIEW, it, onDismiss = { reportOpen = false }) }
@@ -359,10 +368,10 @@ private fun ReviewHeader(entry: LibraryEntry, game: Game?, onGameClick: () -> Un
     }
 }
 
-/** A detailed review's sections as a segmented list, under the same spoiler flag as the review. */
+/** A detailed review's sections as a segmented list, showing [texts], under the same spoiler flag as the review. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ReviewSections(entry: LibraryEntry) {
+private fun ReviewSections(entry: LibraryEntry, texts: List<String>) {
     val sections = entry.reviewSections
     if (sections.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(Dimens.ItemGap)) {
@@ -390,7 +399,11 @@ private fun ReviewSections(entry: LibraryEntry) {
                     supportingContent = if (review == null) {
                         null
                     } else {
-                        { SpoilerText(review, entry.reviewSpoiler, MaterialTheme.typography.bodyMedium) }
+                        {
+                            SpoilerContent(review, entry.reviewSpoiler, Modifier) {
+                                MarkdownText(texts[index], MaterialTheme.typography.bodyMedium)
+                            }
+                        }
                     }
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(Dimens.ItemGap)) {

@@ -48,7 +48,7 @@ import it.maicol07.gamerlogue.ui.components.layout.ReadableWidthLayout
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.SegmentedListLayout
 import it.maicol07.gamerlogue.ui.components.layout.rememberCollapsibleHeaderShapes
-import it.maicol07.gamerlogue.ui.components.social.HtmlContent
+import it.maicol07.gamerlogue.ui.components.social.ReleaseNotesContent
 import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
 import it.maicol07.gamerlogue.ui.navigation.RootTree
 import it.maicol07.gamerlogue.ui.theme.Dimens
@@ -136,7 +136,7 @@ private fun ReleaseNotes(release: AppRelease) = SegmentedListItem(
     shapes = ListItemDefaults.expressiveSegmentedShapes(index = 1, count = 2),
     colors = ListItemDefaults.expressiveSegmentedColors(),
 ) {
-    release.releaseNotes?.let { HtmlContent(it) }
+    release.releaseNotes?.let { ReleaseNotesContent(it) }
         ?: Text(
             stringResource(Res.string.updates__changelog_no_notes),
             color = MaterialTheme.colorScheme.onSurfaceVariant,

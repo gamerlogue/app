@@ -18,12 +18,17 @@ import it.maicol07.gamerlogue.services.InProcessSyncScheduler
 import it.maicol07.gamerlogue.services.ReminderScheduler
 import it.maicol07.gamerlogue.services.SyncScheduler
 import it.maicol07.gamerlogue.services.SyncStorage
+import it.maicol07.gamerlogue.services.ai.FileDownloader
+import it.maicol07.gamerlogue.services.ai.LiteRtAi
+import it.maicol07.gamerlogue.services.ai.LocalAi
+import it.maicol07.gamerlogue.services.ai.modelDownloadClient
 import it.maicol07.gamerlogue.services.appDataDirectory
 import it.maicol07.gamerlogue.services.backup.AppLoopBackupScheduler
 import it.maicol07.gamerlogue.services.backup.BackupScheduler
 import it.maicol07.gamerlogue.services.backup.BackupSecrets
 import it.maicol07.gamerlogue.services.backup.JvmBackupSecrets
 import it.maicol07.gamerlogue.services.isDevBuild
+import it.maicol07.gamerlogue.services.modelsDirectory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -78,4 +83,11 @@ actual object PlatformModule {
 
     @Single
     actual fun provideBackupSecrets(scope: Scope): BackupSecrets = JvmBackupSecrets()
+
+    @Single
+    actual fun provideLocalAi(scope: Scope): LocalAi = LiteRtAi(
+        downloader = FileDownloader(modelDownloadClient()),
+        directory = modelsDirectory(),
+        scope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
+    )
 }

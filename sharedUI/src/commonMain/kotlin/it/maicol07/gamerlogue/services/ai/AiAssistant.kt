@@ -1,0 +1,89 @@
+package it.maicol07.gamerlogue.services.ai
+
+import androidx.compose.ui.text.intl.Locale
+import it.maicol07.gamerlogue.core.AppPreferences
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.koin.core.annotation.Single
+
+/** Everything the app asks a language model, through the engine chosen in the settings. */
+@Single
+class AiAssistant(private val preferences: AppPreferences, private val local: LocalAi) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** Whether AI is on and the chosen engine ready, so the actions have something to call. */
+    val canTranslate: StateFlow<Boolean> =
+        combine(preferences.aiEnabled, preferences.aiEngine, local.states, ::isReady).stateIn(
+            scope,
+            SharingStarted.Eagerly,
+            isReady(preferences.aiEnabled.value, preferences.aiEngine.value, local.states.value)
+        )
+
+    // ponytail: kept for this run only, the oldest dropped first; persist it (outside SyncStorage, whose documents go
+    // into the backups) once an engine is slow or paid enough to matter.
+    private val cache = LinkedHashMap<CacheKey, String>()
+    private val cacheLock = Mutex()
+
+    private val language: TranslationLanguage
+        get() = targetLanguage(preferences.translationLanguage.value, preferences.language.value)
+
+    /** [text] (Markdown) in the language chosen in the settings. */
+    suspend fun translate(text: String): String = translate(text, language)
+
+    /** [text] (Markdown) in the language [to]. */
+    suspend fun translate(text: String, to: TranslationLanguage): String =
+        splitForModel(text, generator().maxAnswerLength).map { translatePiece(it, to, TextMarkup.MARKDOWN) }.joinToString(PARAGRAPH_SEPARATOR)
+
+    /** [html] in the language chosen in the settings, with its tags. */
+    suspend fun translateHtml(html: String): String {
+        val to = language
+        return splitHtml(html, generator().maxAnswerLength).map { translatePiece(it, to, TextMarkup.HTML) }.joinToString("\n")
+    }
+
+    private suspend fun translatePiece(text: String, to: TranslationLanguage, markup: TextMarkup): String =
+        cached(translationPrompt(text, to, markup)) { it.translate(text, to, markup) }
+
+    private suspend fun cached(prompt: String, answer: suspend (TextGenerator) -> String): String {
+        val generator = generator()
+        val key = CacheKey(generator.id, prompt)
+        cacheLock.withLock { cache[key] }?.let { return it }
+        return answer(generator).trim().ifEmpty { throw AiException("${generator.id} gave an empty answer") }.also {
+            cacheLock.withLock {
+                cache[key] = it
+                if (cache.size > CACHE_SIZE) cache.remove(cache.keys.first())
+            }
+        }
+    }
+
+    private fun generator(): TextGenerator {
+        if (!preferences.aiEnabled.value) throw AiException("AI is turned off")
+        return when (val engine = preferences.aiEngine.value) {
+            null -> throw AiException("No AI engine chosen")
+            is LocalModel -> local.generator(engine)
+        }
+    }
+
+    private fun isReady(enabled: Boolean, engine: AiEngine?, states: Map<LocalModel, ModelState>) =
+        enabled && when (engine) {
+            null -> false
+            is LocalModel -> states[engine] == ModelState.Ready
+        }
+
+    private data class CacheKey(val generator: String, val prompt: String)
+
+    private companion object {
+        const val CACHE_SIZE = 200
+    }
+}
+
+/** The [chosen] language, else the app's ([appLanguage], null when it follows the system), else English. */
+@Suppress("DEPRECATION") // Read outside any composition, where LocalLocale is out of reach.
+internal fun targetLanguage(chosen: TranslationLanguage?, appLanguage: String?): TranslationLanguage =
+    chosen ?: TranslationLanguage.of(appLanguage ?: Locale.current.language) ?: TranslationLanguage.ENGLISH

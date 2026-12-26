@@ -1,11 +1,21 @@
 package it.maicol07.gamerlogue.extensions
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.text.capitalize
 import androidx.compose.ui.text.intl.Locale
 import flagpack.icons.FlagIcons
 import flagpack.icons.LargeFlagList
 
 expect fun Locale.getDisplayLanguage(inLocale: Locale): String?
+
+/** The language's name in the app's language, capitalized to stand alone. */
+@Composable
+fun Locale.displayName(): String {
+    val current = LocalLocale.current
+    return getDisplayLanguage(current)?.capitalize(current).orEmpty()
+}
 
 // Common helper to build a simpler language tag (language[-REGION])
 internal fun Locale.asLanguageTag(): String = buildString {

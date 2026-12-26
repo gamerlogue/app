@@ -37,6 +37,7 @@ kotest = "6.3.0"
 ksp = "2.3.16"
 ktor = "3.6.3"
 lifecycleViewmodelNav3 = "2.11.0"
+litertlm = "0.21.0"
 logbackClassic = "1.6.10"
 material3 = "1.13.0"
 material3AdaptiveNav3 = "1.3.0"
@@ -153,6 +154,7 @@ ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "kto
 ktor-client-js = { module = "io.ktor:ktor-client-js", version.ref = "ktor" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
+litertlm-jvm = { module = "com.google.ai.edge.litertlm:litertlm-jvm", version.ref = "litertlm" }
 logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logbackClassic" }
 materialKolor = { module = "com.materialkolor:material-kolor", version.ref = "materialKolor" }
 mp_stools = { module = "net.sergeych:mp_stools", version.ref = "mp_stools" }

@@ -11,6 +11,8 @@ import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.ReviewAspect
 import it.maicol07.gamerlogue.isAndroidEmulator
 import it.maicol07.gamerlogue.services.ExternalService
+import it.maicol07.gamerlogue.services.ai.AiEngine
+import it.maicol07.gamerlogue.services.ai.TranslationLanguage
 import it.maicol07.gamerlogue.services.settingsKey
 import it.maicol07.gamerlogue.supportedWindowBackdrops
 import it.maicol07.gamerlogue.ui.components.RatingScale
@@ -133,6 +135,21 @@ class AppPreferences(private val settings: ObservableSettings) {
         settings.getIntOrNullStateFlow(scope, SettingsKeys.RECENTLY_PLAYED_DAYS.name)
             .mapState { days -> days?.takeIf { it in recentlyPlayedDayChoices } ?: DEFAULT_RECENTLY_PLAYED_DAYS }
 
+    /** The master switch of everything that uses AI, off until the user turns it on: check it before any such feature. */
+    val aiEnabled: StateFlow<Boolean> =
+        settings.getBooleanOrNullStateFlow(scope, SettingsKeys.AI_ENABLED.name)
+            .mapState { it ?: false }
+
+    /** What answers, or null when nothing is chosen. */
+    val aiEngine: StateFlow<AiEngine?> =
+        settings.getStringOrNullStateFlow(scope, SettingsKeys.AI_ENGINE.name)
+            .mapState(AiEngine::of)
+
+    /** The language texts are translated into, or null when it follows the app's. */
+    val translationLanguage: StateFlow<TranslationLanguage?> =
+        settings.getStringOrNullStateFlow(scope, SettingsKeys.TRANSLATION_LANGUAGE.name)
+            .mapState(TranslationLanguage::of)
+
     val igdbApiUrl: StateFlow<String> = combine(serverUrl, igdbApiUrlOverride, ::resolveIgdbApiUrl)
         .stateIn(scope, SharingStarted.Eagerly, resolveIgdbApiUrl(serverUrl.value, igdbApiUrlOverride.value))
 
@@ -203,6 +220,13 @@ class AppPreferences(private val settings: ObservableSettings) {
     fun setOwnedImportStatus(status: GameLibraryStatus) = settings.putString(SettingsKeys.OWNED_IMPORT_STATUS.name, status.name)
 
     fun setRecentlyPlayedDays(days: Int) = settings.putInt(SettingsKeys.RECENTLY_PLAYED_DAYS.name, days)
+
+    fun setAiEnabled(enabled: Boolean) = settings.putBoolean(SettingsKeys.AI_ENABLED.name, enabled)
+
+    fun setAiEngine(engine: AiEngine?) = putOrRemove(SettingsKeys.AI_ENGINE, engine?.name)
+
+    /** Null follows the app's language again. */
+    fun setTranslationLanguage(language: TranslationLanguage?) = putOrRemove(SettingsKeys.TRANSLATION_LANGUAGE, language?.code)
 
     /** Null restores [DEFAULT_SERVER_URL]. */
     fun setServerUrl(url: String?) = putOrRemove(SettingsKeys.SERVER_URL, url)

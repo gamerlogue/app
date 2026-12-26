@@ -77,6 +77,7 @@ private val routes = mapOf(
     "UpdateSettings" to Route("settings/updates"),
     "Changelog" to Route("settings/updates/changelog"),
     "Backup" to Route("settings/backup"),
+    "AiSettings" to Route("settings/ai"),
     "LinkedServices" to Route("settings/linked-services"),
     "SyncHistory" to Route("settings/linked-services/history"),
     "SyncMatches" to Route("settings/linked-services/{service}/matches"),

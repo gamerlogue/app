@@ -38,6 +38,8 @@ import gamerlogue.sharedui.generated.resources.auth__cancel
 import gamerlogue.sharedui.generated.resources.auth__logout
 import gamerlogue.sharedui.generated.resources.auth__logout_confirm_message
 import gamerlogue.sharedui.generated.resources.nav__settings
+import gamerlogue.sharedui.generated.resources.settings__ai
+import gamerlogue.sharedui.generated.resources.settings__ai_summary
 import gamerlogue.sharedui.generated.resources.settings__appearance
 import gamerlogue.sharedui.generated.resources.settings__appearance_summary
 import gamerlogue.sharedui.generated.resources.settings__autolaunch
@@ -74,6 +76,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Rat
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.RocketW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SettingsBackupRestoreW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SystemUpdateW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.TranslateW500Rounded
 import it.maicol07.gamerlogue.core.AppPreferences
 import it.maicol07.gamerlogue.core.AutoLaunchControl
 import it.maicol07.gamerlogue.core.autoLaunchControl
@@ -151,6 +154,15 @@ fun SettingsView(
                     colors.tertiaryContainer,
                     colors.onTertiaryContainer,
                     { backStack.add(RootNavTree.ReviewSettings) },
+                ),
+                SettingsEntry(
+                    Res.string.settings__ai,
+                    Res.string.settings__ai_summary,
+                    Icons.TranslateW500Rounded,
+                    MaterialShapes.Pill,
+                    colors.primaryContainer,
+                    colors.onPrimaryContainer,
+                    { backStack.add(RootNavTree.AiSettings) },
                 ),
                 SettingsEntry(
                     Res.string.settings__notifications,

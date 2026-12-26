@@ -24,22 +24,31 @@ val distributionVersion = version.toString().substringBefore('-').substringBefor
 /**
  * Nucleus merges the dependency jars into one for native-image but keeps their signature files, which then no longer
  * match and make native-image refuse the merged jar ("Invalid signature file digest"). Signed jars (hkdf, which the
- * Linux keyring pulls in) are copied without them.
+ * Linux keyring pulls in) are copied without them. LiteRT-LM's jar loses the native libraries of the other systems too:
+ * it ships them all, over 60 MB each.
  */
-abstract class StripJarSignatures : TransformAction<TransformParameters.None> {
+abstract class StripJars : TransformAction<StripJars.Parameters> {
+    interface Parameters : TransformParameters {
+        /** The folder of this system's library in LiteRT-LM's jar. */
+        @get:Input
+        val liteRtPlatform: Property<String>
+    }
+
     @get:InputArtifact
     abstract val inputJar: Provider<FileSystemLocation>
 
     override fun transform(outputs: TransformOutputs) {
         val jar = inputJar.get().asFile
         val signature = Regex("META-INF/[^/]+\\.(SF|RSA|DSA|EC)")
+        val foreignLibrary = Regex("com/google/ai/edge/litertlm/jni/(?!${parameters.liteRtPlatform.get()}/).+")
+        val unwanted = { entry: ZipEntry -> signature.matches(entry.name) || foreignLibrary.matches(entry.name) }
         ZipFile(jar).use { zip ->
-            if (zip.entries().asSequence().none { signature.matches(it.name) }) {
+            if (zip.entries().asSequence().none(unwanted)) {
                 outputs.file(jar)
                 return
             }
             ZipOutputStream(outputs.file(jar.name).outputStream()).use { out ->
-                zip.entries().asSequence().filterNot { signature.matches(it.name) }.forEach {
+                zip.entries().asSequence().filterNot(unwanted).forEach {
                     out.putNextEntry(ZipEntry(it.name))
                     zip.getInputStream(it).use { input -> input.copyTo(out) }
                     out.closeEntry()
@@ -49,18 +58,26 @@ abstract class StripJarSignatures : TransformAction<TransformParameters.None> {
     }
 }
 
-val unsigned: Attribute<Boolean> = Attribute.of("unsigned", Boolean::class.javaObjectType)
+val stripped: Attribute<Boolean> = Attribute.of("stripped", Boolean::class.javaObjectType)
+
+val liteRtPlatform = run {
+    val os = System.getProperty("os.name").lowercase()
+    val arch = System.getProperty("os.arch").lowercase()
+    val system = if (os.startsWith("windows")) "windows" else if (os.startsWith("mac")) "darwin" else "linux"
+    "$system-${if (arch == "amd64") "x86_64" else arch}"
+}
 
 dependencies {
-    attributesSchema { attribute(unsigned) }
-    artifactTypes.getByName("jar") { attributes.attribute(unsigned, false) }
-    registerTransform(StripJarSignatures::class) {
-        from.attribute(unsigned, false).attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "jar")
-        to.attribute(unsigned, true).attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "jar")
+    attributesSchema { attribute(stripped) }
+    artifactTypes.getByName("jar") { attributes.attribute(stripped, false) }
+    registerTransform(StripJars::class) {
+        parameters.liteRtPlatform = liteRtPlatform
+        from.attribute(stripped, false).attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "jar")
+        to.attribute(stripped, true).attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "jar")
     }
 }
 
-configurations.runtimeClasspath { attributes.attribute(unsigned, true) }
+configurations.runtimeClasspath { attributes.attribute(stripped, true) }
 
 dependencies {
     implementation(project(":sharedUI"))

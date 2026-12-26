@@ -18,6 +18,8 @@ import it.maicol07.gamerlogue.services.SyncScheduler
 import it.maicol07.gamerlogue.services.SyncStorage
 import it.maicol07.gamerlogue.services.WorkManagerReminderScheduler
 import it.maicol07.gamerlogue.services.WorkManagerSyncScheduler
+import it.maicol07.gamerlogue.services.ai.LocalAi
+import it.maicol07.gamerlogue.services.ai.NoLocalAi
 import it.maicol07.gamerlogue.services.backup.AndroidBackupSecrets
 import it.maicol07.gamerlogue.services.backup.BackupScheduler
 import it.maicol07.gamerlogue.services.backup.BackupSecrets
@@ -74,4 +76,7 @@ actual object PlatformModule {
 
     @Single
     actual fun provideBackupSecrets(scope: Scope): BackupSecrets = AndroidBackupSecrets(scope.get())
+
+    @Single
+    actual fun provideLocalAi(scope: Scope): LocalAi = NoLocalAi
 }

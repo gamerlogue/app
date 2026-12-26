@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -109,6 +110,8 @@ import it.maicol07.gamerlogue.ui.components.game.GameBannerImage
 import it.maicol07.gamerlogue.ui.components.game.GameCoverCard
 import it.maicol07.gamerlogue.ui.components.game.Ratio169
 import it.maicol07.gamerlogue.ui.components.imageviewer.FullscreenImageViewer
+import it.maicol07.gamerlogue.ui.components.social.TranslateButton
+import it.maicol07.gamerlogue.ui.components.social.rememberTranslatable
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import it.maicol07.gamerlogue.ui.views.discover.SeeAllButton
 import it.maicol07.gamerlogue.ui.views.list.GameListPreset
@@ -248,25 +251,25 @@ private fun ExpandableText(text: String) = Surface(
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     var overflows by remember { mutableStateOf(false) }
+    val translatable = rememberTranslatable(remember(text) { listOf(text) })
     Column(
         Modifier
             .padding(horizontal = 20.dp, vertical = 16.dp)
             .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
     ) {
         Text(
-            text,
+            translatable.texts.single(),
             style = MaterialTheme.typography.bodyLarge,
             maxLines = if (expanded) Int.MAX_VALUE else CollapsedTextLines,
             overflow = TextOverflow.Ellipsis,
             onTextLayout = { if (!expanded) overflows = it.hasVisualOverflow }
         )
-        if (overflows) {
-            TextButton(
-                onClick = { expanded = !expanded },
-                shapes = ButtonDefaults.shapes(),
-                modifier = Modifier.align(Alignment.End)
-            ) {
-                Text(stringResource(if (expanded) Res.string.game__show_less else Res.string.game__show_more))
+        FlowRow(Modifier.align(Alignment.End)) {
+            TranslateButton(translatable)
+            if (overflows) {
+                TextButton(onClick = { expanded = !expanded }, shapes = ButtonDefaults.shapes()) {
+                    Text(stringResource(if (expanded) Res.string.game__show_less else Res.string.game__show_more))
+                }
             }
         }
     }

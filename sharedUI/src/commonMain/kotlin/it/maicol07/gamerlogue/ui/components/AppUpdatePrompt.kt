@@ -10,9 +10,12 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,7 +38,9 @@ import it.maicol07.gamerlogue.core.AppUpdate
 import it.maicol07.gamerlogue.core.ExceptionReporter
 import it.maicol07.gamerlogue.core.safeRequest
 import it.maicol07.gamerlogue.ui.components.layout.AppAlertDialog
-import it.maicol07.gamerlogue.ui.components.social.HtmlContent
+import it.maicol07.gamerlogue.ui.components.layout.AppSnackbar
+import it.maicol07.gamerlogue.ui.components.layout.LocalAppSnackbar
+import it.maicol07.gamerlogue.ui.components.social.ReleaseNotesContent
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -59,6 +64,7 @@ fun AppUpdateDialog(update: AppUpdate, onDismiss: () -> Unit) {
         return
     }
     val scope = rememberCoroutineScope()
+    val snackbar = remember { AppSnackbar(SnackbarHostState(), scope) }
     var installing by remember(update) { mutableStateOf(false) }
     AppAlertDialog(
         onDismissRequest = { if (!installing) onDismiss() },
@@ -94,6 +100,7 @@ fun AppUpdateDialog(update: AppUpdate, onDismiss: () -> Unit) {
                     Text(stringResource(Res.string.updates__installing))
                     LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(vertical = Dimens.ScreenPadding))
                 }
+                SnackbarHost(snackbar.hostState)
                 update.releases.forEach { release ->
                     val notes = release.releaseNotes ?: return@forEach
                     // A single release is already named by the dialog's title.
@@ -104,7 +111,8 @@ fun AppUpdateDialog(update: AppUpdate, onDismiss: () -> Unit) {
                             style = MaterialTheme.typography.titleLargeEmphasized,
                         )
                     }
-                    HtmlContent(notes)
+                    // Shown in the dialog: the app's own snackbar would be behind it, and isn't there yet at startup.
+                    CompositionLocalProvider(LocalAppSnackbar provides snackbar) { ReleaseNotesContent(notes) }
                 }
             }
         },

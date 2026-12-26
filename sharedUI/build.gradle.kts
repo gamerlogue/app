@@ -182,6 +182,8 @@ kotlin {
             implementation(libs.skiko.skottie.runtime.all)
             implementation(libs.ktor.client.okhttp)
             implementation(libs.logback.classic)
+            // Translation models on the device; its natives for the other systems are dropped by desktopApp.
+            implementation(libs.litertlm.jvm)
             // OS credential store for the desktop session token (Windows Credential Manager,
             // macOS Keychain, Linux Secret Service). JVM-only by design: Android has AccountManager.
             implementation(libs.java.keyring)
@@ -279,6 +281,8 @@ buildConfig {
 
     // The same git-derived version the Android and desktop apps are built with, compared against release tags.
     buildConfigField("APP_VERSION", gitSemVer.computeVersion())
+    // Names the folder its native library is extracted to.
+    buildConfigField("LITERTLM_VERSION", libs.versions.litertlm.get())
 
     buildConfigField(
         "it.maicol07.gamerlogue.AppEnvironment",
@@ -413,6 +417,7 @@ symbolCraft {
         "thumb_up",
         "timer",
         "toys_and_games",
+        "translate",
         "trophy",
         "tune",
         "undo",
