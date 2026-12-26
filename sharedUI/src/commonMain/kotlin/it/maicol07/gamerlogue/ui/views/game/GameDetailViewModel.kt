@@ -24,6 +24,7 @@ import it.maicol07.gamerlogue.data.ReviewSiteScores
 import it.maicol07.gamerlogue.data.SiteTimesToBeat
 import it.maicol07.gamerlogue.extensions.averageRating
 import it.maicol07.gamerlogue.extensions.currentUserEntryForGame
+import it.maicol07.gamerlogue.extensions.detachedCopy
 import it.maicol07.gamerlogue.extensions.gameReviews
 import it.maicol07.gamerlogue.extensions.igdb.ARTWORKS_TYPE_FIELD
 import it.maicol07.gamerlogue.extensions.igdb.STANDALONE_CONTENT_GAME_TYPES
@@ -350,7 +351,8 @@ class GameDetailViewModel(@InjectedParam val gameId: Int) : StateViewModel<GameD
         val draft = LibraryEntry.quickDraft(
             game = game.version_parent ?: game,
             status = status,
-            existing = state.libraryEntry
+            // A copy, so a failed save leaves the shown entry as it was.
+            existing = state.libraryEntry?.detachedCopy(::LibraryEntry)
         )
         // Added from an edition's page: the entry is the base game's, with that edition selected.
         if (game.version_parent != null) {
