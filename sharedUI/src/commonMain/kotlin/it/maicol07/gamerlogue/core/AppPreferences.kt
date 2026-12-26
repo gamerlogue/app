@@ -4,6 +4,7 @@ import androidx.compose.ui.text.intl.Locale
 import com.russhwolf.settings.ExperimentalSettingsApi
 import com.russhwolf.settings.ObservableSettings
 import com.russhwolf.settings.coroutines.getBooleanOrNullStateFlow
+import com.russhwolf.settings.coroutines.getIntOrNullStateFlow
 import com.russhwolf.settings.coroutines.getStringOrNullStateFlow
 import it.maicol07.gamerlogue.applyAppLanguage
 import it.maicol07.gamerlogue.data.GameLibraryStatus
@@ -127,6 +128,11 @@ class AppPreferences(private val settings: ObservableSettings) {
         settings.getStringOrNullStateFlow(scope, SettingsKeys.OWNED_IMPORT_STATUS.name)
             .mapState { name -> ownedImportStatuses.find { it.name == name } ?: GameLibraryStatus.OWNED }
 
+    /** How many days after it was last played an owned game an import adds still counts as being played. */
+    val recentlyPlayedDays: StateFlow<Int> =
+        settings.getIntOrNullStateFlow(scope, SettingsKeys.RECENTLY_PLAYED_DAYS.name)
+            .mapState { days -> days?.takeIf { it in recentlyPlayedDayChoices } ?: DEFAULT_RECENTLY_PLAYED_DAYS }
+
     val igdbApiUrl: StateFlow<String> = combine(serverUrl, igdbApiUrlOverride, ::resolveIgdbApiUrl)
         .stateIn(scope, SharingStarted.Eagerly, resolveIgdbApiUrl(serverUrl.value, igdbApiUrlOverride.value))
 
@@ -196,6 +202,8 @@ class AppPreferences(private val settings: ObservableSettings) {
 
     fun setOwnedImportStatus(status: GameLibraryStatus) = settings.putString(SettingsKeys.OWNED_IMPORT_STATUS.name, status.name)
 
+    fun setRecentlyPlayedDays(days: Int) = settings.putInt(SettingsKeys.RECENTLY_PLAYED_DAYS.name, days)
+
     /** Null restores [DEFAULT_SERVER_URL]. */
     fun setServerUrl(url: String?) = putOrRemove(SettingsKeys.SERVER_URL, url)
 
@@ -252,6 +260,11 @@ class AppPreferences(private val settings: ObservableSettings) {
 
 /** The choices of [AppPreferences.ownedImportStatus]. */
 val ownedImportStatuses = listOf(GameLibraryStatus.OWNED, GameLibraryStatus.BACKLOG)
+
+/** The choices of [AppPreferences.recentlyPlayedDays]. */
+val recentlyPlayedDayChoices = listOf(7, 14, 30, 90)
+
+private const val DEFAULT_RECENTLY_PLAYED_DAYS = 30
 
 const val OFFICIAL_SERVER_URL = "https://gamerlogue.maicol07.it"
 

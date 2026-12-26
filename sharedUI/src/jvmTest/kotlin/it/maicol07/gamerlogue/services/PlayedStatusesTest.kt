@@ -17,7 +17,7 @@ class PlayedStatusesTest : StringSpec({
 
         playedStatuses(
             mapOf(1 to ref(60, 3), 2 to ref(60, 400), 3 to ref(60, null), 4 to ref(null, null)),
-            now,
+            since = now - 30.days,
         ) shouldBe mapOf(
             1 to GameLibraryStatus.PLAYING,
             2 to GameLibraryStatus.PAUSED,

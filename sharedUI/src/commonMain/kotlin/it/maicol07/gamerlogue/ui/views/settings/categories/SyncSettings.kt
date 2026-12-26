@@ -24,15 +24,19 @@ import gamerlogue.sharedui.generated.resources.sync__period
 import gamerlogue.sharedui.generated.resources.sync__period_hours
 import gamerlogue.sharedui.generated.resources.sync__period_off
 import gamerlogue.sharedui.generated.resources.sync__period_summary
+import gamerlogue.sharedui.generated.resources.sync__recently_played
+import gamerlogue.sharedui.generated.resources.sync__recently_played_days
 import gamerlogue.sharedui.generated.resources.sync__share_settings
 import gamerlogue.sharedui.generated.resources.sync__share_settings_summary
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.DevicesW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.HistoryW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Inventory2W500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PlayCircleW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.TimerW500Rounded
 import it.maicol07.gamerlogue.core.AppPreferences
 import it.maicol07.gamerlogue.core.ownedImportStatuses
+import it.maicol07.gamerlogue.core.recentlyPlayedDayChoices
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
 import it.maicol07.gamerlogue.ui.components.SectionIcon
@@ -42,7 +46,7 @@ import org.koin.compose.koinInject
 private val SyncPeriods = listOf(0, 3, 6, 12, 24)
 
 /** The rows of [SyncSettings], for their segmented shapes. */
-private const val SyncSettingsRows = 4
+private const val SyncSettingsRows = 5
 
 /** How often the enabled syncs run on their own, where imported owned games go, and the way to the history of every sync. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -55,6 +59,8 @@ internal fun SyncSettings(periodHours: Int, onPeriodSelect: (Int) -> Unit, onOpe
     val shareSettings by preferences.shareSettings.collectAsStateWithLifecycle()
     val ownedImportStatus by preferences.ownedImportStatus.collectAsStateWithLifecycle()
     val statusLabels = ownedImportStatuses.associateWith { stringResource(it.displayName) }
+    val recentlyPlayedDays by preferences.recentlyPlayedDays.collectAsStateWithLifecycle()
+    val dayLabels = recentlyPlayedDayChoices.associateWith { stringResource(Res.string.sync__recently_played_days, it) }
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         SettingsButtonGroup(
             title = { Text(stringResource(Res.string.sync__period)) },
@@ -90,6 +96,23 @@ internal fun SyncSettings(periodHours: Int, onPeriodSelect: (Int) -> Unit, onOpe
             colors = ListItemDefaults.expressiveSegmentedColors(),
             shapes = ListItemDefaults.segmentedShapes(1, SyncSettingsRows),
         )
+        SettingsButtonGroup(
+            title = { Text(stringResource(Res.string.sync__recently_played)) },
+            items = recentlyPlayedDayChoices,
+            selectedItem = recentlyPlayedDays,
+            onItemSelected = preferences::setRecentlyPlayedDays,
+            icon = {
+                SectionIcon(
+                    Icons.PlayCircleW500Rounded,
+                    MaterialShapes.Cookie6Sided,
+                    MaterialTheme.colorScheme.tertiaryContainer,
+                    MaterialTheme.colorScheme.onTertiaryContainer,
+                )
+            },
+            itemTitleMap = { dayLabels.getValue(it) },
+            colors = ListItemDefaults.expressiveSegmentedColors(),
+            shapes = ListItemDefaults.segmentedShapes(2, SyncSettingsRows),
+        )
         SettingsSwitch(
             shareSettings,
             title = { Text(stringResource(Res.string.sync__share_settings)) },
@@ -104,7 +127,7 @@ internal fun SyncSettings(periodHours: Int, onPeriodSelect: (Int) -> Unit, onOpe
             },
             onCheckedChange = preferences::setShareSettings,
             colors = ListItemDefaults.expressiveSegmentedColors(),
-            shapes = ListItemDefaults.expressiveSegmentedShapes(2, SyncSettingsRows),
+            shapes = ListItemDefaults.expressiveSegmentedShapes(SyncSettingsRows - 2, SyncSettingsRows),
         )
         SettingsMenuLink(
             title = { Text(stringResource(Res.string.sync__history)) },

@@ -33,6 +33,7 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.SetSerializer
 import kotlinx.serialization.builtins.serializer
 import org.koin.core.annotation.Single
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -133,14 +134,11 @@ internal fun metadataImports(
     (entry.gameId to metadata).takeUnless { metadata == EntryMetadata() }
 }.toMap()
 
-/** How long after it was last played a game still counts as being played. */
-private val RECENTLY_PLAYED = 30.days
-
 /** The status a new entry of each game the service reports play time for starts with (by IGDB id): PLAYING when it was
- *  played recently as of [now], else PAUSED, also when the service doesn't tell when. */
-internal fun playedStatuses(refs: Map<Int, ExternalGameRef>, now: Instant): Map<Int, GameLibraryStatus> =
+ *  last played no earlier than [since], else PAUSED, also when the service doesn't tell when. */
+internal fun playedStatuses(refs: Map<Int, ExternalGameRef>, since: Instant): Map<Int, GameLibraryStatus> =
     refs.filterValues { (it.playedMinutes ?: 0) > 0 }.mapValues { (_, ref) ->
-        val recent = ref.lastPlayedAt?.let { now - Instant.fromEpochSeconds(it) <= RECENTLY_PLAYED } == true
+        val recent = ref.lastPlayedAt?.let { Instant.fromEpochSeconds(it) >= since } == true
         if (recent) GameLibraryStatus.PLAYING else GameLibraryStatus.PAUSED
     }
 
@@ -265,7 +263,7 @@ class LibrarySync(
 
     /** Persist confirmed IGDB [games] as owned on the [connector]'s service. Existing entries keep their
      *  status/ratings and only gain `owned=true`, the service in `ownedOn` and its platforms ([platformsOf]) in
-     *  `ownedPlatformsIds`; a new one gets its status in [played] ([playedStatuses]), or
+     *  `ownedPlatformsIds`; a new one gets its status from its [refs] entry ([playedStatuses]), or
      *  [AppPreferences.ownedImportStatus] when the store reports no play time, and those platforms as `platformsIds`
      *  too. Returns how many saved successfully. */
     suspend fun importOwned(
@@ -273,12 +271,13 @@ class LibrarySync(
         games: List<Game>,
         snapshot: MutableList<LibraryEntry>? = null,
         onSaved: SaveProgress = NO_PROGRESS,
-        played: Map<Int, GameLibraryStatus> = emptyMap(),
+        refs: Map<Int, ExternalGameRef> = emptyMap(),
         platformsOf: (Game) -> List<Int> = { platformsFor(connector, it) },
     ): Int {
         val entries = snapshot ?: allEntries().toMutableList()
         val existing = entries.associateBy { it.gameId }
         val unplayedStatus = preferences.ownedImportStatus.value
+        val played = playedStatuses(refs, since = Clock.System.now() - preferences.recentlyPlayedDays.value.days)
         return persistEach(games, entries, onSaved) { game ->
             val platforms = platformsOf(game)
             LibraryEntry.quickDraft(

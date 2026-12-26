@@ -291,6 +291,7 @@ class AccountSettingsSync(
             SettingsKeys.TIME_TO_BEAT_SOURCE,
             SettingsKeys.LAST_WRAPPED_YEAR,
             SettingsKeys.OWNED_IMPORT_STATUS,
+            SettingsKeys.RECENTLY_PLAYED_DAYS,
             SettingsKeys.SECTION_WEIGHTS,
             SettingsKeys.EQUAL_SECTION_WEIGHTS,
         ).map { it.name } + SyncCoordinator.PERIOD_KEY
