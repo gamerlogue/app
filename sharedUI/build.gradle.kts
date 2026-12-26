@@ -160,6 +160,7 @@ kotlin {
             implementation(libs.compose.ui.tooling)
             implementation(libs.androidx.activityCompose)
             implementation(libs.kotlinx.coroutines.android)
+            implementation(libs.mlkit.genai.prompt)
             implementation(libs.ktor.client.okhttp)
             implementation(libs.systemUIBarsTweaker)
             implementation(libs.slf4j.api)

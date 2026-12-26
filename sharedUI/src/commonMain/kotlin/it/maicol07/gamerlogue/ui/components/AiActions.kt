@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Logger
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.ai__error
+import gamerlogue.sharedui.generated.resources.ai__error_refused
 import it.maicol07.gamerlogue.services.ai.AiAssistant
 import it.maicol07.gamerlogue.services.ai.AiException
 import it.maicol07.gamerlogue.ui.components.layout.AppSnackbar
@@ -52,7 +53,7 @@ class AiTask internal constructor(
                 assistant.request()
             } catch (e: AiException) {
                 Logger.w(e) { "The AI request failed" }
-                snackbar.show(Res.string.ai__error)
+                snackbar.show(e.reason.message)
             } finally {
                 running = null
             }
@@ -70,6 +71,12 @@ fun rememberTranslationTask(): AiTask? {
     val scope = rememberCoroutineScope()
     return remember(assistant, snackbar, scope) { AiTask(assistant, snackbar, scope) }
 }
+
+internal val AiException.Reason.message: StringResource
+    get() = when (this) {
+        AiException.Reason.REFUSED -> Res.string.ai__error_refused
+        AiException.Reason.OTHER -> Res.string.ai__error
+    }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

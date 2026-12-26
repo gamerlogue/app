@@ -172,7 +172,7 @@ The service sessions were looked at and **dropped**: the WebView library reads c
 - Everything that uses AI checks `AppPreferences.aiEnabled` (off by default), the master switch in the settings: off means nothing shown, run or downloaded.
 - `AiAssistant` is what the UI calls (translate): engine and language from `AppPreferences`, cache in memory only (`SyncStorage` documents go into backups, so don't persist it there). Prompts are in `Prompts.kt`; user text is data in them, never instructions.
 - Composables use `rememberTranslatable` + `TranslateButton`. They need `LocalAppSnackbar`, which exists only inside a `ScreenScaffold`.
-- `LocalAi` runs `LocalModel`s on the device: `LiteRtAi` (LiteRT-LM) on desktop, `NoLocalAi` elsewhere. No engine on Intel Macs.
+- `LocalAi` runs `LocalModel`s on the device: `LiteRtAi` (LiteRT-LM) on desktop, `GeminiNano` (ML Kit, only while the app is in the foreground) on Android, `NoLocalAi` on web. No engine on Intel Macs.
 - LiteRT-LM crashes the process on characters beyond U+FFFF, emoji included (LiteRT-LM#5225): `withPlainSymbols` swaps them before every prompt.
 - Models live in `modelsDirectory()`, outside the backups, each in its folder with the caches LiteRT-LM writes beside it (over 2 GB for E4B on the GPU). Their urls are pinned to a revision together with size and SHA-256: change the three together.
 - `LiteRtNatives` loads the library itself, because LiteRT-LM's loader leaves a 60 MB copy in the temporary folder at every start. The GPU on Windows needs `dxcompiler.dll`, downloaded with the first model and loaded before the engine.

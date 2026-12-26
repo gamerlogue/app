@@ -1327,6 +1327,8 @@
     <string name="ai__enable">Usa l'IA</string>
     <string name="ai__enable_description">Se disattivata, l'app non mostra né esegue nulla che usi l'IA. I modelli scaricati restano sul disco finché non li elimini</string>
     <string name="ai__error">L'IA non è riuscita a rispondere</string>
+    <string name="ai__error_refused">L'IA si è rifiutata di rispondere su questo testo</string>
+    <string name="ai__model_nano">Incluso in Android. Per testi brevi</string>
     <string name="translation__title">Traduzione</string>
     <string name="translation__translate">Traduci</string>
     <string name="translation__show_original">Mostra originale</string>

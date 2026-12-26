@@ -29,6 +29,7 @@ enum class LocalModel(
             runsOnCpu = false,
         ),
     ),
+    GEMINI_NANO(title = "Gemini Nano", file = null),
 }
 
 /** A model's file. The [url] is pinned to a revision, so [sha256] and [sizeBytes] always match it. */

@@ -28,4 +28,9 @@ sealed interface AiEngine {
 }
 
 /** The engine failed: it couldn't start, or it refused or broke off the answer. */
-class AiException(message: String, cause: Throwable? = null) : Exception(message, cause)
+class AiException(message: String, cause: Throwable? = null, val reason: Reason = Reason.OTHER) : Exception(message, cause) {
+    enum class Reason {
+        REFUSED,
+        OTHER,
+    }
+}

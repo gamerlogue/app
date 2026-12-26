@@ -1310,6 +1310,8 @@
     <string name="ai__enable">Use AI</string>
     <string name="ai__enable_description">When off, the app neither shows nor runs anything that uses AI. Downloaded models stay on the disk until you delete them</string>
     <string name="ai__error">The AI couldn't answer</string>
+    <string name="ai__error_refused">The AI refused to answer about this text</string>
+    <string name="ai__model_nano">Included in Android. For short texts</string>
     <string name="translation__title">Translation</string>
     <string name="translation__translate">Translate</string>
     <string name="translation__show_original">Show original</string>
