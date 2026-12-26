@@ -20,6 +20,8 @@ import gamerlogue.sharedui.generated.resources.library__add_to_backlog
 import gamerlogue.sharedui.generated.resources.library__add_to_library
 import gamerlogue.sharedui.generated.resources.library__add_to_playing
 import gamerlogue.sharedui.generated.resources.library__edit_in_library
+import gamerlogue.sharedui.generated.resources.library__edit_review
+import gamerlogue.sharedui.generated.resources.library__write_review
 import gamerlogue.sharedui.generated.resources.lists__add_to_list
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldNotBeEmpty
@@ -113,6 +115,43 @@ class GameQuickLookTest : StringSpec({
         }
     }
 
+    "a finished game offers its review in place of the playing toggle" {
+        runComposeUiTest {
+            val entry = LibraryEntry().apply { status = GameLibraryStatus.COMPLETED }
+            val events = mutableListOf<Any>()
+            setContent { Sheet(GameDetailViewModel.UiState(game = Released, libraryEntry = entry), onEvent = { events += it }) }
+
+            onNodeWithContentDescription(string(Res.string.library__add_to_playing)).assertDoesNotExist()
+            onNodeWithContentDescription(string(Res.string.library__write_review)).performClick()
+
+            events shouldBe listOf("review")
+        }
+    }
+
+    "the menu edits the review of a finished game" {
+        runComposeUiTest {
+            val entry = LibraryEntry().apply {
+                status = GameLibraryStatus.ABANDONED
+                review = "Too hard."
+            }
+            val events = mutableListOf<Any>()
+            setContent { Menu(GameDetailViewModel.UiState(game = Released, libraryEntry = entry), onEvent = { events += it }) }
+
+            onNodeWithText(string(Res.string.library__edit_review)).performClick()
+
+            events shouldBe listOf("review")
+        }
+    }
+
+    "a game not finished yet has no review action" {
+        runComposeUiTest {
+            val entry = LibraryEntry().apply { status = GameLibraryStatus.PLAYING }
+            setContent { Menu(GameDetailViewModel.UiState(game = Released, libraryEntry = entry)) }
+
+            onNodeWithText(string(Res.string.library__write_review)).assertDoesNotExist()
+        }
+    }
+
     "each menu item reports its own action" {
         runComposeUiTest {
             val events = mutableListOf<Any>()
@@ -148,6 +187,7 @@ private fun Sheet(uiState: GameDetailViewModel.UiState, onEvent: (Any) -> Unit =
             onOpen = { onEvent("open") },
             onToggle = { onEvent(it) },
             onEditor = { onEvent("editor") },
+            onReview = { onEvent("review") },
             onLists = { onEvent("lists") },
         )
     }
@@ -160,6 +200,7 @@ private fun Menu(uiState: GameDetailViewModel.UiState, game: Game = Released, on
         onOpen = { onEvent("open") },
         onToggle = { onEvent(it) },
         onEditor = { onEvent("editor") },
+        onReview = { onEvent("review") },
         onLists = { onEvent("lists") },
     )
 }

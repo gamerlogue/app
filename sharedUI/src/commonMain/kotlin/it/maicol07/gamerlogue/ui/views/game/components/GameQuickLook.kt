@@ -58,6 +58,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Inf
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Inventory2W500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PlayCircleW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PlaylistAddW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.RateReviewW500Rounded
 import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.extensions.igdb.detailNavKey
@@ -126,6 +127,7 @@ fun GameQuickLookSheet(game: Game, onDismiss: () -> Unit) {
                 onOpen = { hideThen { navigationState.backStack.add(game.detailNavKey) } },
                 onToggle = libraryActions::toggleStatus,
                 onEditor = { hideThen(libraryActions::openEditor) },
+                onReview = { hideThen(libraryActions::openReview) },
                 onLists = { hideThen(libraryActions::openLists) },
             )
         }
@@ -141,6 +143,7 @@ internal fun QuickLookContent(
     onOpen: () -> Unit,
     onToggle: (GameLibraryStatus) -> Unit,
     onEditor: () -> Unit,
+    onReview: () -> Unit,
     onLists: () -> Unit,
 ) = Column(
     Modifier.fillMaxWidth().padding(horizontal = Dimens.ScreenPadding).padding(bottom = Dimens.ScreenPadding),
@@ -164,7 +167,14 @@ internal fun QuickLookContent(
             BacklogToggleButton(current, uiState.pendingStatus) { onToggle(GameLibraryStatus.BACKLOG) }
             CollectionToggleButton(current, game.isReleased(), uiState.pendingStatus) { onToggle(GameLibraryStatus.OWNED) }
             GameToolbarAddButton(game.name, inLibrary = current != null, onClick = onEditor)
-            PlayingToggleButton(current, game.isReleased(), uiState.pendingStatus) { onToggle(GameLibraryStatus.PLAYING) }
+            PlayingOrReviewButton(
+                current,
+                game.isReleased(),
+                uiState.pendingStatus,
+                hasReview = uiState.libraryEntry?.hasReview == true,
+                onPlay = { onToggle(GameLibraryStatus.PLAYING) },
+                onReview = onReview
+            )
             CompletedButton(
                 current,
                 game.isReleased(),
@@ -250,6 +260,7 @@ fun GameContextMenu(game: Game, offset: DpOffset, onDismiss: () -> Unit) {
             onOpen = { select { navigationState.backStack.add(game.detailNavKey) } },
             onToggle = { status -> select { libraryActions.toggleStatus(status) } },
             onEditor = { select(libraryActions::openEditor) },
+            onReview = { select(libraryActions::openReview) },
             onLists = { select(libraryActions::openLists) },
         )
     }
@@ -264,6 +275,7 @@ internal fun GameContextMenuItems(
     onOpen: () -> Unit,
     onToggle: (GameLibraryStatus) -> Unit,
     onEditor: () -> Unit,
+    onReview: () -> Unit,
     onLists: () -> Unit,
 ) {
     val details = uiState.game
@@ -314,6 +326,13 @@ internal fun GameContextMenuItems(
         enabled = details != null,
         onClick = onEditor
     )
+    if (canReview(current)) {
+        DropdownMenuItem(
+            text = { Text(stringResource(reviewText(uiState.libraryEntry?.hasReview == true))) },
+            leadingIcon = { Icon(Icons.RateReviewW500Rounded, contentDescription = null) },
+            onClick = onReview
+        )
+    }
     DropdownMenuItem(
         text = { Text(stringResource(Res.string.lists__add_to_list)) },
         leadingIcon = { Icon(Icons.PlaylistAddW500Rounded, contentDescription = null) },

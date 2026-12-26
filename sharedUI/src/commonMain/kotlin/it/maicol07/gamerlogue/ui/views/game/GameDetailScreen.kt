@@ -156,8 +156,10 @@ fun GameDetailView(
                     currentGameStatus = uiState.libraryEntry?.status,
                     released = game.isReleased(),
                     pendingStatus = uiState.pendingStatus,
+                    hasReview = uiState.libraryEntry?.hasReview == true,
                     onToggle = libraryActions::toggleStatus,
                     onAddClick = libraryActions::openEditor,
+                    onReviewClick = libraryActions::openReview,
                     onAddToListClick = libraryActions::openLists,
                 )
             }

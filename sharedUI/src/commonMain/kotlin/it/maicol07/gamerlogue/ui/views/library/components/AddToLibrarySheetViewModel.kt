@@ -258,7 +258,7 @@ class AddToLibrarySheetViewModel(
         val rating: Float?,
     )
 
-    private companion object {
+    internal companion object {
         const val EDITIONS_LIMIT = 50
         val UNRATED_STATUSES = setOf(
             GameLibraryStatus.BACKLOG,

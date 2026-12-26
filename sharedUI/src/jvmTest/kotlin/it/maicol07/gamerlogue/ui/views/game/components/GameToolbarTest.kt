@@ -190,8 +190,10 @@ class GameToolbarTest : StringSpec({
                             currentGameStatus = null,
                             released = true,
                             pendingStatus = null,
+                            hasReview = false,
                             onToggle = { toggled += it },
                             onAddClick = {},
+                            onReviewClick = {},
                             onAddToListClick = {},
                         )
                     }

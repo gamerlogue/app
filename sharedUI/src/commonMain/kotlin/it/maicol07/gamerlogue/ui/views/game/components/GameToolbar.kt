@@ -47,6 +47,8 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Inv
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PlayCircleW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PlayCircleW500RoundedFill
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PlaylistAddW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.RateReviewW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.RateReviewW500RoundedFill
 import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.ui.components.TooltipBox
 import it.maicol07.gamerlogue.ui.components.layout.snackbarObstacle
@@ -65,8 +67,10 @@ fun BoxScope.GameToolbar(
     currentGameStatus: GameLibraryStatus?,
     released: Boolean,
     pendingStatus: GameLibraryStatus?,
+    hasReview: Boolean,
     onToggle: (GameLibraryStatus) -> Unit,
     onAddClick: () -> Unit,
+    onReviewClick: () -> Unit,
     onAddToListClick: () -> Unit,
 ) = HorizontalFloatingToolbar(
     modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().offset(y = -ScreenOffset).snackbarObstacle(),
@@ -76,7 +80,14 @@ fun BoxScope.GameToolbar(
         CollectionToggleButton(currentGameStatus, released, pendingStatus) { onToggle(GameLibraryStatus.OWNED) }
     },
     trailingContent = {
-        PlayingToggleButton(currentGameStatus, released, pendingStatus) { onToggle(GameLibraryStatus.PLAYING) }
+        PlayingOrReviewButton(
+            currentGameStatus,
+            released,
+            pendingStatus,
+            hasReview,
+            onPlay = { onToggle(GameLibraryStatus.PLAYING) },
+            onReview = onReviewClick
+        )
         CompletedButton(
             currentGameStatus,
             released,
@@ -155,6 +166,29 @@ internal fun PlayingToggleButton(
     enabled = canTogglePlaying(current, released),
     onClick
 )
+
+/** A finished game can't be set as playing from here, so its review takes the toggle's place: a compact phone has no room for both. */
+@Composable
+internal fun PlayingOrReviewButton(
+    current: GameLibraryStatus?,
+    released: Boolean,
+    pending: GameLibraryStatus?,
+    hasReview: Boolean,
+    onPlay: () -> Unit,
+    onReview: () -> Unit,
+) {
+    if (canReview(current)) {
+        GameToolbarToggleIconButton(
+            reviewText(hasReview),
+            Icons.RateReviewW500Rounded,
+            Icons.RateReviewW500RoundedFill,
+            checked = hasReview,
+            onClick = onReview
+        )
+    } else {
+        PlayingToggleButton(current, released, pending, onPlay)
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

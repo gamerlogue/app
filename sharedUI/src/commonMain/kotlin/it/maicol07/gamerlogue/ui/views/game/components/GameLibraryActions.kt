@@ -26,6 +26,7 @@ class GameLibraryActions internal constructor(
     private val uiState: () -> GameDetailViewModel.UiState,
     internal val applyToggle: (GameLibraryStatus) -> Unit,
     internal val reloadEntry: () -> Unit,
+    private val openReviewEditor: (String) -> Unit,
     private val openLogin: () -> Unit,
 ) {
     var isEditorOpen by mutableStateOf(false)
@@ -41,6 +42,9 @@ class GameLibraryActions internal constructor(
     }
 
     fun openEditor() = requiringLogin { isEditorOpen = true }
+
+    /** Opens the review editor on the saved entry; there is nothing to review without one. */
+    fun openReview() = requiringLogin { uiState().libraryEntry?.id?.let(openReviewEditor) }
 
     fun openLists() = requiringLogin { isListsOpen = true }
 
@@ -60,6 +64,7 @@ fun rememberGameLibraryActions(viewModel: GameDetailViewModel, onLogin: () -> Un
             uiState = { viewModel.uiState.value },
             applyToggle = { viewModel.toggleStatus(it) },
             reloadEntry = { viewModel.loadLibraryEntry() },
+            openReviewEditor = { navigationState.backStack.add(RootNavTree.ReviewEditor(it)) },
         ) {
             currentOnLogin()
             navigationState.backStack.add(RootNavTree.Login)
