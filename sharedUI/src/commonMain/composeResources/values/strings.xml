@@ -264,6 +264,10 @@
     <string name="library__remove_from_backlog">Remove from Backlog</string>
     <string name="library__add_to_playing">Add to Playing</string>
     <string name="library__remove_from_playing">Remove from Playing</string>
+    <string name="library__add_to_collection">Add to Collection</string>
+    <string name="library__remove_from_collection">Remove from Collection</string>
+    <string name="library__mark_completed">Mark as completed</string>
+    <string name="library__completed_edit">Completed: edit entry</string>
     <string name="library__edit_in_library">Edit Library Entry</string>
     <string name="library__completion_status">Completion Status</string>
     <string name="library__completion_main_story">Main Story</string>

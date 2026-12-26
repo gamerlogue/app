@@ -354,6 +354,7 @@ class GameDetailViewModel(@InjectedParam val gameId: Int) : StateViewModel<GameD
             // A copy, so a failed save leaves the shown entry as it was.
             existing = state.libraryEntry?.detachedCopy(::LibraryEntry)
         )
+        if (status == GameLibraryStatus.OWNED) draft.owned = true
         // Added from an edition's page: the entry is the base game's, with that edition selected.
         if (game.version_parent != null) {
             val editionsIds = runCatching { draft.editionsIds }.getOrNull().orEmpty()

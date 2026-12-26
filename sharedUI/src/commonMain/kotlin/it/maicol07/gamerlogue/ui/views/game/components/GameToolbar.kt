@@ -30,18 +30,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import gamerlogue.sharedui.generated.resources.Res
-import gamerlogue.sharedui.generated.resources.library__add_to_backlog
 import gamerlogue.sharedui.generated.resources.library__add_to_library
-import gamerlogue.sharedui.generated.resources.library__add_to_playing
+import gamerlogue.sharedui.generated.resources.library__completed_edit
 import gamerlogue.sharedui.generated.resources.library__edit_in_library
-import gamerlogue.sharedui.generated.resources.library__remove_from_backlog
-import gamerlogue.sharedui.generated.resources.library__remove_from_playing
+import gamerlogue.sharedui.generated.resources.library__mark_completed
 import gamerlogue.sharedui.generated.resources.lists__add_to_list
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.AddW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.BookmarkW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.BookmarkW500RoundedFill
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.CheckCircleW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.CheckCircleW500RoundedFill
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.EditW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Inventory2W500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Inventory2W500RoundedFill
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PlayCircleW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PlayCircleW500RoundedFill
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PlaylistAddW500Rounded
@@ -52,8 +54,8 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Library actions for the game: backlog and playing toggles around a larger add/edit button, so the
- * primary action stands out by size rather than by color; adding to a list closes the row.
+ * Library actions for the game: the toggles of the unplayed statuses and of the played ones around a larger
+ * add/edit button, so the primary action stands out by size rather than by color; adding to a list closes the row.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,38 +65,31 @@ fun BoxScope.GameToolbar(
     currentGameStatus: GameLibraryStatus?,
     released: Boolean,
     pendingStatus: GameLibraryStatus?,
-    onBacklogClick: () -> Unit,
-    onPlayingClick: () -> Unit,
+    onToggle: (GameLibraryStatus) -> Unit,
     onAddClick: () -> Unit,
     onAddToListClick: () -> Unit,
 ) = HorizontalFloatingToolbar(
     modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().offset(y = -ScreenOffset).snackbarObstacle(),
     expanded = expanded,
-    leadingContent = { BacklogToggleButton(currentGameStatus, pendingStatus, onBacklogClick) },
+    leadingContent = {
+        BacklogToggleButton(currentGameStatus, pendingStatus) { onToggle(GameLibraryStatus.BACKLOG) }
+        CollectionToggleButton(currentGameStatus, released, pendingStatus) { onToggle(GameLibraryStatus.OWNED) }
+    },
     trailingContent = {
-        PlayingToggleButton(currentGameStatus, released, pendingStatus, onPlayingClick)
+        PlayingToggleButton(currentGameStatus, released, pendingStatus) { onToggle(GameLibraryStatus.PLAYING) }
+        CompletedButton(
+            currentGameStatus,
+            released,
+            pendingStatus,
+            onComplete = { onToggle(GameLibraryStatus.COMPLETED) },
+            onEdit = onAddClick
+        )
         AddToListButton(onAddToListClick)
     },
     content = {
         GameToolbarAddButton(gameName, inLibrary = currentGameStatus != null, onClick = onAddClick)
     },
 )
-
-/** Label of the backlog toggle: removing when [current] is the backlog, adding otherwise. */
-internal fun backlogToggleText(current: GameLibraryStatus?): StringResource =
-    if (current == GameLibraryStatus.BACKLOG) Res.string.library__remove_from_backlog else Res.string.library__add_to_backlog
-
-/** Label of the playing toggle: removing when [current] is playing, adding otherwise. */
-internal fun playingToggleText(current: GameLibraryStatus?): StringResource =
-    if (current == GameLibraryStatus.PLAYING) Res.string.library__remove_from_playing else Res.string.library__add_to_playing
-
-/** The backlog toggle only adds a game not in the library yet or in the collection, or removes it from the backlog. */
-internal fun canToggleBacklog(current: GameLibraryStatus?): Boolean =
-    current == null || current == GameLibraryStatus.BACKLOG || current == GameLibraryStatus.OWNED
-
-/** Like [canToggleBacklog], but an unreleased game cannot be playing. */
-internal fun canTogglePlaying(current: GameLibraryStatus?, released: Boolean): Boolean =
-    (released && current == null) || current == GameLibraryStatus.PLAYING
 
 @Composable
 internal fun BacklogToggleButton(current: GameLibraryStatus?, pending: GameLibraryStatus?, onClick: () -> Unit) =
@@ -107,6 +102,43 @@ internal fun BacklogToggleButton(current: GameLibraryStatus?, pending: GameLibra
         enabled = canToggleBacklog(current),
         onClick
     )
+
+@Composable
+internal fun CollectionToggleButton(
+    current: GameLibraryStatus?,
+    released: Boolean,
+    pending: GameLibraryStatus?,
+    onClick: () -> Unit,
+) = GameToolbarToggleIconButton(
+    collectionToggleText(current),
+    Icons.Inventory2W500Rounded,
+    Icons.Inventory2W500RoundedFill,
+    current == GameLibraryStatus.OWNED,
+    loading = pending == GameLibraryStatus.OWNED,
+    enabled = canToggleCollection(current, released),
+    onClick
+)
+
+/** Completes the game; once completed it opens the editor instead of removing the entry, with its play time and dates. */
+@Composable
+internal fun CompletedButton(
+    current: GameLibraryStatus?,
+    released: Boolean,
+    pending: GameLibraryStatus?,
+    onComplete: () -> Unit,
+    onEdit: () -> Unit,
+) {
+    val completed = current == GameLibraryStatus.COMPLETED
+    GameToolbarToggleIconButton(
+        if (completed) Res.string.library__completed_edit else Res.string.library__mark_completed,
+        Icons.CheckCircleW500Rounded,
+        Icons.CheckCircleW500RoundedFill,
+        completed,
+        loading = pending == GameLibraryStatus.COMPLETED,
+        enabled = completed || canComplete(current, released),
+        onClick = if (completed) onEdit else onComplete
+    )
+}
 
 @Composable
 internal fun PlayingToggleButton(

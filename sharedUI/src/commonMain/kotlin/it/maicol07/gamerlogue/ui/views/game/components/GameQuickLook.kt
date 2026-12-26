@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,13 +46,16 @@ import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.game__open_details
 import gamerlogue.sharedui.generated.resources.library__add_to_library
 import gamerlogue.sharedui.generated.resources.library__edit_in_library
+import gamerlogue.sharedui.generated.resources.library__mark_completed
 import gamerlogue.sharedui.generated.resources.library__owned_on
 import gamerlogue.sharedui.generated.resources.lists__add_to_list
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.AddW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.BookmarkW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.CheckCircleW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.EditW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.InfoW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Inventory2W500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PlayCircleW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.PlaylistAddW500Rounded
 import it.maicol07.gamerlogue.data.GameLibraryStatus
@@ -151,14 +155,23 @@ internal fun QuickLookContent(
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { LoadingIndicator() }
     } else {
         val current = uiState.libraryEntry?.status
-        Row(
+        // No gap: the buttons' touch targets already space them, and a compact phone has just enough room.
+        FlowRow(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Dimens.ItemGap, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically
+            horizontalArrangement = Arrangement.Center,
+            itemVerticalAlignment = Alignment.CenterVertically
         ) {
             BacklogToggleButton(current, uiState.pendingStatus) { onToggle(GameLibraryStatus.BACKLOG) }
+            CollectionToggleButton(current, game.isReleased(), uiState.pendingStatus) { onToggle(GameLibraryStatus.OWNED) }
             GameToolbarAddButton(game.name, inLibrary = current != null, onClick = onEditor)
             PlayingToggleButton(current, game.isReleased(), uiState.pendingStatus) { onToggle(GameLibraryStatus.PLAYING) }
+            CompletedButton(
+                current,
+                game.isReleased(),
+                uiState.pendingStatus,
+                onComplete = { onToggle(GameLibraryStatus.COMPLETED) },
+                onEdit = onEditor
+            )
             AddToListButton(onLists)
         }
     }
@@ -268,10 +281,22 @@ internal fun GameContextMenuItems(
         onClick = { onToggle(GameLibraryStatus.BACKLOG) }
     )
     DropdownMenuItem(
+        text = { Text(stringResource(collectionToggleText(current))) },
+        leadingIcon = { Icon(Icons.Inventory2W500Rounded, contentDescription = null) },
+        enabled = details != null && canToggleCollection(current, details.isReleased()),
+        onClick = { onToggle(GameLibraryStatus.OWNED) }
+    )
+    DropdownMenuItem(
         text = { Text(stringResource(playingToggleText(current))) },
         leadingIcon = { Icon(Icons.PlayCircleW500Rounded, contentDescription = null) },
         enabled = details != null && canTogglePlaying(current, details.isReleased()),
         onClick = { onToggle(GameLibraryStatus.PLAYING) }
+    )
+    DropdownMenuItem(
+        text = { Text(stringResource(Res.string.library__mark_completed)) },
+        leadingIcon = { Icon(Icons.CheckCircleW500Rounded, contentDescription = null) },
+        enabled = details != null && canComplete(current, details.isReleased()),
+        onClick = { onToggle(GameLibraryStatus.COMPLETED) }
     )
     DropdownMenuItem(
         text = {

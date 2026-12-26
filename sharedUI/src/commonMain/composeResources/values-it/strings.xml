@@ -267,6 +267,10 @@
     <string name="library__remove_from_backlog">Rimuovi dal Backlog</string>
     <string name="library__add_to_playing">Aggiungi a "In gioco"</string>
     <string name="library__remove_from_playing">Rimuovi da "In gioco"</string>
+    <string name="library__add_to_collection">Aggiungi alla Collezione</string>
+    <string name="library__remove_from_collection">Rimuovi dalla Collezione</string>
+    <string name="library__mark_completed">Segna come completato</string>
+    <string name="library__completed_edit">Completato: modifica voce</string>
     <string name="library__edit_in_library">Modifica voce libreria</string>
     <string name="library__completion_status">Stato di completamento</string>
     <string name="library__completion_main_story">Storia principale</string>

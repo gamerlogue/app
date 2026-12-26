@@ -1,23 +1,39 @@
 package it.maicol07.gamerlogue.ui.views.game.components
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.library__add_to_backlog
 import gamerlogue.sharedui.generated.resources.library__add_to_library
 import gamerlogue.sharedui.generated.resources.library__add_to_playing
+import gamerlogue.sharedui.generated.resources.library__completed_edit
 import gamerlogue.sharedui.generated.resources.library__edit_in_library
+import gamerlogue.sharedui.generated.resources.library__mark_completed
 import gamerlogue.sharedui.generated.resources.library__remove_from_backlog
 import gamerlogue.sharedui.generated.resources.library__remove_from_playing
+import gamerlogue.sharedui.generated.resources.lists__add_to_list
 import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.comparables.shouldBeLessThanOrEqualTo
 import io.kotest.matchers.shouldBe
 import it.maicol07.gamerlogue.data.GameLibraryStatus
+import it.maicol07.gamerlogue.ui.components.layout.AppSnackbar
+import it.maicol07.gamerlogue.ui.components.layout.LocalAppSnackbar
 import it.maicol07.gamerlogue.ui.string
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -118,6 +134,78 @@ class GameToolbarTest : StringSpec({
             onNodeWithContentDescription(string(Res.string.library__remove_from_playing))
                 .assertIsOn()
                 .assertIsEnabled()
+        }
+    }
+
+    "a released game can be started from any unplayed status or from a pause, not once finished" {
+        val startable = GameLibraryStatus.entries.filter { canTogglePlaying(it, released = true) }
+
+        startable shouldBe listOf(
+            GameLibraryStatus.PLAYING,
+            GameLibraryStatus.PAUSED,
+            GameLibraryStatus.BACKLOG,
+            GameLibraryStatus.OWNED
+        )
+    }
+
+    "an unreleased game can be neither collected nor completed" {
+        canToggleCollection(current = null, released = false) shouldBe false
+        canToggleCollection(GameLibraryStatus.BACKLOG, released = false) shouldBe false
+        canToggleCollection(GameLibraryStatus.BACKLOG, released = true) shouldBe true
+        canComplete(current = null, released = false) shouldBe false
+        canComplete(GameLibraryStatus.PLAYING, released = true) shouldBe true
+    }
+
+    "a completed game is edited rather than removed" {
+        runComposeUiTest {
+            val completions = AtomicInteger()
+            val edits = AtomicInteger()
+            setContent {
+                CompletedButton(
+                    current = GameLibraryStatus.COMPLETED,
+                    released = true,
+                    pending = null,
+                    onComplete = { completions.incrementAndGet() },
+                    onEdit = { edits.incrementAndGet() }
+                )
+            }
+
+            onNodeWithContentDescription(string(Res.string.library__completed_edit)).assertIsOn().performClick()
+
+            completions.get() shouldBe 0
+            edits.get() shouldBe 1
+        }
+    }
+
+    "every action fits the width of a compact phone" {
+        runComposeUiTest {
+            val toggled = mutableListOf<GameLibraryStatus>()
+            setContent {
+                val snackbar = rememberCoroutineScope().let { scope -> remember { AppSnackbar(SnackbarHostState(), scope) } }
+                CompositionLocalProvider(LocalAppSnackbar provides snackbar) {
+                    Box(Modifier.width(360.dp)) {
+                        GameToolbar(
+                            expanded = true,
+                            gameName = "Hades",
+                            currentGameStatus = null,
+                            released = true,
+                            pendingStatus = null,
+                            onToggle = { toggled += it },
+                            onAddClick = {},
+                            onAddToListClick = {},
+                        )
+                    }
+                }
+            }
+
+            val first = onNodeWithContentDescription(string(Res.string.library__add_to_backlog)).getUnclippedBoundsInRoot()
+            val last = onNodeWithContentDescription(string(Res.string.lists__add_to_list)).getUnclippedBoundsInRoot()
+            first.left shouldBeGreaterThanOrEqualTo 0.dp
+            last.right shouldBeLessThanOrEqualTo 360.dp
+            (last.right - last.left) shouldBeGreaterThanOrEqualTo 40.dp
+
+            onNodeWithContentDescription(string(Res.string.library__mark_completed)).performClick()
+            toggled shouldBe listOf(GameLibraryStatus.COMPLETED)
         }
     }
 

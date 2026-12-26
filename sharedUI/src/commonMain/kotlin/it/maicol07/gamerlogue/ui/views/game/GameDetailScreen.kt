@@ -44,7 +44,6 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Sea
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.ShareW500Rounded
 import it.maicol07.gamerlogue.core.GameShortcutEffect
 import it.maicol07.gamerlogue.core.appLink
-import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.extensions.igdb.baseGameId
 import it.maicol07.gamerlogue.extensions.igdb.detailNavKey
 import it.maicol07.gamerlogue.extensions.igdb.isReleased
@@ -157,8 +156,7 @@ fun GameDetailView(
                     currentGameStatus = uiState.libraryEntry?.status,
                     released = game.isReleased(),
                     pendingStatus = uiState.pendingStatus,
-                    onBacklogClick = { libraryActions.toggleStatus(GameLibraryStatus.BACKLOG) },
-                    onPlayingClick = { libraryActions.toggleStatus(GameLibraryStatus.PLAYING) },
+                    onToggle = libraryActions::toggleStatus,
                     onAddClick = libraryActions::openEditor,
                     onAddToListClick = libraryActions::openLists,
                 )
