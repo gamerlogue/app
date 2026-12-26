@@ -28,11 +28,12 @@ import it.maicol07.gamerlogue.services.mergedByGame
 import it.maicol07.gamerlogue.services.metadataPushes
 import it.maicol07.gamerlogue.services.onePerGame
 import it.maicol07.gamerlogue.services.platformIdsFor
-import it.maicol07.gamerlogue.services.playedIds
+import it.maicol07.gamerlogue.services.playedStatuses
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import org.koin.core.annotation.InjectedParam
 import org.koin.core.annotation.KoinViewModel
+import kotlin.time.Clock
 
 /** Which library the preview imports into: owned games, the wishlist (→ backlog), a tracker's games
  *  (→ the status the tracker gave each) or a two-way [SYNC] with a tracker. */
@@ -446,8 +447,10 @@ class LibraryImportViewModel(
             val platforms = toSave.mapNotNull { row -> row.game?.let { it.id to row.platforms } }.toMap()
             val platformsOf = { game: Game -> platforms.getValue(game.id) }
             when (mode) {
-                ImportMode.OWNED ->
-                    librarySync.importOwned(connector, games, entries, savePhase(), playedIds(matchedRefs()), platformsOf)
+                ImportMode.OWNED -> {
+                    val played = playedStatuses(matchedRefs(), Clock.System.now())
+                    librarySync.importOwned(connector, games, entries, savePhase(), played, platformsOf)
+                }
 
                 ImportMode.WISHLIST -> librarySync.importWishlist(connector, games, entries, savePhase(), platformsOf)
                 // A game already in the library keeps its status: it is only here to gain an edition.

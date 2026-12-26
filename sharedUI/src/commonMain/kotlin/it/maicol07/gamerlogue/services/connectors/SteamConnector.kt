@@ -87,9 +87,11 @@ class SteamConnector : ServiceConnector(
             Object.values(v).forEach(find);
         })(JSON.parse(ssr.textContent));
         if (!Array.isArray(games)) throw new Error('Steam OwnedGames query not found');
-        // `playtime_forever` is the account's total play time, in minutes.
+        // `playtime_forever` is the account's total play time, in minutes; `rtime_last_played` is in epoch seconds,
+        // 0 when Steam doesn't know.
         out = games.map(g => Object.assign({ uid: String(g.appid), name: g.name || '' },
-            g.playtime_forever > 0 ? { playedMinutes: g.playtime_forever } : {}));
+            g.playtime_forever > 0 ? { playedMinutes: g.playtime_forever } : {},
+            g.rtime_last_played > 0 ? { lastPlayedAt: g.rtime_last_played } : {}));
         // The account's apps include demos, playtests, software, videos and soundtracks too.
         let items = await __steamItems(out.map(g => g.uid));
         out = out.filter(function(g) {

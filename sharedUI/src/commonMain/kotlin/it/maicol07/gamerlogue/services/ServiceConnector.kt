@@ -29,6 +29,8 @@ data class ExternalGameRef(
     val review: String? = null,
     /** The user's play time on the service, in minutes. */
     val playedMinutes: Int? = null,
+    /** When the user last played the game on the service, in epoch seconds. */
+    val lastPlayedAt: Long? = null,
     /** How far the user completed the game, for services that tell completion levels apart. */
     val completion: CompletionStatus? = null,
     /** IGDB platform ids the service states outright (Infinite Backlog stores them); see [resolvePlatformIds]. */
