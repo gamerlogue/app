@@ -1332,6 +1332,11 @@
     <string name="ai__error_refused">L'IA si è rifiutata di rispondere su questo testo</string>
     <string name="ai__error_tap_again">Il browser si sta preparando a tradurre: tocca di nuovo</string>
     <string name="ai__error_unreachable">Impossibile raggiungere il servizio</string>
+    <string name="ai__may_be_wrong">Scritto dall'IA: può contenere errori</string>
+    <string name="ai__summarize">Riassumi</string>
+    <string name="ai__summary">In breve</string>
+    <string name="ai__summarize_reviews">Riassumi le recensioni</string>
+    <string name="ai__reviews_summary">Cosa dicono i giocatori</string>
     <string name="ai__model_nano">Incluso in Android. Per testi brevi</string>
     <string name="ai__cloud_title">Servizi online</string>
     <string name="ai__cloud_description">Con la tua chiave. I testi che traduci, riassumi o fai controllare vengono inviati al servizio che scegli, e solo a quello.</string>

@@ -26,6 +26,11 @@ class AiAssistant(private val preferences: AppPreferences, private val local: Lo
             isReady(preferences.aiEnabled.value, preferences.aiEngine.value, local.states.value, cloud.ready.value)
         )
 
+    /** Whether the engine also answers prompts, as everything but the translations needs. */
+    val isAvailable: StateFlow<Boolean> =
+        combine(canTranslate, preferences.aiEngine) { ready, engine -> ready && !engine.onlyTranslates }
+            .stateIn(scope, SharingStarted.Eagerly, canTranslate.value && !preferences.aiEngine.value.onlyTranslates)
+
     // ponytail: kept for this run only, the oldest dropped first; persist it (outside SyncStorage, whose documents go
     // into the backups) once an engine is slow or paid enough to matter.
     private val cache = LinkedHashMap<CacheKey, String>()
@@ -45,6 +50,21 @@ class AiAssistant(private val preferences: AppPreferences, private val local: Lo
     suspend fun translateHtml(html: String): String {
         val to = language
         return splitHtml(html, generator().maxAnswerLength).map { translatePiece(it, to, TextMarkup.HTML) }.joinToString("\n")
+    }
+
+    /** What the most relevant of [reviews] agree on, as Markdown; the ones past the engine's limit are left out. */
+    suspend fun summarizeReviews(reviews: List<String>): String {
+        val room = generator().maxPromptLength - INSTRUCTIONS_LENGTH
+        // One very long review must not push the others out.
+        val shortened = reviews.map { it.take(room / MIN_SUMMARIZED_REVIEWS) }
+        var length = 0
+        return ask(reviewSummaryPrompt(shortened.takeWhile { review -> (length + review.length <= room).also { length += review.length } }, language))
+    }
+
+    /** What the release [notes] (HTML) change for the user, as a Markdown list. */
+    suspend fun summarizeNotes(notes: String): String {
+        val to = language
+        return splitHtml(notes, generator().maxPromptLength - INSTRUCTIONS_LENGTH).map { ask(notesSummaryPrompt(it, to)) }.joinToString("\n")
     }
 
     /** The answer to [prompt], asked once per engine. Throws an [AiException], also when AI is off. */
@@ -74,6 +94,8 @@ class AiAssistant(private val preferences: AppPreferences, private val local: Lo
         }
     }
 
+    private val AiEngine?.onlyTranslates: Boolean get() = this is LocalModel && onlyTranslates
+
     private fun isReady(enabled: Boolean, engine: AiEngine?, states: Map<LocalModel, ModelState>, cloudReady: Set<CloudProvider>) =
         enabled && when (engine) {
             null -> false
@@ -85,6 +107,10 @@ class AiAssistant(private val preferences: AppPreferences, private val local: Lo
 
     private companion object {
         const val CACHE_SIZE = 200
+
+        /** More than any prompt's own words. */
+        const val INSTRUCTIONS_LENGTH = 800
+        const val MIN_SUMMARIZED_REVIEWS = 5
     }
 }
 

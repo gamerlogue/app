@@ -1315,6 +1315,11 @@
     <string name="ai__error_refused">The AI refused to answer about this text</string>
     <string name="ai__error_tap_again">The browser is getting ready to translate: tap again</string>
     <string name="ai__error_unreachable">The service can't be reached</string>
+    <string name="ai__may_be_wrong">Written by AI: it can be wrong</string>
+    <string name="ai__summarize">Summarize</string>
+    <string name="ai__summary">In short</string>
+    <string name="ai__summarize_reviews">Summarize the reviews</string>
+    <string name="ai__reviews_summary">What players say</string>
     <string name="ai__model_nano">Included in Android. For short texts</string>
     <string name="ai__cloud_title">Online services</string>
     <string name="ai__cloud_description">With your own key. The texts you translate, summarize or have checked are sent to the service you choose, and only to that one.</string>

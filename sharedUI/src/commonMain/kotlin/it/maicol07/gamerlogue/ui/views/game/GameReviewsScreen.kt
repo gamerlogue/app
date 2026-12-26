@@ -23,11 +23,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import gamerlogue.sharedui.generated.resources.Res
+import gamerlogue.sharedui.generated.resources.ai__reviews_summary
+import gamerlogue.sharedui.generated.resources.ai__summarize_reviews
 import gamerlogue.sharedui.generated.resources.game__reviews_average
 import gamerlogue.sharedui.generated.resources.game__reviews_count
 import gamerlogue.sharedui.generated.resources.game__reviews_empty
@@ -35,7 +41,11 @@ import gamerlogue.sharedui.generated.resources.game__reviews_title
 import io.github.fopwoc.nav3ksp.annotation.Branch
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.RateReviewW500Rounded
+import it.maicol07.gamerlogue.data.LibraryEntry
+import it.maicol07.gamerlogue.data.reviewText
 import it.maicol07.gamerlogue.extensions.navigationBarsSpacer
+import it.maicol07.gamerlogue.ui.components.AiAnswerCard
+import it.maicol07.gamerlogue.ui.components.AiButton
 import it.maicol07.gamerlogue.ui.components.EmptyState
 import it.maicol07.gamerlogue.ui.components.RatingBadge
 import it.maicol07.gamerlogue.ui.components.layout.AppVerticalScrollbar
@@ -44,6 +54,7 @@ import it.maicol07.gamerlogue.ui.components.layout.LoadMoreEffect
 import it.maicol07.gamerlogue.ui.components.layout.ReadableWidthLayout
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.components.layout.loadingItem
+import it.maicol07.gamerlogue.ui.components.rememberAiTask
 import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
 import it.maicol07.gamerlogue.ui.navigation.RootTree
@@ -82,6 +93,7 @@ fun GameReviewsView(gameId: Int) = ScreenScaffold(title = Res.string.game__revie
                 ) {
                     Column(Modifier.width(REVIEWS_SIDEBAR_WIDTH).padding(top = Dimens.ScreenPadding)) {
                         ReviewStatsCard(currentStats)
+                        ReviewsSummary(state.items)
                     }
                     Box(Modifier.weight(1f).fillMaxHeight()) {
                         LazyColumn(
@@ -105,6 +117,7 @@ fun GameReviewsView(gameId: Int) = ScreenScaffold(title = Res.string.game__revie
                         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                     ) {
                         currentStats?.let { item(key = "stats") { ReviewStatsCard(it) } }
+                        item(key = "summary") { ReviewsSummary(state.items) }
                         gameReviewItems(state.items, state.loading, state.isEmpty, onReviewClick)
                         navigationBarsSpacer()
                     }
@@ -137,6 +150,22 @@ private fun LazyListScope.gameReviewItems(
         }
     }
 }
+
+/** What [reviews] agree on, on request; those marked as spoilers are left out. */
+@Composable
+private fun ReviewsSummary(reviews: List<LibraryEntry>) {
+    val task = rememberAiTask() ?: return
+    val texts = remember(reviews) { reviews.filterNot { it.reviewSpoiler }.map { it.reviewText }.filter(String::isNotBlank) }
+    if (texts.size < MIN_REVIEWS_TO_SUMMARIZE) return
+    var summary by rememberSaveable { mutableStateOf<String?>(null) }
+    Box(Modifier.padding(bottom = Dimens.SectionGap)) {
+        summary?.let { AiAnswerCard(Res.string.ai__reviews_summary, it) }
+            ?: AiButton(task, Res.string.ai__summarize_reviews) { summary = summarizeReviews(texts) }
+    }
+}
+
+/** Fewer are quicker to read than to sum up. */
+private const val MIN_REVIEWS_TO_SUMMARIZE = 3
 
 /** How many reviews there are and their mean rating, as the screen's highlight. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

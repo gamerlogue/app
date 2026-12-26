@@ -50,3 +50,7 @@ fun weightedRating(ratings: List<Pair<Float, Float>>): Float? {
     if (totalWeight == 0.0) return ratings.map { it.first }.average().toFloat()
     return (ratings.sumOf { (rating, weight) -> rating.toDouble() * weight } / totalWeight).toFloat()
 }
+
+/** The whole text of the entry's review, its sections included, as Markdown. */
+val LibraryEntry.reviewText: String
+    get() = (listOfNotNull(review) + reviewSections.map { it.review }).filter(String::isNotBlank).joinToString("\n\n")

@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import gamerlogue.sharedui.generated.resources.Res
+import gamerlogue.sharedui.generated.resources.ai__summarize
 import gamerlogue.sharedui.generated.resources.translation__translate
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.string.shouldContain
@@ -22,9 +23,9 @@ import it.maicol07.gamerlogue.ui.string
 
 @OptIn(ExperimentalTestApi::class)
 class ReleaseNotesTest : StringSpec({
-    "release notes are translated as HTML" {
+    "release notes are translated as HTML and summed up" {
         val preferences = aiPreferences()
-        val ai = FakeLocalAi { "<p>Tradotto</p>" }
+        val ai = FakeLocalAi { if ("HTML tags" in it) "<p>Tradotto</p>" else "- Riassunto" }
         runComposeUiTest {
             setContent {
                 WithTestKoin(preferences, ai) {
@@ -37,6 +38,8 @@ class ReleaseNotesTest : StringSpec({
             waitUntil { onAllNodesWithText(string(Res.string.translation__translate)).fetchSemanticsNodes().isNotEmpty() }
             onNodeWithText(string(Res.string.translation__translate)).performClick()
             waitUntil { onAllNodesWithText("Tradotto").fetchSemanticsNodes().isNotEmpty() }
+            onNodeWithText(string(Res.string.ai__summarize)).performClick()
+            waitUntil { onAllNodesWithText("Riassunto", substring = true).fetchSemanticsNodes().isNotEmpty() }
         }
         ai.prompts.last() shouldContain "<p>Fixed a crash</p>"
     }

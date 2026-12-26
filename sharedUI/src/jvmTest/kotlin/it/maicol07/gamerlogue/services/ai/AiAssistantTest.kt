@@ -15,10 +15,10 @@ class AiAssistantTest : StringSpec({
         val preferences = aiPreferences()
         val local = FakeLocalAi()
         val translations = AiAssistant(preferences, local, noCloud(preferences))
-        translations.canTranslate.first { it }
+        translations.isAvailable.first { it }
 
         local.states.value = mapOf(LocalModel.GEMMA_4_E4B to ModelState.Downloading(0.5f))
-        translations.canTranslate.first { !it }
+        translations.isAvailable.first { !it }
     }
 
     "with no model chosen nothing is translated" {
@@ -30,10 +30,10 @@ class AiAssistantTest : StringSpec({
         val preferences = aiPreferences()
         val local = FakeLocalAi()
         val translations = AiAssistant(preferences, local, noCloud(preferences))
-        translations.canTranslate.first { it }
+        translations.isAvailable.first { it }
 
         preferences.setAiEnabled(false)
-        translations.canTranslate.first { !it }
+        translations.isAvailable.first { !it }
         shouldThrow<AiException> { translations.translate("Hi") }
 
         local.prompts shouldBe emptyList()
@@ -48,7 +48,7 @@ class AiAssistantTest : StringSpec({
         }
         val local = FakeLocalAi()
         val translations = AiAssistant(preferences, local, noCloud(preferences))
-        translations.canTranslate.first { it }
+        translations.isAvailable.first { it }
 
         repeat(2) { translations.translate("Hi") shouldBe "AI: Hi" }
         preferences.setTranslationLanguage(TranslationLanguage.FRENCH)
