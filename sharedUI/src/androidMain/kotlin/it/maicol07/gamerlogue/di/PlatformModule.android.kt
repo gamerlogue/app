@@ -18,6 +18,7 @@ import it.maicol07.gamerlogue.services.SyncScheduler
 import it.maicol07.gamerlogue.services.SyncStorage
 import it.maicol07.gamerlogue.services.WorkManagerReminderScheduler
 import it.maicol07.gamerlogue.services.WorkManagerSyncScheduler
+import it.maicol07.gamerlogue.services.ai.CloudKeys
 import it.maicol07.gamerlogue.services.ai.GeminiNano
 import it.maicol07.gamerlogue.services.ai.LocalAi
 import it.maicol07.gamerlogue.services.backup.AndroidBackupSecrets
@@ -79,4 +80,9 @@ actual object PlatformModule {
 
     @Single
     actual fun provideLocalAi(scope: Scope): LocalAi = GeminiNano(CoroutineScope(Dispatchers.Default + SupervisorJob()))
+
+    @Single
+    actual fun provideCloudKeys(scope: Scope): CloudKeys = CloudKeys { name ->
+        AndroidBackupSecrets(scope.get(), alias = "gamerlogue.$name", file = name)
+    }
 }

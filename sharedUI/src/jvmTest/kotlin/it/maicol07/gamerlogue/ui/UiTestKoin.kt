@@ -2,12 +2,17 @@ package it.maicol07.gamerlogue.ui
 
 import androidx.compose.runtime.Composable
 import com.russhwolf.settings.PreferencesSettings
+import io.ktor.client.HttpClient
 import it.maicol07.gamerlogue.core.AppPreferences
 import it.maicol07.gamerlogue.core.ExceptionReporter
 import it.maicol07.gamerlogue.services.ai.AiAssistant
 import it.maicol07.gamerlogue.services.ai.AiEngine
+import it.maicol07.gamerlogue.services.ai.CloudAi
+import it.maicol07.gamerlogue.services.ai.CloudKeys
 import it.maicol07.gamerlogue.services.ai.LocalAi
 import it.maicol07.gamerlogue.services.ai.LocalModel
+import it.maicol07.gamerlogue.services.ai.cloudAiClient
+import it.maicol07.gamerlogue.services.backup.SessionBackupSecrets
 import org.koin.compose.KoinIsolatedContext
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
@@ -17,13 +22,14 @@ import java.util.prefs.PreferenceChangeListener
 
 /**
  * [content] with a Koin graph of its own holding what shared components read from it: the app preferences (rating
- * scale), the exception reporter (the top bars' error action) and the AI engine (every model of [localAi]
- * downloaded, none chosen). Isolated, so no test leaks a global Koin into the next.
+ * scale), the exception reporter (the top bars' error action) and the AI engines (every model of [localAi]
+ * downloaded, none chosen; the online ones through [cloudClient]). Isolated, so no test leaks a global Koin into the next.
  */
 @Composable
 fun WithTestKoin(
     preferences: AppPreferences,
     localAi: LocalAi = FakeLocalAi(),
+    cloudClient: HttpClient = cloudAiClient(),
     content: @Composable () -> Unit,
 ) {
     // The first composition's preferences stay: a test builds them once, recompositions must not swap the graph.
@@ -34,7 +40,8 @@ fun WithTestKoin(
                     single { preferences }
                     single { ExceptionReporter() }
                     single<LocalAi> { localAi }
-                    single { AiAssistant(preferences, get()) }
+                    single { CloudAi(preferences, CloudKeys { SessionBackupSecrets() }, cloudClient) }
+                    single { AiAssistant(preferences, get(), get()) }
                 }
             )
         }

@@ -18,6 +18,7 @@ import it.maicol07.gamerlogue.services.SyncScheduler
 import it.maicol07.gamerlogue.services.SyncStorage
 import it.maicol07.gamerlogue.services.WebSession
 import it.maicol07.gamerlogue.services.WebSyncStorage
+import it.maicol07.gamerlogue.services.ai.CloudKeys
 import it.maicol07.gamerlogue.services.ai.LocalAi
 import it.maicol07.gamerlogue.services.ai.NoLocalAi
 import it.maicol07.gamerlogue.services.backup.AppLoopBackupScheduler
@@ -89,4 +90,7 @@ actual object PlatformModule {
 
     @Single
     actual fun provideLocalAi(scope: Scope): LocalAi = NoLocalAi
+
+    @Single
+    actual fun provideCloudKeys(scope: Scope): CloudKeys = CloudKeys { SessionBackupSecrets() }
 }

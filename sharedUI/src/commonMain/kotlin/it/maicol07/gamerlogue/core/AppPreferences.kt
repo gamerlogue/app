@@ -12,6 +12,7 @@ import it.maicol07.gamerlogue.data.ReviewAspect
 import it.maicol07.gamerlogue.isAndroidEmulator
 import it.maicol07.gamerlogue.services.ExternalService
 import it.maicol07.gamerlogue.services.ai.AiEngine
+import it.maicol07.gamerlogue.services.ai.CloudProvider
 import it.maicol07.gamerlogue.services.ai.TranslationLanguage
 import it.maicol07.gamerlogue.services.settingsKey
 import it.maicol07.gamerlogue.supportedWindowBackdrops
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.serialization.json.Json
 import org.koin.core.annotation.Single
 
 /**
@@ -140,10 +142,20 @@ class AppPreferences(private val settings: ObservableSettings) {
         settings.getBooleanOrNullStateFlow(scope, SettingsKeys.AI_ENABLED.name)
             .mapState { it ?: false }
 
-    /** What answers, or null when nothing is chosen. */
+    /** What answers, on the device or in the cloud, or null when nothing is chosen. */
     val aiEngine: StateFlow<AiEngine?> =
         settings.getStringOrNullStateFlow(scope, SettingsKeys.AI_ENGINE.name)
             .mapState(AiEngine::of)
+
+    /** The model asked for at each online service that has one. */
+    val cloudModels: StateFlow<Map<CloudProvider, String>> =
+        settings.getStringOrNullStateFlow(scope, SettingsKeys.AI_CLOUD_MODELS.name)
+            .mapState { json -> json?.let { Json.decodeFromString<Map<String, String>>(it) }.orEmpty() }
+            .mapState { saved -> CloudProvider.entries.mapNotNull { p -> saved[p.name]?.let { p to it } }.toMap() }
+
+    /** The address of the OpenAI-compatible server, or null for OpenAI's own. */
+    val openAiBaseUrl: StateFlow<String?> =
+        settings.getStringOrNullStateFlow(scope, SettingsKeys.AI_OPENAI_BASE_URL.name)
 
     /** The language texts are translated into, or null when it follows the app's. */
     val translationLanguage: StateFlow<TranslationLanguage?> =
@@ -224,6 +236,14 @@ class AppPreferences(private val settings: ObservableSettings) {
     fun setAiEnabled(enabled: Boolean) = settings.putBoolean(SettingsKeys.AI_ENABLED.name, enabled)
 
     fun setAiEngine(engine: AiEngine?) = putOrRemove(SettingsKeys.AI_ENGINE, engine?.name)
+
+    fun setCloudModel(provider: CloudProvider, model: String?) {
+        val models = if (model == null) cloudModels.value - provider else cloudModels.value + (provider to model)
+        settings.putString(SettingsKeys.AI_CLOUD_MODELS.name, Json.encodeToString(models.mapKeys { it.key.name }))
+    }
+
+    /** Null restores OpenAI's own server. */
+    fun setOpenAiBaseUrl(url: String?) = putOrRemove(SettingsKeys.AI_OPENAI_BASE_URL, url)
 
     /** Null follows the app's language again. */
     fun setTranslationLanguage(language: TranslationLanguage?) = putOrRemove(SettingsKeys.TRANSLATION_LANGUAGE, language?.code)

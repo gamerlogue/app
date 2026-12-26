@@ -1,0 +1,142 @@
+package it.maicol07.gamerlogue.services.ai
+
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
+import io.ktor.client.request.HttpRequestData
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import it.maicol07.gamerlogue.core.AppPreferences
+import it.maicol07.gamerlogue.services.backup.SessionBackupSecrets
+import it.maicol07.gamerlogue.ui.FakeLocalAi
+import it.maicol07.gamerlogue.ui.defaultPreferences
+import kotlinx.coroutines.flow.first
+import java.io.IOException
+
+private const val KEY = "test-key"
+private const val CLAUDE_ANSWER = """{"content":[{"type":"thinking","thinking":""},{"type":"text","text":"Ciao"}],"stop_reason":"end_turn"}"""
+private const val GEMINI_ANSWER = """{"candidates":[{"content":{"parts":[{"text":"hm","thought":true},{"text":"Ciao"}]},"finishReason":"STOP"}]}"""
+private const val OPENAI_ANSWER = """{"choices":[{"message":{"content":"Ciao"},"finish_reason":"stop"}]}"""
+
+class CloudAiTest : StringSpec({
+    "Claude is asked with its key, low effort and a fallback" {
+        val service = FakeService(CLAUDE_ANSWER)
+        service.ai(CloudProvider.CLAUDE, "claude-opus-5-6").generator(CloudProvider.CLAUDE).generate("Hi") shouldBe "Ciao"
+
+        val request = service.requests.single()
+        request.url.toString() shouldBe "https://api.anthropic.com/v1/messages"
+        request.headers["x-api-key"] shouldBe KEY
+        request.headers["anthropic-beta"] shouldBe "server-side-fallback-2026-07-01"
+        val body = request.body.toByteArray().decodeToString()
+        body shouldContain """"fallbacks":"default""""
+        body shouldContain """"effort":"low""""
+    }
+
+    "a Claude model without them is asked plainly" {
+        val service = FakeService(CLAUDE_ANSWER)
+        service.ai(CloudProvider.CLAUDE, "claude-haiku-4-5").generator(CloudProvider.CLAUDE).generate("Hi") shouldBe "Ciao"
+
+        service.requests.single().headers["anthropic-beta"] shouldBe null
+        service.requests.single().body.toByteArray().decodeToString() shouldNotContain "fallbacks"
+    }
+
+    "Gemini is asked with the key in a header, and its thoughts are left out" {
+        val service = FakeService(GEMINI_ANSWER)
+        service.ai(CloudProvider.GEMINI, "gemini-x").generator(CloudProvider.GEMINI).generate("Hi") shouldBe "Ciao"
+
+        val request = service.requests.single()
+        request.url.toString() shouldBe "https://generativelanguage.googleapis.com/v1beta/models/gemini-x:generateContent"
+        request.headers["x-goog-api-key"] shouldBe KEY
+    }
+
+    "OpenAI is asked at its own address, or at the compatible server's, which never gets OpenAI's key" {
+        val service = FakeService(OPENAI_ANSWER)
+        val ai = service.ai(CloudProvider.OPENAI, "m")
+        ai.generator(CloudProvider.OPENAI).generate("Hi") shouldBe "Ciao"
+        service.requests.last().url.toString() shouldBe "https://api.openai.com/v1/chat/completions"
+        service.requests.last().headers[HttpHeaders.Authorization] shouldBe "Bearer $KEY"
+
+        ai.setOpenAiServer("http://localhost:1234/v1/")
+        service.preferences.openAiBaseUrl.first { it != null }
+        service.preferences.cloudModels.first { it.isEmpty() }
+        service.preferences.setCloudModel(CloudProvider.OPENAI, "local")
+        service.preferences.cloudModels.first { it.isNotEmpty() }
+        ai.generator(CloudProvider.OPENAI).generate("Hi")
+        service.requests.last().url.toString() shouldBe "http://localhost:1234/v1/chat/completions"
+        service.requests.last().headers[HttpHeaders.Authorization] shouldBe null
+    }
+
+    "a refusal, a cut answer and a wrong key are told apart" {
+        reasonOf(CLAUDE_ANSWER.replace("end_turn", "refusal")) shouldBe AiException.Reason.REFUSED
+        reasonOf(CLAUDE_ANSWER.replace("end_turn", "max_tokens")) shouldBe AiException.Reason.OTHER
+        reasonOf("{}", HttpStatusCode.Unauthorized) shouldBe AiException.Reason.KEY
+        reasonOf("{}", HttpStatusCode.TooManyRequests) shouldBe AiException.Reason.QUOTA
+        reasonOf("""{"error":{"details":[{"reason":"API_KEY_INVALID"}]}}""", HttpStatusCode.BadRequest) shouldBe AiException.Reason.KEY
+        reasonOf("<html>") shouldBe AiException.Reason.OTHER
+        reasonOf(null) shouldBe AiException.Reason.NETWORK
+    }
+
+    "nothing is sent while AI is off, nor when a model on the device fails" {
+        val service = FakeService(CLAUDE_ANSWER)
+        val ai = service.ai(CloudProvider.CLAUDE, "claude-opus-5-6")
+        val preferences = service.preferences
+        preferences.setAiEngine(CloudProvider.CLAUDE)
+        preferences.aiEngine.first { it != null }
+        val assistant = AiAssistant(preferences, FakeLocalAi { throw AiException("Broken") }, ai)
+        shouldThrow<AiException> { assistant.ask("Hi") }
+
+        preferences.setAiEnabled(true)
+        preferences.setAiEngine(LocalModel.GEMMA_4_E4B)
+        preferences.aiEnabled.first { it }
+        preferences.aiEngine.first { it == LocalModel.GEMMA_4_E4B }
+        shouldThrow<AiException> { assistant.ask("Hi") }
+
+        service.requests.shouldBeEmpty()
+    }
+
+    "the models listed are the ones that write text" {
+        val models = """{"models":[{"name":"models/a","supportedGenerationMethods":["generateContent"]},{"name":"models/b"}]}"""
+        FakeService(models).ai(CloudProvider.GEMINI, "a").models(CloudProvider.GEMINI) shouldContainExactly listOf("a")
+    }
+
+    "a key goes in the clear only to this device or the local network" {
+        listOf("https://example.org/v1", "http://localhost:11434/v1", "http://192.168.1.4:8080").forEach { isUsableServer(it) shouldBe true }
+        listOf("http://example.org/v1", "http://10.0.0.1.example.org", "example.org", "ftp://localhost", "").forEach {
+            isUsableServer(it) shouldBe false
+        }
+    }
+})
+
+/** A service that always gives [answer], or can't be reached when it is null. */
+private class FakeService(answer: String?, status: HttpStatusCode = HttpStatusCode.OK) {
+    val requests = mutableListOf<HttpRequestData>()
+    lateinit var preferences: AppPreferences
+        private set
+
+    private val engine = MockEngine { request ->
+        requests += request
+        respond(answer ?: throw IOException("Offline"), status, headersOf(HttpHeaders.ContentType, "application/json"))
+    }
+
+    suspend fun ai(provider: CloudProvider, model: String): CloudAi {
+        preferences = defaultPreferences { setCloudModel(provider, model) }
+        return CloudAi(preferences, CloudKeys { SessionBackupSecrets() }, HttpClient(engine) { configureCloudAi() }).also {
+            it.setKey(provider, KEY)
+            it.ready.first { ready -> provider in ready }
+        }
+    }
+}
+
+private suspend fun reasonOf(answer: String?, status: HttpStatusCode = HttpStatusCode.OK): AiException.Reason {
+    val ai = FakeService(answer, status).ai(CloudProvider.CLAUDE, "claude-opus-5-6")
+    return shouldThrow<AiException> { ai.generator(CloudProvider.CLAUDE).generate("Hi") }.reason
+}

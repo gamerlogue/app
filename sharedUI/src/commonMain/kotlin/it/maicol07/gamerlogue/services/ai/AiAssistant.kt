@@ -15,15 +15,15 @@ import org.koin.core.annotation.Single
 
 /** Everything the app asks a language model, through the engine chosen in the settings. */
 @Single
-class AiAssistant(private val preferences: AppPreferences, private val local: LocalAi) {
+class AiAssistant(private val preferences: AppPreferences, private val local: LocalAi, private val cloud: CloudAi) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     /** Whether AI is on and the chosen engine ready, so the actions have something to call. */
     val canTranslate: StateFlow<Boolean> =
-        combine(preferences.aiEnabled, preferences.aiEngine, local.states, ::isReady).stateIn(
+        combine(preferences.aiEnabled, preferences.aiEngine, local.states, cloud.ready, ::isReady).stateIn(
             scope,
             SharingStarted.Eagerly,
-            isReady(preferences.aiEnabled.value, preferences.aiEngine.value, local.states.value)
+            isReady(preferences.aiEnabled.value, preferences.aiEngine.value, local.states.value, cloud.ready.value)
         )
 
     // ponytail: kept for this run only, the oldest dropped first; persist it (outside SyncStorage, whose documents go
@@ -47,6 +47,9 @@ class AiAssistant(private val preferences: AppPreferences, private val local: Lo
         return splitHtml(html, generator().maxAnswerLength).map { translatePiece(it, to, TextMarkup.HTML) }.joinToString("\n")
     }
 
+    /** The answer to [prompt], asked once per engine. Throws an [AiException], also when AI is off. */
+    suspend fun ask(prompt: String): String = cached(prompt) { it.generate(prompt) }
+
     private suspend fun translatePiece(text: String, to: TranslationLanguage, markup: TextMarkup): String =
         cached(translationPrompt(text, to, markup)) { it.translate(text, to, markup) }
 
@@ -67,13 +70,15 @@ class AiAssistant(private val preferences: AppPreferences, private val local: Lo
         return when (val engine = preferences.aiEngine.value) {
             null -> throw AiException("No AI engine chosen")
             is LocalModel -> local.generator(engine)
+            is CloudProvider -> cloud.generator(engine)
         }
     }
 
-    private fun isReady(enabled: Boolean, engine: AiEngine?, states: Map<LocalModel, ModelState>) =
+    private fun isReady(enabled: Boolean, engine: AiEngine?, states: Map<LocalModel, ModelState>, cloudReady: Set<CloudProvider>) =
         enabled && when (engine) {
             null -> false
             is LocalModel -> states[engine] == ModelState.Ready
+            is CloudProvider -> engine in cloudReady
         }
 
     private data class CacheKey(val generator: String, val prompt: String)

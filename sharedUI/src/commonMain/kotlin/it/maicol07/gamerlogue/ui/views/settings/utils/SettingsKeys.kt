@@ -27,5 +27,7 @@ enum class SettingsKeys {
     SHARE_SETTINGS,
     AI_ENABLED,
     AI_ENGINE,
+    AI_CLOUD_MODELS,
+    AI_OPENAI_BASE_URL,
     TRANSLATION_LANGUAGE,
 }

@@ -7,6 +7,7 @@ import it.maicol07.gamerlogue.services.BackgroundWebHost
 import it.maicol07.gamerlogue.services.ReminderScheduler
 import it.maicol07.gamerlogue.services.SyncScheduler
 import it.maicol07.gamerlogue.services.SyncStorage
+import it.maicol07.gamerlogue.services.ai.CloudKeys
 import it.maicol07.gamerlogue.services.ai.LocalAi
 import it.maicol07.gamerlogue.services.backup.BackupScheduler
 import it.maicol07.gamerlogue.services.backup.BackupSecrets
@@ -55,4 +56,7 @@ expect object PlatformModule {
 
     @Single
     fun provideLocalAi(scope: Scope): LocalAi
+
+    @Single
+    fun provideCloudKeys(scope: Scope): CloudKeys
 }

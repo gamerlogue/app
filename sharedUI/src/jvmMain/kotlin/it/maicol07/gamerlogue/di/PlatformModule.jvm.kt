@@ -18,6 +18,7 @@ import it.maicol07.gamerlogue.services.InProcessSyncScheduler
 import it.maicol07.gamerlogue.services.ReminderScheduler
 import it.maicol07.gamerlogue.services.SyncScheduler
 import it.maicol07.gamerlogue.services.SyncStorage
+import it.maicol07.gamerlogue.services.ai.CloudKeys
 import it.maicol07.gamerlogue.services.ai.FileDownloader
 import it.maicol07.gamerlogue.services.ai.LiteRtAi
 import it.maicol07.gamerlogue.services.ai.LocalAi
@@ -90,4 +91,7 @@ actual object PlatformModule {
         directory = modelsDirectory(),
         scope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
     )
+
+    @Single
+    actual fun provideCloudKeys(scope: Scope): CloudKeys = CloudKeys { JvmBackupSecrets(account = it) }
 }

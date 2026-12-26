@@ -39,6 +39,9 @@ import it.maicol07.gamerlogue.services.NintendoApi
 import it.maicol07.gamerlogue.services.PsnApi
 import it.maicol07.gamerlogue.services.UbisoftApi
 import it.maicol07.gamerlogue.services.XboxApi
+import it.maicol07.gamerlogue.services.ai.CloudAi
+import it.maicol07.gamerlogue.services.ai.CloudKeys
+import it.maicol07.gamerlogue.services.ai.cloudAiClient
 import it.maicol07.spraypaintkt_ktor_integration.KtorHttpClient.Companion.VndApiJson
 import kotlinx.serialization.json.Json
 import org.koin.core.annotation.Configuration
@@ -190,6 +193,9 @@ object HttpModule {
             }
         }
     }
+
+    @Single
+    fun provideCloudAi(preferences: AppPreferences, keys: CloudKeys) = CloudAi(preferences, keys, cloudAiClient())
 
     @Single
     @Named("AuthHttpClient")

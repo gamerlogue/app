@@ -1,6 +1,6 @@
 package it.maicol07.gamerlogue.services.ai
 
-/** A language model that answers a prompt; one implementation per engine. */
+/** A language model that answers a prompt; one implementation per engine, on the device or in the cloud. */
 interface TextGenerator {
     /** Names the engine and its model: the same prompt gets the same kind of answer from the same [id]. */
     val id: String
@@ -18,18 +18,24 @@ interface TextGenerator {
     suspend fun translate(text: String, to: TranslationLanguage, markup: TextMarkup): String = generate(translationPrompt(text, to, markup))
 }
 
-/** What answers the prompts, chosen in the settings and stored there by [name]. */
+/** What answers the prompts, chosen in the settings and stored there by [name]: a [LocalModel] or a [CloudProvider]. */
 sealed interface AiEngine {
     val name: String
 
     companion object {
-        fun of(name: String?): AiEngine? = LocalModel.entries.find { it.name == name }
+        fun of(name: String?): AiEngine? = (LocalModel.entries + CloudProvider.entries).find { it.name == name }
     }
 }
 
 /** The engine failed: it couldn't start, or it refused or broke off the answer. */
 class AiException(message: String, cause: Throwable? = null, val reason: Reason = Reason.OTHER) : Exception(message, cause) {
     enum class Reason {
+        /** The online service didn't accept the key. */
+        KEY,
+
+        /** Too many requests, or no credit left. */
+        QUOTA,
+        NETWORK,
         REFUSED,
         OTHER,
     }

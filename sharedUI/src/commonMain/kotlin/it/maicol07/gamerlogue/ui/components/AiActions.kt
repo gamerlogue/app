@@ -23,7 +23,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Logger
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.ai__error
+import gamerlogue.sharedui.generated.resources.ai__error_key
+import gamerlogue.sharedui.generated.resources.ai__error_quota
 import gamerlogue.sharedui.generated.resources.ai__error_refused
+import gamerlogue.sharedui.generated.resources.ai__error_unreachable
 import it.maicol07.gamerlogue.services.ai.AiAssistant
 import it.maicol07.gamerlogue.services.ai.AiException
 import it.maicol07.gamerlogue.ui.components.layout.AppSnackbar
@@ -74,6 +77,9 @@ fun rememberTranslationTask(): AiTask? {
 
 internal val AiException.Reason.message: StringResource
     get() = when (this) {
+        AiException.Reason.KEY -> Res.string.ai__error_key
+        AiException.Reason.QUOTA -> Res.string.ai__error_quota
+        AiException.Reason.NETWORK -> Res.string.ai__error_unreachable
         AiException.Reason.REFUSED -> Res.string.ai__error_refused
         AiException.Reason.OTHER -> Res.string.ai__error
     }

@@ -20,8 +20,12 @@ import kotlin.io.encoding.Base64
  *
  * The key asks for no user authentication on purpose: the backup worker runs with the screen locked.
  */
-class AndroidBackupSecrets(context: Context) : BackupSecrets {
-    private val prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+class AndroidBackupSecrets(
+    context: Context,
+    private val alias: String = "gamerlogue.backup.password",
+    file: String = "backup_secrets",
+) : BackupSecrets {
+    private val prefs = context.applicationContext.getSharedPreferences(file, Context.MODE_PRIVATE)
 
     override val persists: Boolean = true
 
@@ -53,7 +57,7 @@ class AndroidBackupSecrets(context: Context) : BackupSecrets {
 
     override suspend fun clearPassword(): Unit = withContext(Dispatchers.IO) {
         clearStored()
-        runCatching { KeyStore.getInstance(KEYSTORE).apply { load(null) }.deleteEntry(ALIAS) }
+        runCatching { KeyStore.getInstance(KEYSTORE).apply { load(null) }.deleteEntry(alias) }
             .onFailure { Logger.w(it) { "The backup password's key could not be deleted" } }
     }
 
@@ -61,10 +65,10 @@ class AndroidBackupSecrets(context: Context) : BackupSecrets {
 
     private fun key(): SecretKey {
         val keyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
-        (keyStore.getEntry(ALIAS, null) as? KeyStore.SecretKeyEntry)?.let { return it.secretKey }
+        (keyStore.getEntry(alias, null) as? KeyStore.SecretKeyEntry)?.let { return it.secretKey }
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE)
         generator.init(
-            KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .build()
@@ -74,10 +78,8 @@ class AndroidBackupSecrets(context: Context) : BackupSecrets {
 
     private companion object {
         const val KEYSTORE = "AndroidKeyStore"
-        const val ALIAS = "gamerlogue.backup.password"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val TAG_BITS = 128
-        const val FILE = "backup_secrets"
         const val NONCE = "nonce"
         const val PASSWORD = "password"
     }

@@ -137,6 +137,7 @@ internal fun AiSettings() {
             }
         }
     }
+    CloudAiSettings()
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
