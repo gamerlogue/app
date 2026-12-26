@@ -1345,6 +1345,9 @@
     <string name="ai__mark_spoiler">Segna come spoiler</string>
     <string name="ai__proposal">Testo proposto</string>
     <string name="ai__use_proposal">Usa questo testo</string>
+    <string name="ai__filter">Imposta i filtri</string>
+    <string name="ai__filter_label">Descrivi cosa cerchi</string>
+    <string name="ai__filter_example">Ad esempio: un gioco breve e rilassante per due</string>
     <string name="ai__model_nano">Incluso in Android. Per testi brevi</string>
     <string name="ai__cloud_title">Servizi online</string>
     <string name="ai__cloud_description">Con la tua chiave. I testi che traduci, riassumi o fai controllare vengono inviati al servizio che scegli, e solo a quello.</string>

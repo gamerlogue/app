@@ -279,6 +279,7 @@ fun GameListFilterPanel(
             }
         }
 
+        AiFilterField(filterState, scope, onFilterChange)
         leadingSections()
 
         when (scope) {

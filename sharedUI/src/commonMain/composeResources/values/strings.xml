@@ -1328,6 +1328,9 @@
     <string name="ai__mark_spoiler">Mark as spoiler</string>
     <string name="ai__proposal">Proposed text</string>
     <string name="ai__use_proposal">Use this text</string>
+    <string name="ai__filter">Set the filters</string>
+    <string name="ai__filter_label">Describe what you're looking for</string>
+    <string name="ai__filter_example">For example: a short, relaxing game for two</string>
     <string name="ai__model_nano">Included in Android. For short texts</string>
     <string name="ai__cloud_title">Online services</string>
     <string name="ai__cloud_description">With your own key. The texts you translate, summarize or have checked are sent to the service you choose, and only to that one.</string>
