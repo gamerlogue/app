@@ -4,6 +4,7 @@ import com.russhwolf.settings.ObservableSettings
 import it.maicol07.gamerlogue.services.AccountSettingsSync
 import it.maicol07.gamerlogue.services.MatchMemory
 import it.maicol07.gamerlogue.services.ReviewSyncState
+import it.maicol07.gamerlogue.services.ReviewTranslations
 import it.maicol07.gamerlogue.services.SyncCoordinator
 import it.maicol07.gamerlogue.services.SyncHistory
 import it.maicol07.gamerlogue.services.SyncRunner
@@ -39,6 +40,7 @@ class BackupManager(
     trackerSync: TrackerSync,
     wishlistSyncState: WishlistSyncState,
     reviewSyncState: ReviewSyncState,
+    reviewTranslations: ReviewTranslations,
     matchMemory: MatchMemory,
     syncHistory: SyncHistory,
 ) {

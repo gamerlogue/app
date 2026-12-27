@@ -20,6 +20,7 @@ import it.maicol07.gamerlogue.services.GameMatcher
 import it.maicol07.gamerlogue.services.LibrarySync
 import it.maicol07.gamerlogue.services.MatchMemory
 import it.maicol07.gamerlogue.services.ReviewSyncState
+import it.maicol07.gamerlogue.services.ReviewTranslations
 import it.maicol07.gamerlogue.services.SyncCoordinator
 import it.maicol07.gamerlogue.services.SyncHistory
 import it.maicol07.gamerlogue.services.SyncStorage
@@ -44,6 +45,7 @@ private class NoIgdb : IgdbClient {
 /** One device: its settings, sync state and the backup over them. */
 private class Device(val settings: ObservableSettings = MapSettings(), val storage: SyncStorage = testSyncStorage()) {
     val matchMemory = MatchMemory(storage)
+    val reviewTranslations = ReviewTranslations(settings, storage)
     val backups: BackupManager
 
     init {
@@ -58,6 +60,7 @@ private class Device(val settings: ObservableSettings = MapSettings(), val stora
             TrackerSync(storage, matcher, librarySync),
             wishlist,
             ReviewSyncState(storage),
+            reviewTranslations,
             matchMemory,
             SyncHistory(storage),
         )

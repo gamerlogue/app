@@ -47,11 +47,11 @@ class ReviewTranslations(private val settings: ObservableSettings, storage: Sync
     suspend fun approved(gameId: Int, language: TranslationLanguage, text: String): String? =
         store.data.first()[language.code]?.get(gameId)?.takeIf { normalizeText(it.original) == normalizeText(text) }?.translation
 
-    /** What the user has yet to approve for the services this device syncs [entry]'s review with. */
+    /** What the user has yet to approve for the connected services that expect [entry]'s review in another language. */
     suspend fun pending(entry: LibraryEntry): List<PendingTranslation> {
         val text = localReview(entry).value.text ?: return emptyList()
         return ExternalService.entries
-            .filter { isServiceSyncSupported && settings.isOn(it, SyncCoordinator.CONNECTED) && settings.isOn(it, SyncCoordinator.REVIEW_SYNC) }
+            .filter { isServiceSyncSupported && settings.isOn(it, SyncCoordinator.CONNECTED) }
             .groupBy(::language)
             .mapNotNull { (language, services) -> language?.let { PendingTranslation(entry.gameId, it, text, services) } }
             .filter { approved(it.gameId, it.language, it.text) == null }

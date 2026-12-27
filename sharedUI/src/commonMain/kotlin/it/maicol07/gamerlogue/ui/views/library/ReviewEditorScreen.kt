@@ -161,6 +161,8 @@ class ReviewEditorViewModel(@InjectedParam private val entryId: String) : BaseVi
     var game by mutableStateOf<Game?>(null)
     var loading by mutableStateOf(true)
     var saveLoading by mutableStateOf(false)
+    var settlingTranslation by mutableStateOf(false)
+        private set
 
     /** The saved review's translations to approve before the linked services get it. */
     var pendingTranslations by mutableStateOf(emptyList<PendingTranslation>())
@@ -222,14 +224,20 @@ class ReviewEditorViewModel(@InjectedParam private val entryId: String) : BaseVi
 
     /** Settles the first of [pendingTranslations] with [approved], or leaves it for the next save (null). */
     fun settleTranslation(approved: String?, onAllSettled: () -> Unit) = viewModelScope.launch {
-        val pending = pendingTranslations.first()
-        if (approved != null) {
-            translations.approve(pending.gameId, pending.language, ApprovedTranslation(pending.text, approved))
-            // The sync the save started may already have left this review out.
-            libraryChanges.notifyChanged(LibraryChange.Reviewed)
+        if (settlingTranslation) return@launch
+        val pending = pendingTranslations.firstOrNull() ?: return@launch
+        settlingTranslation = true
+        try {
+            if (approved != null) {
+                translations.approve(pending.gameId, pending.language, ApprovedTranslation(pending.text, approved))
+                // The sync the save started may already have left this review out.
+                libraryChanges.notifyChanged(LibraryChange.Reviewed)
+            }
+            pendingTranslations -= pending
+            if (pendingTranslations.isEmpty()) onAllSettled()
+        } finally {
+            settlingTranslation = false
         }
-        pendingTranslations -= pending
-        if (pendingTranslations.isEmpty()) onAllSettled()
     }
 
     /** [onSaved] runs only once the server accepted the review and there is no translation to approve. */
@@ -305,7 +313,7 @@ fun ReviewEditorView(entryId: String) {
                     )
                     viewModel.pendingTranslations.firstOrNull()?.let { pending ->
                         key(pending) {
-                            ReviewTranslationDialog(pending) { approved ->
+                            ReviewTranslationDialog(pending, settling = viewModel.settlingTranslation) { approved ->
                                 viewModel.settleTranslation(approved) { navigationState.backStack.removeLastOrNull() }
                             }
                         }

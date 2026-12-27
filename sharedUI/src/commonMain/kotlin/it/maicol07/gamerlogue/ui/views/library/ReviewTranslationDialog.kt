@@ -48,7 +48,7 @@ import org.koin.compose.koinInject
 /** Translates [pending] and lets the user edit it; [onSettle] gets the approved text, or null to decide later. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun ReviewTranslationDialog(pending: PendingTranslation, onSettle: (String?) -> Unit) {
+internal fun ReviewTranslationDialog(pending: PendingTranslation, settling: Boolean = false, onSettle: (String?) -> Unit) {
     val assistant = koinInject<AiAssistant>()
     val translation = rememberTextFieldState()
     var translating by remember { mutableStateOf(true) }
@@ -86,12 +86,14 @@ internal fun ReviewTranslationDialog(pending: PendingTranslation, onSettle: (Str
         confirmButton = {
             TextButton(
                 onClick = { onSettle(translation.text.toString().trim()) },
-                enabled = translation.text.isNotBlank(),
+                enabled = !settling && translation.text.isNotBlank(),
                 shapes = ButtonDefaults.shapes(),
             ) { Text(stringResource(Res.string.translation__approve)) }
         },
         dismissButton = {
-            TextButton(onClick = { onSettle(null) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.translation__not_now)) }
+            TextButton(onClick = { onSettle(null) }, enabled = !settling, shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(Res.string.translation__not_now))
+            }
         },
     )
 }

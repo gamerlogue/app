@@ -169,6 +169,10 @@ class ReviewTranslationsTest : StringSpec({
         entry.review = "Brutto gioco."
         translations.pending(entry) shouldHaveSize 1
 
+        // Connected with a review language, even when auto-sync is off (for manual review sync).
+        settings.putBoolean(Service.settingsKey(SyncCoordinator.REVIEW_SYNC), false)
+        translations.pending(entry) shouldHaveSize 1
+
         settings.putBoolean(Service.settingsKey(SyncCoordinator.CONNECTED), false)
         translations.pending(entry).shouldBeEmpty()
     }
