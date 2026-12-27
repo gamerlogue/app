@@ -45,6 +45,37 @@ class AiFilterTest : StringSpec({
         }
     }
 
+    "inverted ranges and non-finite numbers are ignored" {
+        listOf(
+            """{"minHoursToBeat": 40, "maxHoursToBeat": 10}""",
+            """{"minYear": 2024, "maxYear": 2010}""",
+            """{"minRating": NaN}""",
+            """{"minHoursToBeat": Infinity}""",
+            """{"maxHoursToBeat": -Infinity}""",
+        ).forEach { answer ->
+            shouldThrow<AiException> { GameListFilterState().withAiFilters(answer, FilterSheetScope.GAMES) }
+        }
+        listOf(
+            """{"minHoursPlayed": 50, "maxHoursPlayed": 10}""",
+            """{"myMinRating": 90, "myMaxRating": 20}""",
+            """{"myMinRating": NaN}""",
+        ).forEach { answer ->
+            shouldThrow<AiException> { GameListFilterState().withAiFilters(answer, FilterSheetScope.LIBRARY) }
+        }
+    }
+
+    "filters outside the active scope are ignored" {
+        shouldThrow<AiException> {
+            GameListFilterState().withAiFilters("""{"maxHoursToBeat": 10}""", FilterSheetScope.LIBRARY)
+        }
+        shouldThrow<AiException> {
+            GameListFilterState().withAiFilters("""{"minHoursPlayed": 5, "myMinRating": 80}""", FilterSheetScope.GAMES)
+        }
+        shouldThrow<AiException> {
+            GameListFilterState().withAiFilters("""{"maxHoursToBeat": 10, "minHoursPlayed": 5}""", FilterSheetScope.CALENDAR)
+        }
+    }
+
     "a description in words sets the filters" {
         val preferences = aiPreferences()
         val ai = FakeLocalAi { """{"modes": ["Co-operative"]}""" }

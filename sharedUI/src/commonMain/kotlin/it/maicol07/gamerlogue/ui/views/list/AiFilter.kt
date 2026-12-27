@@ -109,19 +109,21 @@ private val AnswerJson = Json {
     coerceInputValues = true
 }
 
-/** Asks for the filters that match [request], the user's own words. [inLibrary] adds those on the user's entries. */
-internal fun filterPrompt(request: String, inLibrary: Boolean, year: Int): String = buildString {
+/** Asks for the filters that match [request], the user's own words, limited to what [scope] supports. */
+internal fun filterPrompt(request: String, scope: FilterSheetScope, year: Int): String = buildString {
     appendLine("Turn the request below, about video games, into search filters. Reply with one JSON object only, with these optional keys:")
     appendLine("genres: list of ${Genres.keys.joinToString(" | ")}")
     appendLine("themes: list of ${Themes.keys.joinToString(" | ")}")
     appendLine("modes: list of ${GameModes.keys.joinToString(" | ")}")
     appendLine("perspectives: list of ${Perspectives.keys.joinToString(" | ")}")
     appendLine("platforms: list of ${PopularPlatforms.joinToString(" | ") { it.name }}")
-    append("minHoursToBeat, maxHoursToBeat: hours the game takes to finish; ")
-    appendLine("for a short game set only maxHoursToBeat to 10, for a long one only minHoursToBeat to 40")
+    if (scope == FilterSheetScope.GAMES) {
+        append("minHoursToBeat, maxHoursToBeat: hours the game takes to finish; ")
+        appendLine("for a short game set only maxHoursToBeat to 10, for a long one only minHoursToBeat to 40")
+    }
     appendLine("minYear, maxYear: release year; it is $year now")
     appendLine("minRating: other players' average, 0 to 100; good means 75")
-    if (inLibrary) {
+    if (scope == FilterSheetScope.LIBRARY) {
         appendLine("minHoursPlayed, maxHoursPlayed: how long the user has played it")
         appendLine("myMinRating, myMaxRating: the user's own rating, 0 to 100; the ones they liked have at least 75")
     }
@@ -131,10 +133,10 @@ internal fun filterPrompt(request: String, inLibrary: Boolean, year: Int): Strin
 }
 
 /**
- * The filters in a model's [answer], on top of the search and sort in force; what it made up is ignored. Throws an
- * [AiException] when there is nothing usable in it.
+ * The filters in a model's [answer], on top of the search and sort in force; what it made up or [scope] doesn't
+ * support is ignored. Throws an [AiException] when there is nothing usable in it.
  */
-internal fun GameListFilterState.withAiFilters(answer: String): GameListFilterState {
+internal fun GameListFilterState.withAiFilters(answer: String, scope: FilterSheetScope = FilterSheetScope.GAMES): GameListFilterState {
     val json = "{" + answer.substringAfter('{', "").substringBeforeLast('}', "") + "}"
     val filters = try {
         AnswerJson.decodeFromString<AiFilterAnswer>(json)
@@ -148,27 +150,62 @@ internal fun GameListFilterState.withAiFilters(answer: String): GameListFilterSt
         library = LibraryFilterState(sortField = library.sortField, sortDirection = library.sortDirection),
         backlogOnly = backlogOnly,
     )
+    val (minHours, maxHours) = if (scope == FilterSheetScope.GAMES) {
+        validRange(
+            min = filters.minHoursToBeat.finite()?.coerceIn(0f, MaxHoursToBeat) ?: 0f,
+            max = filters.maxHoursToBeat.finite()?.takeIf { it > 0f }?.coerceAtMost(MaxHoursToBeat) ?: MaxHoursToBeat,
+            defaultMin = 0f,
+            defaultMax = MaxHoursToBeat,
+        )
+    } else {
+        0f to MaxHoursToBeat
+    }
+    val (minYear, maxYear) = validRange(
+        min = filters.minYear?.coerceIn(MinReleaseYear, MaxReleaseYear) ?: MinReleaseYear,
+        max = filters.maxYear?.coerceIn(MinReleaseYear, MaxReleaseYear) ?: MaxReleaseYear,
+        defaultMin = MinReleaseYear,
+        defaultMax = MaxReleaseYear,
+    )
+    val libraryFilters = if (scope == FilterSheetScope.LIBRARY) filters.toLibraryFilters(empty.library) else empty.library
     val result = empty.copy(
         genreIds = Genres.idsOf(filters.genres),
         themeIds = Themes.idsOf(filters.themes),
         gameModeIds = GameModes.idsOf(filters.modes),
         playerPerspectiveIds = Perspectives.idsOf(filters.perspectives),
         platformIds = PopularPlatforms.associate { it.name to it.id }.idsOf(filters.platforms),
-        minHoursToBeat = filters.minHoursToBeat?.coerceIn(0f, MaxHoursToBeat) ?: 0f,
-        maxHoursToBeat = filters.maxHoursToBeat?.takeIf { it > 0f }?.coerceAtMost(MaxHoursToBeat) ?: MaxHoursToBeat,
-        minReleaseYear = filters.minYear?.coerceIn(MinReleaseYear, MaxReleaseYear) ?: MinReleaseYear,
-        maxReleaseYear = filters.maxYear?.coerceIn(MinReleaseYear, MaxReleaseYear) ?: MaxReleaseYear,
-        minUserRating = filters.minRating?.coerceIn(0f, MaxRating) ?: 0f,
-        library = empty.library.copy(
-            minPlayedTime = filters.minHoursPlayed?.takeIf { it > 0 },
-            maxPlayedTime = filters.maxHoursPlayed?.takeIf { it > 0 },
-            minRating = filters.myMinRating?.coerceIn(0f, MaxEntryRating) ?: 0f,
-            maxRating = filters.myMaxRating?.takeIf { it > 0f }?.coerceAtMost(MaxEntryRating) ?: MaxEntryRating,
-        ),
+        minHoursToBeat = minHours,
+        maxHoursToBeat = maxHours,
+        minReleaseYear = minYear,
+        maxReleaseYear = maxYear,
+        minUserRating = filters.minRating.finite()?.coerceIn(0f, MaxRating) ?: 0f,
+        library = libraryFilters,
     )
     if (result == empty) throw AiException("The answer sets no filter")
     return result
 }
+
+private fun AiFilterAnswer.toLibraryFilters(base: LibraryFilterState): LibraryFilterState {
+    val rawMinPlayed = minHoursPlayed?.takeIf { it > 0 }
+    val rawMaxPlayed = maxHoursPlayed?.takeIf { it > 0 }
+    val validPlayed = rawMinPlayed == null || rawMaxPlayed == null || rawMinPlayed <= rawMaxPlayed
+    val (minMyRating, maxMyRating) = validRange(
+        min = myMinRating.finite()?.coerceIn(0f, MaxEntryRating) ?: 0f,
+        max = myMaxRating.finite()?.takeIf { it > 0f }?.coerceAtMost(MaxEntryRating) ?: MaxEntryRating,
+        defaultMin = 0f,
+        defaultMax = MaxEntryRating,
+    )
+    return base.copy(
+        minPlayedTime = rawMinPlayed.takeIf { validPlayed },
+        maxPlayedTime = rawMaxPlayed.takeIf { validPlayed },
+        minRating = minMyRating,
+        maxRating = maxMyRating,
+    )
+}
+
+private fun Float?.finite(): Float? = this?.takeIf { it.isFinite() }
+
+private fun <T : Comparable<T>> validRange(min: T, max: T, defaultMin: T, defaultMax: T): Pair<T, T> =
+    if (min <= max) min to max else defaultMin to defaultMax
 
 private fun Map<String, Int>.idsOf(names: List<String>): Set<Int> =
     names.mapNotNullTo(mutableSetOf()) { name -> entries.find { it.key.equals(name.trim(), ignoreCase = true) }?.value }
@@ -186,8 +223,8 @@ internal fun AiFilterField(filterState: GameListFilterState, scope: FilterSheetS
     fun ask() {
         val words = request.text.trim().toString().ifEmpty { return }
         task.run(Res.string.ai__filter) {
-            val answer = ask(filterPrompt(words, inLibrary = scope == FilterSheetScope.LIBRARY, year = MaxReleaseYear - 1))
-            currentOnFilterChange(currentFilters.withAiFilters(answer))
+            val answer = ask(filterPrompt(words, scope = scope, year = MaxReleaseYear - 1))
+            currentOnFilterChange(currentFilters.withAiFilters(answer, scope = scope))
         }
     }
 
