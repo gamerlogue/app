@@ -1,5 +1,145 @@
 # Changelog
 
+<a name="0.17.0"></a>
+## [0.17.0](https://github.com/gamerlogue/app/compare/0.16.0...0.17.0)
+
+> Released on December 27, 2026
+
+### ✨ Features
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/9348ebaec90f8e79af1352daf0685b8393862464"><code>9348eba</code></a> <b>settings:</b> ✨ choose how recently played a game must be to import as playing</summary>
+
+  > 7, 14, 30 (default) or 90 days, next to the status of new owned games
+  > and shared between devices like it.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/9812add97e3840db15310c3a820db207b7301e75"><code>9812add</code></a> <b>game:</b> ✨ add collection and completed to the game toolbar</summary>
+
+  > The quick look and the context menu offer them too. A backlog, collection or paused game can now be set as playing in one tap, and a completed game opens its editor instead of being removed.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/a0511e030bf6ef477455f5f86ea7e7d383661e78"><code>a0511e0</code></a> <b>game:</b> ✨ write or edit a review from the game toolbar</summary>
+
+  > The quick look and the context menu offer it too. It appears once a game is completed or abandoned, in place of the playing toggle, which finished games could not use.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/afc9458c60311f8ed26cab04ea53e1794c7c7a9c"><code>afc9458</code></a> <b>ai:</b> ✨ translate texts with a model on the computer</summary>
+
+  > Reviews, comments, storylines and release notes get a translate action on desktop, through Gemma 4 run by LiteRT-LM. AI is off until turned on in the new settings page, which also downloads and deletes the models.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/26ae16dfa43f629c46cf71620312ebfb0e0fd58a"><code>26ae16d</code></a> <b>ai:</b> ✨ use Gemini Nano on Android</summary>
+
+  > Phones that have it translate with the model Android keeps itself, only while the app is in the foreground. It is listed in the AI settings once AICore reports it as available.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/aa563ac60a4c813e17dc765d0bdfb5c682f20e4a"><code>aa563ac</code></a> <b>ai:</b> ✨ use an online service with one&#x27;s own key</summary>
+
+  > Gemini, OpenAI or a compatible server, and Claude, each set up with the user's key, which is kept in the system's credential store. Nothing is sent there unless one is chosen: a local failure never falls back to it.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/08b9eaebcf7face2014ff0c2c564cb39b55387dd"><code>08b9eae</code></a> <b>ai:</b> ✨ translate with the browser on web</summary>
+
+  > Desktop Chromium browsers bring their own translator. It downloads languages only right after a tap, so the first request can ask to tap again.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/b0492383d8048337110ecf1ec99f86e4b332e6ca"><code>b049238</code></a> <b>ai:</b> ✨ sum up reviews and release notes</summary>
+
+  > A game's reviews, but for those marked as spoilers, and a release's notes can be summed up on request.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/74446077b966850b37a15ad68bdfda2d094937f9"><code>7444607</code></a> <b>library:</b> ✨ write, correct and check reviews with AI</summary>
+
+  > The review editor turns notes into a review, corrects its mistakes and looks for spoilers. The text changes only once the proposal is accepted.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/a985d496eb7172cfc3107e7f7f67ba40b8029c6d"><code>a985d49</code></a> <b>list:</b> ✨ set the filters from a description</summary>
+
+  > A sentence such as "a short, relaxing game for two" sets the filters of a game list.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/1fc724688714c9479f77397d015ce4bd3cd44bb8"><code>1fc7246</code></a> <b>sync:</b> ✨ send reviews to a service in its own language</summary>
+
+  > Each linked service can have a language for the reviews it gets. The translation is proposed after saving a review, and the sync sends only what was approved: the rest waits, and the original is never overwritten by its translation.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/5bb347482f5019f46e11e524ab34e0de1ae4e8f4"><code>5bb3474</code></a> <b>settings:</b> ✨ collapse the actions of every linked service</summary>
+
+  > The stores and consoles always showed all their actions, which made the list long. They now open on a tap like the
+  > trackers; the public profile stays in the overflow menu.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/c3b93b1872fa013cfba6d46219b7cae229f3e59d"><code>c3b93b1</code></a> <b>settings:</b> ✨ regroup the settings and give sync its own page</summary>
+
+  > The app group mixed unrelated entries, and the linked services opened with the sync options before any service. The
+  > entries are now in account, library and services, app, data and advanced, and about. The sync and import options move
+  > to their own page, and sharing the settings to the account group, along with the blocked users.
+
+  </details>
+
+### 🐛 Bug Fixes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/83053616e339574c9c973d1b9bc38337def35d01"><code>8305361</code></a> <b>sync:</b> 🐛 read the Steam wishlist past the browser cache</summary>
+
+  > Steam lets the browser cache dynamicstore/userdata for an hour, so a sync could miss the games just added and
+  > offer them again.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/b670c6d518cf77ced03d6e362ccb6952c6498990"><code>b670c6d</code></a> <b>sync:</b> 🐛 recheck the games Steam refuses to add to the wishlist</summary>
+
+  > Steam refuses with success false and no reason. Read the wishlist again after a refusal: count the games it
+  > already holds as added, and log for the others whether they are owned or ignored and whether the session id matches.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/61d1d2e3755f7f253d6c4c0dc6af2c85e6f77e63"><code>61d1d2e</code></a> <b>library:</b> 🐛 start only recently played Steam games as playing</summary>
+
+  > A new game with any play time was imported as playing, even when last
+  > opened years ago. Steam's last played date now decides: playing within
+  > 30 days, else paused.
+
+  </details>
+- [`62d8928`](https://github.com/gamerlogue/app/commit/62d8928835557c1a46549ef0a6da821f6a875941) **game:** 🐛 keep the shown entry when a quick status change fails
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/a05c3b06c584fe9fa902bc227091a9b5bc33838f"><code>a05c3b0</code></a> <b>library:</b> 🐛 keep the entry sheet&#x27;s actions in view</summary>
+
+  > On phones the sheet opened at half height with its buttons at the end of the form. It now opens in full, with the buttons and the error fixed below the form.
+
+  </details>
+- [`d7cba4d`](https://github.com/gamerlogue/app/commit/d7cba4d58dfd913d439732dbb3af97a0deb647c2) **auth:** 🐛 center the login required message when it wraps
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/914e23d4785622ff3bebf221dd0400996253b88e"><code>914e23d</code></a> <b>ai:</b> 🐛 handle local model download errors and status edge cases</summary>
+
+  > Catch Ktor ResponseException in LiteRtAi downloads so HTTP failures transition to Failed instead of staying stuck in Downloading, serialize Windows dxc.zip extraction with a Mutex, and map Gemini Nano DOWNLOADING/disk-space/finish-reason states.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/103d94b3dcdbf6fbc8c3e94d2fbd47a457572b34"><code>103d94b</code></a> <b>ai:</b> 🐛 clean up browser translator sessions and handle cancellation</summary>
+
+  > Destroy LanguageDetector and Translator handles after use, guard empty/undetermined language detection, fix double-escaped newline join, check detector availability, and abort in-flight requests on coroutine cancellation.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/6aacae3301a6ac01f643869518b5b277dc955cc5"><code>6aacae3</code></a> <b>ai:</b> 🐛 verify cloud credentials before saving and validate key characters</summary>
+
+  > Verify API keys and custom OpenAI servers against the models endpoint before persisting them so failed attempts never wipe a working setup, and reject non-ASCII or control characters before building HTTP headers.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/09959108e477f68aec52f2cca5a2cc97684f340f"><code>0995910</code></a> <b>list:</b> 🐛 scope AI filters and discard inverted or non-finite ranges</summary>
+
+  > Restrict prompt keys and parsed filters to the active FilterSheetScope, and ignore NaN/Infinity floats or inverted min/max bounds.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/428b9340755c67fac6803ae94a620c945f002459"><code>428b934</code></a> <b>sync:</b> 🐛 fix review translation approval race, manual sync deadlock and backups</summary>
+
+  > Guard settleTranslation against double taps, propose pending translations for connected services with a review language even when auto-sync is off, and inject ReviewTranslations into BackupManager so its document is always included in backups.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/acac5d21c285b52fd4d569d0f45f713e13cf420f"><code>acac5d2</code></a> <b>ui:</b> 🐛 guard concurrent quick status toggles and fix settings web&#x2F;a11y regressions</summary>
+
+  > Ignore concurrent toggleStatus requests while a save is pending, guard SyncSettingsView on web and hide the navigation bar on compact screens, and restore SettingsSwitch merged toggle semantics in SettingsScreen.
+
+  </details>
+
+### 🔀 Pull Requests
+
+- [`a87cd91`](https://github.com/gamerlogue/app/commit/a87cd91089408f52eca595d2fc13ab5bf92c9099) Merge pull request #47 from gamerlogue/release/next
+
 <a name="0.16.0"></a>
 ## [0.16.0](https://github.com/gamerlogue/app/compare/0.15.0...0.16.0)
 
