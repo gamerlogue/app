@@ -162,9 +162,11 @@ private fun CloudAccessDialog(
         error = null
         scope.launch {
             try {
-                if (takesServer) cloud.setOpenAiServer(address.ifEmpty { null })
-                key.text.trim().toString().ifEmpty { null }?.let { cloud.setKey(provider, it) }
-                val models = cloud.models(provider)
+                val models = cloud.connect(
+                    provider = provider,
+                    key = key.text.trim().toString().ifEmpty { null },
+                    openAiServer = if (takesServer) address.ifEmpty { null } else null,
+                )
                 if (models.isEmpty()) error = Res.string.ai__cloud_no_models else onModelsLoad(models)
             } catch (e: AiException) {
                 Logger.w(e) { "${provider.name} can't be set up" }

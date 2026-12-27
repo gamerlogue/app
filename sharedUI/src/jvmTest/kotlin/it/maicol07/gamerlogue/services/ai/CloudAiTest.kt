@@ -114,6 +114,31 @@ class CloudAiTest : StringSpec({
             isUsableServer(it) shouldBe false
         }
     }
+
+    "a failed connect keeps the working key, server and model" {
+        val service = FakeService("{}", HttpStatusCode.Unauthorized)
+        val ai = service.ai(CloudProvider.OPENAI, "gpt-4o")
+        shouldThrow<AiException> {
+            ai.connect(CloudProvider.OPENAI, key = "bad-key", openAiServer = "http://localhost:1234/v1")
+        }.reason shouldBe AiException.Reason.KEY
+
+        service.preferences.openAiBaseUrl.value shouldBe null
+        service.preferences.cloudModels.value[CloudProvider.OPENAI] shouldBe "gpt-4o"
+        (CloudProvider.OPENAI in ai.withKey.value) shouldBe true
+        service.requests.single().headers[HttpHeaders.Authorization] shouldBe "Bearer bad-key"
+    }
+
+    "a key with non-ASCII or control characters is rejected before hitting HTTP" {
+        val service = FakeService("""{"data":[{"id":"m"}]}""")
+        val ai = service.ai(CloudProvider.OPENAI, "m")
+        shouldThrow<AiException> {
+            ai.connect(CloudProvider.OPENAI, key = "sk-\u201Csmart\u201D")
+        }.reason shouldBe AiException.Reason.KEY
+        shouldThrow<AiException> {
+            ai.connect(CloudProvider.OPENAI, key = "sk-line\nbreak")
+        }.reason shouldBe AiException.Reason.KEY
+        service.requests.shouldBeEmpty()
+    }
 })
 
 /** A service that always gives [answer], or can't be reached when it is null. */

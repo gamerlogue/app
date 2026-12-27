@@ -94,6 +94,26 @@ class CloudAi(private val preferences: AppPreferences, private val keys: CloudKe
     /** The models [provider] offers to this key; also how a key is checked. */
     suspend fun models(provider: CloudProvider): List<String> = calling(provider) { provider.api.models(client, access(provider)) }
 
+    /**
+     * Verifies [key] (and [openAiServer] for [CloudProvider.OPENAI]) against [provider]'s models endpoint, saving
+     * them only when the check returns at least one model so a failed attempt never wipes a working setup.
+     */
+    suspend fun connect(provider: CloudProvider, key: String?, openAiServer: String? = null): List<String> {
+        val changingServer = provider == CloudProvider.OPENAI && openAiServer != preferences.openAiBaseUrl.value
+        val candidateKey = key ?: storedKeys.value[provider].takeUnless { changingServer }
+        validateKey(provider, candidateKey)
+        val candidate = CloudAccess(
+            key = candidateKey,
+            baseUrl = openAiServer.takeIf { provider == CloudProvider.OPENAI },
+        )
+        val available = calling(provider) { provider.api.models(client, candidate) }
+        if (available.isNotEmpty()) {
+            if (provider == CloudProvider.OPENAI) setOpenAiServer(openAiServer)
+            if (key != null) setKey(provider, key)
+        }
+        return available
+    }
+
     fun generator(provider: CloudProvider): TextGenerator {
         val model = preferences.cloudModels.value[provider] ?: throw AiException("No model chosen for ${provider.title}")
         return object : TextGenerator {
@@ -106,10 +126,20 @@ class CloudAi(private val preferences: AppPreferences, private val keys: CloudKe
         }
     }
 
-    private fun access(provider: CloudProvider) = CloudAccess(
-        key = storedKeys.value[provider],
-        baseUrl = preferences.openAiBaseUrl.value?.takeIf { provider == CloudProvider.OPENAI },
-    )
+    private fun access(provider: CloudProvider): CloudAccess {
+        val key = storedKeys.value[provider]
+        validateKey(provider, key)
+        return CloudAccess(
+            key = key,
+            baseUrl = preferences.openAiBaseUrl.value?.takeIf { provider == CloudProvider.OPENAI },
+        )
+    }
+
+    private fun validateKey(provider: CloudProvider, key: String?) {
+        if (key != null && !key.all { it in '\u0020'..'\u007E' }) {
+            throw AiException("${provider.title} key contains invalid header characters", reason = AiException.Reason.KEY)
+        }
+    }
 
     private suspend fun <T> calling(provider: CloudProvider, request: suspend () -> T): T = try {
         request()
@@ -123,6 +153,8 @@ class CloudAi(private val preferences: AppPreferences, private val keys: CloudKe
             else -> AiException.Reason.OTHER
         }
         throw AiException("${provider.title} answered $status", e, reason)
+    } catch (e: IllegalArgumentException) {
+        throw AiException("${provider.title} rejected the request", e, AiException.Reason.KEY)
     } catch (e: IOException) {
         throw AiException("${provider.title} can't be reached", e, AiException.Reason.NETWORK)
     } catch (e: ContentConvertException) {
