@@ -337,13 +337,17 @@ class GameDetailViewModel(@InjectedParam val gameId: Int) : StateViewModel<GameD
      * Failures are reported by [safeRequest] and leave the state untouched.
      */
     fun toggleStatus(status: GameLibraryStatus) = viewModelScope.launch {
+        if (state.pendingStatus != null) return@launch
         update { copy(pendingStatus = status) }
-        if (state.libraryEntry?.status == status) {
-            removeGameLibraryEntry()
-        } else {
-            applyStatus(status)
+        try {
+            if (state.libraryEntry?.status == status) {
+                removeGameLibraryEntry()
+            } else {
+                applyStatus(status)
+            }
+        } finally {
+            update { copy(pendingStatus = null) }
         }
-        update { copy(pendingStatus = null) }
     }
 
     private suspend fun applyStatus(status: GameLibraryStatus) {

@@ -1,7 +1,9 @@
 package it.maicol07.gamerlogue.ui.views.settings.categories
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
@@ -10,12 +12,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alorma.compose.settings.ui.expressive.SettingsButtonGroup
 import com.alorma.compose.settings.ui.expressive.SettingsMenuLink
 import gamerlogue.sharedui.generated.resources.Res
+import gamerlogue.sharedui.generated.resources.settings__service_web_unsupported
 import gamerlogue.sharedui.generated.resources.settings__sync
 import gamerlogue.sharedui.generated.resources.sync__history
 import gamerlogue.sharedui.generated.resources.sync__history_summary
@@ -36,6 +40,7 @@ import it.maicol07.gamerlogue.core.AppPreferences
 import it.maicol07.gamerlogue.core.ownedImportStatuses
 import it.maicol07.gamerlogue.core.recentlyPlayedDayChoices
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
+import it.maicol07.gamerlogue.services.isServiceSyncSupported
 import it.maicol07.gamerlogue.ui.components.SectionIcon
 import it.maicol07.gamerlogue.ui.components.layout.ScreenScaffold
 import it.maicol07.gamerlogue.ui.navigation.DetailPaneMetadata
@@ -55,11 +60,21 @@ private const val SyncSettingsRows = 4
 @Branch(RootTree::class, metadata = DetailPaneMetadata::class)
 @Composable
 fun SyncSettingsView() = ScreenScaffold(title = Res.string.settings__sync) {
-    val viewModel = koinViewModel<LinkedServicesViewModel>()
-    val periodHours by viewModel.syncPeriodHours.collectAsStateWithLifecycle()
-    val backStack = LocalNavigationState.current.backStack
-    SettingsPageColumn {
-        SyncSettings(periodHours, viewModel::setSyncPeriodHours, onOpenHistory = { backStack.add(RootNavTree.SyncHistory) })
+    if (isServiceSyncSupported) {
+        val viewModel = koinViewModel<LinkedServicesViewModel>()
+        val periodHours by viewModel.syncPeriodHours.collectAsStateWithLifecycle()
+        val backStack = LocalNavigationState.current.backStack
+        SettingsPageColumn {
+            SyncSettings(periodHours, viewModel::setSyncPeriodHours, onOpenHistory = { backStack.add(RootNavTree.SyncHistory) })
+        }
+    } else {
+        Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+            Text(
+                stringResource(Res.string.settings__service_web_unsupported),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

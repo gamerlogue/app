@@ -79,13 +79,13 @@ class GameToolbarTest : StringSpec({
         }
     }
 
-    "a change pending on the other list leaves this toggle alone" {
+    "a change pending on another list disables this toggle without replacing its icon" {
         runComposeUiTest {
             setContent {
                 BacklogToggleButton(current = null, pending = GameLibraryStatus.PLAYING, onClick = {})
             }
 
-            onNodeWithContentDescription(string(Res.string.library__add_to_backlog)).assertIsEnabled()
+            onNodeWithContentDescription(string(Res.string.library__add_to_backlog)).assertIsNotEnabled()
         }
     }
 

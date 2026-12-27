@@ -110,7 +110,7 @@ internal fun BacklogToggleButton(current: GameLibraryStatus?, pending: GameLibra
         Icons.BookmarkW500RoundedFill,
         current == GameLibraryStatus.BACKLOG,
         loading = pending == GameLibraryStatus.BACKLOG,
-        enabled = canToggleBacklog(current),
+        enabled = pending == null && canToggleBacklog(current),
         onClick
     )
 
@@ -126,7 +126,7 @@ internal fun CollectionToggleButton(
     Icons.Inventory2W500RoundedFill,
     current == GameLibraryStatus.OWNED,
     loading = pending == GameLibraryStatus.OWNED,
-    enabled = canToggleCollection(current, released),
+    enabled = pending == null && canToggleCollection(current, released),
     onClick
 )
 
@@ -146,7 +146,7 @@ internal fun CompletedButton(
         Icons.CheckCircleW500RoundedFill,
         completed,
         loading = pending == GameLibraryStatus.COMPLETED,
-        enabled = completed || canComplete(current, released),
+        enabled = pending == null && (completed || canComplete(current, released)),
         onClick = if (completed) onEdit else onComplete
     )
 }
@@ -163,7 +163,7 @@ internal fun PlayingToggleButton(
     Icons.PlayCircleW500RoundedFill,
     current == GameLibraryStatus.PLAYING,
     loading = pending == GameLibraryStatus.PLAYING,
-    enabled = canTogglePlaying(current, released),
+    enabled = pending == null && canTogglePlaying(current, released),
     onClick
 )
 

@@ -29,7 +29,7 @@ val TopLevelNavKeys: List<NavKey> =
  * evaluated based on the specific type or instance of `NavKey`.
  *
  * Returns `false` for:
- * - `RootNavTree.LinkedServices`, `RootNavTree.Appearance` and `RootNavTree.ReviewSettings`
+ * - `RootNavTree.LinkedServices`, `RootNavTree.SyncSettings`, `RootNavTree.Appearance` and `RootNavTree.ReviewSettings`
  * - Instances of `RootNavTree.ServiceSync` and `RootNavTree.LibraryImportPreview`
  *
  * Returns `true` for all other cases.
@@ -37,6 +37,7 @@ val TopLevelNavKeys: List<NavKey> =
 val NavKey.showsNavigationSuite: Boolean
     get() = when (this) {
         RootNavTree.LinkedServices,
+        RootNavTree.SyncSettings,
         RootNavTree.Appearance,
         RootNavTree.ReviewSettings -> false
 

@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alorma.compose.settings.ui.expressive.SettingsMenuLink
+import com.alorma.compose.settings.ui.expressive.SettingsSwitch
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.account__delete
 import gamerlogue.sharedui.generated.resources.account__delete_confirm
@@ -411,25 +412,40 @@ private fun DeleteAccountDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) = 
 @Composable
 private fun SettingsEntryItem(entry: SettingsEntry, index: Int, count: Int) {
     val contentColor = if (entry.destructive) MaterialTheme.colorScheme.error else Color.Unspecified
-    SettingsMenuLink(
-        title = { Text(stringResource(entry.title)) },
-        subtitle = entry.summary?.let { { Text(stringResource(it)) } },
-        onClick = entry.onClick,
-        icon = { SectionIcon(entry.icon, entry.iconShape, entry.iconContainerColor, entry.iconColor) },
-        action = when {
-            entry.checked != null -> {
-                { Switch(entry.checked, onCheckedChange = { entry.onClick() }, enabled = entry.switchEnabled) }
-            }
+    val shapes = ListItemDefaults.expressiveSegmentedShapes(index, count)
+    val colors = ListItemDefaults.expressiveSegmentedColors(contentColor = contentColor)
+    if (entry.checked != null && entry.switchEnabled) {
+        SettingsSwitch(
+            state = entry.checked,
+            title = { Text(stringResource(entry.title)) },
+            subtitle = entry.summary?.let { { Text(stringResource(it)) } },
+            icon = { SectionIcon(entry.icon, entry.iconShape, entry.iconContainerColor, entry.iconColor) },
+            onCheckedChange = { entry.onClick() },
+            shapes = shapes,
+            colors = colors,
+        )
+    } else {
+        SettingsMenuLink(
+            title = { Text(stringResource(entry.title)) },
+            subtitle = entry.summary?.let { { Text(stringResource(it)) } },
+            onClick = entry.onClick,
+            icon = { SectionIcon(entry.icon, entry.iconShape, entry.iconContainerColor, entry.iconColor) },
+            action = when {
+                entry.checked != null -> {
+                    // Disabled switch on a row that opens system settings instead of toggling.
+                    { Switch(entry.checked, onCheckedChange = null, enabled = false) }
+                }
 
-            entry.destructive -> null
+                entry.destructive -> null
 
-            else -> {
-                { Icon(Icons.KeyboardArrowRightW500Rounded, null) }
-            }
-        },
-        shapes = ListItemDefaults.expressiveSegmentedShapes(index, count),
-        colors = ListItemDefaults.expressiveSegmentedColors(contentColor = contentColor),
-    )
+                else -> {
+                    { Icon(Icons.KeyboardArrowRightW500Rounded, null) }
+                }
+            },
+            shapes = shapes,
+            colors = colors,
+        )
+    }
 }
 
 /** Starting at login, where the platform has it; when the system blocks it, the row opens the system's settings. */
