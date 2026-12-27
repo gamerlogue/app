@@ -12,10 +12,24 @@ import kotlin.coroutines.resumeWithException
  * the desktop browsers that have it. The browser downloads a pair of languages at its first use and keeps it.
  */
 internal object BrowserTranslator : LocalAi {
-    override val models: StateFlow<List<LocalModel>> =
-        MutableStateFlow(if (hasTranslator()) listOf(LocalModel.BROWSER) else emptyList())
+    override val models: StateFlow<List<LocalModel>>
+        field = MutableStateFlow(if (hasTranslator()) listOf(LocalModel.BROWSER) else emptyList())
 
-    override val states: StateFlow<Map<LocalModel, ModelState>> = MutableStateFlow(models.value.associateWith { ModelState.Ready })
+    override val states: StateFlow<Map<LocalModel, ModelState>>
+        field = MutableStateFlow(models.value.associateWith { ModelState.Ready })
+
+    private var nextRequestId = 0
+
+    init {
+        if (models.value.isNotEmpty()) {
+            checkDetectorAvailability { available ->
+                if (!available) {
+                    models.value = emptyList()
+                    states.value = emptyMap()
+                }
+            }
+        }
+    }
 
     override fun download(model: LocalModel) = Unit
 
@@ -37,15 +51,20 @@ internal object BrowserTranslator : LocalAi {
     }
 
     private suspend fun translate(words: List<String>, to: TranslationLanguage): List<String> {
+        val id = ++nextRequestId
         val answer = suspendCancellableCoroutine { continuation ->
+            continuation.invokeOnCancellation { abortBrowserTranslation(id) }
             translateInBrowser(
+                id,
                 Json.encodeToString(words),
                 to.code,
-                onDone = { continuation.resume(it) },
+                onDone = { if (continuation.isActive) continuation.resume(it) },
                 onError = {
-                    // A tap lasts a few seconds: the language detector's download, the first time, can outlive it.
-                    val reason = if (it.startsWith("NotAllowedError")) AiException.Reason.TAP_AGAIN else AiException.Reason.OTHER
-                    continuation.resumeWithException(AiException("The browser couldn't translate: $it", reason = reason))
+                    if (continuation.isActive) {
+                        // A tap lasts a few seconds: the language detector's download, the first time, can outlive it.
+                        val reason = if (it.startsWith("NotAllowedError")) AiException.Reason.TAP_AGAIN else AiException.Reason.OTHER
+                        continuation.resumeWithException(AiException("The browser couldn't translate: $it", reason = reason))
+                    }
                 },
             )
         }
@@ -57,24 +76,72 @@ internal object BrowserTranslator : LocalAi {
 
 private fun hasTranslator(): Boolean = js("'Translator' in globalThis && 'LanguageDetector' in globalThis")
 
+private fun checkDetectorAvailability(onResult: (Boolean) -> Unit): Unit = js(
+    """{
+    if (typeof globalThis.LanguageDetector.availability !== 'function') { onResult(true); return; }
+    globalThis.LanguageDetector.availability()
+        .then(function (status) { onResult(status !== 'unavailable'); }, function () { onResult(false); });
+    }"""
+)
+
+private fun abortBrowserTranslation(id: Int): Unit = js(
+    """{
+    var map = globalThis.__glTranslatorAborts;
+    if (map && map[id]) {
+        map[id].abort();
+        delete map[id];
+    }
+    }"""
+)
+
 /** Translates the [words] (a JSON list) from the language they are found to be in; as they are when it is already [to]. */
 // Callbacks and no arrow functions: the same code goes through the JS and the Wasm compiler.
-private fun translateInBrowser(words: String, to: String, onDone: (String) -> Unit, onError: (String) -> Unit): Unit = js(
+private fun translateInBrowser(id: Int, words: String, to: String, onDone: (String) -> Unit, onError: (String) -> Unit): Unit = js(
     """{
     var list = JSON.parse(words);
-    globalThis.LanguageDetector.create()
-        .then(function (detector) { return detector.detect(list.join('\\n')); })
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var signal = controller ? controller.signal : undefined;
+    if (controller) {
+        globalThis.__glTranslatorAborts = globalThis.__glTranslatorAborts || {};
+        globalThis.__glTranslatorAborts[id] = controller;
+    }
+    var cleanup = function () {
+        if (globalThis.__glTranslatorAborts) delete globalThis.__glTranslatorAborts[id];
+    };
+    var destroyQuietly = function (handle) {
+        if (handle && typeof handle.destroy === 'function') {
+            try { handle.destroy(); } catch (_) {}
+        }
+    };
+    globalThis.LanguageDetector.create(signal ? { signal: signal } : undefined)
+        .then(function (detector) {
+            return detector.detect(list.join('\n'), signal ? { signal: signal } : undefined)
+                .then(
+                    function (found) { destroyQuietly(detector); return found; },
+                    function (err) { destroyQuietly(detector); throw err; }
+                );
+        })
         .then(function (found) {
-            var from = found[0].detectedLanguage;
+            var from = found && found.length > 0 ? found[0].detectedLanguage : null;
+            if (!from || from === 'und') throw new Error('Undetermined language');
             if (from.split('-')[0] === to) return words;
-            return globalThis.Translator.create({ sourceLanguage: from, targetLanguage: to }).then(function (translator) {
-                return list.reduce(function (previous, text) {
+            var options = signal ? { sourceLanguage: from, targetLanguage: to, signal: signal } : { sourceLanguage: from, targetLanguage: to };
+            return globalThis.Translator.create(options).then(function (translator) {
+                var chain = list.reduce(function (previous, text) {
                     return previous.then(function (done) {
-                        return translator.translate(text).then(function (translated) { return done.concat([translated]); });
+                        return translator.translate(text, signal ? { signal: signal } : undefined)
+                            .then(function (translated) { return done.concat([translated]); });
                     });
                 }, Promise.resolve([])).then(function (done) { return JSON.stringify(done); });
+                return chain.then(
+                    function (result) { destroyQuietly(translator); return result; },
+                    function (err) { destroyQuietly(translator); throw err; }
+                );
             });
         })
-        .then(function (answer) { onDone(answer); }, function (error) { onError(String(error)); });
+        .then(
+            function (answer) { cleanup(); onDone(answer); },
+            function (error) { cleanup(); onError(String(error)); }
+        );
     }"""
 )
