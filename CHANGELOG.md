@@ -1,5 +1,24 @@
 # Changelog
 
+<a name="0.17.1"></a>
+## [0.17.1](https://github.com/gamerlogue/app/compare/0.17.0...0.17.1)
+
+> Released on December 27, 2026
+
+### 🐛 Bug Fixes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/783c298127e13b32c11b767ac3298f9227c011b8"><code>783c298</code></a> <b>auth:</b> 🐛 keep a failed token refresh from crashing the desktop app</summary>
+
+  > The settings sync and the reminders tolerate an IOException, but a failed refresh threw other types, which ended the
+  > desktop process at startup. The authentication failures are now IOExceptions, and a web page answered in place of the
+  > tokens is one too, without clearing the session.
+
+  </details>
+
+### 🔀 Pull Requests
+
+- [`c50ac9c`](https://github.com/gamerlogue/app/commit/c50ac9c725b736c63fc5404b983318f4173e8ff4) Merge pull request #49 from gamerlogue/release/next
+
 <a name="0.17.0"></a>
 ## [0.17.0](https://github.com/gamerlogue/app/compare/0.16.0...0.17.0)
 
