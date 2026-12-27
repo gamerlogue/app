@@ -1,16 +1,19 @@
 package it.maicol07.gamerlogue.auth
 
 import io.ktor.client.HttpClient
+import io.ktor.client.call.NoTransformationFoundException
 import io.ktor.client.call.body
 import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.request.forms.FormDataContent
 import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.parameters
 import it.maicol07.gamerlogue.extensions.runCatchingCancellable
+import kotlinx.io.IOException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -29,7 +32,7 @@ internal class SanctumTokenClient(private val httpClient: HttpClient, private va
             expectSuccess = false
             setBody(FormDataContent(parameters { append("refresh_token", refreshToken) }))
         }
-        if (response.status == HttpStatusCode.OK) return response.body()
+        if (response.status == HttpStatusCode.OK) return tokensOf(response)
         if (response.status == HttpStatusCode.TooManyRequests) {
             throw TokenEndpointException(response.status, response.bodyAsText())
         }
@@ -47,6 +50,12 @@ internal class SanctumTokenClient(private val httpClient: HttpClient, private va
             throw TokenEndpointException(response.status, response.bodyAsText())
         }
     }
+
+    private suspend fun tokensOf(response: HttpResponse): TokenResponse = try {
+        response.body()
+    } catch (e: NoTransformationFoundException) { // A web page: not a Gamerlogue server, or a proxy's answer.
+        throw TokenEndpointException(response.status, "not JSON", e)
+    }
 }
 
 @Serializable
@@ -61,12 +70,14 @@ internal data class TokenResponse(
 @Serializable
 private data class TokenErrorResponse(val error: String)
 
-internal class NotAuthenticatedException : IllegalStateException("No refreshable authentication session")
+// IOExceptions because any authenticated request can throw them: background work that tolerates a failed request
+// must tolerate these too, or they end the desktop process.
+internal class NotAuthenticatedException : IOException("No refreshable authentication session")
 
 internal class AuthenticationLostException(error: String?, status: HttpStatusCode, cause: Throwable? = null) :
-    IllegalStateException("Authentication lost: status=${status.value}, error=${error ?: "unknown"}", cause)
+    IOException("Authentication lost: status=${status.value}, error=${error ?: "unknown"}", cause)
 
-internal class TokenEndpointException(status: HttpStatusCode, body: String) :
-    IllegalStateException("Token endpoint failed: status=${status.value}, body=$body")
+internal class TokenEndpointException(status: HttpStatusCode, body: String, cause: Throwable? = null) :
+    IOException("Token endpoint failed: status=${status.value}, body=$body", cause)
 
 private val SUCCESS_STATUS_CODES = HttpStatusCode.OK.value until HttpStatusCode.MultipleChoices.value

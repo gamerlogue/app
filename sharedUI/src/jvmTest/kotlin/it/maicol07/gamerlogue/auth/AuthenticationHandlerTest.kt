@@ -18,6 +18,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
@@ -125,6 +126,17 @@ class AuthenticationHandlerTest : StringSpec({
         }
         provider.session.value shouldBe AuthTokenProvider.Session()
         provider.persisted shouldBe AuthTokenProvider.PersistedSession()
+    }
+
+    "a web page instead of the tokens is an IOException and keeps the session" {
+        val provider = TestAuthTokenProvider()
+        provider.updateCredentials("expired", "refresh", "1", 1, Long.MAX_VALUE)
+        val engine = MockEngine {
+            respond("<html></html>", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8"))
+        }
+
+        shouldThrow<IOException> { TestAuthenticationHandler(provider, testClient(engine)).loadBearerTokens() }
+        provider.session.value.refreshToken shouldBe "refresh"
     }
 
     "failed native revoke keeps the session for a later retry" {
