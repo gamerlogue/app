@@ -2,6 +2,8 @@ package it.maicol07.gamerlogue.services.ai
 
 import com.google.ai.edge.litertlm.Engine
 import it.maicol07.gamerlogue.BuildConfig
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -10,6 +12,7 @@ import java.util.zip.ZipFile
 
 /** The native code LiteRT-LM runs on, kept under [directory]. */
 internal class LiteRtNatives(private val downloader: FileDownloader, private val directory: File) {
+    private val downloadLock = Mutex()
     private var loaded = false
 
     /** The library's resource for this OS and architecture; null where it ships none (Intel Macs). */
@@ -20,13 +23,16 @@ internal class LiteRtNatives(private val downloader: FileDownloader, private val
     /** Downloads what the GPU needs beyond the library: on Windows, Microsoft's shader compiler. */
     suspend fun download() {
         if (!isWindows || shaderCompiler.exists()) return
-        val archive = File(directory, "dxc.zip")
-        downloader.download(SHADER_COMPILER_ARCHIVE, archive, onProgress = {})
-        ZipFile(archive).use { zip ->
-            val entry = zip.getEntry(SHADER_COMPILER_ENTRY) ?: throw IOException("$SHADER_COMPILER_ENTRY isn't in the archive")
-            zip.getInputStream(entry).use { it.copyTo(shaderCompiler) }
+        downloadLock.withLock {
+            if (shaderCompiler.exists()) return
+            val archive = File(directory, "dxc.zip")
+            downloader.download(SHADER_COMPILER_ARCHIVE, archive, onProgress = {})
+            ZipFile(archive).use { zip ->
+                val entry = zip.getEntry(SHADER_COMPILER_ENTRY) ?: throw IOException("$SHADER_COMPILER_ENTRY isn't in the archive")
+                zip.getInputStream(entry).use { it.copyTo(shaderCompiler) }
+            }
+            Files.delete(archive.toPath())
         }
-        Files.delete(archive.toPath())
     }
 
     /**

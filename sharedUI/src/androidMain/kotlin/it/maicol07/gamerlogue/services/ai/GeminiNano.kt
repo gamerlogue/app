@@ -40,8 +40,14 @@ internal class GeminiNano(private val scope: CoroutineScope) : LocalAi {
                 return@launch
             }
             if (status == FeatureStatus.UNAVAILABLE) return@launch
-            states.value = mapOf(LocalModel.GEMINI_NANO to if (status == FeatureStatus.AVAILABLE) ModelState.Ready else ModelState.Absent)
+            val state = when (status) {
+                FeatureStatus.AVAILABLE -> ModelState.Ready
+                FeatureStatus.DOWNLOADING -> ModelState.Downloading(0f)
+                else -> ModelState.Absent
+            }
+            states.value = mapOf(LocalModel.GEMINI_NANO to state)
             models.value = listOf(LocalModel.GEMINI_NANO)
+            if (status == FeatureStatus.DOWNLOADING) download(LocalModel.GEMINI_NANO)
         }
     }
 
@@ -62,7 +68,12 @@ internal class GeminiNano(private val scope: CoroutineScope) : LocalAi {
                 }
             } catch (e: GenAiException) {
                 Logger.w(e) { "The download of Gemini Nano stopped" }
-                setState(ModelState.Failed(ModelState.Reason.NETWORK))
+                val reason = if (e.errorCode == GenAiException.ErrorCode.NOT_ENOUGH_DISK_SPACE) {
+                    ModelState.Reason.DISK_SPACE
+                } else {
+                    ModelState.Reason.NETWORK
+                }
+                setState(ModelState.Failed(reason))
             }
         }
     }
@@ -89,7 +100,10 @@ internal class GeminiNano(private val scope: CoroutineScope) : LocalAi {
             } catch (e: GenAiException) {
                 throw AiException("Gemini Nano failed (${e.errorCode})", e)
             } ?: throw AiException("Gemini Nano refused to answer", reason = AiException.Reason.REFUSED)
-            if (candidate.finishReason == Candidate.FinishReason.MAX_TOKENS) throw AiException("Gemini Nano's answer was cut short")
+            val finish = candidate.finishReason
+            if (finish != null && finish != Candidate.FinishReason.STOP) {
+                throw AiException("Gemini Nano stopped early ($finish)")
+            }
             candidate.text
         }
     }

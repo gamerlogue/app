@@ -8,6 +8,7 @@ import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.LiteRtLmJniException
 import com.google.ai.edge.litertlm.SamplerConfig
 import com.google.ai.edge.litertlm.ThinkingConfig
+import io.ktor.client.plugins.ResponseException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -62,6 +63,9 @@ internal class LiteRtAi(
             } catch (e: IOException) {
                 Logger.w(e) { "The download of ${model.name} stopped" }
                 setState(model, ModelState.Failed(e.reason()))
+            } catch (e: ResponseException) {
+                Logger.w(e) { "The download of ${model.name} failed with ${e.response.status}" }
+                setState(model, ModelState.Failed(ModelState.Reason.NETWORK))
             }
         }
     }
