@@ -7,6 +7,7 @@ import it.maicol07.gamerlogue.services.ServiceConnector
 import it.maicol07.gamerlogue.services.SyncScripts
 import it.maicol07.gamerlogue.services.WebStep
 import it.maicol07.gamerlogue.services.WishlistWrite
+import it.maicol07.gamerlogue.services.refsJson
 import it.maicol07.gamerlogue.services.reviewsJson
 import it.maicol07.gamerlogue.services.uidJsonArray
 import it.maicol07.gamerlogue.services.webProfile
@@ -164,14 +165,31 @@ class GogConnector : ServiceConnector(ExternalService.GOG, host = "www.gog.com",
             ACCOUNT,
             SyncScripts.wrap(
                 """
-            const ids = ${refs.uidJsonArray()};
+            const refs = ${refs.refsJson()};
+            const refused = [];
             out = [];
-            for (const id of ids) {
+            for (const ref of refs) {
+                const id = ref.uid;
                 // Answers the whole wishlist after the change.
                 let r = await fetch('https://www.gog.com/user/wishlist/add/' + id, { credentials: 'include' });
                 let j = r.ok ? await r.json().catch(function() { return {}; }) : {};
                 if ((j.wishlist || {})[id]) out.push({ uid: id, name: '' });
+                else refused.push(ref);
             }
+            // A refusal gives no reason: a game the account owns or GOG no longer sells is reported as such. An upcoming
+            // game isn't for sale yet either, but the catalog shows it.
+            if (refused.length) try {
+                let mine = await (await fetch('/user/data/games', { credentials: 'include' })).json();
+                let owned = (mine.owned || []).map(String);
+                for (const ref of refused) {
+                    __glProgress(out.length, refs.length);
+                    if (owned.includes(ref.uid)) { __glSkip(ref.name, 'ALREADY_PRESENT'); continue; }
+                    let r = await fetch('https://api.gog.com/v2/games/' + ref.uid, { credentials: 'omit' });
+                    let product = r.ok ? ((await r.json())._embedded || {}).product || {} : {};
+                    if (r.status === 404 || product.isVisibleInCatalog === false) __glSkip(ref.name, 'DELISTED');
+                    else console.log('[GL] gog wishlist add ' + ref.uid + ' refused, product HTTP ' + r.status);
+                }
+            } catch (e) { console.log('[GL] gog wishlist recheck err ' + e); }
                 """.trimIndent()
             )
         )
