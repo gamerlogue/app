@@ -12,6 +12,7 @@ import it.maicol07.gamerlogue.services.apiRefs
 import it.maicol07.gamerlogue.services.serviceCookies
 import it.maicol07.gamerlogue.services.uidJsonArray
 import it.maicol07.gamerlogue.services.webRefs
+import kotlinx.serialization.json.Json
 
 /**
  * PlayStation Network — uses the PSN API (psn-api style) via trophy titles.
@@ -118,17 +119,20 @@ class PsnConnector(api: PsnApi) :
 
     // Push backlog games one at a time by opening their PS Store page (from IGDB `external_games.url`,
     // source 36) and clicking the add-to-wishlist button — PSN has no wishlist write API.
-    override val wishlistWrite = WishlistWrite.PerGame { storeUrl, _ ->
+    override val wishlistWrite = WishlistWrite.PerGame { storeUrl, name ->
         WebStep(
             storeUrl,
             SyncScripts.wrap(
                 """
+                const game = ${Json.encodeToString(name)};
                 // The page's own game's wishlist toggle (the page also carries other editions' toggles and hidden
-                // duplicates), matched on `data-qa` and the product or concept id the page's URL names. Success = it
+                // duplicates), matched on `data-qa` and either its place in the main purchase box (a concept page's toggle
+                // names the product, not the concept) or the product or concept id the page's URL names. Success = it
                 // flips to "removeFromWishlist".
                 let id = (location.pathname.match(/\/(?:product|concept)\/([^\/?#]+)/) || [])[1] || '';
                 let toggle = function() {
                     return Array.prototype.find.call(document.querySelectorAll('button[data-qa="wishlistToggle"]'), function(b) {
+                        if (b.closest('[data-qa^="mfeCtaMain"]')) return true;
                         try {
                             let meta = JSON.parse(b.getAttribute('data-telemetry-meta') || '{}');
                             return !!id && (meta.productId === id || String(meta.conceptId) === id);
@@ -136,13 +140,23 @@ class PsnConnector(api: PsnApi) :
                     });
                 };
                 let state = function() { let b = toggle(); return b ? b.getAttribute('data-track-click') || '' : ''; };
-                for (let i = 0; i < 20 && !toggle(); i++) await __glSleep(500);
+                // An owned game has no toggle and its main action downloads it (a trial's is "download_trial"). A page the
+                // store doesn't have ends on its error page: a product may just be another region's, a concept is gone.
+                let owned = function() {
+                    let action = document.querySelector('[data-qa="mfeCtaMain#cta#action"]');
+                    return !toggle() && !!action &&
+                        /"ctaSubType":"download"/.test(action.getAttribute('data-telemetry-meta') || '');
+                };
+                let missing = function() { return /\/error\/?$/.test(location.pathname); };
+                for (let i = 0; i < 20 && !toggle() && !owned() && !missing(); i++) await __glSleep(500);
+                if (missing()) __glSkip(game, ${Json.encodeToString(storeUrl)}.includes('/concept/') ? 'DELISTED' : 'NOT_FOUND');
+                else if (owned()) __glSkip(game, 'ALREADY_PRESENT');
                 for (let i = 0; i < 6 && state().indexOf('addToWishlist') >= 0; i++) {
                     toggle().click();
                     await __glSleep(1500);
                 }
                 let ok = state().indexOf('removeFromWishlist') >= 0;
-                out = ok ? [{ uid: '$storeUrl', name: 'added' }] : [];
+                out = ok ? [{ uid: ${Json.encodeToString(storeUrl)}, name: 'added' }] : [];
                 console.log('[GL] psn wishlist push added=' + ok + ' ' + location.href);
                 """.trimIndent(),
             ),
@@ -150,9 +164,9 @@ class PsnConnector(api: PsnApi) :
     }
 
     // On the game's store page (no locale in the URL: the store picks the account's), the game's own wishlist toggle —
-    // a page also carries other editions' toggles and hidden duplicates, so it's matched on `data-qa` and the product
-    // (or concept) id in its telemetry — clicked until it reads "addToWishlist". A wishlist uid is the product id, or a
-    // concept id when the tile only linked the concept.
+    // a page also carries other editions' toggles and hidden duplicates, so it's matched on `data-qa` and its place in
+    // the main purchase box or the product (or concept) id in its telemetry — clicked until it reads "addToWishlist".
+    // A wishlist uid is the product id, or a concept id when the tile only linked the concept.
     override val wishlistRemove: (ExternalGameRef) -> WebStep = { ref ->
         val kind = if (ref.uid.all(Char::isDigit)) "concept" else "product"
         WebStep(
@@ -162,6 +176,7 @@ class PsnConnector(api: PsnApi) :
                 const id = ${listOf(ref).uidJsonArray()}[0];
                 let toggle = function() {
                     return Array.prototype.find.call(document.querySelectorAll('button[data-qa="wishlistToggle"]'), function(b) {
+                        if (b.closest('[data-qa^="mfeCtaMain"]')) return true;
                         try {
                             let meta = JSON.parse(b.getAttribute('data-telemetry-meta') || '{}');
                             return meta.productId === id || String(meta.conceptId) === id;
