@@ -45,8 +45,11 @@ sealed interface SyncOutcome {
         val toConfirm: List<PendingMatch> = emptyList(),
         val removedHere: List<SyncGame> = emptyList(),
     ) : SyncOutcome {
+        /** Whether the store left out a game it could have taken (see [SkipReason.settled]). */
+        val hasFailures: Boolean get() = skipped.any { !it.reason.settled }
+
         /** False when the two libraries already agreed — nothing worth stopping to report. */
-        val changedAnything: Boolean get() = added > 0 || pushed > 0 || skipped.isNotEmpty()
+        val changedAnything: Boolean get() = added > 0 || pushed > 0 || hasFailures
     }
 
     /**

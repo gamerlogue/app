@@ -83,6 +83,7 @@ import gamerlogue.sharedui.generated.resources.settings__service_progress_of
 import gamerlogue.sharedui.generated.resources.settings__service_resync_ids
 import gamerlogue.sharedui.generated.resources.settings__service_resync_ids_result
 import gamerlogue.sharedui.generated.resources.settings__service_skip_already_present
+import gamerlogue.sharedui.generated.resources.settings__service_skip_delisted
 import gamerlogue.sharedui.generated.resources.settings__service_skip_no_platform
 import gamerlogue.sharedui.generated.resources.settings__service_skip_no_play_time
 import gamerlogue.sharedui.generated.resources.settings__service_skip_not_a_game
@@ -670,6 +671,7 @@ private fun CopyButton(text: String, modifier: Modifier) = Box(modifier) {
 internal val SkipReason.label: StringResource
     get() = when (this) {
         SkipReason.ALREADY_PRESENT -> Res.string.settings__service_skip_already_present
+        SkipReason.DELISTED -> Res.string.settings__service_skip_delisted
         SkipReason.NO_PLATFORM -> Res.string.settings__service_skip_no_platform
         SkipReason.PLATFORM_REJECTED -> Res.string.settings__service_skip_platform_rejected
         SkipReason.REJECTED -> Res.string.settings__service_skip_rejected

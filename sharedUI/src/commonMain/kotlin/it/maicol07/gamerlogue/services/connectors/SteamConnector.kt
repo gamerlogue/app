@@ -8,6 +8,7 @@ import it.maicol07.gamerlogue.services.ServiceConnector
 import it.maicol07.gamerlogue.services.SyncScripts
 import it.maicol07.gamerlogue.services.WebStep
 import it.maicol07.gamerlogue.services.WishlistWrite
+import it.maicol07.gamerlogue.services.refsJson
 import it.maicol07.gamerlogue.services.reviewsJson
 import it.maicol07.gamerlogue.services.uidJsonArray
 import it.maicol07.gamerlogue.services.webProfile
@@ -191,7 +192,9 @@ class SteamConnector : ServiceConnector(
             HOME,
             SyncScripts.wrap(
                 """
-            const ids = ${refs.uidJsonArray()};
+            $ITEMS_READ
+            const refs = ${refs.refsJson()};
+            const ids = refs.map(r => r.uid);
             const refused = [];
             for (const id of ids) {
                 if (__glCancelled()) break;
@@ -207,7 +210,8 @@ class SteamConnector : ServiceConnector(
                     console.log('[GL] steam wishlist add ' + id + ' refused: HTTP ' + r.status + ' ' + JSON.stringify(j));
                 }
             }
-            // A refusal gives no reason: a game the wishlist holds anyway counts as added, the others are logged.
+            // A refusal gives no reason: a game the wishlist holds anyway counts as added; one
+            // the account owns or Steam no longer sells is reported as such, the others are logged.
             if (refused.length) try {
                 let ud = await (await fetch('/dynamicstore/userdata/', { credentials: 'include', cache: 'no-store' })).json();
                 let listed = (ud.rgWishlist || []).map(String);
@@ -215,10 +219,13 @@ class SteamConnector : ServiceConnector(
                 let cookie = (document.cookie.match(/(?:^|; )sessionid=([^;]*)/) || [])[1];
                 console.log('[GL] steam wishlist recheck: listed=' + listed.length
                     + ' session matches=' + (!!cookie && cookie === window.g_sessionID));
+                let items = await __steamItems(refused);
                 for (const id of refused) {
+                    let name = refs.find(r => r.uid === id).name, item = items[id];
                     if (listed.includes(id)) out.push({ uid: id, name: '' });
-                    else console.log('[GL] steam wishlist ' + id + ' not listed, owned=' + owned.includes(id)
-                        + ' ignored=' + (id in (ud.rgIgnoredApps || {})));
+                    else if (owned.includes(id)) __glSkip(name, 'ALREADY_PRESENT');
+                    else if (item && (item.success !== 1 || item.unlisted)) __glSkip(name, 'DELISTED');
+                    else console.log('[GL] steam wishlist ' + id + ' not listed, ignored=' + (id in (ud.rgIgnoredApps || {})));
                 }
             } catch (e) { console.log('[GL] steam wishlist recheck err ' + e); }
                 """.trimIndent()
@@ -251,10 +258,10 @@ class SteamConnector : ServiceConnector(
         const val COMMUNITY_GAMES = "https://steamcommunity.com/my/games/?tab=all"
         const val COMMUNITY_REVIEWS = "https://steamcommunity.com/my/recommended/"
 
-        // Defines `__steamItems(ids)`, the store items by appid (best effort: a failed batch or a delisted app is
-        // missing), and `__steamExclusion(item, name)`, the `SkipReason` for an item the store types as something else than
-        // a game, else null. The kept types are game 0, mod 2 and DLC 4; demo is 1, software 6, music 11, beta and
-        // playtest 12, videos 3 and 7 to 9.
+        // Defines `__steamItems(ids)`, the store items by appid (best effort: those of a failed batch are missing, a
+        // removed app has no name or type and a `success` other than 1), and `__steamExclusion(item, name)`, the
+        // `SkipReason` for an item the store types as something else than a game, else null. The kept types are game 0,
+        // mod 2 and DLC 4; demo is 1, software 6, music 11, beta and playtest 12, videos 3 and 7 to 9.
         // An untyped item (delisted) is kept unless its name ends as a demo's, a beta's or a playtest's.
         val ITEMS_READ = """
             async function __steamItems(ids) {
@@ -270,7 +277,7 @@ class SteamConnector : ServiceConnector(
                             + encodeURIComponent(JSON.stringify(input));
                         let j = await (await fetch(u, { credentials: 'omit' })).json();
                         for (const it of (j && j.response && j.response.store_items) || []) {
-                            if (it.appid) found[String(it.appid)] = it;
+                            if (it.id) found[String(it.id)] = it;
                         }
                     } catch (e) { console.log('[GL] steam items err ' + e); }
                 }

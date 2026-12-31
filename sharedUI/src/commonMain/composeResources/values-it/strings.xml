@@ -626,6 +626,7 @@
     </plurals>
     <string name="settings__service_sync_skipped_list">Non scritti</string>
     <string name="settings__service_skip_already_present">Già nella tua libreria sul servizio</string>
+    <string name="settings__service_skip_delisted">Non più disponibile sul servizio</string>
     <string name="settings__service_skip_no_platform">Nessuna piattaforma corrispondente sul servizio</string>
     <string name="settings__service_skip_platform_rejected">Il servizio ha rifiutato di aggiungere la piattaforma</string>
     <string name="settings__service_skip_rejected">Il servizio ha rifiutato la scrittura</string>

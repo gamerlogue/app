@@ -361,7 +361,7 @@ class SyncCoordinator(
 
         fun finished(outcome: SyncOutcome): SyncRun = when (outcome) {
             is SyncOutcome.WishlistSynced -> run(
-                if (outcome.skipped.isEmpty()) SyncResult.OK else SyncResult.PARTIAL,
+                if (outcome.hasFailures) SyncResult.PARTIAL else SyncResult.OK,
             ).copy(
                 added = outcome.added,
                 pushed = outcome.pushed,

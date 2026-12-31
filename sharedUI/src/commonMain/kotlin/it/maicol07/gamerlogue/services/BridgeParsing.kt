@@ -58,10 +58,14 @@ internal fun parseRefsJson(raw: String?): List<ExternalGameRef> {
 
 /**
  * Why a write left a selected game out: reported by its script (`__glSkip`) or, for [UNCONFIRMED], inferred. The
- * [fromRead] ones say instead why a library read left out something the account holds.
+ * [fromRead] ones say instead why a library read left out something the account holds. A [settled] one leaves nothing
+ * to write, so it's no failure of the sync.
  */
-enum class SkipReason(val fromRead: Boolean = false) {
-    ALREADY_PRESENT,
+enum class SkipReason(val fromRead: Boolean = false, val settled: Boolean = false) {
+    ALREADY_PRESENT(settled = true),
+
+    /** The service doesn't sell or show the game any more. */
+    DELISTED(settled = true),
     NO_PLATFORM,
     PLATFORM_REJECTED,
     REJECTED,
