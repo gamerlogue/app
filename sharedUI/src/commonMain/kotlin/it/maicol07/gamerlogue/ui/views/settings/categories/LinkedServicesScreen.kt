@@ -250,24 +250,20 @@ internal fun LinkedServicesContent(
                 wishlistSync = state.wishlistSync.takeIf { viewModel.connector(service).wishlist != null },
                 onToggleWishlist = { enabled ->
                     viewModel.toggleWishlistSync(service, enabled)
-                    if (enabled) navigateToSync(service, ServiceSyncAction.SYNC_WISHLIST)
+                    if (enabled) navigateToSync(service, ServiceSyncAction.PREVIEW_WISHLIST)
                 },
                 onWishlistSyncNow = { navigateToSync(service, ServiceSyncAction.PREVIEW_WISHLIST) },
                 librarySync = state.librarySync.takeIf { viewModel.connector(service).syncsLibrary },
                 writesLibrary = viewModel.connector(service).statusWrite != null,
                 onToggleLibrarySync = { enabled ->
                     viewModel.toggleLibrarySync(service, enabled)
-                    // The first sync is always reviewed: nothing is written unattended before it.
+                    // The first sync is always reviewed: nothing is written unattended before it. Later ones are left
+                    // to the background sync.
                     if (enabled) {
                         scope.launch {
-                            navigateToSync(
-                                service,
-                                if (viewModel.hasSyncedLibrary(service)) {
-                                    ServiceSyncAction.SYNC_LIBRARY
-                                } else {
-                                    ServiceSyncAction.PREVIEW_LIBRARY_SYNC
-                                },
-                            )
+                            if (!viewModel.hasSyncedLibrary(service)) {
+                                navigateToSync(service, ServiceSyncAction.PREVIEW_LIBRARY_SYNC)
+                            }
                         }
                     }
                 },
