@@ -1,5 +1,39 @@
 # Changelog
 
+<a name="0.19.0"></a>
+## [0.19.0](https://github.com/gamerlogue/app/compare/0.18.0...0.19.0)
+
+> Released on December 31, 2026
+
+### ✨ Features
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/f004afa1e34e335d4aa3a8c6bc4504c2af3c4de1"><code>f004afa</code></a> <b>library:</b> ✨ select several games in a list and edit them together</summary>
+
+  > Every game list can select games, from its bar, the quick look or the
+  > context menu, to set their status or add them to a list; the user's own
+  > library also marks them as owned, adds platforms and removes them.
+  >
+  > The entries are read again before writing, unreleased games are skipped,
+  > and the edit can be undone. It asks first when reviews would be lost or
+  > many games would reach the synced wishlists.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/e7b40d7fd9c834ba3617630d252077cb3197c992"><code>e7b40d7</code></a> <b>lists:</b> ✨ select several games in a custom list</summary>
+
+  > The owner moves the selected games to a tier or another list, or removes
+  > them from the list; anyone sets their status or copies them to a list.
+  > A long press on a row starts the selection, which replaces the drag.
+
+  </details>
+
+### Other changes
+
+- [`e748d2b`](https://github.com/gamerlogue/app/commit/e748d2bad3baa292a7e5188f9963f763bccf95d2) Added OpenIDEA icon and gitignore
+
+### 🔀 Pull Requests
+
+- [`e640509`](https://github.com/gamerlogue/app/commit/e64050970e557ab4f0b6c3dea9c6267365fb3e4f) Merge pull request #52 from gamerlogue/release/next
+
 <a name="0.18.0"></a>
 ## [0.18.0](https://github.com/gamerlogue/app/compare/0.17.1...0.18.0)
 
