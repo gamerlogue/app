@@ -1,5 +1,90 @@
 # Changelog
 
+<a name="0.18.0"></a>
+## [0.18.0](https://github.com/gamerlogue/app/compare/0.17.1...0.18.0)
+
+> Released on December 31, 2026
+
+### ✨ Features
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/3f66579f6461367d0ba4dee860a55b6e06ceaec1"><code>3f66579</code></a> <b>sync:</b> ✨ count the games a background sync reads</summary>
+
+  > The scripts' own progress reports reached only the wrapped session, so a long read showed no count.
+  > UnattendedSession now hears them, offset within the batch being written.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/8733323416961917bfb9c237c7f20f3cbff8216c"><code>8733323</code></a> <b>sync:</b> ✨ show live details and cancel actions in the sync notification</summary>
+
+  > The notification follows the sync queue, at most once a second: service with its icon, kind, stage, games
+  > done and total, and the position in the queue. Its buttons stop the current sync or all of them.
+  > It also goes away when the system stops the worker.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/99e7bdcd9476cee1b11dd50e961861d96244280b"><code>99e7bdc</code></a> <b>sync:</b> ✨ explain the first sync before opening it</summary>
+
+  > Turning a sync on says why its changes are reviewed first; cancelling
+  > leaves it off.
+
+  </details>
+
+### 🐛 Bug Fixes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/a05b2be335063269909281a63b7bf43c2f91289b"><code>a05b2be</code></a> <b>sync:</b> 🐛 don&#x27;t fail the Steam wishlist sync on owned or delisted games</summary>
+
+  > Steam refuses to wishlist a game the account owns or the store no longer
+  > sells without saying why, so both ended up as unconfirmed and left every
+  > sync partial. Report each with its own reason, and count neither as a
+  > wishlist sync failure.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/71acf79809da5f0120b752b7d13db73e737c732c"><code>71acf79</code></a> <b>sync:</b> 🐛 tell owned and delisted games apart in the GOG wishlist sync</summary>
+
+  > GOG refuses to wishlist them without saying why, so they ended up as
+  > unconfirmed and left every sync partial. Check the refused games against
+  > the account's games and the catalog, and report each with its own reason.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/eebbcd030a038581f3daaad991f618162c50f474"><code>eebbcd0</code></a> <b>sync:</b> 🐛 stop wishlisting the wrong game on the Ubisoft store</summary>
+
+  > Without an exact title match the push clicked the first search result,
+  > whatever game it was. Take only a result with the same title, ignoring
+  > symbols and punctuation, and report the game as not found otherwise.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/920c00e1e63366d33f6bd17d961dc72309dba47c"><code>920c00e</code></a> <b>sync:</b> 🐛 don&#x27;t start an unreviewed sync when turning one on</summary>
+
+  > A library synced before is left to the background sync, and the wishlist
+  > opens its preview like "Sync now" does.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/50afc9600e4a81830558961149a7426f838161e6"><code>50afc96</code></a> <b>sync:</b> 🐛 make the Epic wishlist push work again and spot owned games</summary>
+
+  > The store dropped the icon test ids the push relied on, so every game
+  > ended up as unconfirmed. Use the wishlist toggle's pressed state instead,
+  > and report owned games and removed pages with their own reason.
+  >
+  > Per-game wishlist writes now get the game's name, to report it as skipped.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/92cc2e4e0edcdfad53d574de9a4440c549c15252"><code>92cc2e4</code></a> <b>sync:</b> 🐛 find the PlayStation wishlist toggle on concept pages</summary>
+
+  > A concept page's toggle names the product, not the concept, so adding or
+  > removing a game by its concept never found it. Take the one in the main
+  > purchase box, and report owned and missing games with their own reason.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/abcbe880ea1ddec904ab4ecb24bca8512684380f"><code>abcbe88</code></a> <b>sync:</b> 🐛 open the Xbox overflow menu to reach the wishlist button</summary>
+
+  > A narrow page keeps the button in that menu, so most games ended up as
+  > unconfirmed on phones. Also report owned games, which the store would let
+  > the account wishlist, and removed pages with their own reason.
+
+  </details>
+
+### 🔀 Pull Requests
+
+- [`c5cc4b4`](https://github.com/gamerlogue/app/commit/c5cc4b44b9c92fb59ffee5d22d42ca318b373276) Merge pull request #51 from gamerlogue/release/next
+
 <a name="0.17.1"></a>
 ## [0.17.1](https://github.com/gamerlogue/app/compare/0.17.0...0.17.1)
 
