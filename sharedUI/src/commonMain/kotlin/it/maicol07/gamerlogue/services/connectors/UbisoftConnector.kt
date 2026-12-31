@@ -136,7 +136,8 @@ class UbisoftConnector(api: UbisoftApi) :
     )
 
     // Push by searching the store's header Algolia search box for the game name (no reliable IGDB store
-    // URL exists — games are name-matched), then clicking the first exact-title result's wishlist button.
+    // URL exists — games are name-matched), then clicking the wishlist button of the result with
+    // that title (letters and digits only: the store's carry ® and ™). Any other result is another game.
     override val wishlistWrite = WishlistWrite.SearchByName { name ->
         val escaped = name.jsEscaped()
         WebStep(
@@ -158,16 +159,16 @@ class UbisoftConnector(api: UbisoftApi) :
                     let keywordEl = document.querySelector('.algolia-search-result[data-search-keyword]');
                     console.log('[GL] ubisoft wishlist search: inputValue=' + input.value
                         + ' recordedKeyword=' + (keywordEl ? keywordEl.getAttribute('data-search-keyword') : 'none'));
-                    let cards = await __glWaitForAll('#search-result-items .algolia-producttile-card', $STORE_TRIES);
-                    let wanted = '$escaped'.toLowerCase();
-                    let target = null;
-                    Array.prototype.forEach.call(cards, function(c) {
-                        if (target) return;
-                        let link = c.querySelector('.product-hit-link');
-                        let gameName = (link ? (link.getAttribute('data-game-name') || '') : '').toLowerCase();
-                        if (gameName === wanted) target = c;
-                    });
-                    if (!target) target = cards[0] || null;
+                    const CARDS = '#search-result-items .algolia-producttile-card';
+                    await __glWaitForAll(CARDS, $STORE_TRIES);
+                    let titleKey = function(t) { return (t || '').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase(); };
+                    // The first cards may still be an earlier search's.
+                    let target = await __glWaitFor(function() {
+                        return Array.prototype.find.call(document.querySelectorAll(CARDS), function(c) {
+                            let link = c.querySelector('.product-hit-link');
+                            return link && titleKey(link.getAttribute('data-game-name')) === titleKey('$escaped');
+                        });
+                    }, 10);
                     let btn = target ? target.querySelector('.add-to-wishlist') : null;
                     if (!btn) {
                         out = [];
