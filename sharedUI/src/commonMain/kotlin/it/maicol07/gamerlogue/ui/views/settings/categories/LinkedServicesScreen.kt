@@ -45,6 +45,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alorma.compose.settings.ui.expressive.SettingsMenuLink
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.common__more_options
+import gamerlogue.sharedui.generated.resources.settings__first_sync_library_message
+import gamerlogue.sharedui.generated.resources.settings__first_sync_message
+import gamerlogue.sharedui.generated.resources.settings__first_sync_title
+import gamerlogue.sharedui.generated.resources.settings__library_sync_continue
 import gamerlogue.sharedui.generated.resources.settings__linked_services
 import gamerlogue.sharedui.generated.resources.settings__linked_services_hint
 import gamerlogue.sharedui.generated.resources.settings__service_category_console
@@ -207,6 +211,31 @@ internal fun LinkedServicesContent(
                 onDismiss = { confirmDisconnect = null },
             )
         }
+        // Turning a sync on opens its reviewed run: say why first. Cancelling leaves the sync off.
+        var activating by remember { mutableStateOf<Pair<ExternalService, ServiceSyncAction>?>(null) }
+        activating?.let { (service, action) ->
+            ConfirmDialog(
+                icon = MaterialSymbols.SyncW500Rounded,
+                title = Res.string.settings__first_sync_title,
+                message = if (action == ServiceSyncAction.PREVIEW_LIBRARY_SYNC) {
+                    Res.string.settings__first_sync_library_message
+                } else {
+                    Res.string.settings__first_sync_message
+                },
+                confirmLabel = Res.string.settings__library_sync_continue,
+                destructive = false,
+                onConfirm = {
+                    when (action) {
+                        ServiceSyncAction.PREVIEW_WISHLIST -> viewModel.toggleWishlistSync(service, true)
+                        ServiceSyncAction.PREVIEW_LIBRARY_SYNC -> viewModel.toggleLibrarySync(service, true)
+                        ServiceSyncAction.SYNC_REVIEWS -> viewModel.toggleReviewSync(service, true)
+                        else -> error("$action is not turned on by a toggle")
+                    }
+                    navigateToSync(service, action)
+                },
+                onDismiss = { activating = null },
+            )
+        }
         askHandleFor?.let { service ->
             HandleDialog(
                 onConfirm = { handle ->
@@ -249,21 +278,23 @@ internal fun LinkedServicesContent(
             ServiceActions(
                 wishlistSync = state.wishlistSync.takeIf { viewModel.connector(service).wishlist != null },
                 onToggleWishlist = { enabled ->
-                    viewModel.toggleWishlistSync(service, enabled)
-                    if (enabled) navigateToSync(service, ServiceSyncAction.PREVIEW_WISHLIST)
+                    if (enabled) {
+                        activating = service to ServiceSyncAction.PREVIEW_WISHLIST
+                    } else {
+                        viewModel.toggleWishlistSync(service, false)
+                    }
                 },
                 onWishlistSyncNow = { navigateToSync(service, ServiceSyncAction.PREVIEW_WISHLIST) },
                 librarySync = state.librarySync.takeIf { viewModel.connector(service).syncsLibrary },
                 writesLibrary = viewModel.connector(service).statusWrite != null,
                 onToggleLibrarySync = { enabled ->
-                    viewModel.toggleLibrarySync(service, enabled)
                     // The first sync is always reviewed: nothing is written unattended before it. Later ones are left
                     // to the background sync.
-                    if (enabled) {
-                        scope.launch {
-                            if (!viewModel.hasSyncedLibrary(service)) {
-                                navigateToSync(service, ServiceSyncAction.PREVIEW_LIBRARY_SYNC)
-                            }
+                    scope.launch {
+                        if (enabled && !viewModel.hasSyncedLibrary(service)) {
+                            activating = service to ServiceSyncAction.PREVIEW_LIBRARY_SYNC
+                        } else {
+                            viewModel.toggleLibrarySync(service, enabled)
                         }
                     }
                 },
@@ -271,9 +302,12 @@ internal fun LinkedServicesContent(
                 reviewSync = state.reviewSync.takeIf { viewModel.connector(service).readsReviews },
                 writesReviews = viewModel.connector(service).writesReviews,
                 onToggleReviewSync = { enabled ->
-                    viewModel.toggleReviewSync(service, enabled)
                     // Like the library: the first sync is the reviewed one; this run shows its plan.
-                    if (enabled) navigateToSync(service, ServiceSyncAction.SYNC_REVIEWS)
+                    if (enabled) {
+                        activating = service to ServiceSyncAction.SYNC_REVIEWS
+                    } else {
+                        viewModel.toggleReviewSync(service, false)
+                    }
                 },
                 onReviewSyncNow = { navigateToSync(service, ServiceSyncAction.SYNC_REVIEWS) },
                 // A service with only thumbs takes the rating that makes one a thumbs up.

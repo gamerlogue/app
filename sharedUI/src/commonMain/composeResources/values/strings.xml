@@ -598,6 +598,9 @@
     <string name="settings__reviews_sync_pulled">Updated from the service</string>
     <string name="settings__reviews_sync_pushed">Sent to the service</string>
     <string name="settings__library_sync_continue">Continue</string>
+    <string name="settings__first_sync_title">Review the first sync</string>
+    <string name="settings__first_sync_library_message">Before turning on automatic sync, check which games will be added or changed: nothing is written until you confirm. You only need to do this once, but automatic sync of this library won't start until you finish.</string>
+    <string name="settings__first_sync_message">Before leaving it to automatic sync, check what will be added or changed. From then on, automatic syncs won't ask you to confirm.</string>
     <string name="settings__library_sync_apply">Sync</string>
     <string name="settings__library_sync_nothing">Everything is already in sync</string>
     <string name="settings__library_sync_group_from">From %1$s (%2$d)</string>

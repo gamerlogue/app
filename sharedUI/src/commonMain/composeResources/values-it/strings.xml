@@ -601,6 +601,9 @@
     <string name="settings__reviews_sync_pulled">Aggiornate dal servizio</string>
     <string name="settings__reviews_sync_pushed">Inviate al servizio</string>
     <string name="settings__library_sync_continue">Continua</string>
+    <string name="settings__first_sync_title">Controlla la prima sincronizzazione</string>
+    <string name="settings__first_sync_library_message">Prima di attivare la sincronizzazione automatica, controlla quali giochi verranno aggiunti o modificati: non viene scritto nulla finché non confermi. Serve una volta sola, ma finché non finisci la sincronizzazione automatica di questa libreria non parte.</string>
+    <string name="settings__first_sync_message">Prima di lasciar fare alla sincronizzazione automatica, controlla cosa verrà aggiunto o modificato. Da lì in poi le sincronizzazioni automatiche non ti chiederanno conferma.</string>
     <string name="settings__library_sync_apply">Sincronizza</string>
     <string name="settings__library_sync_nothing">È già tutto sincronizzato</string>
     <string name="settings__library_sync_group_from">Da %1$s (%2$d)</string>
