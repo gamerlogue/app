@@ -49,7 +49,7 @@ import org.jetbrains.compose.resources.stringResource
  * caller supplies the clip via [modifier] (carousel: `maskClip`, grid: `clip`).
  *
  * A long press opens the game's quick look sheet and a right click its context menu, both with the
- * library actions.
+ * library actions. With [onSelect] both also offer to select the game, to act on several together.
  */
 @Composable
 fun GameCoverCard(
@@ -60,6 +60,7 @@ fun GameCoverCard(
     modifier: Modifier = Modifier,
     sizeModifier: Modifier = Modifier.width(CoverWidth).height(CoverHeight),
     interactionSource: MutableInteractionSource? = null,
+    onSelect: (() -> Unit)? = null,
 ) {
     var quickLookOpen by remember { mutableStateOf(false) }
     var contextMenuOffset by remember { mutableStateOf<DpOffset?>(null) }
@@ -75,8 +76,8 @@ fun GameCoverCard(
             ) { onClick(game) },
         contentAlignment = Alignment.BottomStart
     ) {
-        if (quickLookOpen) GameQuickLookSheet(game, onDismiss = { quickLookOpen = false })
-        contextMenuOffset?.let { GameContextMenu(game, it, onDismiss = { contextMenuOffset = null }) }
+        if (quickLookOpen) GameQuickLookSheet(game, onSelect, onDismiss = { quickLookOpen = false })
+        contextMenuOffset?.let { GameContextMenu(game, it, onSelect, onDismiss = { contextMenuOffset = null }) }
 
         val coverModifier = if (showTitle) Modifier.bottomScrim() else Modifier
         // The cover fills the card so the overlaid title is clipped to the card, not to 150.dp.

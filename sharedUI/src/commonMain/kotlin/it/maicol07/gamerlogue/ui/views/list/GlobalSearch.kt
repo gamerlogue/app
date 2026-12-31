@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,6 +50,8 @@ import it.maicol07.gamerlogue.ui.components.search.GameListSearchBar
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import it.maicol07.gamerlogue.ui.views.auth.AuthenticatedContent
+import it.maicol07.gamerlogue.ui.views.bulk.BulkSelectionBar
+import it.maicol07.gamerlogue.ui.views.bulk.rememberGameSelection
 import it.maicol07.gamerlogue.ui.views.social.CenteredEmptyState
 import it.maicol07.gamerlogue.ui.views.social.UserPagedList
 import it.maicol07.gamerlogue.ui.views.social.UserSearchViewModel
@@ -76,6 +79,7 @@ internal fun GlobalSearch(viewModel: GameListViewModel) {
     val userQuery by userSearch.query.collectAsStateWithLifecycle()
     var scope by rememberSaveable { mutableStateOf(SearchScope.GAMES) }
     val users = scope == SearchScope.USERS
+    val selection = rememberGameSelection()
     val hasWindowTitleBar = LocalWindowTitleBar.current != null
     val placeholder = stringResource(if (users) Res.string.profile__search_users else Res.string.search__global_hint)
     val query = if (users) userQuery else uiState.filterState.searchQuery
@@ -89,7 +93,10 @@ internal fun GlobalSearch(viewModel: GameListViewModel) {
             onSearch = onSearch,
             trailingActions = {
                 AnimatedVisibility(!users) {
-                    FilterButton(uiState.filterState.hasActiveFilters) { viewModel.toggleFilterSheet(true) }
+                    Row {
+                        SelectButton(selection)
+                        FilterButton(uiState.filterState.hasActiveFilters) { viewModel.toggleFilterSheet(true) }
+                    }
                 }
             },
         )
@@ -105,7 +112,10 @@ internal fun GlobalSearch(viewModel: GameListViewModel) {
                     onBack = navigationState::navigateBack,
                     trailingActions = {
                         AnimatedVisibility(!users) {
-                            FilterButton(uiState.filterState.hasActiveFilters) { viewModel.toggleFilterSheet(true) }
+                            Row {
+                                SelectButton(selection)
+                                FilterButton(uiState.filterState.hasActiveFilters) { viewModel.toggleFilterSheet(true) }
+                            }
                         }
                     }
                 )
@@ -120,22 +130,33 @@ internal fun GlobalSearch(viewModel: GameListViewModel) {
                 } else {
                     viewModel.setSearchQuery(userQuery)
                 }
+                selection.clear()
                 scope = chosen
             }
             AnimatedContent(scope, transitionSpec = { fadeIn() togetherWith fadeOut() }) { shown ->
                 when (shown) {
-                    SearchScope.GAMES -> GameListBody(
-                        uiState,
-                        filterOptions,
-                        filterActions,
-                        viewModel::onLoadMore,
-                        null,
-                        uiState.filterState.sortField,
-                        null,
-                        emptySet(),
-                        null,
-                    ) {
-                        navigationState.backStack.add(it.detailNavKey)
+                    SearchScope.GAMES -> Box(Modifier.fillMaxSize()) {
+                        GameListBody(
+                            uiState,
+                            filterOptions,
+                            filterActions,
+                            viewModel::onLoadMore,
+                            null,
+                            uiState.filterState.sortField,
+                            null,
+                            selection.ids.toSet(),
+                            null,
+                            onSelect = { selection.start(it.id.toInt()) },
+                        ) {
+                            if (selection.active) selection.toggle(it.id.toInt()) else navigationState.backStack.add(it.detailNavKey)
+                        }
+                        BulkSelectionBar(
+                            selection = selection,
+                            inLibrary = false,
+                            selectableIds = viewModel::selectableIds,
+                            onEdit = viewModel::onLibraryEdit,
+                            onUndo = viewModel::onLibraryEditUndo,
+                        )
                     }
                     SearchScope.USERS -> AuthenticatedContent { UserResults(userSearch, userQuery) }
                 }

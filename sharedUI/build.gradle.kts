@@ -447,6 +447,8 @@ symbolCraft {
         "playlist_add",
         "reply",
         "save",
+        "select_all",
+        "checklist",
         "drag_indicator",
         "edit_note",
         "format_bold",

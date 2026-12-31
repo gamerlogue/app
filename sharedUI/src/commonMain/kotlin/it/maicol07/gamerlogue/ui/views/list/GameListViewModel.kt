@@ -35,6 +35,7 @@ import it.maicol07.gamerlogue.extensions.multiqueryResults
 import it.maicol07.gamerlogue.extensions.sort
 import it.maicol07.gamerlogue.extensions.userEntries
 import it.maicol07.gamerlogue.extensions.where
+import it.maicol07.gamerlogue.services.BulkReport
 import it.maicol07.gamerlogue.services.EventGamesStream
 import it.maicol07.gamerlogue.ui.views.discover.DiscoverSection
 import kotlinx.coroutines.Job
@@ -262,6 +263,48 @@ class GameListViewModel(
         if (lastVisibleIndex >= state.games.lastIndex - PREFETCH_THRESHOLD) {
             load(reset = false)
         }
+    }
+
+    /** The list is a section of the signed-in user's library, whose entries can be edited from it. */
+    val isOwnLibrary: Boolean
+        get() = libraryStatus != null && (libraryUserId == null || libraryUserId == auth.session.value.userId)
+
+    /**
+     * The games "select all" takes: the whole library section, also past the loaded pages, unless a filter only IGDB
+     * can apply leaves some of it out. Elsewhere the loaded games.
+     */
+    fun selectableIds(): List<Int> {
+        val filteredByIgdb = state.filterState.copy(library = LibraryFilterState()).isActive
+        return libraryGameIds?.takeUnless { filteredByIgdb } ?: state.games.map { it.id.toInt() }
+    }
+
+    /** Shows the entries [report] changed; the games that left the library section leave the grid, which keeps its scroll. */
+    fun onLibraryEdit(report: BulkReport) = viewModelScope.launch {
+        // Another user's library shows their entries, not the ones edited.
+        if (libraryStatus != null && !isOwnLibrary) return@launch
+        // Any page in flight would be appended at the offset of before the removal.
+        loadJob?.join()
+        val entries = report.done.associate { it.gameId.toLong() to it.after }
+        val saved = entries.mapNotNull { (id, entry) -> entry?.let { id to it } }
+        update { copy(libraryEntries = libraryEntries - entries.keys + saved) }
+        if (libraryStatus == null) return@launch
+        val gone = entries.filterValues { it?.status != libraryStatus }.keys
+        val ids = libraryGameIds.orEmpty()
+        if (!state.endReached) offset -= ids.take(offset).count { it.toLong() in gone }
+        libraryGameIds = ids.filterNot { it.toLong() in gone }
+        update { copy(games = games.filterNot { it.id in gone }) }
+        if (state.games.isEmpty() && !state.endReached) load(reset = false)
+    }
+
+    /** Shows the entries as they are again after [report] was undone. */
+    fun onLibraryEditUndo(report: BulkReport) {
+        if (libraryStatus != null) {
+            if (isOwnLibrary) load(reset = true)
+            return
+        }
+        val ids = report.done.map { it.gameId.toLong() }
+        update { copy(libraryEntries = libraryEntries - ids.toSet()) }
+        viewModelScope.launch { ids.chunked(PAGE_SIZE).forEach { fetchOwnEntries(it) } }
     }
 
     /**

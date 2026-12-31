@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,6 +38,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import at.released.igdbclient.model.Game
@@ -55,6 +58,8 @@ import it.maicol07.gamerlogue.ui.components.layout.browseWidth
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import org.jetbrains.compose.resources.stringResource
 
+/** Room under the last covers while selecting, so the selection bar never hides them. */
+private val SelectionBarClearance = 80.dp
 private val EmptyStatePadding = 48.dp
 private val SelectedBorder = 3.dp
 private val SelectedCheckPadding = 4.dp
@@ -67,7 +72,7 @@ private const val SelectedCoverScale = 0.92f
  * [onLoadMore] receives the last visible item index whenever it changes, to prefetch the next
  * page. Pass [header] to prepend a full-width block that scrolls with the grid (e.g., the details
  * of the event the list is scoped to). [cardMetadata] supplies each cover's badges; the games in
- * [selected] show as picked.
+ * [selected] show as picked, and [onSelect], if any, starts selecting from a game's own menu.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -78,6 +83,7 @@ fun GameListResults(
     onLoadMore: (lastVisibleIndex: Int) -> Unit,
     modifier: Modifier = Modifier,
     selected: Set<Int> = emptySet(),
+    onSelect: ((Game) -> Unit)? = null,
     header: (@Composable () -> Unit)? = null,
 ) {
     val gridState = rememberLazyGridState()
@@ -104,14 +110,18 @@ fun GameListResults(
                 item(key = "header", span = { GridItemSpan(maxLineSpan) }) { content() }
             }
             items(uiState.games, key = { it.id }) { game ->
-                SelectableCover(game.id.toInt() in selected, Modifier.animateItem()) {
+                val isSelected = game.id.toInt() in selected
+                // Said only once something is selected: a list to browse has no "not selected" games.
+                val selectionSemantics = if (selected.isEmpty()) Modifier else Modifier.semantics { this.selected = isSelected }
+                SelectableCover(isSelected, Modifier.animateItem()) {
                     GameCoverCard(
                         game = game,
                         metadata = cardMetadata(game),
                         showTitle = true,
-                        modifier = Modifier.clip(MaterialTheme.shapes.large),
+                        modifier = Modifier.clip(MaterialTheme.shapes.large).then(selectionSemantics),
                         sizeModifier = Modifier.fillMaxWidth().aspectRatio(CoverAspectRatio),
-                        onClick = onGameClick
+                        onClick = onGameClick,
+                        onSelect = onSelect?.let { { it(game) } },
                     )
                 }
             }
@@ -132,7 +142,10 @@ fun GameListResults(
             item(
                 key = "navigation-bars",
                 span = { GridItemSpan(maxLineSpan) }
-            ) { Spacer(Modifier.navigationBarsPadding()) }
+            ) {
+                val selecting = onSelect != null && selected.isNotEmpty()
+                Spacer(Modifier.navigationBarsPadding().height(if (selecting) SelectionBarClearance else 0.dp))
+            }
         }
         AppVerticalScrollbar(gridState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
     }

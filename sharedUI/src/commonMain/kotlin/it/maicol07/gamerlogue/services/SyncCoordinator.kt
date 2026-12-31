@@ -179,6 +179,7 @@ class SyncCoordinator(
                     when (change) {
                         is LibraryChange.Saved ->
                             schedulePush(scheduler, wishlist = change.status == GameLibraryStatus.BACKLOG)
+                        is LibraryChange.BulkEdited -> schedulePush(scheduler, wishlist = change.toBacklog)
                         LibraryChange.Reviewed -> schedulePush(scheduler, wishlist = false)
                         is LibraryChange.Removed, LibraryChange.Other -> Unit
                     }
@@ -214,6 +215,9 @@ class SyncCoordinator(
             queue.update { state -> state.copy(waiting = state.waiting.filterNot { it.id in ids }).settled() }
         }
     }
+
+    /** Whether a game added to the backlog is sent to a service's wishlist without asking. */
+    suspend fun pushesWishlist(): Boolean = dueSyncs(wishlist = true).any { it.kind == SyncKind.WISHLIST }
 
     /** The syncs that run unattended: the library ones, plus the wishlist ones when [wishlist]. */
     private suspend fun dueSyncs(wishlist: Boolean): List<DueSync> =

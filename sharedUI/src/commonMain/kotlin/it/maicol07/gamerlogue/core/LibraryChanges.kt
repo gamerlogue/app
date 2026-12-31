@@ -21,6 +21,12 @@ sealed interface LibraryChange {
      */
     data class Removed(val restorable: LibraryEntry?) : LibraryChange
 
+    /**
+     * The user edited several entries at once; [toBacklog] when some went to the backlog. The screen they did it
+     * from tells the outcome, with its own undo.
+     */
+    data class BulkEdited(val toBacklog: Boolean) : LibraryChange
+
     /** A change the background sync pushes nothing for: a sync's own writes. */
     data object Other : LibraryChange
 }

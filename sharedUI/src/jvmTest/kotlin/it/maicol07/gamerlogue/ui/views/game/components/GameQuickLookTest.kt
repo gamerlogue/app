@@ -189,6 +189,7 @@ private fun Sheet(uiState: GameDetailViewModel.UiState, onEvent: (Any) -> Unit =
             onEditor = { onEvent("editor") },
             onReview = { onEvent("review") },
             onLists = { onEvent("lists") },
+            onSelect = null,
         )
     }
 
@@ -202,5 +203,6 @@ private fun Menu(uiState: GameDetailViewModel.UiState, game: Game = Released, on
         onEditor = { onEvent("editor") },
         onReview = { onEvent("review") },
         onLists = { onEvent("lists") },
+        onSelect = null,
     )
 }

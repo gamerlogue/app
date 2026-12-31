@@ -23,6 +23,7 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,6 +44,7 @@ import at.released.igdbclient.model.Game
 import at.released.igdbclient.model.IgdbImageSize
 import at.released.igdbclient.util.igdbImageUrl
 import gamerlogue.sharedui.generated.resources.Res
+import gamerlogue.sharedui.generated.resources.bulk__select_game
 import gamerlogue.sharedui.generated.resources.game__open_details
 import gamerlogue.sharedui.generated.resources.library__add_to_library
 import gamerlogue.sharedui.generated.resources.library__edit_in_library
@@ -53,6 +55,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.AddW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.BookmarkW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.CheckCircleW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.ChecklistW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.EditW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.InfoW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Inventory2W500Rounded
@@ -95,11 +98,12 @@ private fun quickLookViewModel(game: Game): GameDetailViewModel =
 
 /**
  * A bottom sheet previewing [game] with its library actions. The entry editor and the lists replace the
- * sheet rather than stacking on it; [onDismiss] runs once neither the sheet nor any of them is open.
+ * sheet rather than stacking on it. In a list whose games can be selected, [onSelect] selects this one;
+ * [onDismiss] runs once neither the sheet nor any of them is open.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GameQuickLookSheet(game: Game, onDismiss: () -> Unit) {
+fun GameQuickLookSheet(game: Game, onSelect: (() -> Unit)?, onDismiss: () -> Unit) {
     val viewModel = quickLookViewModel(game)
     val currentOnDismiss by rememberUpdatedState(onDismiss)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -129,6 +133,7 @@ fun GameQuickLookSheet(game: Game, onDismiss: () -> Unit) {
                 onEditor = { hideThen(libraryActions::openEditor) },
                 onReview = { hideThen(libraryActions::openReview) },
                 onLists = { hideThen(libraryActions::openLists) },
+                onSelect = onSelect?.let { { hideThen(it) } },
             )
         }
     }
@@ -145,6 +150,7 @@ internal fun QuickLookContent(
     onEditor: () -> Unit,
     onReview: () -> Unit,
     onLists: () -> Unit,
+    onSelect: (() -> Unit)?,
 ) = Column(
     Modifier.fillMaxWidth().padding(horizontal = Dimens.ScreenPadding).padding(bottom = Dimens.ScreenPadding),
     verticalArrangement = Arrangement.spacedBy(Dimens.SectionGap)
@@ -187,6 +193,11 @@ internal fun QuickLookContent(
     }
     FilledTonalButton(onClick = onOpen, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(Res.string.game__open_details))
+    }
+    onSelect?.let {
+        TextButton(onClick = it, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(Res.string.bulk__select_game))
+        }
     }
 }
 
@@ -234,10 +245,11 @@ private fun QuickLookHeader(game: Game, entry: LibraryEntry?, modifier: Modifier
 
 /**
  * A context menu with the library actions on [game], at [offset] from the bottom-start corner of its
- * anchor. [onDismiss] runs once neither the menu nor a sheet or dialog it opened is open.
+ * anchor. In a list whose games can be selected, [onSelect] selects this one. [onDismiss] runs once neither
+ * the menu nor a sheet or dialog it opened is open.
  */
 @Composable
-fun GameContextMenu(game: Game, offset: DpOffset, onDismiss: () -> Unit) {
+fun GameContextMenu(game: Game, offset: DpOffset, onSelect: (() -> Unit)?, onDismiss: () -> Unit) {
     val viewModel = quickLookViewModel(game)
     val currentOnDismiss by rememberUpdatedState(onDismiss)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -262,6 +274,7 @@ fun GameContextMenu(game: Game, offset: DpOffset, onDismiss: () -> Unit) {
             onEditor = { select(libraryActions::openEditor) },
             onReview = { select(libraryActions::openReview) },
             onLists = { select(libraryActions::openLists) },
+            onSelect = onSelect?.let { { select(it) } },
         )
     }
     GameLibrarySheets(libraryActions, uiState)
@@ -277,6 +290,7 @@ internal fun GameContextMenuItems(
     onEditor: () -> Unit,
     onReview: () -> Unit,
     onLists: () -> Unit,
+    onSelect: (() -> Unit)?,
 ) {
     val details = uiState.game
     val current = uiState.libraryEntry?.status
@@ -285,6 +299,13 @@ internal fun GameContextMenuItems(
         leadingIcon = { Icon(Icons.InfoW500Rounded, contentDescription = null) },
         onClick = onOpen
     )
+    onSelect?.let {
+        DropdownMenuItem(
+            text = { Text(stringResource(Res.string.bulk__select_game)) },
+            leadingIcon = { Icon(Icons.ChecklistW500Rounded, contentDescription = null) },
+            onClick = it
+        )
+    }
     HorizontalDivider()
     DropdownMenuItem(
         text = { Text(stringResource(backlogToggleText(current))) },

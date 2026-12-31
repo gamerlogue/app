@@ -102,7 +102,7 @@ fun AppScaffold(
                     },
                 )
                 LibraryChange.Reviewed -> snackbar.show(Res.string.library__review_saved)
-                LibraryChange.Other -> Unit
+                is LibraryChange.BulkEdited, LibraryChange.Other -> Unit
             }
         }
     }

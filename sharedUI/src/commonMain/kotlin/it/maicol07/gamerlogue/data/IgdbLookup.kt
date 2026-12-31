@@ -37,6 +37,8 @@ class IgdbLookup(private val igdb: IgdbClient) {
                     Game.field.first_release_date,
                     Game.field.artworks.image_id,
                     Game.field.screenshots.image_id,
+                    Game.field.version_parent.id,
+                    Game.field.platforms.id,
                 )
                 where { "id" inAny chunk.map(Int::toString) }
                 // Without an explicit limit IGDB returns only 10.

@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import at.released.igdbclient.model.Game
 import at.released.igdbclient.model.ReleaseDate
 import gamerlogue.sharedui.generated.resources.Res
+import gamerlogue.sharedui.generated.resources.bulk__select
 import gamerlogue.sharedui.generated.resources.gamelist__filter_title
 import gamerlogue.sharedui.generated.resources.gamelist__pick_confirm
 import gamerlogue.sharedui.generated.resources.gamelist__pick_hint_match
@@ -47,6 +48,7 @@ import gamerlogue.sharedui.generated.resources.search__global_hint
 import io.github.fopwoc.nav3ksp.annotation.Branch
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.CheckW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.ChecklistW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.TuneW500Rounded
 import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.extensions.igdb.detailNavKey
@@ -65,6 +67,9 @@ import it.maicol07.gamerlogue.ui.navigation.ListPaneMetadata
 import it.maicol07.gamerlogue.ui.navigation.LocalNavigationState
 import it.maicol07.gamerlogue.ui.navigation.RootTree
 import it.maicol07.gamerlogue.ui.theme.Dimens
+import it.maicol07.gamerlogue.ui.views.bulk.BulkSelectionBar
+import it.maicol07.gamerlogue.ui.views.bulk.GameSelection
+import it.maicol07.gamerlogue.ui.views.bulk.rememberGameSelection
 import it.maicol07.gamerlogue.ui.views.discover.DiscoverSection
 import it.maicol07.gamerlogue.ui.views.discover.cardMetadata
 import it.maicol07.gamerlogue.ui.views.library.cardMetadata
@@ -94,6 +99,7 @@ fun GameListView(
 ) {
     val navigationState = LocalNavigationState.current
     val picks = koinInject<GamePicks>()
+    val selection = rememberGameSelection()
     var selected by rememberSaveable { mutableStateOf(emptyList<Int>()) }
 
     fun finishPick(request: String, ids: List<Int>) {
@@ -127,6 +133,7 @@ fun GameListView(
                 onQueryChange = viewModel::setSearchQuery,
                 onSearch = viewModel::submitSearchQuery,
                 trailingActions = {
+                    if (pick == null) SelectButton(selection)
                     FilterButton(
                         hasActiveFilters = uiState.filterState.hasActiveFilters || (canDockFilters && uiState.showFilterSheet),
                         onClick = { viewModel.toggleFilterSheet(!uiState.showFilterSheet) },
@@ -148,6 +155,7 @@ fun GameListView(
                             // A pick that already searches a title shows its results instead of the keyboard.
                             autoFocus = pick != null && pick.query == null,
                             trailingActions = {
+                                if (pick == null) SelectButton(selection)
                                 FilterButton(
                                     hasActiveFilters = uiState.filterState.hasActiveFilters || (canDockFilters && uiState.showFilterSheet),
                                     onClick = { viewModel.toggleFilterSheet(!uiState.showFilterSheet) }
@@ -168,10 +176,12 @@ fun GameListView(
                         section,
                         uiState.filterState.sortField.takeIf { libraryStatus == null },
                         preset,
-                        selected.toSet(),
+                        (if (pick == null) selection.ids else selected).toSet(),
                         pick?.hint(),
+                        onSelect = if (pick == null) ({ selection.start(it.id.toInt()) }) else null,
                     ) { game ->
                         when {
+                            selection.active -> selection.toggle(game.id.toInt())
                             pick == null -> navigationState.backStack.add(game.detailNavKey)
                             pick.variants && !pick.multiple -> pickVariant(game)
                             else -> pickGame(game.id.toInt(), pick, selected, onSelect = { selected = it }) {
@@ -180,6 +190,13 @@ fun GameListView(
                         }
                     }
                     pick?.let { PickConfirmButton(selected.size) { finishPick(it.request, selected) } }
+                    BulkSelectionBar(
+                        selection = selection,
+                        inLibrary = viewModel.isOwnLibrary,
+                        selectableIds = viewModel::selectableIds,
+                        onEdit = viewModel::onLibraryEdit,
+                        onUndo = viewModel::onLibraryEditUndo,
+                    )
                 }
                 AnimatedVisibility(
                     visible = canDockFilters && uiState.showFilterSheet,
@@ -269,7 +286,8 @@ private fun pickGame(
 /**
  * The active filters above the cover grid; the games in [selected] show as picked, under [hint] if any.
  * Each cover shows the user's library data, plus the value the list is ordered by: [section]'s, or
- * [sortField]'s (null when the filter's sort doesn't order the list, as in the library).
+ * [sortField]'s (null when the filter's sort doesn't order the list, as in the library). [onSelect] starts
+ * selecting games to act on together, where that is possible.
  */
 @Composable
 internal fun GameListBody(
@@ -282,6 +300,7 @@ internal fun GameListBody(
     preset: GameListPreset?,
     selected: Set<Int>,
     hint: StringResource?,
+    onSelect: ((Game) -> Unit)?,
     onGameClick: (Game) -> Unit,
 ) = Column(Modifier.fillMaxSize()) {
     AnimatedVisibility(visible = uiState.filterState.hasActiveFilters) {
@@ -308,6 +327,7 @@ internal fun GameListBody(
         onLoadMore = onLoadMore,
         modifier = Modifier.weight(1f),
         selected = selected,
+        onSelect = onSelect,
         // A pick never lists an event or a preset, so the headers don't compete.
         header = uiState.event?.let { event -> { EventHeader(event) } }
             ?: presetHeader(uiState, preset)
@@ -353,6 +373,16 @@ private fun PickConfirmButton(count: Int, onClick: () -> Unit) =
             )
         }
     }
+
+/** Turns selecting games on and off. */
+@Composable
+internal fun SelectButton(selection: GameSelection) = IconToggleButton(
+    checked = selection.active,
+    onCheckedChange = { if (it) selection.start() else selection.clear() },
+    shapes = IconButtonDefaults.toggleableShapes(),
+) {
+    Icon(Icons.ChecklistW500Rounded, contentDescription = stringResource(Res.string.bulk__select))
+}
 
 /**
  * Opens the filter sheet. Checked means "filters are active": the button morphs from round to
