@@ -20,11 +20,16 @@ import androidx.work.workDataOf
 import co.touchlab.kermit.Logger
 import it.maicol07.gamerlogue.auth.AuthTokenProvider
 import it.maicol07.gamerlogue.di.startKoinIfNeeded
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import org.koin.mp.KoinPlatform
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.toJavaDuration
 
 /**
@@ -42,13 +47,31 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         if (!koin.get<AuthTokenProvider>().session.value.isAuthenticated) return Result.success()
         val trigger = inputData.getString(KEY_TRIGGER)?.let(SyncTrigger::valueOf) ?: SyncTrigger.PERIODIC
         val wishlist = inputData.getBoolean(KEY_WISHLIST, true)
-        val runs = koin.get<SyncCoordinator>().runDue(trigger, wishlist) { service, index, total ->
-            val notification = notifications.progress(service, index, total)
-            if (index == 0 && appOnScreen()) keepAlive(notification) else notifications.show(notification)
+        val coordinator = koin.get<SyncCoordinator>()
+        val runs = try {
+            coroutineScope {
+                val progress = launch { showProgress(coordinator) }
+                // Joined, so that no late update brings the notification back.
+                coordinator.runDue(trigger, wishlist).also { progress.cancelAndJoin() }
+            }
+        } finally {
+            notifications.finished()
         }
-        notifications.finished()
         koin.get<SyncAlerts>().finished(runs)
         return Result.success()
+    }
+
+    /** Keeps the notification on the current sync, until cancelled. */
+    private suspend fun showProgress(coordinator: SyncCoordinator) {
+        var first = true
+        coordinator.queue.collect { queue ->
+            val sync = queue.current ?: return@collect
+            val notification = notifications.progress(sync, queue)
+            if (first && appOnScreen()) keepAlive(notification) else notifications.show(notification)
+            first = false
+            // The system drops the updates of an app that sends too many; the queue keeps the latest meanwhile.
+            delay(UPDATE_INTERVAL)
+        }
     }
 
     // Asked for an expedited run before Android 12, which shows it as a foreground service.
@@ -79,6 +102,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     companion object {
         const val KEY_TRIGGER = "trigger"
         const val KEY_WISHLIST = "wishlist"
+        private val UPDATE_INTERVAL = 1.seconds
     }
 }
 

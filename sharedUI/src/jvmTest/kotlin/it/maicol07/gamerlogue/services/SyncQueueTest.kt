@@ -45,4 +45,9 @@ class SyncQueueTest : StringSpec({
         report(1, 2)
         step shouldBe SyncStep(SyncStage.WRITING, 1, 2)
     }
+
+    "the bar never goes back from reading to writing" {
+        SyncStep(SyncStage.READING, 40, 40).fraction shouldBe SyncStep(SyncStage.WRITING, 0, 10).fraction
+        SyncStep(SyncStage.WRITING, 10, 10).fraction shouldBe 1f
+    }
 })

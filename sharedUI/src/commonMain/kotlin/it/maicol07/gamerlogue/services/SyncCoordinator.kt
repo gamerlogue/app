@@ -197,21 +197,17 @@ class SyncCoordinator(
 
     /**
      * Runs the syncs due for [trigger], one after the other in a single session: the library syncs, plus the
-     * wishlist ones when [wishlist]. They wait in the [queue] from the call on. [onProgress] hears of each service
-     * before it starts (its index among [total], counted over the whole [queue]). Returns the runs it recorded.
+     * wishlist ones when [wishlist]. They wait in the [queue] from the call on, which tells their progress.
+     * Returns the runs it recorded.
      */
-    suspend fun runDue(
-        trigger: SyncTrigger,
-        wishlist: Boolean,
-        onProgress: suspend (service: ExternalService, index: Int, total: Int) -> Unit = { _, _, _ -> },
-    ): List<SyncRun> {
+    suspend fun runDue(trigger: SyncTrigger, wishlist: Boolean): List<SyncRun> {
         // The baselines another device left, or its changes would look like the service's.
         accountSettings.sync()
         val due = dueSyncs(wishlist)
         if (due.isEmpty()) return emptyList()
         queue.update { it.copy(waiting = it.waiting + due) }
         try {
-            return background.withLock { runQueued(due, trigger, onProgress) }.also { accountSettings.sync() }
+            return background.withLock { runQueued(due, trigger) }.also { accountSettings.sync() }
         } finally {
             // What a failure, a cancellation or a skip left waiting.
             val ids = due.mapTo(mutableSetOf()) { it.id }
@@ -248,19 +244,13 @@ class SyncCoordinator(
     }
 
     /** The [due] syncs still in the [queue] (none [skip]ped them), in one session; holds the background lock. */
-    private suspend fun runQueued(
-        due: List<DueSync>,
-        trigger: SyncTrigger,
-        onProgress: suspend (service: ExternalService, index: Int, total: Int) -> Unit,
-    ): List<SyncRun> {
+    private suspend fun runQueued(due: List<DueSync>, trigger: SyncTrigger): List<SyncRun> {
         // Current from here, so the session starting up already shows as its run.
         val first = due.firstOrNull { take(it) } ?: return emptyList()
         try {
             return host.withSession { session ->
                 due.dropWhile { it != first }.mapNotNull { sync ->
                     if (sync != first && !take(sync)) return@mapNotNull null
-                    val state = queue.value
-                    onProgress(sync.service, state.done, state.total)
                     runCancellable(sync, trigger, session)
                 }
             }
@@ -447,7 +437,18 @@ class UserCancellation : CancellationException("Cancelled by the user")
 data class DueSync(val service: ExternalService, val kind: SyncKind, val id: String = Uuid.random().toString())
 
 /** Where a background sync is: signing in, reading the service, or writing to it ([done] of [total], 0 = unknown). */
-data class SyncStep(val stage: SyncStage, val done: Int = 0, val total: Int = 0)
+data class SyncStep(val stage: SyncStage, val done: Int = 0, val total: Int = 0) {
+    /** How far the sync is, 0 to 1: reading is its first half and writing the second, so it doesn't start over. */
+    val fraction: Float
+        get() {
+            val counted = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
+            return when (stage) {
+                SyncStage.SIGNING_IN -> 0f
+                SyncStage.READING -> counted / 2
+                SyncStage.WRITING -> (1 + counted) / 2
+            }
+        }
+}
 
 enum class SyncStage { SIGNING_IN, READING, WRITING }
 

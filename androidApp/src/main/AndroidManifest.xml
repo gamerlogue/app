@@ -99,6 +99,10 @@
         <meta-data
             android:name="it.maicol07.gamerlogue.FLAVOR"
             android:value="${flavor}" />
+        <!-- The buttons of the sync progress notification. -->
+        <receiver
+            android:name=".services.SyncActionReceiver"
+            android:exported="false" />
         <!-- Home screen widgets (sharedUI's widgets/GameListWidget.kt). -->
         <receiver
             android:name=".widgets.PlayingWidgetReceiver"
