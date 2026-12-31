@@ -1,6 +1,7 @@
 package it.maicol07.gamerlogue.services
 
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.concurrent.Volatile
 import kotlin.time.Duration.Companion.seconds
 
 /** The store session in the WebView cookies is gone: only the user can sign in again, in the app. */
@@ -18,15 +19,27 @@ interface BackgroundWebHost {
 /**
  * A session nobody watches: a missing sign-in fails fast with [LoginRequiredException], and an anti-bot check that
  * doesn't pass with [CheckRequiredException], instead of waiting for the user; a push that asks for confirmation sends
- * nothing. [onStep] hears where the sync is, for the app to show.
- * ponytail: the counts are the Kotlin-side ones (batches, per-game writes); a script's own progress reports go to the
- * wrapped session only, so a long read shows no count.
+ * nothing. [onStep] hears where the sync is, for the app to show; on Android also from the WebView's JavaBridge thread,
+ * where the scripts report their progress, hence the volatile fields.
  */
 internal class UnattendedSession(
     private val session: WebSession,
     private val onStep: (SyncStep) -> Unit,
 ) : WebSession by session {
-    private var stage: SyncStage? = null
+    @Volatile private var stage: SyncStage? = null
+
+    /** The games written before the current batch and in all; null outside a batch. */
+    @Volatile private var batch: Pair<Int, Int>? = null
+
+    init {
+        session.onScriptProgress(::scriptProgress)
+    }
+
+    /** A script counts the games of its own batch only. */
+    private fun scriptProgress(done: Int, total: Int) {
+        val (before, all) = batch?.takeIf { stage == SyncStage.WRITING } ?: (0 to total)
+        step(stage ?: SyncStage.READING, if (all > 0) (before + done).coerceAtMost(all) else done, all)
+    }
 
     private fun step(stage: SyncStage, done: Int = 0, total: Int = 0) {
         this.stage = stage
@@ -51,12 +64,18 @@ internal class UnattendedSession(
 
     override fun beginBatch(index: Int, count: Int, completed: Int, total: Int, size: Int) {
         session.beginBatch(index, count, completed, total, size)
+        batch = completed to total
         step(SyncStage.WRITING, completed, total)
     }
 
     override fun finishBatch(done: Int, total: Int) {
         session.finishBatch(done, total)
         step(SyncStage.WRITING, done, total)
+    }
+
+    override fun endBatch() {
+        session.endBatch()
+        batch = null
     }
 
     override suspend fun awaitLogin(connector: ServiceConnector) {

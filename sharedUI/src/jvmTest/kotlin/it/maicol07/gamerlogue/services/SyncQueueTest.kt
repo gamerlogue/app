@@ -19,4 +19,30 @@ class SyncQueueTest : StringSpec({
         (queue.done + 1 to queue.total) shouldBe (3 to 3)
         queue.next(null) shouldBe SyncQueue()
     }
+
+    "counts a script's own progress, within the batch it writes" {
+        var report: (Int, Int) -> Unit = { _, _ -> }
+        val web = object : WebSession {
+            override val currentUrl: String? = null
+            override fun onScriptProgress(listener: (Int, Int) -> Unit) {
+                report = listener
+            }
+            override suspend fun awaitLogin(connector: ServiceConnector) = Unit
+            override fun reportProgress(done: Int, total: Int) = Unit
+            override suspend fun run(step: WebStep): List<ExternalGameRef> = emptyList()
+            override suspend fun <T> read(source: DataSource<T>, phase: SyncPhase): T = error("No reads expected")
+            override suspend fun confirmPush(games: List<LibrarySync.OutgoingGame>) = games
+        }
+        var step: SyncStep? = null
+        val session = UnattendedSession(web) { step = it }
+
+        report(37, 0)
+        step shouldBe SyncStep(SyncStage.READING, 37, 0)
+        session.beginBatch(index = 2, count = 4, completed = 10, total = 40, size = 10)
+        report(3, 10)
+        step shouldBe SyncStep(SyncStage.WRITING, 13, 40)
+        session.endBatch()
+        report(1, 2)
+        step shouldBe SyncStep(SyncStage.WRITING, 1, 2)
+    }
 })

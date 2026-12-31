@@ -182,7 +182,7 @@ internal fun ServiceWebViewSession.onBridgeCall(method: String, json: JsonElemen
         SyncScripts.RESULT_METHOD -> deliver(json.toString())
         SyncScripts.PROGRESS_METHOD -> {
             val count = json.jsonObject
-            reportProgress(
+            reportScriptProgress(
                 count["done"]?.jsonPrimitive?.intOrNull ?: 0,
                 count["total"]?.jsonPrimitive?.intOrNull ?: 0,
             )
@@ -274,6 +274,17 @@ class ServiceWebViewSession internal constructor(
     override fun reportProgress(done: Int, total: Int) {
         progressState = progressState.report(done, total)
         lastActivity = TimeSource.Monotonic.markNow()
+    }
+
+    private var scriptProgressListener: (done: Int, total: Int) -> Unit = { _, _ -> }
+
+    override fun onScriptProgress(listener: (done: Int, total: Int) -> Unit) {
+        scriptProgressListener = listener
+    }
+
+    internal fun reportScriptProgress(done: Int, total: Int) {
+        reportProgress(done, total)
+        scriptProgressListener(done, total)
     }
 
     /**

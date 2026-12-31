@@ -58,15 +58,20 @@ internal val SyncKind.label
         SyncKind.REVIEWS -> Res.string.sync__kind_reviews
     }
 
-/** "Writing… 12 of 40"; the count only once the step knows its total. */
+internal val SyncStage.labelRes: StringResource
+    get() = when (this) {
+        SyncStage.SIGNING_IN -> Res.string.sync__stage_signing_in
+        SyncStage.READING -> Res.string.settings__service_phase_reading
+        SyncStage.WRITING -> Res.string.settings__service_phase_writing
+    }
+
+/** "Writing… 12 of 40"; just "Reading… 12" until the step knows its total. */
 @Composable
 internal fun SyncStep.text(): String {
-    val label = stringResource(
-        when (stage) {
-            SyncStage.SIGNING_IN -> Res.string.sync__stage_signing_in
-            SyncStage.READING -> Res.string.settings__service_phase_reading
-            SyncStage.WRITING -> Res.string.settings__service_phase_writing
-        },
-    )
-    return if (total > 0) "$label ${stringResource(Res.string.sync__notification_progress, done, total)}" else label
+    val label = stringResource(stage.labelRes)
+    return when {
+        total > 0 -> "$label ${stringResource(Res.string.sync__notification_progress, done, total)}"
+        done > 0 -> "$label $done"
+        else -> label
+    }
 }

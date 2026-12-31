@@ -15,6 +15,8 @@ enum class SyncPhase { LOGGED_IN, READING, READING_PROFILE, WRITING }
  * needs to be interactive (login) versus visible-but-passive (working), and renders the WebView slot
  * wherever it wants (e.g. inside a bottom sheet). When the flow returns the host calls `onClose`.
  */
+// All that a sync flow asks of its host; most have a default.
+@Suppress("TooManyFunctions")
 interface WebSession {
     val currentUrl: String?
     suspend fun awaitLogin(connector: ServiceConnector)
@@ -25,6 +27,9 @@ interface WebSession {
     /** Report [done] of [total] games handled so far (0 = total not known) for the progress bar, from a
      *  Kotlin-side loop of steps; scripts report through the bridge instead. */
     fun reportProgress(done: Int, total: Int)
+
+    /** Has [listener] hear the progress the running script reports by itself, within its batch if in one. */
+    fun onScriptProgress(listener: (done: Int, total: Int) -> Unit) = Unit
 
     fun beginBatch(index: Int, count: Int, completed: Int, total: Int, size: Int) = reportProgress(completed, total)
 

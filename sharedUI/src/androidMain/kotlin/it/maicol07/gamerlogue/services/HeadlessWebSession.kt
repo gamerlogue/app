@@ -96,6 +96,12 @@ class HeadlessWebSession(context: Context) : WebSession {
         if (reached == null) throw LoginRequiredException(connector.service)
     }
 
+    @Volatile private var scriptProgressListener: (done: Int, total: Int) -> Unit = { _, _ -> }
+
+    override fun onScriptProgress(listener: (done: Int, total: Int) -> Unit) {
+        scriptProgressListener = listener
+    }
+
     override fun reportProgress(done: Int, total: Int) {
         lastActivity = TimeSource.Monotonic.markNow()
     }
@@ -177,10 +183,10 @@ class HeadlessWebSession(context: Context) : WebSession {
                 SyncScripts.RESULT_METHOD -> unwrapBridgeReply(data, stepId)?.let { pending?.complete(it) }
                 SyncScripts.PROGRESS_METHOD -> {
                     val count = Json.parseToJsonElement(data).jsonObject
-                    reportProgress(
-                        count["done"]?.jsonPrimitive?.intOrNull ?: 0,
-                        count["total"]?.jsonPrimitive?.intOrNull ?: 0,
-                    )
+                    val done = count["done"]?.jsonPrimitive?.intOrNull ?: 0
+                    val total = count["total"]?.jsonPrimitive?.intOrNull ?: 0
+                    reportProgress(done, total)
+                    scriptProgressListener(done, total)
                 }
                 SyncScripts.SKIP_METHOD -> {
                     val skip = Json.parseToJsonElement(data).jsonObject
