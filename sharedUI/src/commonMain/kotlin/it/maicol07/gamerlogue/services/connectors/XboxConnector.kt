@@ -13,6 +13,7 @@ import it.maicol07.gamerlogue.services.apiProfile
 import it.maicol07.gamerlogue.services.apiRefs
 import it.maicol07.gamerlogue.services.uidJsonArray
 import it.maicol07.gamerlogue.services.webRefs
+import kotlinx.serialization.json.Json
 
 /**
  * Xbox / Microsoft Store — owned titles via the Xbox Live API ([XboxApi]), like PSN.
@@ -118,16 +119,18 @@ class XboxConnector(api: XboxApi) :
     override fun normalizePushUrl(url: String) =
         uidFromUrl(url)?.let { "https://www.xbox.com/en-US/games/store/x/$it" } ?: url
 
-    override val wishlistWrite = WishlistWrite.PerGame { storeUrl, _ ->
+    override val wishlistWrite = WishlistWrite.PerGame { storeUrl, name ->
         WebStep(
             storeUrl,
             SyncScripts.wrap(
                 """
+                const game = ${Json.encodeToString(name)};
+                let status = (performance.getEntriesByType('navigation')[0] || {}).responseStatus;
                 // The add control carries no stable selector, so both states are matched on the English label
                 // (see normalizePushUrl): it contains "wishlist", plus "add" or a done word.
                 let labelled = function(words) {
                     return Array.prototype.find.call(
-                        document.querySelectorAll('button, [role="button"]'),
+                        document.querySelectorAll('button, [role="button"], a[aria-label]'),
                         function(b) {
                             let l = ((b.getAttribute('aria-label') || '') + ' ' + (b.textContent || '')).toLowerCase();
                             return b.offsetParent !== null && l.indexOf('wishlist') >= 0 &&
@@ -135,18 +138,39 @@ class XboxConnector(api: XboxApi) :
                         }
                     );
                 };
-                // Once added, the control leaves the page's buttons ("Add … to wishlist" is gone) or turns into a done one.
-                let done = function() { return !!labelled(['remove', 'added', 'in wishlist']); };
-                for (let i = 0; i < 20 && !labelled(['add']) && !done(); i++) await __glSleep(500);
-                let clicked = false;
-                for (let i = 0; i < 6 && !done() && labelled(['add']); i++) {
-                    labelled(['add']).click();
-                    clicked = true;
-                    await __glSleep(1500);
+                // Once added, the control turns into an "Open wishlist" link.
+                let done = function() { return !!labelled(['remove', 'added', 'in wishlist', 'open wishlist']); };
+                // A narrow page keeps the control in the overflow menu, unless the game has few other actions.
+                let reveal = async function() {
+                    if (labelled(['add']) || done()) return true;
+                    let more = Array.prototype.find.call(document.querySelectorAll('button[aria-label^="Overflow"]'),
+                        function(b) { return b.offsetParent !== null; });
+                    if (more) more.click();
+                    await __glSleep(500);
+                    return !!labelled(['add']) || done();
+                };
+                // The store lets an account wishlist a game it owns.
+                let owned = function() {
+                    let header = document.querySelector('[class*="ProductDetailsHeader"]');
+                    return !!header && /you own this/i.test(header.innerText);
+                };
+                out = [];
+                if (status === 404) __glSkip(game, 'DELISTED');
+                else {
+                    for (let i = 0; i < 20 && !(await reveal()); i++);
+                    if (owned()) __glSkip(game, 'ALREADY_PRESENT');
+                    else {
+                        let clicked = false;
+                        for (let i = 0; i < 6 && !done() && labelled(['add']); i++) {
+                            labelled(['add']).click();
+                            clicked = true;
+                            await __glSleep(1500);
+                            await reveal();
+                        }
+                        if (done() || (clicked && !labelled(['add']))) out = [{ uid: ${Json.encodeToString(storeUrl)}, name: 'added' }];
+                    }
                 }
-                let ok = done() || (clicked && !labelled(['add']));
-                out = ok ? [{ uid: '$storeUrl', name: 'added' }] : [];
-                console.log('[GL] xbox wishlist push added=' + ok + ' ' + location.href);
+                console.log('[GL] xbox wishlist push added=' + out.length + ' HTTP ' + status + ' ' + location.href);
                 """.trimIndent(),
             ),
         )
