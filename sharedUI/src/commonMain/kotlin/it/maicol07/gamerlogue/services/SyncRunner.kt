@@ -540,7 +540,7 @@ class SyncRunner(
                 }
             // Per-game write: open each store page and click its add-to-wishlist button (e.g. PSN).
             is WishlistWrite.PerGame -> session.writeEach(withStorePage, missed) { g ->
-                write.step(checkNotNull(g.storeUrl))?.let { session.run(it).size } ?: 0
+                write.step(checkNotNull(g.storeUrl), g.name)?.let { session.run(it).size } ?: 0
             }
             // The store page found from the game's name off-WebView, then the write there (Nintendo).
             is WishlistWrite.ResolvedByName -> {

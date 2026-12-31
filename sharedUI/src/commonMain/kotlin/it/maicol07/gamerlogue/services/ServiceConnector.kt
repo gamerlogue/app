@@ -137,7 +137,7 @@ sealed interface DataSource<T> {
  */
 sealed interface WishlistWrite {
     data class Batch(val step: (refs: List<ExternalGameRef>) -> WebStep) : WishlistWrite
-    data class PerGame(val step: (storeUrl: String) -> WebStep?) : WishlistWrite
+    data class PerGame(val step: (storeUrl: String, name: String) -> WebStep?) : WishlistWrite
 
     /** Finds each game's store page from its name ([resolve], null when the store has none), off-WebView or through
      *  the [run] steps it's given, then writes there ([step]): for a store whose pages IGDB can't link to (Nintendo:

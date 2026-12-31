@@ -118,7 +118,7 @@ class XboxConnector(api: XboxApi) :
     override fun normalizePushUrl(url: String) =
         uidFromUrl(url)?.let { "https://www.xbox.com/en-US/games/store/x/$it" } ?: url
 
-    override val wishlistWrite = WishlistWrite.PerGame { storeUrl ->
+    override val wishlistWrite = WishlistWrite.PerGame { storeUrl, _ ->
         WebStep(
             storeUrl,
             SyncScripts.wrap(

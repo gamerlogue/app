@@ -118,7 +118,7 @@ class PsnConnector(api: PsnApi) :
 
     // Push backlog games one at a time by opening their PS Store page (from IGDB `external_games.url`,
     // source 36) and clicking the add-to-wishlist button — PSN has no wishlist write API.
-    override val wishlistWrite = WishlistWrite.PerGame { storeUrl ->
+    override val wishlistWrite = WishlistWrite.PerGame { storeUrl, _ ->
         WebStep(
             storeUrl,
             SyncScripts.wrap(

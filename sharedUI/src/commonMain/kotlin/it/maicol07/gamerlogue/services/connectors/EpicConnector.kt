@@ -12,6 +12,7 @@ import it.maicol07.gamerlogue.services.apiProfile
 import it.maicol07.gamerlogue.services.apiRefs
 import it.maicol07.gamerlogue.services.uidJsonArray
 import it.maicol07.gamerlogue.services.webRefs
+import kotlinx.serialization.json.Json
 
 /**
  * Epic Games Store.
@@ -124,26 +125,51 @@ class EpicConnector(api: EpicApi) :
         ),
     )
 
-    // Push per game: open the product page and click its bookmark button. The button's icon carries a
-    // language-independent data-testid — "empty-icon" (not wishlisted) / "filled-icon" (already added) —
-    // so we detect the state without reading the localized label.
-    override val wishlistWrite = WishlistWrite.PerGame { storeUrl ->
+    // Push per game: open the product page and click its wishlist toggle. Its label is localized but ends with the game's
+    // name (the page's add-ons have toggles too), and `aria-pressed` is its state. An owned game has no toggle: the
+    // page's own entitlements call tells it. A page Epic took down answers 404.
+    override val wishlistWrite = WishlistWrite.PerGame { storeUrl, name ->
         WebStep(
             storeUrl,
             SyncScripts.wrap(
                 """
-                let btnWith = function(testid) {
-                    return Array.prototype.find.call(document.querySelectorAll('button'), function(b) {
-                        return b.querySelector('svg[data-testid="' + testid + '"]') && b.offsetParent !== null;
+                const game = ${Json.encodeToString(name)};
+                let status = (performance.getEntriesByType('navigation')[0] || {}).responseStatus;
+                let toggle = function(pressed) {
+                    let title = (document.querySelector('h1') || {}).textContent || '';
+                    return Array.prototype.find.call(document.querySelectorAll('button[aria-pressed]'), function(b) {
+                        return b.offsetParent !== null && b.getAttribute('aria-pressed') === pressed && !!title.trim() &&
+                            (b.getAttribute('aria-label') || '').trim().endsWith(title.trim());
                     });
                 };
-                let ok = await __glClickUntil(
-                    function() { return btnWith('empty-icon'); },
-                    function() { return !!btnWith('filled-icon'); },
-                    6
-                );
-                out = ok ? [{ uid: '$storeUrl', name: 'added' }] : [];
-                console.log('[GL] epic wishlist push added=' + ok + ' ' + location.href);
+                let owned = async function() {
+                    let state = Array.prototype.map.call(document.scripts, function(s) { return s.textContent; }).join('');
+                    let id = function(key) {
+                        return (state.match(new RegExp(key + '\\\\*",\\\\*"([0-9a-zA-Z_-]+)')) || [])[1];
+                    };
+                    let csrf = (document.cookie.match(/(?:^|; )egs-csrf=([^;]*)/) || [])[1];
+                    if (!id('offerId') || !id('sandboxId') || !csrf) return false;
+                    let r = await fetch('/proxy/api/purchase/offer-entitlements', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': decodeURIComponent(csrf) },
+                        credentials: 'include',
+                        body: JSON.stringify({ offers: [{ offerId: id('offerId'), sandboxId: id('sandboxId') }] }),
+                    });
+                    let j = r.ok ? await r.json() : {};
+                    return (j.results || []).some(function(o) { return o.status === 'OWNED'; });
+                };
+                out = [];
+                if (status === 404) __glSkip(game, 'DELISTED');
+                else if (await owned().catch(function() { return false; })) __glSkip(game, 'ALREADY_PRESENT');
+                else {
+                    let ok = await __glClickUntil(
+                        function() { return toggle('false'); },
+                        function() { return !!toggle('true'); },
+                        6
+                    );
+                    if (ok) out = [{ uid: ${Json.encodeToString(storeUrl)}, name: 'added' }];
+                }
+                console.log('[GL] epic wishlist push added=' + out.length + ' HTTP ' + status + ' ' + location.href);
                 """.trimIndent(),
             ),
         )
