@@ -42,11 +42,12 @@ class UserListDetailViewModel(
         val addingGames: Boolean = false,
         val savingList: Boolean = false,
         val deletingList: Boolean = false,
+        val editingItems: Boolean = false,
         /** Items by id whose removal or note is being saved. */
         val savingItems: Set<String> = emptySet(),
     ) {
         /** A change to the whole list is on its way. */
-        val busy: Boolean get() = reordering || addingGames || savingList || deletingList
+        val busy: Boolean get() = reordering || addingGames || savingList || deletingList || editingItems
 
         /** The rows of a tier list; null for a plain list. */
         val tierRows: List<TierRow>?
@@ -184,6 +185,58 @@ class UserListDetailViewModel(
         if (safeRequest { item.recreated(::UserListItem, ServerManagedItemAttributes).save() }.isOk) load()
     }
 
+    /** Removes the items of [gameIds]; [onRemove] gets the ones the server deleted, and the list as it was before. */
+    fun removeAll(gameIds: List<Int>, onRemove: (removed: List<UserListItem>, before: ListArrangement) -> Unit) = viewModelScope.launch {
+        val before = arrangement()
+        val targets = state.items.filter { it.gameId in gameIds }
+        update { copy(editingItems = true) }
+        val removed = targets.filter { item -> safeRequest { item.destroy() }.isOk }
+        update { copy(editingItems = false, items = items - removed.toSet()) }
+        if (removed.isNotEmpty()) onRemove(removed, before)
+    }
+
+    /** Adds [removed] back where they were in [before], tiers included. Suspending, like [restore]. */
+    suspend fun restoreAll(removed: List<UserListItem>, before: ListArrangement) {
+        for (item in removed) safeRequest { item.recreated(::UserListItem, ServerManagedItemAttributes).save() }
+        load().join()
+        arrange(before)
+    }
+
+    /** Moves [gameIds] to the end of [tier] (null: unranked), in list order; returns the arrangement to go back to. */
+    fun setTier(gameIds: List<Int>, tier: String?): ListArrangement {
+        val before = arrangement()
+        val (moved, others) = state.items.partition { it.gameId in gameIds }
+        arrange(
+            ListArrangement(
+                gameIds = (others + moved).map { it.gameId },
+                tiers = before.tiers + moved.associate { it.gameId to tier },
+            )
+        )
+        return before
+    }
+
+    /** Puts the games in [arrangement]'s order and tiers, and saves; the ones it doesn't know keep theirs, at the end. */
+    fun arrange(arrangement: ListArrangement) {
+        val places = arrangement.gameIds.withIndex().associate { (index, gameId) -> gameId to index }
+        update {
+            copy(
+                items = items.sortedBy { places[it.gameId] ?: Int.MAX_VALUE },
+                itemTiers = items.associate { item ->
+                    val id = item.id.orEmpty()
+                    id to if (item.gameId in places) arrangement.tiers[item.gameId] else itemTiers[id]
+                },
+            )
+        }
+        // A tier list is saved in the order of its rows.
+        state.tierRows?.let(::showTierRows)
+        saveOrder()
+    }
+
+    private fun arrangement() = ListArrangement(
+        gameIds = state.items.map { it.gameId },
+        tiers = state.items.associate { it.gameId to state.itemTiers[it.id] },
+    )
+
     fun editNote(item: UserListItem, note: String) = viewModelScope.launch {
         val edited = UserListItem().apply {
             id = item.id
@@ -201,6 +254,9 @@ class UserListDetailViewModel(
         }
     }
 }
+
+/** The order and tiers of a list's games, by game id: an item removed and added back has a new id of its own. */
+data class ListArrangement(val gameIds: List<Int>, val tiers: Map<Int, String?>)
 
 /** Attributes the server fills in on a list item, left out when it is created again. */
 private val ServerManagedItemAttributes = setOf("created_at", "updated_at", "tier")

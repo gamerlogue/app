@@ -1392,12 +1392,15 @@
     <string name="bulk__no_platforms">No platforms are known for these games.</string>
     <string name="bulk__add">Add</string>
     <string name="bulk__remove_from_library">Remove from library</string>
+    <string name="bulk__move_to_list">Move to another list</string>
+    <string name="bulk__set_tier">Set tier</string>
     <string name="bulk__edited">Games updated: %1$d</string>
     <string name="bulk__edited_partly">Games updated: %1$d, unchanged: %2$d</string>
     <string name="bulk__nothing_to_edit">None of the selected games needed this change, or could take it</string>
     <string name="bulk__removed">Games removed: %1$d</string>
     <string name="bulk__added_to_list">Games added to the list: %1$d</string>
     <string name="bulk__already_in_list">The list already has these games</string>
+    <string name="bulk__moved_to_list">Games moved: %1$d</string>
     <string name="bulk__lose_reviews_title">Delete the reviews too?</string>
     <string name="bulk__lose_reviews_message">Only finished games keep a rating and a review: the selected games that have one lose it with this status.</string>
     <string name="bulk__remove_reviewed_message">Some of the selected games have a review. Ratings and reviews are deleted, along with their likes and comments. This can't be undone.</string>

@@ -449,6 +449,7 @@ symbolCraft {
         "save",
         "select_all",
         "checklist",
+        "drive_file_move",
         "drag_indicator",
         "edit_note",
         "format_bold",

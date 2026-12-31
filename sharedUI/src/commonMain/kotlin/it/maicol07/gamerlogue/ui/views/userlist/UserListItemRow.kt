@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import at.released.igdbclient.model.Game
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.activity__unknown_game
+import gamerlogue.sharedui.generated.resources.bulk__select_game
 import gamerlogue.sharedui.generated.resources.common_cancel
 import gamerlogue.sharedui.generated.resources.lists__count_games
 import gamerlogue.sharedui.generated.resources.lists__note
@@ -86,9 +88,12 @@ internal class OwnerControls(
     val onEditNote: (String) -> Unit,
 )
 
+/** How a row takes part in selecting several games; [selected] is null while none are being selected. */
+internal class RowSelection(val selected: Boolean?, val onStart: () -> Unit, val onToggle: () -> Unit)
+
 /**
  * One game of the list, a segment of the list's group; [owner] adds the controls of the list's owner.
- * The dragged row lifts.
+ * The dragged row lifts. A long press starts a [selection], which takes the place of the owner's controls.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -98,37 +103,64 @@ internal fun ListItemRow(
     game: Game?,
     shapes: ListItemShapes,
     owner: OwnerControls?,
+    selection: RowSelection,
     onClick: () -> Unit,
 ) {
     var noteOpen by remember { mutableStateOf(false) }
     val elevation by animateDpAsState(if (owner?.dragging == true) DraggedElevation else 0.dp)
-    SegmentedListItem(
-        onClick = onClick,
-        shapes = shapes,
-        colors = ListItemDefaults.expressiveSegmentedColors(),
-        modifier = Modifier
-            .padding(start = Dimens.ScreenPadding, end = Dimens.ScreenPadding, bottom = ListItemDefaults.SegmentedGap)
-            .shadow(elevation, MaterialTheme.shapes.large, clip = false),
-        leadingContent = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Dimens.ItemGap)
-            ) {
+    val modifier = Modifier
+        .padding(start = Dimens.ScreenPadding, end = Dimens.ScreenPadding, bottom = ListItemDefaults.SegmentedGap)
+        .shadow(elevation, MaterialTheme.shapes.large, clip = false)
+    val leading = @Composable {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Dimens.ItemGap)
+        ) {
+            if (selection.selected != null) {
+                Box(Modifier.size(DragHandleSize), contentAlignment = Alignment.Center) {
+                    Checkbox(checked = selection.selected, onCheckedChange = null)
+                }
+            } else {
                 owner?.let { DragHandle(it) }
-                if (rank != null) Text("$rank", style = MaterialTheme.typography.titleLargeEmphasized)
-                game?.CoverImage(
-                    Modifier.clip(MaterialTheme.shapes.small),
-                    sizeModifier = Modifier.width(ItemCoverWidth).height(ItemCoverHeight)
-                )
             }
-        },
-        supportingContent = item.note?.let { note -> { Text(note) } },
-        trailingContent = owner?.let { controls -> { OwnerButtons(controls) { noteOpen = true } } },
-    ) {
+            if (rank != null) Text("$rank", style = MaterialTheme.typography.titleLargeEmphasized)
+            game?.CoverImage(
+                Modifier.clip(MaterialTheme.shapes.small),
+                sizeModifier = Modifier.width(ItemCoverWidth).height(ItemCoverHeight)
+            )
+        }
+    }
+    val note: (@Composable () -> Unit)? = item.note?.let { note -> { Text(note) } }
+    val title = @Composable {
         Text(
             game?.name ?: stringResource(Res.string.activity__unknown_game),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
+        )
+    }
+    if (selection.selected != null) {
+        SegmentedListItem(
+            checked = selection.selected,
+            onCheckedChange = { selection.onToggle() },
+            shapes = shapes,
+            colors = ListItemDefaults.expressiveSegmentedColors(),
+            modifier = modifier,
+            leadingContent = leading,
+            supportingContent = note,
+            content = title,
+        )
+    } else {
+        SegmentedListItem(
+            onClick = onClick,
+            onLongClick = selection.onStart,
+            onLongClickLabel = stringResource(Res.string.bulk__select_game),
+            shapes = shapes,
+            colors = ListItemDefaults.expressiveSegmentedColors(),
+            modifier = modifier,
+            leadingContent = leading,
+            supportingContent = note,
+            trailingContent = owner?.let { controls -> { OwnerButtons(controls) { noteOpen = true } } },
+            content = title,
         )
     }
     if (noteOpen && owner != null) NoteDialog(item.note, onSave = owner.onEditNote, onDismiss = { noteOpen = false })

@@ -1409,12 +1409,15 @@
     <string name="bulk__no_platforms">Non ci sono piattaforme note per questi giochi.</string>
     <string name="bulk__add">Aggiungi</string>
     <string name="bulk__remove_from_library">Rimuovi dalla libreria</string>
+    <string name="bulk__move_to_list">Sposta in un’altra lista</string>
+    <string name="bulk__set_tier">Imposta fascia</string>
     <string name="bulk__edited">Giochi aggiornati: %1$d</string>
     <string name="bulk__edited_partly">Giochi aggiornati: %1$d, invariati: %2$d</string>
     <string name="bulk__nothing_to_edit">Nessuno dei giochi selezionati richiedeva questa modifica o poteva riceverla</string>
     <string name="bulk__removed">Giochi rimossi: %1$d</string>
     <string name="bulk__added_to_list">Giochi aggiunti alla lista: %1$d</string>
     <string name="bulk__already_in_list">La lista contiene già questi giochi</string>
+    <string name="bulk__moved_to_list">Giochi spostati: %1$d</string>
     <string name="bulk__lose_reviews_title">Eliminare anche le recensioni?</string>
     <string name="bulk__lose_reviews_message">Solo i giochi finiti conservano voto e recensione: con questo stato, quelli selezionati che ne hanno una la perdono.</string>
     <string name="bulk__remove_reviewed_message">Alcuni dei giochi selezionati hanno una recensione. Voti e recensioni vengono eliminati, con i loro mi piace e commenti. L’operazione non può essere annullata.</string>

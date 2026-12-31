@@ -110,11 +110,14 @@ import it.maicol07.gamerlogue.ui.navigation.RootTree
 import it.maicol07.gamerlogue.ui.navigation.rootTree.RootNavTree
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import it.maicol07.gamerlogue.ui.views.auth.AuthenticatedContent
+import it.maicol07.gamerlogue.ui.views.bulk.GameSelection
+import it.maicol07.gamerlogue.ui.views.bulk.rememberGameSelection
 import it.maicol07.gamerlogue.ui.views.comments.CommentComposer
 import it.maicol07.gamerlogue.ui.views.comments.CommentsViewModel
 import it.maicol07.gamerlogue.ui.views.comments.commentsSection
 import it.maicol07.gamerlogue.ui.views.list.GamePick
 import it.maicol07.gamerlogue.ui.views.list.GamePickEffect
+import it.maicol07.gamerlogue.ui.views.list.SelectButton
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -142,6 +145,7 @@ fun UserListDetailView(listId: String) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val roots by commentsViewModel.roots.state.collectAsStateWithLifecycle()
     val commentsState by commentsViewModel.uiState.collectAsStateWithLifecycle()
+    val selection = rememberGameSelection()
     LaunchedEffect(Unit) { viewModel.load() }
     GamePickEffect(addGamesRequest(listId), viewModel::addGames)
     val list = uiState.list
@@ -154,6 +158,7 @@ fun UserListDetailView(listId: String) {
                 },
                 actions = {
                     if (list != null) {
+                        if (uiState.items.isNotEmpty()) SelectButton(selection)
                         ListAction(
                             list = list,
                             isOwner = uiState.isOwner,
@@ -186,6 +191,7 @@ fun UserListDetailView(listId: String) {
                     commentsViewModel = commentsViewModel,
                     roots = roots,
                     commentsState = commentsState,
+                    selection = selection,
                 )
             }
         }
@@ -205,6 +211,7 @@ private fun ListContent(
     commentsViewModel: CommentsViewModel,
     roots: PagedState<Comment>,
     commentsState: CommentsViewModel.UiState,
+    selection: GameSelection,
 ) = Column(Modifier.fillMaxSize()) {
     val navigationState = LocalNavigationState.current
     BusyBar(state.busy)
@@ -222,6 +229,7 @@ private fun ListContent(
                 commentsViewModel = commentsViewModel,
                 roots = roots,
                 commentsState = commentsState,
+                selection = selection,
                 onAddGames = onAddGames,
                 modifier = Modifier.fillMaxSize().padding(horizontal = browseSide),
             )
@@ -233,6 +241,7 @@ private fun ListContent(
                 commentsViewModel = commentsViewModel,
                 roots = roots,
                 commentsState = commentsState,
+                selection = selection,
                 onAddGames = onAddGames,
             )
         }
@@ -247,6 +256,7 @@ private fun TwoColumnListContent(
     commentsViewModel: CommentsViewModel,
     roots: PagedState<Comment>,
     commentsState: CommentsViewModel.UiState,
+    selection: GameSelection,
     onAddGames: () -> Unit,
     modifier: Modifier,
 ) = Row(modifier) {
@@ -258,14 +268,14 @@ private fun TwoColumnListContent(
     Box(Modifier.weight(1f).fillMaxHeight()) {
         LazyColumn(
             state = itemsListState,
-            contentPadding = PaddingValues(bottom = if (state.isOwner) FabClearance else Dimens.ScreenPadding),
+            contentPadding = PaddingValues(bottom = if (state.isOwner || selection.active) FabClearance else Dimens.ScreenPadding),
             modifier = Modifier.fillMaxSize(),
         ) {
-            listHeaderAndItems(list, state, viewModel, reorderState, navigationState.backStack::add)
+            listHeaderAndItems(list, state, viewModel, reorderState, selection, navigationState.backStack::add)
             navigationBarsSpacer()
         }
         AppVerticalScrollbar(itemsListState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
-        if (state.isOwner) {
+        if (state.isOwner && !selection.active) {
             ExtendedFloatingActionButton(
                 onClick = onAddGames,
                 icon = { Icon(Icons.PlaylistAddW500Rounded, contentDescription = null) },
@@ -277,6 +287,7 @@ private fun TwoColumnListContent(
                     .padding(Dimens.ScreenPadding),
             )
         }
+        ListSelectionBar(list, state, viewModel, selection)
     }
     VerticalDivider()
     Column(Modifier.width(LIST_COMMENTS_WIDTH).fillMaxHeight()) {
@@ -300,6 +311,7 @@ private fun SingleColumnListContent(
     commentsViewModel: CommentsViewModel,
     roots: PagedState<Comment>,
     commentsState: CommentsViewModel.UiState,
+    selection: GameSelection,
     onAddGames: () -> Unit,
 ) = Box(Modifier.fillMaxSize()) {
     val navigationState = LocalNavigationState.current
@@ -313,7 +325,7 @@ private fun SingleColumnListContent(
                 contentPadding = PaddingValues(start = side, end = side, bottom = FabClearance),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                listHeaderAndItems(list, state, viewModel, reorderState, navigationState.backStack::add)
+                listHeaderAndItems(list, state, viewModel, reorderState, selection, navigationState.backStack::add)
                 commentsSection(roots, commentsState, commentsViewModel, list.userId) {
                     navigationState.backStack.add(RootNavTree.UserProfile(it))
                 }
@@ -328,13 +340,14 @@ private fun SingleColumnListContent(
         ) { CommentComposer(commentsState, commentsViewModel) }
     }
     AnimatedVisibility(
-        !commentsState.composing,
+        !commentsState.composing && !selection.active,
         enter = scaleIn() + fadeIn(),
         exit = scaleOut() + fadeOut(),
         modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().snackbarObstacle(),
     ) {
         ListFab(isOwner = state.isOwner, onAddGames = onAddGames, onComment = commentsViewModel::startNew)
     }
+    ListSelectionBar(list, state, viewModel, selection)
 }
 
 @Composable
@@ -358,6 +371,7 @@ private fun LazyListScope.listHeaderAndItems(
     state: UserListDetailViewModel.UiState,
     viewModel: UserListDetailViewModel,
     reorderState: ReorderableLazyListState,
+    selection: GameSelection,
     onNavigate: (androidx.navigation3.runtime.NavKey) -> Unit,
 ) {
     item(key = "list-header") {
@@ -377,7 +391,11 @@ private fun LazyListScope.listHeaderAndItems(
     }
     val openGame: (Game) -> Unit = { game -> onNavigate(game.detailNavKey) }
     val rows = state.tierRows
-    if (rows == null) listItems(list, state, viewModel, reorderState, openGame) else tierItems(rows, state, viewModel, reorderState, openGame)
+    if (rows == null) {
+        listItems(list, state, viewModel, reorderState, selection, openGame)
+    } else {
+        tierItems(rows, state, viewModel, reorderState, selection, openGame)
+    }
 }
 
 /** A wavy bar across the top while a change to the whole list is sent. */
@@ -476,10 +494,11 @@ private fun LazyListScope.listItems(
     state: UserListDetailViewModel.UiState,
     viewModel: UserListDetailViewModel,
     reorderState: ReorderableLazyListState,
+    selection: GameSelection,
     onGameClick: (Game) -> Unit,
 ) = itemsIndexed(state.items, key = { _, item -> ItemKeyPrefix + item.id }) { index, item ->
     val snackbar = LocalAppSnackbar.current
-    ReorderableItem(reorderState, key = ItemKeyPrefix + item.id, enabled = state.isOwner) { dragging ->
+    ReorderableItem(reorderState, key = ItemKeyPrefix + item.id, enabled = state.isOwner && !selection.active) { dragging ->
         ListItemRow(
             item = item,
             rank = (index + 1).takeIf { list.isRanked },
@@ -502,6 +521,7 @@ private fun LazyListScope.listItems(
             } else {
                 null
             },
+            selection = selection.forRow(item.gameId),
             onClick = { state.games[item.gameId]?.let(onGameClick) },
         )
     }
@@ -516,6 +536,7 @@ private fun LazyListScope.tierItems(
     state: UserListDetailViewModel.UiState,
     viewModel: UserListDetailViewModel,
     reorderState: ReorderableLazyListState,
+    selection: GameSelection,
     onGameClick: (Game) -> Unit,
 ) {
     val itemsById = state.items.associateBy { it.id }
@@ -524,7 +545,7 @@ private fun LazyListScope.tierItems(
     val following = { index: Int -> rows.drop(index + 1).takeWhile { it is TierRow.Item }.size }
     itemsIndexed(rows, key = { _, row -> row.key }) { index, row ->
         val snackbar = LocalAppSnackbar.current
-        ReorderableItem(reorderState, key = row.key, enabled = state.isOwner) { dragging ->
+        ReorderableItem(reorderState, key = row.key, enabled = state.isOwner && !selection.active) { dragging ->
             when (row) {
                 is TierRow.Header -> TierHeader(row.tier, following(index), Modifier.padding(horizontal = Dimens.ScreenPadding))
                 is TierRow.Item -> {
@@ -553,6 +574,7 @@ private fun LazyListScope.tierItems(
                         } else {
                             null
                         },
+                        selection = selection.forRow(item.gameId),
                         onClick = { state.games[item.gameId]?.let(onGameClick) },
                     )
                 }
@@ -584,6 +606,12 @@ private fun ownerControls(
         }
     },
     onEditNote = { viewModel.editNote(item, it) },
+)
+
+private fun GameSelection.forRow(gameId: Int) = RowSelection(
+    selected = (gameId in ids).takeIf { active },
+    onStart = { start(gameId) },
+    onToggle = { toggle(gameId) },
 )
 
 /** The id of the item behind a lazy [key]; null for the header and the comments. */
