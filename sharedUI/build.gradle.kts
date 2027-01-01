@@ -121,7 +121,6 @@ kotlin {
             implementation(libs.spraypaintkt.ktor)
             implementation(libs.spraypaintkt.annotation)
             implementation(libs.platformtools.core)
-            api(libs.platformtools.darkmodedetector)
             implementation(libs.composeSettings.ui)
             implementation(libs.composeSettings.ui.extended)
             implementation(libs.composeSettings.ui.expressive)

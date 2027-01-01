@@ -3,6 +3,7 @@
 
 package it.maicol07.gamerlogue.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
@@ -12,7 +13,6 @@ import com.materialkolor.DynamicMaterialExpressiveTheme
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.rememberDynamicMaterialThemeState
-import io.github.kdroidfilter.platformtools.darkmodedetector.isSystemInDarkMode
 import it.maicol07.gamerlogue.core.AppPreferences
 import it.maicol07.gamerlogue.deviceSeedColor
 import org.koin.compose.koinInject
@@ -26,7 +26,7 @@ fun AppTheme(content: @Composable () -> Unit) {
 
     val deviceSeedColor = deviceSeedColor()
     val dynamicThemeState = rememberDynamicMaterialThemeState(
-        isDark = theme.isDark ?: isSystemInDarkMode(),
+        isDark = theme.isDark ?: isSystemInDarkTheme(),
         style = PaletteStyle.TonalSpot,
         specVersion = ColorSpec.SpecVersion.SPEC_2025,
         seedColor = deviceSeedColor.takeIf { useDynamicColors } ?: SeedColor,
