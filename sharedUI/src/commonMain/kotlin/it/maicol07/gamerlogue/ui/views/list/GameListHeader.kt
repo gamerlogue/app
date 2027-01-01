@@ -1,14 +1,16 @@
 package it.maicol07.gamerlogue.ui.views.list
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +25,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.events__logo
+import gamerlogue.sharedui.generated.resources.game__show_less
+import gamerlogue.sharedui.generated.resources.game__show_more
 import it.maicol07.gamerlogue.extensions.openURL
 import it.maicol07.gamerlogue.ui.components.ConnectedButtonGroup
 import it.maicol07.gamerlogue.ui.components.RemoteImage
@@ -58,6 +62,7 @@ internal fun GameListHeader(
 ) {
     val uriHandler = LocalUriHandler.current
     var descriptionExpanded by remember(title) { mutableStateOf(false) }
+    var descriptionOverflows by remember(title) { mutableStateOf(false) }
 
     logoUrl?.let { url ->
         val imageModifier = Modifier
@@ -73,22 +78,32 @@ internal fun GameListHeader(
         )
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.ItemGap)) {
-            Text(title, style = MaterialTheme.typography.headlineSmall)
-            subtitle?.takeIf(String::isNotBlank)?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        SelectionContainer(Modifier.weight(1f)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.ItemGap)) {
+                Text(title, style = MaterialTheme.typography.headlineSmall)
+                subtitle?.takeIf(String::isNotBlank)?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
         trailing()
     }
     description.takeIf(String::isNotBlank)?.let {
-        Text(
-            text = it,
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = if (descriptionExpanded) Int.MAX_VALUE else DescriptionCollapsedLines,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.clickable { descriptionExpanded = !descriptionExpanded }.animateContentSize()
-        )
+        SelectionContainer(Modifier.animateContentSize()) {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = if (descriptionExpanded) Int.MAX_VALUE else DescriptionCollapsedLines,
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = { layout -> if (!descriptionExpanded) descriptionOverflows = layout.hasVisualOverflow },
+            )
+        }
+        // A button rather than a click on the text, which selects it.
+        if (descriptionOverflows) {
+            TextButton(onClick = { descriptionExpanded = !descriptionExpanded }, shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(if (descriptionExpanded) Res.string.game__show_less else Res.string.game__show_more))
+            }
+        }
     }
     if (links.isNotEmpty()) {
         ConnectedButtonGroup(

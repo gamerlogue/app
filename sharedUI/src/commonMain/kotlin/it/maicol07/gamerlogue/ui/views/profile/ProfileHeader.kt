@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonShapes
@@ -96,7 +97,7 @@ internal fun ProfileHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Dimens.ItemGap)
             ) {
-                Text(user.displayName, style = MaterialTheme.typography.headlineSmallEmphasized)
+                SelectionContainer { Text(user.displayName, style = MaterialTheme.typography.headlineSmallEmphasized) }
                 if (user.isPrivate) {
                     Icon(
                         Icons.LockW500Rounded,
@@ -111,11 +112,9 @@ internal fun ProfileHeader(
         if (!state.isSelf && !state.contentHidden) FollowButton(state, onToggleFollow)
     }
     user.bio?.takeIf { it.isNotBlank() && !state.contentHidden }?.let {
-        Text(
-            it,
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(horizontal = Dimens.ScreenPadding)
-        )
+        SelectionContainer(Modifier.padding(horizontal = Dimens.ScreenPadding)) {
+            Text(it, style = MaterialTheme.typography.bodyMedium)
+        }
     }
     if (!state.contentHidden) FollowCounts(state.followersCount, user.followingCount, onConnections)
     if (state.platforms.isNotEmpty()) {
@@ -133,7 +132,9 @@ private fun SecondaryLine(user: User, followsYou: Boolean) {
         horizontalArrangement = Arrangement.spacedBy(Dimens.ItemGap)
     ) {
         name?.let {
-            Text(it, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SelectionContainer {
+                Text(it, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         if (followsYou) {
             Surface(

@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -482,7 +483,9 @@ private fun ListHeader(
         }
         LikeButton(state.like.liked, state.like.count, loading = state.liking, onClick = onLike)
     }
-    list.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+    list.description?.takeIf { it.isNotBlank() }?.let {
+        SelectionContainer { Text(it, style = MaterialTheme.typography.bodyMedium) }
+    }
 }
 
 /** The [GamePick] request under which the game list hands back the games to add to [listId]. */

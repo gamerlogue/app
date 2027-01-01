@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -102,16 +103,19 @@ fun LazyItemScope.GameHeader(
     }
     Spacer(Modifier.height(CoverOverlap + 20.dp))
 
-    Text(
-        text = game.name,
-        style = MaterialTheme.typography.headlineLargeEmphasized,
-        textAlign = TextAlign.Center,
-        maxLines = 3,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier
+    SelectionContainer(
+        Modifier
             .padding(horizontal = 24.dp)
             .isVisible(TITLE_VISIBILITY_THRESHOLD, onTitleVisibilityChange)
-    )
+    ) {
+        Text(
+            text = game.name,
+            style = MaterialTheme.typography.headlineLargeEmphasized,
+            textAlign = TextAlign.Center,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
     val releaseDate = ReleaseDate(date = game.first_release_date).displayDate()
     val meta = remember(game, releaseDate) {
         listOfNotNull(
@@ -120,13 +124,14 @@ fun LazyItemScope.GameHeader(
         ).joinToString(" · ")
     }
     if (meta.isNotEmpty()) {
-        Text(
-            meta,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp)
-        )
+        SelectionContainer(Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp)) {
+            Text(
+                meta,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
     GamePlatforms(game, onPresetClick, Modifier.padding(top = 16.dp))
 

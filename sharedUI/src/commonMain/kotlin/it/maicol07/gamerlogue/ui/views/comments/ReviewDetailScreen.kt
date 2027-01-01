@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -312,7 +313,7 @@ private fun ReviewContent(
         val translatable = rememberTranslatable(originals)
         TranslateButton(translatable)
         SpoilerContent(originals.first(), entry.reviewSpoiler, Modifier) {
-            MarkdownText(translatable.texts.first(), MaterialTheme.typography.bodyLarge)
+            SelectionContainer { MarkdownText(translatable.texts.first(), MaterialTheme.typography.bodyLarge) }
         }
         ReviewSections(entry, translatable.texts.drop(1))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -401,7 +402,7 @@ private fun ReviewSections(entry: LibraryEntry, texts: List<String>) {
                     } else {
                         {
                             SpoilerContent(review, entry.reviewSpoiler, Modifier) {
-                                MarkdownText(texts[index], MaterialTheme.typography.bodyMedium)
+                                SelectionContainer { MarkdownText(texts[index], MaterialTheme.typography.bodyMedium) }
                             }
                         }
                     }

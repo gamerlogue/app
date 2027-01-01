@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.selection.DisableSelection
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -74,7 +76,7 @@ internal sealed interface HtmlBlock {
 @Composable
 fun HtmlContent(html: String, modifier: Modifier = Modifier) {
     val blocks = remember(html) { parseHtmlBlocks(html) }
-    HtmlBlocks(blocks, modifier)
+    SelectionContainer(modifier) { HtmlBlocks(blocks) }
 }
 
 @Composable
@@ -137,7 +139,10 @@ private fun ExpandableBlock(block: HtmlBlock.Expandable) {
             horizontalArrangement = Arrangement.spacedBy(Dimens.ItemGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(inlineText(block.summary), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            // Selecting would take the mouse clicks that open the section.
+            DisableSelection {
+                Text(inlineText(block.summary), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            }
             ExpandArrow(expanded, Modifier)
         }
         AnimatedVisibility(expanded) {

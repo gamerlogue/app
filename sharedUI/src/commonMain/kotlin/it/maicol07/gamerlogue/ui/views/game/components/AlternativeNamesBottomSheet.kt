@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -49,10 +50,10 @@ fun AlternativeNamesBottomSheet(
                 leadingContent = {
                     Icon(Icons.Book4W500Rounded, contentDescription = null)
                 },
-                supportingContent = alt.comment.takeIf { it.isNotBlank() }?.let { { Text(it) } },
+                supportingContent = alt.comment.takeIf { it.isNotBlank() }?.let { { SelectionContainer { Text(it) } } },
                 colors = ListItemDefaults.expressiveSegmentedColors(),
                 shapes = ListItemDefaults.expressiveSegmentedShapes(index, game.alternative_names.size),
-            ) { Text(alt.name) }
+            ) { SelectionContainer { Text(alt.name) } }
         }
     }
 }

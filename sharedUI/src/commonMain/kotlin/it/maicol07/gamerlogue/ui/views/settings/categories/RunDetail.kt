@@ -2,6 +2,7 @@ package it.maicol07.gamerlogue.ui.views.settings.categories
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -257,7 +258,7 @@ internal fun DetailItem(
                 shapes = shapes,
                 colors = colors,
                 leadingContent = { Icon(detail.icon, contentDescription = null) },
-            ) { Text(detail.text()) }
+            ) { SelectionContainer { Text(detail.text()) } }
         } else {
             SegmentedListItem(
                 onClick = { onToggle(detail.key) },

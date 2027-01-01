@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -212,7 +213,9 @@ private fun CommentBody(comment: Comment, text: String, answered: String?) {
         )
     }
     // Keyed on the original, so translating a revealed spoiler doesn't hide it again.
-    SpoilerContent(comment.text.orEmpty(), comment.spoiler, Modifier) { MarkdownText(text, MaterialTheme.typography.bodyMedium) }
+    SpoilerContent(comment.text.orEmpty(), comment.spoiler, Modifier) {
+        SelectionContainer { MarkdownText(text, MaterialTheme.typography.bodyMedium) }
+    }
 }
 
 /** Reply, then edit and delete when allowed, or report someone else's comment: few enough for icons. */

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -82,7 +83,7 @@ private fun AnswerDialog(title: StringResource, markdown: String, confirm: Strin
         title = { Text(stringResource(title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Dimens.ItemGap)) {
-                MarkdownText(markdown, MaterialTheme.typography.bodyMedium)
+                SelectionContainer { MarkdownText(markdown, MaterialTheme.typography.bodyMedium) }
                 Text(stringResource(Res.string.ai__may_be_wrong), style = MaterialTheme.typography.bodySmall)
             }
         },

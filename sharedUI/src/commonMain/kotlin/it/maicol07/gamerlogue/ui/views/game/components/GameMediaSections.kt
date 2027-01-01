@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -258,13 +259,15 @@ private fun ExpandableText(text: String) = Surface(
             .padding(horizontal = 20.dp, vertical = 16.dp)
             .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
     ) {
-        Text(
-            translatable.texts.single(),
-            style = MaterialTheme.typography.bodyLarge,
-            maxLines = if (expanded) Int.MAX_VALUE else CollapsedTextLines,
-            overflow = TextOverflow.Ellipsis,
-            onTextLayout = { if (!expanded) overflows = it.hasVisualOverflow }
-        )
+        SelectionContainer {
+            Text(
+                translatable.texts.single(),
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = if (expanded) Int.MAX_VALUE else CollapsedTextLines,
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = { if (!expanded) overflows = it.hasVisualOverflow }
+            )
+        }
         FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically) {
             TranslateButton(translatable)
             Spacer(Modifier.weight(1f))

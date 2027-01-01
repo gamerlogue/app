@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -160,7 +161,7 @@ fun AiAnswerCard(title: StringResource, markdown: String, modifier: Modifier = M
             Icon(Icons.WandStarsW500Rounded, contentDescription = null)
             Text(stringResource(title), style = MaterialTheme.typography.titleMediumEmphasized)
         }
-        MarkdownText(markdown, MaterialTheme.typography.bodyMedium)
+        SelectionContainer { MarkdownText(markdown, MaterialTheme.typography.bodyMedium) }
         Text(stringResource(Res.string.ai__may_be_wrong), style = MaterialTheme.typography.bodySmall)
     }
 }
