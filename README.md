@@ -13,8 +13,12 @@
   <a href="https://github.com/gamerlogue/app/releases">Releases</a> •
   <a href="#features">Features</a> •
   <a href="#screenshots">Screenshots</a> •
+  <a href="#ios-maintainer-wanted">iOS: maintainer wanted</a> •
   <a href="#development">Development</a>
 </p>
+
+> [!IMPORTANT]
+> **iOS maintainer wanted** — The code is already cross-platform: if you have a Mac and an Apple developer account, [help bring Gamerlogue to iPhone](#ios-maintainer-wanted).
 
 ---
 
@@ -62,6 +66,15 @@ Or remove the quarantine flag from the terminal:
 ```sh
 xattr -dr com.apple.quarantine /Applications/Gamerlogue.app
 ```
+
+## iOS: maintainer wanted
+
+**Gamerlogue for iOS needs someone to bring it to iPhone.** The code is already cross-platform: what's missing is someone to look after the iOS app. If you have a Mac and an Apple developer account, [volunteer on GitHub](https://github.com/gamerlogue/app/issues). There are two ways to help:
+
+- **Development and publishing** — You build and maintain the iOS target, then publish it on the App Store.
+- **Publishing only** — You sign and publish the builds on the App Store with every new release.
+
+Until then, on iPhone and iPad, open the [web app](https://app.gamerlogue.maicol07.it) in Safari and add it to your Home Screen.
 
 ## Architecture
 
