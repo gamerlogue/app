@@ -370,12 +370,11 @@ internal fun LazyItemScope.PlatformSection(
         platforms.forEachIndexed { index, platform ->
             val checked = platform in selected
             val isOwned = platform.id in owned
-            val containerColor = with(MaterialTheme.colorScheme) { if (isOwned) secondaryContainer else surfaceVariant }
             SegmentedListItem(
                 checked = checked,
                 onCheckedChange = { onToggle(platform) },
                 shapes = ListItemDefaults.segmentedShapes(index, platforms.lastIndex),
-                colors = ListItemDefaults.expressiveSegmentedColors(containerColor = containerColor),
+                colors = ListItemDefaults.expressiveSegmentedColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                 supportingContent = if (isOwned) ({ Text(stringResource(Res.string.library__platform_owned)) }) else null,
                 leadingContent = {
                     Row(
