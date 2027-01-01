@@ -159,8 +159,8 @@ private fun ReviewsSummary(reviews: List<LibraryEntry>) {
     if (texts.size < MIN_REVIEWS_TO_SUMMARIZE) return
     var summary by rememberSaveable { mutableStateOf<String?>(null) }
     Box(Modifier.padding(bottom = Dimens.SectionGap)) {
-        summary?.let { AiAnswerCard(Res.string.ai__reviews_summary, it) }
-            ?: AiButton(task, Res.string.ai__summarize_reviews) { summary = summarizeReviews(texts) }
+        (summary ?: task.partial)?.let { AiAnswerCard(Res.string.ai__reviews_summary, it) }
+            ?: AiButton(task, Res.string.ai__summarize_reviews) { summary = summarizeReviews(texts) { task.partial = it } }
     }
 }
 

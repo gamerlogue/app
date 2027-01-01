@@ -25,8 +25,8 @@ fun ReleaseNotesContent(html: String, modifier: Modifier = Modifier) = Column(mo
     var summary by rememberSaveable(html) { mutableStateOf<String?>(null) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.ItemGap)) {
         TranslateButton(translatable)
-        if (task != null && summary == null) AiButton(task, Res.string.ai__summarize) { summary = summarizeNotes(html) }
+        if (task != null && summary == null) AiButton(task, Res.string.ai__summarize) { summary = summarizeNotes(html) { task.partial = it } }
     }
-    if (task != null) summary?.let { AiAnswerCard(Res.string.ai__summary, it) }
+    if (task != null) (summary ?: task.partial)?.let { AiAnswerCard(Res.string.ai__summary, it) }
     HtmlContent(translatable.texts.single())
 }

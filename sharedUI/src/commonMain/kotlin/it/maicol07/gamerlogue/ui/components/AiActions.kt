@@ -62,6 +62,9 @@ class AiTask internal constructor(
     var running by mutableStateOf<StringResource?>(null)
         private set
 
+    /** What there is so far of the answer being written, for the requests that put it here. Gone when they end. */
+    var partial by mutableStateOf<String?>(null)
+
     fun run(label: StringResource, request: suspend AiAssistant.() -> Unit) {
         if (running != null) return
         running = label
@@ -73,6 +76,7 @@ class AiTask internal constructor(
                 snackbar.show(e.reason.message)
             } finally {
                 running = null
+                partial = null
             }
         }
     }

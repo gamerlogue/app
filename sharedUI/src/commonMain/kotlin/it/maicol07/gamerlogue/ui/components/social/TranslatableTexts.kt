@@ -22,8 +22,14 @@ import org.koin.compose.koinInject
 
 /** Texts that switch together between how they were written and their translation. */
 @Stable
-class TranslatableTexts internal constructor(private val originals: List<String>, private val translate: suspend (String) -> String) {
+class TranslatableTexts internal constructor(
+    private val originals: List<String>,
+    private val translate: suspend (text: String, onPartial: (String) -> Unit) -> String,
+) {
     private var translated by mutableStateOf<List<String>?>(null)
+
+    /** The translation as far as it is written, then the originals still to translate. */
+    private var partial by mutableStateOf<List<String>?>(null)
 
     var isTranslating by mutableStateOf(false)
         private set
@@ -33,16 +39,19 @@ class TranslatableTexts internal constructor(private val originals: List<String>
         private set
 
     /** The texts to show, in the order they were given. */
-    val texts: List<String> get() = translated.takeIf { isTranslated } ?: originals
+    val texts: List<String> get() = translated.takeIf { isTranslated } ?: partial ?: originals
 
     /** Throws a [AiException] when the engine fails, leaving the originals on screen. */
     suspend fun toggle() {
         if (translated == null) {
             isTranslating = true
             try {
-                translated = originals.map { if (it.isBlank()) it else translate(it) }
+                translated = originals.foldIndexed(emptyList()) { i, done, text ->
+                    done + if (text.isBlank()) text else translate(text) { partial = done + it + originals.drop(i + 1) }
+                }
             } finally {
                 isTranslating = false
+                partial = null
             }
         }
         isTranslated = !isTranslated
@@ -50,20 +59,25 @@ class TranslatableTexts internal constructor(private val originals: List<String>
 }
 
 @Composable
-fun rememberTranslatable(texts: List<String>): TranslatableTexts = rememberTranslatable(texts) { translate(it) }
+fun rememberTranslatable(texts: List<String>): TranslatableTexts = rememberTranslatable(texts) { text, onPartial -> translate(text, onPartial) }
 
 @Composable
-private fun rememberTranslatable(texts: List<String>, request: suspend AiAssistant.(String) -> String): TranslatableTexts {
+private fun rememberTranslatable(
+    texts: List<String>,
+    request: suspend AiAssistant.(text: String, onPartial: (String) -> Unit) -> String,
+): TranslatableTexts {
     val assistant = koinInject<AiAssistant>()
     val isAvailable by assistant.canTranslate.collectAsStateWithLifecycle()
     // Without an engine nothing could bring the originals back: turning AI off starts again from them.
-    return remember(texts, assistant, isAvailable) { TranslatableTexts(texts) { assistant.request(it) } }
+    return remember(texts, assistant, isAvailable) {
+        TranslatableTexts(texts) { text, onPartial -> assistant.request(text, onPartial) }
+    }
 }
 
 /** [html] to translate as [rememberTranslatable] does, keeping its tags. */
 @Composable
 fun rememberTranslatableHtml(html: String): TranslatableTexts =
-    rememberTranslatable(remember(html) { listOf(html) }) { translateHtml(it) }
+    rememberTranslatable(remember(html) { listOf(html) }) { text, onPartial -> translateHtml(text, onPartial) }
 
 /**
  * [content] with the label and the action that translate [translatable], or bring the original back; nothing while AI
