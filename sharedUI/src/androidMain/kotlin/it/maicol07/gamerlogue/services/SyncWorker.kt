@@ -44,6 +44,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     override suspend fun doWork(): Result {
         startKoinIfNeeded(applicationContext)
         val koin = KoinPlatform.getKoin()
+        awaitRunningState()
         if (!koin.get<AuthTokenProvider>().session.value.isAuthenticated) return Result.success()
         val trigger = inputData.getString(KEY_TRIGGER)?.let(SyncTrigger::valueOf) ?: SyncTrigger.PERIODIC
         val wishlist = inputData.getBoolean(KEY_WISHLIST, true)
@@ -93,10 +94,22 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     private fun foregroundInfo(notification: android.app.Notification) =
         ForegroundInfo(SyncNotifications.PROGRESS_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
 
-    private fun appOnScreen(): Boolean {
+    /**
+     * Waits for the system to hold the process. WorkManager starts a due work in a process still alive without waiting
+     * for its system job: with the app off screen that process is cached, so a sync would lose the network and get
+     * frozen halfway, its timeouts running out meanwhile. The job, once started, lifts the process out of that state.
+     */
+    private suspend fun awaitRunningState() {
+        while (processImportance() >= ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED) delay(UPDATE_INTERVAL)
+    }
+
+    private fun appOnScreen(): Boolean =
+        processImportance() <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
+
+    private fun processImportance(): Int {
         val state = ActivityManager.RunningAppProcessInfo()
         ActivityManager.getMyMemoryState(state)
-        return state.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
+        return state.importance
     }
 
     companion object {
