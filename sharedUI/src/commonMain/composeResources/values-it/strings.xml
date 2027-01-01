@@ -731,6 +731,8 @@
     <string name="settings__service_working">Operazione in corso…</string>
     <string name="settings__service_phase_logged_in">Accesso effettuato</string>
     <string name="settings__service_phase_reading">Lettura dei tuoi giochi…</string>
+    <string name="settings__sync_background">Continua in background</string>
+    <string name="settings__sync_background_hint">In background la sincronizzazione riparte da capo e salta la revisione: conflitti e corrispondenze incerte non vengono applicati.</string>
     <string name="settings__sync_interrupt_title">Interrompere l'operazione?</string>
     <string name="settings__sync_interrupt_message">Uscendo ora l'operazione si interrompe. Le modifiche già inviate restano, il
         resto non viene applicato.

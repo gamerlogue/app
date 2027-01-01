@@ -204,7 +204,24 @@ class SyncCoordinator(
     suspend fun runDue(trigger: SyncTrigger, wishlist: Boolean): List<SyncRun> {
         // The baselines another device left, or its changes would look like the service's.
         accountSettings.sync()
-        val due = dueSyncs(wishlist)
+        return runAll(dueSyncs(wishlist), trigger)
+    }
+
+    /**
+     * Runs the [kind] sync of [service] the user left to the background, like [runDue], whether or not its automatic
+     * sync is on. Nothing when it can't run unattended ([runsInBackground]).
+     */
+    suspend fun runOne(service: ExternalService, kind: SyncKind): List<SyncRun> {
+        accountSettings.sync()
+        if (!runsInBackground(service, kind)) return emptyList()
+        return runAll(listOf(DueSync(service, kind)), SyncTrigger.MANUAL)
+    }
+
+    /** Whether [runOne] can run the [kind] sync of [service]. */
+    suspend fun runsInBackground(service: ExternalService, kind: SyncKind): Boolean =
+        isServiceSyncSupported && service.flag(CONNECTED) && runner.runsUnattended(service, kind)
+
+    private suspend fun runAll(due: List<DueSync>, trigger: SyncTrigger): List<SyncRun> {
         if (due.isEmpty()) return emptyList()
         queue.update { it.copy(waiting = it.waiting + due) }
         try {

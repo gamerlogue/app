@@ -29,6 +29,9 @@ interface SyncScheduler {
     /** Runs every sync that runs unattended now, as the user asked, even with the app left. */
     fun runNow()
 
+    /** Runs the [kind] sync of [service] now ([SyncCoordinator.runOne]), even with the app left. */
+    fun runNow(service: ExternalService, kind: SyncKind)
+
     /** When the next periodic sync is due (epoch millis), as the platform plans it; null when there's none. */
     val nextPeriodicAt: Flow<Long?>
 
@@ -75,6 +78,10 @@ class InProcessSyncScheduler(
 
     override fun runNow() {
         run(SyncTrigger.MANUAL, wishlist = true)
+    }
+
+    override fun runNow(service: ExternalService, kind: SyncKind) {
+        scope.launch { alerts.finished(coordinator.runOne(service, kind)) }
     }
 
     private fun run(trigger: SyncTrigger, wishlist: Boolean) =

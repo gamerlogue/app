@@ -725,6 +725,8 @@
     <string name="settings__service_working">Working…</string>
     <string name="settings__service_phase_logged_in">Signed in</string>
     <string name="settings__service_phase_reading">Reading your games…</string>
+    <string name="settings__sync_background">Continue in background</string>
+    <string name="settings__sync_background_hint">In the background the sync starts over and skips the review: conflicts and uncertain matches aren’t applied.</string>
     <string name="settings__sync_interrupt_title">Stop the operation?</string>
     <string name="settings__sync_interrupt_message">Leaving now interrupts it. Changes already sent stay, the rest is not
         applied.

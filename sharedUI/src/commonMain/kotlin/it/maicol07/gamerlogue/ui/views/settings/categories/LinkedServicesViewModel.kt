@@ -206,6 +206,21 @@ class LinkedServicesViewModel(
         }
     }
 
+    /** The sync of [service] that can take over from [action] in the background; null when none can. */
+    suspend fun backgroundKind(service: ExternalService, action: ServiceSyncAction): SyncKind? = when (action) {
+        ServiceSyncAction.SYNC_WISHLIST, ServiceSyncAction.PREVIEW_WISHLIST -> SyncKind.WISHLIST
+        ServiceSyncAction.SYNC_LIBRARY, ServiceSyncAction.PREVIEW_LIBRARY_SYNC -> SyncKind.LIBRARY
+        ServiceSyncAction.SYNC_REVIEWS -> SyncKind.REVIEWS
+        // Not syncs, or writes of choices already reviewed, which a background run would drop.
+        ServiceSyncAction.CONNECT,
+        ServiceSyncAction.REFRESH_PROFILE,
+        ServiceSyncAction.PUSH_WISHLIST,
+        ServiceSyncAction.IMPORT_LIBRARY,
+        ServiceSyncAction.RESYNC_IDS,
+        ServiceSyncAction.APPLY_RESYNC_IDS,
+        ServiceSyncAction.APPLY_LIBRARY_SYNC -> null
+    }?.takeIf { coordinator.runsInBackground(service, it) }
+
     // --- WebView flows (called by the ServiceSyncView's WebView) ---
 
     /**

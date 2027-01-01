@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.ServiceInfo
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
+import androidx.work.Data
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.ForegroundInfo
@@ -48,12 +49,19 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         if (!koin.get<AuthTokenProvider>().session.value.isAuthenticated) return Result.success()
         val trigger = inputData.getString(KEY_TRIGGER)?.let(SyncTrigger::valueOf) ?: SyncTrigger.PERIODIC
         val wishlist = inputData.getBoolean(KEY_WISHLIST, true)
+        val service = inputData.getString(KEY_SERVICE)?.let(ExternalService::valueOf)
+        val kind = inputData.getString(KEY_KIND)?.let(SyncKind::valueOf)
         val coordinator = koin.get<SyncCoordinator>()
         val runs = try {
             coroutineScope {
                 val progress = launch { showProgress(coordinator) }
                 // Joined, so that no late update brings the notification back.
-                coordinator.runDue(trigger, wishlist).also { progress.cancelAndJoin() }
+                val runs = if (service != null && kind != null) {
+                    coordinator.runOne(service, kind)
+                } else {
+                    coordinator.runDue(trigger, wishlist)
+                }
+                runs.also { progress.cancelAndJoin() }
             }
         } finally {
             notifications.finished()
@@ -115,6 +123,10 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     companion object {
         const val KEY_TRIGGER = "trigger"
         const val KEY_WISHLIST = "wishlist"
+
+        /** The one sync to run, with [KEY_KIND]; absent = the due ones. */
+        const val KEY_SERVICE = "service"
+        const val KEY_KIND = "kind"
         private val UPDATE_INTERVAL = 1.seconds
     }
 }
@@ -163,16 +175,22 @@ class WorkManagerSyncScheduler(context: Context) : SyncScheduler {
     }
 
     override fun runNow() {
-        val request = OneTimeWorkRequestBuilder<SyncWorker>()
-            .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-            .setInputData(
-                workDataOf(SyncWorker.KEY_TRIGGER to SyncTrigger.MANUAL.name, SyncWorker.KEY_WISHLIST to true),
-            )
-            .build()
+        val data = workDataOf(SyncWorker.KEY_TRIGGER to SyncTrigger.MANUAL.name, SyncWorker.KEY_WISHLIST to true)
         // A second tap while one waits or runs adds nothing: it would sync the same again.
-        workManager.enqueueUniqueWork(NOW_WORK, ExistingWorkPolicy.KEEP, request)
+        workManager.enqueueUniqueWork(NOW_WORK, ExistingWorkPolicy.KEEP, nowRequest(data))
     }
+
+    override fun runNow(service: ExternalService, kind: SyncKind) {
+        val data = workDataOf(SyncWorker.KEY_SERVICE to service.name, SyncWorker.KEY_KIND to kind.name)
+        // After the ones already left to the background, which may be of other services.
+        workManager.enqueueUniqueWork(ONE_WORK, ExistingWorkPolicy.APPEND_OR_REPLACE, nowRequest(data))
+    }
+
+    private fun nowRequest(data: Data) = OneTimeWorkRequestBuilder<SyncWorker>()
+        .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+        .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+        .setInputData(data)
+        .build()
 
     // The wait's end while it waits; then 0 (already due) while the push waits for the network or its turn.
     override val pendingPushAt: Flow<Long?> = combine(
@@ -212,3 +230,4 @@ private const val TRIGGER_WORK = "sync.change.wait"
 private const val PUSH_WORK = "sync.change"
 private const val PERIODIC_WORK = "sync.periodic"
 private const val NOW_WORK = "sync.now"
+private const val ONE_WORK = "sync.one"

@@ -46,7 +46,11 @@ private object StuckSession : WebSession {
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SyncCoordinatorCancelTest : StringSpec({
-    suspend fun coordinator(history: SyncHistory, dispatcher: CoroutineDispatcher): SyncCoordinator {
+    suspend fun coordinator(
+        history: SyncHistory,
+        dispatcher: CoroutineDispatcher,
+        synced: Boolean = true,
+    ): SyncCoordinator {
         val settings = MapSettings()
         val reporter = ExceptionReporter()
         val matcher = GameMatcher(NoIgdb(), reporter, MatchMemory(testSyncStorage(dispatcher)))
@@ -54,7 +58,9 @@ class SyncCoordinatorCancelTest : StringSpec({
         val library = LibrarySync(matcher, reporter, LibraryChanges(), ProfileApi(), wishlistState, defaultPreferences())
         val tracker = TrackerSync(testSyncStorage(dispatcher), matcher, library)
         // Synced once before, so its library sync runs unattended.
-        tracker.record(ExternalService.BACKLOGGERY, mapOf(42 to SyncedGame("bg-1", GameLibraryStatus.BACKLOG)))
+        if (synced) {
+            tracker.record(ExternalService.BACKLOGGERY, mapOf(42 to SyncedGame("bg-1", GameLibraryStatus.BACKLOG)))
+        }
         settings.putBoolean(ExternalService.BACKLOGGERY.settingsKey(SyncCoordinator.CONNECTED), true)
         settings.putBoolean(ExternalService.BACKLOGGERY.settingsKey(SyncCoordinator.LIBRARY_SYNC), true)
         val connectors = mapOf<ExternalService, ServiceConnector>(ExternalService.BACKLOGGERY to BackloggeryConnector())
@@ -84,6 +90,24 @@ class SyncCoordinatorCancelTest : StringSpec({
             second.await() shouldBe emptyList()
             history.runs.first().map { it.result } shouldBe listOf(SyncResult.CANCELLED)
             coordinator.queue.value shouldBe SyncQueue()
+        }
+    }
+
+    "a sync left to the background runs alone, and only once its reviewed first sync happened" {
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val history = SyncHistory(testSyncStorage(dispatcher))
+            val coordinator = coordinator(history, dispatcher)
+            val run = async { coordinator.runOne(ExternalService.BACKLOGGERY, SyncKind.WISHLIST) }
+            runCurrent()
+            coordinator.queue.value.current?.kind shouldBe SyncKind.WISHLIST
+            coordinator.queue.value.total shouldBe 1
+            coordinator.cancelCurrent()
+            run.await() shouldBe emptyList()
+
+            val neverSynced = coordinator(history, dispatcher, synced = false)
+            neverSynced.runOne(ExternalService.BACKLOGGERY, SyncKind.LIBRARY) shouldBe emptyList()
+            history.runs.first().map { it.kind } shouldBe listOf(SyncKind.WISHLIST)
         }
     }
 

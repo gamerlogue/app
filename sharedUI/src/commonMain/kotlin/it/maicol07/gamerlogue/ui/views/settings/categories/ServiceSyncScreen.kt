@@ -50,6 +50,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -108,6 +109,8 @@ import gamerlogue.sharedui.generated.resources.settings__service_technical_detai
 import gamerlogue.sharedui.generated.resources.settings__service_webview_busy
 import gamerlogue.sharedui.generated.resources.settings__service_webview_login_hint
 import gamerlogue.sharedui.generated.resources.settings__service_working
+import gamerlogue.sharedui.generated.resources.settings__sync_background
+import gamerlogue.sharedui.generated.resources.settings__sync_background_hint
 import gamerlogue.sharedui.generated.resources.settings__sync_removed_one_side
 import gamerlogue.sharedui.generated.resources.settings__sync_title_connect
 import gamerlogue.sharedui.generated.resources.settings__sync_title_import_library
@@ -135,8 +138,10 @@ import it.maicol07.gamerlogue.services.ExternalService
 import it.maicol07.gamerlogue.services.ServiceCategory
 import it.maicol07.gamerlogue.services.SkipReason
 import it.maicol07.gamerlogue.services.SkippedWrite
+import it.maicol07.gamerlogue.services.SyncKind
 import it.maicol07.gamerlogue.services.SyncOutcome
 import it.maicol07.gamerlogue.services.SyncPhase
+import it.maicol07.gamerlogue.services.SyncScheduler
 import it.maicol07.gamerlogue.ui.components.BatchProgress
 import it.maicol07.gamerlogue.ui.components.HintCard
 import it.maicol07.gamerlogue.ui.components.StatusMessage
@@ -154,6 +159,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -277,6 +283,18 @@ fun ServiceSyncView(
     // refreshing the profile has nothing to lose, so those close straight away.
     val running = !finished && !navigatedAway &&
         action != ServiceSyncAction.CONNECT && action != ServiceSyncAction.REFRESH_PROFILE
+    // Leaves the sync to a background run, which starts over: not while signing in, which it can't do, nor over a
+    // review, whose choices it would drop.
+    val scheduler = koinInject<SyncScheduler>()
+    val backgroundKind by produceState<SyncKind?>(null, service, action) {
+        value = viewModel.backgroundKind(service, action)
+    }
+    val onBackground: (() -> Unit)? = backgroundKind?.takeIf { running && !loginRequired && !confirming }?.let { kind ->
+        {
+            scheduler.runNow(service, kind)
+            onFinish()
+        }
+    }
     // A long read/write stops when the device locks itself: the sheet keeps the screen on until the flow is done.
     var askInterrupt by remember { mutableStateOf(false) }
     SyncInterruptGuard(
@@ -285,6 +303,7 @@ fun ServiceSyncView(
         onAsk = { askInterrupt = true },
         onDismiss = { askInterrupt = false },
         onConfirm = onFinish,
+        onBackground = onBackground,
     )
 
     // The push review hides the sheet. Dropping the peek height to 0 instead crashed the scaffold: the partial
@@ -458,7 +477,7 @@ fun ServiceSyncView(
                 }
 
                 finished -> LaunchedEffect(Unit) { onFinish() }
-                else -> LoadingContent(session.log, session.progress, session.batchProgress)
+                else -> LoadingContent(session.log, session.progress, session.batchProgress, onBackground)
             }
         }
     }
@@ -466,7 +485,12 @@ fun ServiceSyncView(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun LoadingContent(log: List<SyncPhase>, progress: StepProgress?, batch: BatchProgress?) {
+internal fun LoadingContent(
+    log: List<SyncPhase>,
+    progress: StepProgress?,
+    batch: BatchProgress?,
+    onBackground: (() -> Unit)? = null,
+) {
     // Each WebView step logs its phase again: show every phase once.
     val steps = log.distinct()
     Column(
@@ -514,6 +538,22 @@ internal fun LoadingContent(log: List<SyncPhase>, progress: StepProgress?, batch
                         it.step.done,
                         it.step.total,
                     ),
+                )
+            }
+        }
+        onBackground?.let {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Button(onClick = it, shapes = ButtonDefaults.shapes()) {
+                    Text(stringResource(Res.string.settings__sync_background))
+                }
+                Text(
+                    stringResource(Res.string.settings__sync_background_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
