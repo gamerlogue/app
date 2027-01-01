@@ -351,8 +351,8 @@
     <string name="updates__changelog_empty">Nessuna versione</string>
     <string name="install__title">Scarica l'app Gamerlogue</string>
     <string name="install__summary">Installa Gamerlogue su questo dispositivo</string>
-    <string name="install__android">Gamerlogue è anche un'app Android: installala da Google Play o scarica l'APK dalle release.</string>
-    <string name="install__desktop">Gamerlogue è anche un'app desktop per Windows, macOS e Linux: scarica dalle release il programma di installazione per il tuo sistema.</string>
+    <string name="install__android">Gamerlogue è anche un'app Android: installala da Google Play o scarica l'APK.</string>
+    <string name="install__desktop">Gamerlogue è anche un'app desktop per Windows, macOS e Linux: scarica il programma di installazione per il tuo sistema.</string>
     <string name="install__ios">Aggiungi Gamerlogue alla schermata Home per aprirla come un'app:\n\n1. Tocca il pulsante Condividi del browser.\n2. Scegli “Aggiungi alla schermata Home”.\n3. Tocca “Aggiungi”.</string>
     <string name="install__pwa">Installa Gamerlogue dal menu del browser per aprirla come un'app: cerca “Installa app” o “Aggiungi alla schermata Home”.</string>
     <string name="install__play_store">Google Play</string>

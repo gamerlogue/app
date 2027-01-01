@@ -59,14 +59,18 @@ private fun devicePlatform(): String = js(
     """(/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
         ? (navigator.standalone || matchMedia('(display-mode: standalone)').matches ? '' : 'ios')
         : /Android|CrOS/.test(navigator.userAgent) ? 'android'
-        : /Windows|Macintosh|Linux/.test(navigator.userAgent) ? 'desktop'
+        : /Windows/.test(navigator.userAgent) ? 'windows'
+        : /Macintosh/.test(navigator.userAgent) ? 'macos'
+        : /Linux/.test(navigator.userAgent) ? 'linux'
         : matchMedia('(display-mode: standalone)').matches ? '' : 'pwa'"""
 )
 
 actual val installableApp: InstallableApp? = when (devicePlatform()) {
     "ios" -> InstallableApp.IOS_PWA
     "android" -> InstallableApp.ANDROID
-    "desktop" -> InstallableApp.DESKTOP
+    "windows" -> InstallableApp.WINDOWS
+    "macos" -> InstallableApp.MACOS
+    "linux" -> InstallableApp.LINUX
     "pwa" -> InstallableApp.PWA
     else -> null
 }

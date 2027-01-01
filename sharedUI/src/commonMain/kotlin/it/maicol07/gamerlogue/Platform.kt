@@ -42,7 +42,7 @@ expect fun applyAppLanguage(tag: String?)
 expect val isAndroidEmulator: Boolean
 
 /** What a web visitor's device can install in place of the browser tab: [PWA] where no native build runs. */
-enum class InstallableApp { ANDROID, DESKTOP, IOS_PWA, PWA }
+enum class InstallableApp { ANDROID, WINDOWS, MACOS, LINUX, IOS_PWA, PWA }
 
 /**
  * The app the device running the web app can install; null outside the web, and where the web app, installed,
