@@ -22,7 +22,6 @@ import androidx.graphics.shapes.RoundedPolygon
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import at.released.igdbclient.model.Game
 import gamerlogue.sharedui.generated.resources.Res
-import gamerlogue.sharedui.generated.resources.game_card__hours_played
 import gamerlogue.sharedui.generated.resources.home__section_error
 import gamerlogue.sharedui.generated.resources.library__empty_all
 import gamerlogue.sharedui.generated.resources.nav__library
@@ -34,6 +33,7 @@ import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.extensions.igdb.detailNavKey
 import it.maicol07.gamerlogue.extensions.navigationBarsSpacer
+import it.maicol07.gamerlogue.extensions.playedTimeText
 import it.maicol07.gamerlogue.ui.components.EmptyState
 import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.components.game.CoverBadge
@@ -156,7 +156,7 @@ internal fun LibraryEntry.cardMetadata(): List<CoverBadge> {
     val ownedOn = rememberPlatforms(ownedPlatformsIds)
     return listOfNotNull(
         rating?.let { CoverBadge(currentRatingScale().format(it), Icons.FavoriteW500RoundedFill) },
-        playedHours?.let { CoverBadge(stringResource(Res.string.game_card__hours_played, it)) },
+        playedTime?.let { CoverBadge(playedTimeText(it)) },
         ownedOn.takeIf { it.isNotEmpty() }?.let { CoverBadge("", platforms = it) },
     )
 }

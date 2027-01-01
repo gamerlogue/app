@@ -19,9 +19,9 @@ fun NumericField(
     state: TextFieldState,
     label: String,
     modifier: Modifier = Modifier,
-    suffix: String? = null,
     leadingIcon: ImageVector? = null,
     allowDecimals: Boolean = true,
+    max: Int? = null,
     supportingText: @Composable (() -> Unit)? = null,
 ) {
     TextField(
@@ -29,7 +29,7 @@ fun NumericField(
         inputTransformation = InputTransformation.then {
             var string = asCharSequence().toString()
 
-            if (!allowDecimals && string.contains('.')) {
+            if (!allowDecimals && string.any { it !in '0'..'9' }) {
                 revertAllChanges()
             } else {
                 // Remove dots to let string pass
@@ -37,6 +37,10 @@ fun NumericField(
             }
 
             if (string.isNotBlank() && string.toDoubleOrNull() == null) {
+                revertAllChanges()
+            }
+
+            if (max != null && (asCharSequence().toString().toDoubleOrNull() ?: 0.0) > max) {
                 revertAllChanges()
             }
         },
@@ -48,7 +52,6 @@ fun NumericField(
             imeAction = ImeAction.Done
         ),
         leadingIcon = leadingIcon?.let { @Composable { Icon(it, null) } },
-        suffix = suffix?.let { { Text(suffix) } },
         supportingText = supportingText
     )
 }

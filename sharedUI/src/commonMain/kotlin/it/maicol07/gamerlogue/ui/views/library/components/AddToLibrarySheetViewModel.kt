@@ -85,10 +85,8 @@ class AddToLibrarySheetViewModel(
     var startDate by mutableStateOf(existingEntry?.startLocalDate)
     var endDate by mutableStateOf(existingEntry?.endLocalDate)
 
-    /** The hours shown when the sheet opened: left as they are, the entry keeps its exact minutes. */
-    private val initialPlayedHours = existingEntry?.playedHours?.toString().orEmpty()
-
-    var playedTime = TextFieldState(initialPlayedHours)
+    val playedHours = TextFieldState(existingEntry?.playedTime?.div(MINUTES_PER_HOUR)?.toString().orEmpty())
+    val playedMinutes = TextFieldState(existingEntry?.playedTime?.rem(MINUTES_PER_HOUR)?.toString().orEmpty())
     var rating by mutableStateOf(existingEntry?.rating?.toFloat())
 
     /**
@@ -200,6 +198,13 @@ class AddToLibrarySheetViewModel(
         return entry to saved
     }
 
+    /** The two play time fields as minutes: null when both are empty, an empty one counts as 0. */
+    private fun enteredPlayedTime(): Int? {
+        val hours = playedHours.text.toString().toIntOrNull()
+        val minutes = playedMinutes.text.toString().toIntOrNull()
+        return if (hours == null && minutes == null) null else (hours ?: 0) * MINUTES_PER_HOUR + (minutes ?: 0)
+    }
+
     private fun getEntryToSave(): LibraryEntry {
         val isBacklog = selectedStatus?.isUnplayed == true
         val isPlayingOrPaused = selectedStatus == GameLibraryStatus.PLAYING || selectedStatus == GameLibraryStatus.PAUSED
@@ -216,11 +221,7 @@ class AddToLibrarySheetViewModel(
         // Date columns: sent as a plain `yyyy-MM-dd`, the calendar day the user picked.
         entry.startDate = if (isBacklog) null else startDate?.toString()
         entry.endDate = if (isBacklog || isPlayingOrPaused) null else endDate?.toString()
-        entry.playedTime = when {
-            isBacklog -> null
-            playedTime.text.toString() == initialPlayedHours -> existingEntry?.playedTime
-            else -> playedTime.text.toString().ifBlank { null }?.toInt()?.times(MINUTES_PER_HOUR)
-        }
+        entry.playedTime = if (isBacklog) null else enteredPlayedTime()
         if (selectedStatus in UNRATED_STATUSES) {
             entry.rating = null
             entry.ratingDetails = null
@@ -242,7 +243,7 @@ class AddToLibrarySheetViewModel(
         ownedOn = ownedOnPlatforms.toSet(),
         startDate = startDate,
         endDate = endDate,
-        playedTime = playedTime.text.toString(),
+        playedTime = enteredPlayedTime(),
         rating = rating
     )
 
@@ -256,7 +257,7 @@ class AddToLibrarySheetViewModel(
         val ownedOn: Set<Long>,
         val startDate: LocalDate?,
         val endDate: LocalDate?,
-        val playedTime: String,
+        val playedTime: Int?,
         val rating: Float?,
     )
 

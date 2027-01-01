@@ -42,4 +42,15 @@ class NumericFieldTest : StringSpec({
             state.text.toString() shouldBe "15"
         }
     }
+
+    "a digit that exceeds the maximum is rejected" {
+        runComposeUiTest {
+            val state = TextFieldState()
+            setContent { NumericField(state = state, label = "Minutes", allowDecimals = false, max = 59) }
+
+            "75".forEach { onNodeWithText("Minutes").performTextInput(it.toString()) }
+
+            state.text.toString() shouldBe "7"
+        }
+    }
 })

@@ -285,7 +285,8 @@
     <string name="library__start_date">Data d'inizio</string>
     <string name="library__end_date">Data di fine</string>
     <string name="library__played_time">Tempo di gioco</string>
-    <string name="library__hours">ore</string>
+    <string name="library__played_hours">Ore di gioco</string>
+    <string name="library__played_minutes">Minuti di gioco</string>
     <string name="library__rating">Voto: %1$s/%2$d</string>
     <string name="library__review">Recensione</string>
     <string name="library__cancel">Annulla</string>
@@ -301,7 +302,7 @@
     <string name="library__platforms_description">Seleziona le piattaforme su cui giochi a questo titolo e segna quelle su cui lo possiedi.</string>
     <string name="library__owned_on_platform">Posseduto su questa piattaforma</string>
     <string name="library__dates_description">Registra le date in cui hai iniziato e terminato di giocare.</string>
-    <string name="library__played_time_description">Inserisci il numero totale di ore trascorse a giocare.</string>
+    <string name="library__played_time_description">Inserisci il tempo totale trascorso a giocare.</string>
     <string name="library__rating_description">Valuta la tua esperienza complessiva da 0 a %1$d.</string>
     <string name="library__review_description">Scrivi i tuoi pensieri, note personali o una recensione del gioco.</string>
 
@@ -314,7 +315,6 @@
     <string name="auth__logout_confirm_message">Vuoi davvero uscire?</string>
 
     <!-- Game Card -->
-    <string name="game_card__hours_played">%1$d ore</string>
 
     <!-- Settings -->
     <string name="nav__settings">Impostazioni</string>

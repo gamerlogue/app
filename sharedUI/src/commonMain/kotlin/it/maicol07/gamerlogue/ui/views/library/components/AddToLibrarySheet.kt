@@ -177,7 +177,7 @@ fun GameAddEditLibrarySheet(
                 }
                 item {
                     Box(modifier = Modifier.animateItem()) {
-                        PlayedTimeField(viewModel.playedTime)
+                        PlayedTimeFields(viewModel.playedHours, viewModel.playedMinutes)
                     }
                 }
             }

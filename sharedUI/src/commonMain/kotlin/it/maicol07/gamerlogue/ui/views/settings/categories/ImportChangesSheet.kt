@@ -28,10 +28,10 @@ import gamerlogue.sharedui.generated.resources.library__start_date
 import gamerlogue.sharedui.generated.resources.settings__import_change_added_at
 import gamerlogue.sharedui.generated.resources.settings__import_change_owned_platforms
 import gamerlogue.sharedui.generated.resources.settings__import_changes_title
-import gamerlogue.sharedui.generated.resources.sync__duration_hours
 import it.maicol07.gamerlogue.extensions.displayTimestamp
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
+import it.maicol07.gamerlogue.extensions.playedTimeText
 import it.maicol07.gamerlogue.services.EntryChange
 import it.maicol07.gamerlogue.services.ExternalService
 import it.maicol07.gamerlogue.ui.components.currentRatingScale
@@ -42,7 +42,6 @@ import it.maicol07.gamerlogue.ui.components.layout.sheetContentPadding
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-private const val MINUTES_PER_HOUR = 60
 private const val DAY_LENGTH = 10
 
 /** What importing [row] changes on the game's library entry, field by field. */
@@ -97,7 +96,7 @@ private fun EntryChange.values(): Pair<String?, String> = when (this) {
     is EntryChange.Edition -> null to name
     is EntryChange.OwnedPlatforms -> platformNames(before).ifEmpty { null } to platformNames(before + added)
     is EntryChange.Platforms -> null to platformNames(ids)
-    is EntryChange.PlayedTime -> before?.let { playedTime(it) } to playedTime(after)
+    is EntryChange.PlayedTime -> before?.let { playedTimeText(it) } to playedTimeText(after)
     is EntryChange.Completion -> null to stringResource(after.displayName)
     is EntryChange.StartDate -> null to day(after)
     is EntryChange.EndDate -> null to day(after)
@@ -121,10 +120,6 @@ private fun EntryChange.Owned.ownedValues(): Pair<String, String> {
 
 @Composable
 private fun platformNames(ids: List<Int>): String = rememberPlatforms(ids).joinToString { it.name }
-
-@Composable
-private fun playedTime(minutes: Int): String =
-    stringResource(Res.string.sync__duration_hours, minutes / MINUTES_PER_HOUR, minutes % MINUTES_PER_HOUR)
 
 /** A service date: a plain day is read at noon, so no time zone moves it. */
 @Composable

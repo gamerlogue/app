@@ -67,14 +67,14 @@ import gamerlogue.sharedui.generated.resources.library__edit_review
 import gamerlogue.sharedui.generated.resources.library__edition
 import gamerlogue.sharedui.generated.resources.library__edition_description
 import gamerlogue.sharedui.generated.resources.library__end_date
-import gamerlogue.sharedui.generated.resources.library__hours
 import gamerlogue.sharedui.generated.resources.library__owned
 import gamerlogue.sharedui.generated.resources.library__owned_description
 import gamerlogue.sharedui.generated.resources.library__owned_on_platform
 import gamerlogue.sharedui.generated.resources.library__platform_owned
 import gamerlogue.sharedui.generated.resources.library__platforms
 import gamerlogue.sharedui.generated.resources.library__platforms_description
-import gamerlogue.sharedui.generated.resources.library__played_time
+import gamerlogue.sharedui.generated.resources.library__played_hours
+import gamerlogue.sharedui.generated.resources.library__played_minutes
 import gamerlogue.sharedui.generated.resources.library__played_time_description
 import gamerlogue.sharedui.generated.resources.library__rating
 import gamerlogue.sharedui.generated.resources.library__rating_description
@@ -95,6 +95,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Sta
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.StyleW500Rounded
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.data.MAX_RATING
+import it.maicol07.gamerlogue.data.MINUTES_PER_HOUR
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.ui.components.DatePickerFieldDialog
 import it.maicol07.gamerlogue.ui.components.NumericField
@@ -329,6 +330,9 @@ internal fun EditionCover(game: Game, label: String, selected: Boolean, onClick:
 
 private const val HALF_TURN_DEGREES = 180f
 
+/** Keeps the total in minutes far from overflowing an [Int]. */
+private const val MAX_PLAYED_HOURS = 99_999
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun LazyItemScope.PlatformSection(
@@ -446,17 +450,32 @@ internal fun DatesSection(
 }
 
 @Composable
-internal fun PlayedTimeField(state: TextFieldState) {
-    NumericField(
-        state = state,
-        label = stringResource(Res.string.library__played_time),
-        leadingIcon = Icons.HourglassW500Rounded,
-        suffix = stringResource(Res.string.library__hours),
-        supportingText = {
-            Text(stringResource(Res.string.library__played_time_description))
-        },
-        modifier = Modifier.fillMaxWidth()
-    )
+internal fun PlayedTimeFields(hours: TextFieldState, minutes: TextFieldState) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NumericField(
+                state = hours,
+                label = stringResource(Res.string.library__played_hours),
+                leadingIcon = Icons.HourglassW500Rounded,
+                allowDecimals = false,
+                max = MAX_PLAYED_HOURS,
+                modifier = Modifier.weight(1f)
+            )
+            NumericField(
+                state = minutes,
+                label = stringResource(Res.string.library__played_minutes),
+                allowDecimals = false,
+                max = MINUTES_PER_HOUR - 1,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Text(
+            stringResource(Res.string.library__played_time_description),
+            modifier = Modifier.padding(horizontal = 16.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
 }
 
 @Composable

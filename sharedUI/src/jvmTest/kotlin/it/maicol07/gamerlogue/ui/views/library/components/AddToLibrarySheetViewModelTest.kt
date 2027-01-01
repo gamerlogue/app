@@ -1,5 +1,6 @@
 package it.maicol07.gamerlogue.ui.views.library.components
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import at.released.igdbclient.IgdbClient
 import at.released.igdbclient.IgdbEndpoint
 import at.released.igdbclient.IgdbWebhookApi
@@ -12,6 +13,8 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import it.maicol07.gamerlogue.core.AppPreferences
 import it.maicol07.gamerlogue.core.ExceptionReporter
+import it.maicol07.gamerlogue.data.GameLibraryStatus
+import it.maicol07.gamerlogue.data.LibraryEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -109,6 +112,37 @@ class AddToLibrarySheetViewModelTest : StringSpec({
 
             viewModel.selectedPlatforms shouldBe listOf(ps5)
             viewModel.ownedOnPlatforms shouldBe listOf(167L)
+        }
+    }
+
+    "the play time is edited as hours and minutes and saved in minutes" {
+        runTest {
+            listOf(
+                Triple("12", "30", 750), // Untouched
+                Triple("1", "5", 65),
+                Triple("", "45", 45),
+                Triple("2", "", 120),
+                Triple("", "", null),
+            ).forEach { (hours, minutes, expected) ->
+                val entry = LibraryEntry().apply {
+                    gameId = 1
+                    status = GameLibraryStatus.PLAYING
+                    owned = true
+                    editionsIds = emptyList()
+                    platformsIds = emptyList()
+                    playedTime = 750
+                }
+                val viewModel = AddToLibrarySheetViewModel(Game(id = 1L), entry, ownedPlatformIds = emptyList())
+                viewModel.playedHours.text.toString() shouldBe "12"
+                viewModel.playedMinutes.text.toString() shouldBe "30"
+
+                viewModel.playedHours.setTextAndPlaceCursorAtEnd(hours)
+                viewModel.playedMinutes.setTextAndPlaceCursorAtEnd(minutes)
+                viewModel.saveEntry {}
+                advanceUntilIdle()
+
+                entry.playedTime shouldBe expected
+            }
         }
     }
 })
