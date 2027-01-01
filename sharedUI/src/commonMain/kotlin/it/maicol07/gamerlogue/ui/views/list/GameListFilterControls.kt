@@ -47,22 +47,14 @@ import gamerlogue.sharedui.generated.resources.gamelist__columns_auto
 import gamerlogue.sharedui.generated.resources.gamelist__columns_count
 import gamerlogue.sharedui.generated.resources.gamelist__filter_type_to_search
 import gamerlogue.sharedui.generated.resources.gamelist__grid_columns
-import gamerlogue.sharedui.generated.resources.gamelist__sort_dir_asc
-import gamerlogue.sharedui.generated.resources.gamelist__sort_dir_desc
-import gamerlogue.sharedui.generated.resources.gamelist__sort_disabled_search
-import gamerlogue.sharedui.generated.resources.gamelist__sort_field
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
-import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.ArrowDownwardW500Rounded
-import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.ArrowUpwardW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.CloseW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Grid4x4W500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SearchW500Rounded
-import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SortW500Rounded
 import it.maicol07.gamerlogue.extensions.igdb.icon
 import it.maicol07.gamerlogue.ui.components.ConnectedButtonGroup
 import it.maicol07.gamerlogue.ui.components.RemoteImage
 import it.maicol07.gamerlogue.ui.components.SectionIcon
-import it.maicol07.gamerlogue.ui.components.SingleSelectConnectedButtonGroup
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -119,41 +111,6 @@ private const val AutoColumnsStop = MinColumns - 1
 
 internal fun Set<Int>.toggle(id: Int, isChecked: Boolean) = if (isChecked) this + id else this - id
 
-/**
- * Sort field and direction. IGDB cannot sort a search, so the whole group is disabled while a
- * query is active rather than silently ignored.
- */
-@Composable
-internal fun SortSection(filterState: GameListFilterState, onFilterChange: (GameListFilterState) -> Unit) {
-    val sortEnabled = filterState.searchQuery.isBlank()
-    FilterCard {
-        FilterSectionHeader(icon = Icons.SortW500Rounded, title = Res.string.gamelist__sort_field) {
-            SortDirectionButton(
-                direction = filterState.sortDirection,
-                enabled = sortEnabled,
-                onDirectionChange = { onFilterChange(filterState.copy(sortDirection = it)) }
-            )
-        }
-        SingleSelectConnectedButtonGroup(
-            options = SortField.entries,
-            selected = filterState.sortField,
-            onSelectedChange = { newField ->
-                onFilterChange(filterState.copy(sortField = newField ?: SortField.POPULARITY))
-            },
-            toggleButtonText = { field -> stringResource(field.label) },
-            toggleButtonEnabled = { sortEnabled },
-            deselectable = false
-        )
-        if (!sortEnabled) {
-            Text(
-                text = stringResource(Res.string.gamelist__sort_disabled_search),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
 /** Heading of a group of filter cards, set off from the group above by extra space. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -163,29 +120,6 @@ internal fun FilterGroupTitle(title: StringResource) = Text(
     color = MaterialTheme.colorScheme.primary,
     modifier = Modifier.padding(top = GroupGap).semantics { heading() }
 )
-
-/** Flips the sort [direction]; the arrow shows the current one. */
-@Composable
-internal fun SortDirectionButton(
-    direction: SortDirection,
-    enabled: Boolean,
-    onDirectionChange: (SortDirection) -> Unit
-) {
-    val descending = direction == SortDirection.DESC
-    IconButton(
-        enabled = enabled,
-        shapes = IconButtonDefaults.shapes(),
-        onClick = { onDirectionChange(if (descending) SortDirection.ASC else SortDirection.DESC) }
-    ) {
-        Icon(
-            imageVector = if (descending) Icons.ArrowDownwardW500Rounded else Icons.ArrowUpwardW500Rounded,
-            contentDescription = stringResource(
-                if (descending) Res.string.gamelist__sort_dir_desc else Res.string.gamelist__sort_dir_asc
-            ),
-            tint = MaterialTheme.colorScheme.primary
-        )
-    }
-}
 
 /**
  * A filter section over a fixed option set: header plus a multi-select button group.
@@ -241,17 +175,22 @@ internal fun RangeFilterSection(
         FilterSectionHeader(icon = icon, title = title) {
             HeaderValue(trailingText(state.startValue..state.endValue))
         }
-        RangeSlider(
-            state = state,
-            onValueChange = {
-                state.startValue = it.start
-                state.endValue = it.endInclusive
-            },
-            onValueChangeFinished = { onValueChangeFinished(state.startValue..state.endValue) },
-            modifier = Modifier.fillMaxWidth()
-        )
+        FilterRangeSlider(state, onValueChangeFinished)
     }
 }
+
+/** The slider of a [RangeFilterSection]. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun FilterRangeSlider(state: RangeSliderState, onValueChangeFinished: (ClosedFloatingPointRange<Float>) -> Unit) = RangeSlider(
+    state = state,
+    onValueChange = {
+        state.startValue = it.start
+        state.endValue = it.endInclusive
+    },
+    onValueChangeFinished = { onValueChangeFinished(state.startValue..state.endValue) },
+    modifier = Modifier.fillMaxWidth()
+)
 
 /**
  * A filter section whose options come from IGDB: a search field plus a button group listing the
@@ -275,13 +214,42 @@ internal fun SearchableFilterSection(
     onSelectedChange: (Set<Int>) -> Unit,
     showLogos: Boolean = false,
     extraContent: @Composable (selected: List<NamedSearchResult>) -> Unit = {},
+) = FilterCard {
+    FilterSectionHeader(icon = icon, title = title)
+    SearchableOptions(
+        icon = icon,
+        placeholder = placeholder,
+        target = target,
+        defaultOptions = defaultOptions,
+        searchState = searchState,
+        knownOptions = knownOptions,
+        selected = selected,
+        onFilterSearch = onFilterSearch,
+        onSelectedChange = onSelectedChange,
+        showLogos = showLogos,
+    )
+    extraContent(selected.mapNotNull { knownOptions[it] })
+}
+
+/** The search field and the options of a [SearchableFilterSection]. */
+@Composable
+internal fun SearchableOptions(
+    icon: ImageVector,
+    placeholder: String,
+    target: FilterSearchTarget,
+    defaultOptions: List<NamedSearchResult>,
+    searchState: FilterSearchState,
+    knownOptions: Map<Int, NamedSearchResult>,
+    selected: Set<Int>,
+    onFilterSearch: (FilterSearchTarget, String) -> Unit,
+    onSelectedChange: (Set<Int>) -> Unit,
+    showLogos: Boolean,
 ) {
     val options = searchState.results.ifEmpty { defaultOptions }
     val selectedOptions = selected.mapNotNull { knownOptions[it] }
     val display = (selectedOptions + options).distinctBy { it.id }
 
-    FilterCard {
-        FilterSectionHeader(icon = icon, title = title)
+    Column(verticalArrangement = Arrangement.spacedBy(CardContentGap)) {
         FilterSearchBar(
             query = searchState.query,
             onQueryChange = { onFilterSearch(target, it) },
@@ -320,7 +288,6 @@ internal fun SearchableFilterSection(
                 )
             }
         }
-        extraContent(selectedOptions)
     }
 }
 
@@ -348,7 +315,7 @@ private fun OptionLogo(option: NamedSearchResult, fallbackIcon: ImageVector) {
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun FilterSearchBar(
+internal fun FilterSearchBar(
     query: String,
     onQueryChange: (String) -> Unit,
     placeholder: String,

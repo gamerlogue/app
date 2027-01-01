@@ -25,7 +25,8 @@ import it.maicol07.gamerlogue.extensions.where
 import it.maicol07.gamerlogue.ui.views.list.FilterOptions
 import it.maicol07.gamerlogue.ui.views.list.GameListFilterState
 import it.maicol07.gamerlogue.ui.views.list.applyFilters
-import it.maicol07.gamerlogue.ui.views.list.baseGamesOnly
+import it.maicol07.gamerlogue.ui.views.list.cleared
+import it.maicol07.gamerlogue.ui.views.list.sameListAs
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -86,13 +87,14 @@ class CalendarViewModel(
     }
 
     fun updateFilter(newFilterState: GameListFilterState) {
+        val sameList = newFilterState.sameListAs(state.filterState)
         update { copy(filterState = newFilterState) }
         preferences.calendarBacklogOnly = newFilterState.backlogOnly
-        load(reset = true)
+        if (!sameList) load(reset = true)
     }
 
     fun resetFilter() {
-        updateFilter(GameListFilterState())
+        updateFilter(state.filterState.cleared())
         filterOptions.clearSearches()
     }
 
@@ -154,8 +156,7 @@ class CalendarViewModel(
             igdb.getGames {
                 timelineQuery()
                 where {
-                    upcoming(filter)
-                    baseGamesOnly(filter)
+                    upcoming(filter, baseGamesOnly = true)
                 }
                 offset(offset)
                 limit(limit)
@@ -188,7 +189,7 @@ class CalendarViewModel(
                         query(IgdbEndpoint.GAME, "backlog$index") {
                             timelineQuery()
                             where {
-                                upcoming(filter)
+                                upcoming(filter, baseGamesOnly = false)
                                 Game.field.id inAny chunk.map(Int::toString)
                             }
                             limit(MAX_LIMIT)
@@ -212,11 +213,11 @@ private fun ApicalypseQueryBuilder.timelineQuery() {
 }
 
 /** Releases from today's start on, matching [filter]. */
-private fun ApicalypseQueryBuilderWhereBuilder.upcoming(filter: GameListFilterState) {
+private fun ApicalypseQueryBuilderWhereBuilder.upcoming(filter: GameListFilterState, baseGamesOnly: Boolean) {
     // IGDB stores release days as UTC midnights: today's releases start at today's UTC midnight.
     val today = Clock.System.todayIn(TimeZoneContext.System.currentTimeZone()).atStartOfDayIn(TimeZone.UTC).epochSeconds
     Game.field.first_release_date greaterThanOrEqual today
-    applyFilters(filter)
+    applyFilters(filter, baseGamesOnly)
 }
 
 /** [this] grouped by release day, keeping the input order across and within days; undated games are dropped. */

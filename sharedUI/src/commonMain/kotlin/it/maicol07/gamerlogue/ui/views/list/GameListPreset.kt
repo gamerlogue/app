@@ -51,7 +51,7 @@ fun GameListPreset.initialFilter(): GameListFilterState = applyTo(
 )
 
 /** True while [filter] still holds this preset, i.e. the user hasn't removed its chip; applying it again is a no-op. */
-fun GameListPreset.isAppliedTo(filter: GameListFilterState): Boolean = applyTo(filter) == filter
+fun GameListPreset.isAppliedTo(filter: GameListFilterState): Boolean = filter.toBasic()?.let { applyTo(it) == it } == true
 
 /** The searchable filter section the preset belongs to, whose chip needs [GameListPreset.name]; null for fixed lists. */
 val GameListPreset.searchTarget: FilterSearchTarget?

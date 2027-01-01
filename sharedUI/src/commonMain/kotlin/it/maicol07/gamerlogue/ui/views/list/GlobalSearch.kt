@@ -142,11 +142,11 @@ internal fun GlobalSearch(viewModel: GameListViewModel) {
                             filterActions,
                             viewModel::onLoadMore,
                             null,
-                            uiState.filterState.sortField,
+                            sortScope = FilterSheetScope.GAMES,
                             showStatus = true,
-                            null,
-                            selection.ids.toSet(),
-                            null,
+                            preset = null,
+                            selected = selection.ids.toSet(),
+                            hint = null,
                             onSelect = { selection.start(it.id.toInt()) },
                         ) {
                             if (selection.active) selection.toggle(it.id.toInt()) else navigationState.backStack.add(it.detailNavKey)

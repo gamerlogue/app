@@ -259,6 +259,11 @@ class AppPreferences(private val settings: ObservableSettings) {
         get() = settings.getBoolean(SettingsKeys.CALENDAR_BACKLOG_ONLY.name, false)
         set(value) = settings.putBoolean(SettingsKeys.CALENDAR_BACKLOG_ONLY.name, value)
 
+    /** Whether the game filters open in the advanced view, the last one chosen. */
+    var advancedFilters: Boolean
+        get() = settings.getBoolean(SettingsKeys.ADVANCED_FILTERS.name, false)
+        set(value) = settings.putBoolean(SettingsKeys.ADVANCED_FILTERS.name, value)
+
     /** IGDB platforms used in past wishlist pushes, most preferred first: preselected for games without one. */
     var wishlistPlatforms: List<Int>
         get() = settings.getString(SettingsKeys.WISHLIST_PLATFORMS.name, "").split(',').mapNotNull(String::toIntOrNull)

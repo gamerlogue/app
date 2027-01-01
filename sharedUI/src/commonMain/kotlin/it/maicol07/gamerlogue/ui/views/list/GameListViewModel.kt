@@ -29,6 +29,7 @@ import it.maicol07.gamerlogue.core.LibraryChanges
 import it.maicol07.gamerlogue.core.StateViewModel
 import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.LibraryEntry
+import it.maicol07.gamerlogue.extensions.ApicalypseQueryBuilderWhereBuilder
 import it.maicol07.gamerlogue.extensions.allPages
 import it.maicol07.gamerlogue.extensions.currentUserEntries
 import it.maicol07.gamerlogue.extensions.currentUserEntriesForGames
@@ -101,6 +102,7 @@ class GameListViewModel(
 
     private companion object {
         const val PAGE_SIZE = 50
+        const val IGDB_MAX_LIMIT = 500
         const val PREFETCH_THRESHOLD = 6
         const val DEBOUNCE_MILLIS = 300L
         const val SECONDS_PER_HOUR = 3600
@@ -121,6 +123,9 @@ class GameListViewModel(
 
     /** The library status' game ids, fetched once per library scope; see [libraryGameIdPage]. */
     private var libraryGameIds: List<Int>? = null
+
+    /** The library status' entries with the order they are in; see [fetchLibraryEntries]. */
+    private var sortedEntries: Pair<Pair<LibrarySortField, SortDirection>, List<LibraryEntry>>? = null
 
     init {
         load(reset = true)
@@ -184,7 +189,8 @@ class GameListViewModel(
         return viewModelScope.launch {
             previous?.join()
             val oldIds = libraryGameIds.orEmpty()
-            val ids = fetchLibraryEntries(libraryStatus, state.filterState.library)
+            sortedEntries = null
+            val ids = fetchLibraryGameIds(libraryStatus, state.filterState)
             if (ids == null) {
                 update { copy(loading = false) }
                 return@launch
@@ -284,13 +290,14 @@ class GameListViewModel(
     }
 
     fun updateFilter(newFilterState: GameListFilterState) {
+        val sameList = newFilterState.sameListAs(state.filterState)
         update { copy(filterState = newFilterState) }
-        load(reset = true)
+        if (!sameList) load(reset = true)
     }
 
-    /** Clears every filter but the query: that one has its own affordance, the search bar. */
+    /** Clears every filter but the query and the sort, which have their own affordances. */
     fun resetFilter() {
-        update { copy(filterState = GameListFilterState(searchQuery = filterState.searchQuery)) }
+        update { copy(filterState = filterState.cleared()) }
         filterOptions.clearSearches()
         load(reset = true)
     }
@@ -307,18 +314,17 @@ class GameListViewModel(
         get() = libraryStatus != null && (libraryUserId == null || libraryUserId == auth.session.value.userId)
 
     /**
-     * The games "select all" takes: the whole library section, also past the loaded pages, unless a filter only IGDB
-     * can apply leaves some of it out. Elsewhere the loaded games.
+     * The games "select all" takes: the whole filtered library section, also past the loaded pages, unless a search,
+     * which only IGDB applies, leaves some of it out. Elsewhere the loaded games.
      */
-    fun selectableIds(): List<Int> {
-        val filteredByIgdb = state.filterState.copy(library = LibraryFilterState()).isActive
-        return libraryGameIds?.takeUnless { filteredByIgdb } ?: state.games.map { it.id.toInt() }
-    }
+    fun selectableIds(): List<Int> =
+        libraryGameIds?.takeIf { state.filterState.searchQuery.isBlank() } ?: state.games.map { it.id.toInt() }
 
     /** Shows the entries [report] changed; the games that left the library section leave the grid, which keeps its scroll. */
     fun onLibraryEdit(report: BulkReport) = viewModelScope.launch {
         // Another user's library shows their entries, not the ones edited.
         if (libraryStatus != null && !isOwnLibrary) return@launch
+        sortedEntries = null
         // Any page in flight would be appended at the offset of before the removal.
         loadJob?.join()
         val entries = report.done.associate { it.gameId.toLong() to it.after }
@@ -336,6 +342,7 @@ class GameListViewModel(
     /** Shows the entries as they are again after [report] was undone. */
     fun onLibraryEditUndo(report: BulkReport) {
         if (libraryStatus != null) {
+            sortedEntries = null
             if (isOwnLibrary) load(reset = true)
             return
         }
@@ -358,7 +365,6 @@ class GameListViewModel(
     private suspend fun loadPage(reset: Boolean) {
         if (reset) {
             offset = 0
-            // The library filters are applied by the backend, so a new filter needs a new fetch.
             libraryGameIds = null
             update { copy(games = emptyList(), endReached = false) }
         }
@@ -426,10 +432,9 @@ class GameListViewModel(
                     if (gameIds != null) {
                         Game.field.id inAny gameIds.map(Int::toString)
                     }
-                    applyFilters(filter)
-                    // The library keeps editions, so an entry saved against an edition before
-                    // entries moved to base games stays visible.
-                    if (libraryStatus == null) baseGamesOnly(filter)
+                    // The library's ids already match the filters. It keeps editions, so an entry saved
+                    // against an edition before entries moved to base games stays visible.
+                    if (libraryStatus == null) applyFilters(filter, baseGamesOnly = true)
                 }
 
                 // With an id source the page is already chosen upstream: sorting and offsetting
@@ -506,21 +511,88 @@ class GameListViewModel(
     /**
      * One page of the library status' game ids, in the order of the library sort.
      *
-     * The backend pages differently from IGDB, so — as for events — every entry matching the
-     * library filters is fetched once and paged client-side.
+     * The backend pages differently from IGDB, so — as for events — every entry is fetched once,
+     * filtered and paged client-side.
      */
     private suspend fun libraryGameIdPage(status: GameLibraryStatus, offset: Int): List<Int> {
-        val ids = libraryGameIds ?: fetchLibraryEntries(status, state.filterState.library).orEmpty().also { libraryGameIds = it }
+        val ids = libraryGameIds ?: fetchLibraryGameIds(status, state.filterState).orEmpty().also { libraryGameIds = it }
         return ids.drop(offset).take(PAGE_SIZE)
     }
 
-    /** Loads the user's entries in [status], publishes them for the card badges and returns their game ids; null when the request fails. */
-    private suspend fun fetchLibraryEntries(status: GameLibraryStatus, filter: LibraryFilterState): List<Int>? {
+    /** The game ids of the user's entries in [status] that match [filter], in its order; null when a request fails. */
+    private suspend fun fetchLibraryGameIds(status: GameLibraryStatus, filter: GameListFilterState): List<Int>? {
+        val entries = fetchLibraryEntries(status, filter.library) ?: return null
+        val matching = filter.toQuery().matchingGameIds(entries, ::gamesMatching, ::beatenWithin) ?: return null
+        return entries.map { it.gameId }.filter { it in matching }
+    }
+
+    /** The ones of [ids] whose games match the `where` [clause]; null when a request fails. */
+    private suspend fun gamesMatching(ids: List<Int>, clause: String): Set<Int>? = ids.chunked(IGDB_MAX_LIMIT).flatMap { chunk ->
+        safeRequest {
+            igdb.getGames {
+                fields(Game.field.id)
+                where {
+                    Game.field.id inAny chunk.map(Int::toString)
+                    raw(clause)
+                }
+                limit(chunk.size)
+            }
+        }.get()?.games?.map { it.id.toInt() } ?: return null
+    }.toSet()
+
+    /** The ones of [ids] whose games take [time] to beat; null when a request fails. */
+    private suspend fun beatenWithin(ids: List<Int>, time: TimeToBeat): Set<Int>? = ids.chunked(IGDB_MAX_LIMIT).flatMap { chunk ->
+        safeRequest {
+            igdb.getGameTimeToBeat {
+                fields(GameTimeToBeat.field.game_id)
+                where {
+                    GameTimeToBeat.field.game_id inAny chunk.map(Int::toString)
+                    within(time)
+                }
+                limit(chunk.size)
+            }
+        }.get()?.gametimetobeats?.map { it.game_id } ?: return null
+    }.toSet()
+
+    private fun ApicalypseQueryBuilderWhereBuilder.within(time: TimeToBeat) {
+        time.minHours?.let { GameTimeToBeat.field.normally greaterThanOrEqual (it * SECONDS_PER_HOUR).toLong() }
+        time.maxHours?.let { GameTimeToBeat.field.normally lessThanOrEqual (it * SECONDS_PER_HOUR).toLong() }
+    }
+
+    /**
+     * The user's entries in [status] in the order of [filter], published for the card badges; null when a request fails.
+     * Kept for the next filter, which the app applies by itself, until the library or the order changes.
+     */
+    private suspend fun fetchLibraryEntries(status: GameLibraryStatus, filter: LibraryFilterState): List<LibraryEntry>? {
+        val order = filter.sortField to filter.sortDirection
+        val entries = sortedEntries?.takeIf { it.first == order }?.second ?: fetchSortedEntries(status, filter) ?: return null
+        sortedEntries = order to entries
+        update { copy(libraryEntries = entries.associateBy { it.gameId.toLong() }) }
+        return entries
+    }
+
+    private suspend fun fetchSortedEntries(status: GameLibraryStatus, filter: LibraryFilterState): List<LibraryEntry>? {
         val scope = libraryUserId?.let { LibraryEntry.userEntries(it, status) }
             ?: LibraryEntry.currentUserEntries(status)
-        val entries = safeRequest { scope.applyFilter(filter).allPages() }.get() ?: return null
-        update { copy(libraryEntries = entries.associateBy { it.gameId.toLong() }) }
-        return entries.map { it.gameId }
+        val entries = safeRequest { scope.applySort(filter).allPages() }.get() ?: return null
+        val field = filter.sortField.gameField ?: return entries
+        return sortByGames(entries, field, filter.sortDirection)
+    }
+
+    /** [entries] by the [field] of their games, which the backend doesn't know; null when a request fails. */
+    private suspend fun sortByGames(entries: List<LibraryEntry>, field: SortField, direction: SortDirection): List<LibraryEntry>? {
+        val ids = entries.map { it.gameId }
+        val games = ids.chunked(IGDB_MAX_LIMIT).flatMap { chunk ->
+            safeRequest {
+                igdb.getGames {
+                    fields(Game.field.name, Game.field.first_release_date, Game.field.rating, Game.field.aggregated_rating)
+                    where { Game.field.id inAny chunk.map(Int::toString) }
+                    limit(chunk.size)
+                }
+            }.get()?.games ?: return null
+        }
+        val positions = ids.sortedByGames(games, field, direction).withIndex().associate { (index, id) -> id to index }
+        return entries.sortedBy { positions[it.gameId] }
     }
 
     /** Shows the signed-in user's entries for [gameIds] on the card badges of a list outside the library. */
@@ -534,12 +606,7 @@ class GameListViewModel(
             igdb.getGameTimeToBeat {
                 fields(GameTimeToBeat.field.game_id)
                 where {
-                    if (filter.minHoursToBeat > 0f) {
-                        GameTimeToBeat.field.normally greaterThanOrEqual (filter.minHoursToBeat * SECONDS_PER_HOUR).toLong()
-                    }
-                    if (filter.maxHoursToBeat < MaxHoursToBeat) {
-                        GameTimeToBeat.field.normally lessThanOrEqual (filter.maxHoursToBeat * SECONDS_PER_HOUR).toLong()
-                    }
+                    filter.toQuery().groups.single().filterIsInstance<TimeToBeat>().forEach { within(it) }
                 }
                 // `count` is how many players submitted a time, so the best-attested entries come first.
                 sort(GameTimeToBeat.field.count, SortOrder.DESC)

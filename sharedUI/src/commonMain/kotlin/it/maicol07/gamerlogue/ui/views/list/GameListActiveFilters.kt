@@ -2,6 +2,7 @@ package it.maicol07.gamerlogue.ui.views.list
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -10,8 +11,10 @@ import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import at.released.igdbclient.model.GameCategoryEnum
@@ -29,6 +32,7 @@ import gamerlogue.sharedui.generated.resources.gamelist__hours_range_open
 import gamerlogue.sharedui.generated.resources.gamelist__library_sort_created
 import gamerlogue.sharedui.generated.resources.gamelist__library_sort_service_updated
 import gamerlogue.sharedui.generated.resources.gamelist__my_rating
+import gamerlogue.sharedui.generated.resources.gamelist__or
 import gamerlogue.sharedui.generated.resources.gamelist__release_year
 import gamerlogue.sharedui.generated.resources.gamelist__remove_filter
 import gamerlogue.sharedui.generated.resources.gamelist__reset
@@ -52,13 +56,15 @@ private val ChipGap = 8.dp
 private data class ActiveFilterChip(
     val key: String,
     val label: String,
+    /** The first condition of an alternative to the ones before. */
+    val startsAlternative: Boolean = false,
     val remove: GameListFilterState.() -> GameListFilterState,
 )
 
 /**
  * A horizontally scrolling row with one chip per active filter, so what narrows the list stays
  * visible without opening the sheet. Tapping a chip removes that filter alone; with more than one
- * chip, a leading reset chip clears them all.
+ * chip, a leading reset chip clears them all. [leading] goes before them, e.g. the sort.
  */
 @Composable
 fun ActiveFilterChips(
@@ -68,14 +74,20 @@ fun ActiveFilterChips(
     onFilterChange: (GameListFilterState) -> Unit,
     onReset: () -> Unit,
     modifier: Modifier = Modifier,
+    leading: (@Composable () -> Unit)? = null,
 ) {
-    val chips = sortChips(filterState) + libraryChips(filterState) + rangeChips(filterState) +
-        fixedOptionChips(filterState, preset) + searchedOptionChips(filterState, knownOptions)
+    val chips = backlogChip(filterState) + if (filterState.advanced == null) {
+        libraryChips(filterState) + rangeChips(filterState) +
+            fixedOptionChips(filterState, preset) + searchedOptionChips(filterState, knownOptions)
+    } else {
+        conditionChips(filterState.advanced, knownOptions, preset)
+    }
     LazyRow(
         modifier = modifier,
         contentPadding = PaddingValues(horizontal = Dimens.ScreenPadding),
         horizontalArrangement = Arrangement.spacedBy(ChipGap)
     ) {
+        leading?.let { item(key = "leading") { it() } }
         if (chips.size > 1) {
             item(key = "reset") {
                 AssistChip(
@@ -93,49 +105,57 @@ fun ActiveFilterChips(
             }
         }
         items(chips, key = ActiveFilterChip::key) { chip ->
-            InputChip(
-                selected = true,
-                onClick = { onFilterChange(chip.remove(filterState)) },
-                label = { Text(chip.label) },
-                trailingIcon = {
-                    Icon(
-                        Icons.CloseW500Rounded,
-                        contentDescription = stringResource(Res.string.gamelist__remove_filter, chip.label),
-                        modifier = Modifier.size(InputChipDefaults.IconSize)
-                    )
-                },
-                modifier = Modifier.animateItem()
-            )
+            Row(Modifier.animateItem(), Arrangement.spacedBy(ChipGap), Alignment.CenterVertically) {
+                if (chip.startsAlternative) Text(stringResource(Res.string.gamelist__or), style = MaterialTheme.typography.labelLarge)
+                InputChip(
+                    selected = true,
+                    onClick = { onFilterChange(chip.remove(filterState)) },
+                    label = { Text(chip.label) },
+                    trailingIcon = {
+                        Icon(
+                            Icons.CloseW500Rounded,
+                            contentDescription = stringResource(Res.string.gamelist__remove_filter, chip.label),
+                            modifier = Modifier.size(InputChipDefaults.IconSize)
+                        )
+                    },
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun sortChips(filter: GameListFilterState): List<ActiveFilterChip> {
-    if (filter.sortField == DefaultFilterState.sortField && filter.sortDirection == DefaultFilterState.sortDirection) {
-        return emptyList()
-    }
-    val arrow = if (filter.sortDirection == SortDirection.DESC) "↓" else "↑"
-    return listOf(
-        ActiveFilterChip("sort", "${stringResource(filter.sortField.label)} $arrow") {
-            copy(sortField = DefaultFilterState.sortField, sortDirection = DefaultFilterState.sortDirection)
+private fun backlogChip(filter: GameListFilterState) = listOfNotNull(
+    ActiveFilterChip("backlog", stringResource(Res.string.calendar__backlog_only)) { copy(backlogOnly = false) }
+        .takeIf { filter.backlogOnly }
+)
+
+/** One chip per condition of the advanced view that has a value. */
+@Composable
+private fun conditionChips(
+    query: FilterQuery,
+    knownOptions: Map<FilterSearchTarget, Map<Int, NamedSearchResult>>,
+    preset: GameListPreset?,
+): List<ActiveFilterChip> = query.complete().let { shown ->
+    shown.groups.flatMapIndexed { group, conditions ->
+        conditions.mapIndexed { index, condition ->
+            val label = "${stringResource(condition.conditionField.label)}: ${condition.summary(knownOptions, preset)}"
+            ActiveFilterChip("condition:$group:$index", label, startsAlternative = group > 0 && index == 0) {
+                val rest = shown.groups.toMutableList().apply { this[group] = conditions.filterIndexed { i, _ -> i != index } }
+                copy(advanced = FilterQuery(rest).complete())
+            }
         }
-    )
+    }
 }
 
-/** The library scope's sort and entry filters; all at their defaults outside that scope. */
+/** The library scope's entry filters; all at their defaults outside that scope. */
 @Composable
 private fun libraryChips(filter: GameListFilterState): List<ActiveFilterChip> = with(filter.library) {
-    val default = LibraryFilterState()
     fun chip(key: String, label: String, reset: LibraryFilterState.() -> LibraryFilterState) =
         ActiveFilterChip("library:$key", label) { copy(library = library.reset()) }
 
-    val arrow = if (sortDirection == SortDirection.DESC) "↓" else "↑"
     val scale = currentRatingScale()
     listOfNotNull(
-        chip("sort", "${stringResource(sortField.label)} $arrow") {
-            copy(sortField = default.sortField, sortDirection = default.sortDirection)
-        }.takeIf { sortField != default.sortField || sortDirection != default.sortDirection },
         completionStatus?.let { chip("completion", stringResource(it.displayName)) { copy(completionStatus = null) } },
         owned?.let { chip("owned", stringResource(it.ownedLabel)) { copy(owned = null) } },
         ownedOn?.let {
@@ -213,10 +233,7 @@ private fun fixedOptionChips(
     filter: GameListFilterState,
     preset: GameListPreset?
 ): List<ActiveFilterChip> = with(filter) {
-    listOfNotNull(
-        ActiveFilterChip("backlog", stringResource(Res.string.calendar__backlog_only)) { copy(backlogOnly = false) }
-            .takeIf { backlogOnly }
-    ) + platformIds.map { id ->
+    platformIds.map { id ->
         val name = PopularPlatforms.firstOrNull { it.id == id }?.name
             ?: preset?.takeIf { it.type == GameListPresetType.PLATFORM && it.id == id }?.name
             ?: id.toString()

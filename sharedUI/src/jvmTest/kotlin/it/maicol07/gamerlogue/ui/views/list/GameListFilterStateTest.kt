@@ -31,8 +31,18 @@ class GameListFilterStateTest : StringSpec({
 
     "an enum choice activates the filter" {
         GameListFilterState(releaseStatus = ReleaseStatusFilter.UPCOMING).hasActiveFilters shouldBe true
-        GameListFilterState(sortField = SortField.NAME).hasActiveFilters shouldBe true
-        GameListFilterState(sortDirection = SortDirection.ASC).hasActiveFilters shouldBe true
+    }
+
+    "a sort drops the section's query but is not a filter" {
+        val sorted = GameListFilterState(
+            sortField = SortField.NAME,
+            sortDirection = SortDirection.ASC,
+            library = LibraryFilterState(sortField = LibrarySortField.RATING, sortDirection = SortDirection.ASC),
+        )
+
+        sorted.isActive shouldBe true
+        sorted.hasActiveFilters shouldBe false
+        sorted.copy(genreIds = setOf(12)).hasActiveFilters shouldBe true
     }
 
     "a narrowed range activates the filter" {

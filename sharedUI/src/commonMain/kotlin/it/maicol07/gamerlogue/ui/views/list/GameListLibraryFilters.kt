@@ -44,7 +44,6 @@ import gamerlogue.sharedui.generated.resources.gamelist__min_hours
 import gamerlogue.sharedui.generated.resources.gamelist__my_rating
 import gamerlogue.sharedui.generated.resources.gamelist__not_owned
 import gamerlogue.sharedui.generated.resources.gamelist__remove_filter
-import gamerlogue.sharedui.generated.resources.gamelist__sort_field
 import gamerlogue.sharedui.generated.resources.library__completion_status
 import gamerlogue.sharedui.generated.resources.library__end_date
 import gamerlogue.sharedui.generated.resources.library__owned
@@ -58,7 +57,6 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Clo
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.DateRangeW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.HourglassW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Inventory2W500Rounded
-import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SortW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.StarW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.StorefrontW500Rounded
 import it.maicol07.gamerlogue.data.LibraryEntrySchema.CompletionStatus
@@ -76,7 +74,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Slider stops of the rating filter: one every tenth of 0..[MaxEntryRating]. */
-private const val EntryRatingSteps = 9
+internal const val EntryRatingSteps = 9
 
 /** Enough for any real play time; keeps the field from overflowing an Int. */
 private const val MaxHoursDigits = 6
@@ -92,10 +90,14 @@ internal val LibrarySortField.label: StringResource
         LibrarySortField.PLAYED_TIME -> Res.string.library__played_time
         LibrarySortField.START_DATE -> Res.string.library__start_date
         LibrarySortField.END_DATE -> Res.string.library__end_date
+        LibrarySortField.GAME_NAME -> SortField.NAME.label
+        LibrarySortField.GAME_RELEASE_DATE -> SortField.RELEASE_DATE.label
+        LibrarySortField.GAME_USER_RATING -> SortField.USER_RATING.label
+        LibrarySortField.GAME_CRITICS_RATING -> SortField.CRITICS_RATING.label
     }
 
 /** The services an import marks games owned on (see `LibraryEntry.ownedOn`). */
-private val StoreServices = ExternalService.entries.filter { it.category == ServiceCategory.PC || it.category == ServiceCategory.CONSOLE }
+internal val StoreServices = ExternalService.entries.filter { it.category == ServiceCategory.PC || it.category == ServiceCategory.CONSOLE }
 
 internal val Boolean.ownedLabel: StringResource
     get() = if (this) Res.string.library__owned else Res.string.gamelist__not_owned
@@ -121,11 +123,9 @@ internal fun LibraryFilterState.playedTimeLabel(): String? {
     }
 }
 
-/** The filter sheet sections of the library scope: the library sort, then the entry filters. */
+/** The library filters always in view; the others are in [MoreLibraryFilterSections]. */
 @Composable
 internal fun LibraryFilterSections(filter: LibraryFilterState, onFilterChange: (LibraryFilterState) -> Unit) {
-    LibrarySortSection(filter, onFilterChange)
-
     FilterCard {
         FilterSectionHeader(icon = Icons.CheckCircleW500Rounded, title = Res.string.library__completion_status)
         SingleSelectConnectedButtonGroup(
@@ -136,6 +136,11 @@ internal fun LibraryFilterSections(filter: LibraryFilterState, onFilterChange: (
         )
     }
 
+    PlayedTimeSection(filter, onFilterChange)
+}
+
+@Composable
+internal fun MoreLibraryFilterSections(filter: LibraryFilterState, onFilterChange: (LibraryFilterState) -> Unit) {
     FilterCard {
         FilterSectionHeader(icon = Icons.Inventory2W500Rounded, title = Res.string.library__owned)
         SingleSelectConnectedButtonGroup(
@@ -167,8 +172,6 @@ internal fun LibraryFilterSections(filter: LibraryFilterState, onFilterChange: (
         onValueChangeFinished = { onFilterChange(filter.copy(minRating = it.start, maxRating = it.endInclusive)) }
     )
 
-    PlayedTimeSection(filter, onFilterChange)
-
     DateSpanSection(
         icon = Icons.CalendarMonthW500Rounded,
         title = Res.string.library__start_date,
@@ -195,24 +198,6 @@ internal fun LibraryFilterSections(filter: LibraryFilterState, onFilterChange: (
     )
 }
 
-@Composable
-private fun LibrarySortSection(filter: LibraryFilterState, onFilterChange: (LibraryFilterState) -> Unit) = FilterCard {
-    FilterSectionHeader(icon = Icons.SortW500Rounded, title = Res.string.gamelist__sort_field) {
-        SortDirectionButton(
-            direction = filter.sortDirection,
-            enabled = true,
-            onDirectionChange = { onFilterChange(filter.copy(sortDirection = it)) }
-        )
-    }
-    SingleSelectConnectedButtonGroup(
-        options = LibrarySortField.entries,
-        selected = filter.sortField,
-        onSelectedChange = { onFilterChange(filter.copy(sortField = it ?: LibrarySortField.UPDATED_AT)) },
-        toggleButtonText = { stringResource(it.label) },
-        deselectable = false
-    )
-}
-
 /** Two open-ended fields rather than a slider: play time has no natural upper bound. */
 @Composable
 private fun PlayedTimeSection(filter: LibraryFilterState, onFilterChange: (LibraryFilterState) -> Unit) = FilterCard {
@@ -234,11 +219,11 @@ private fun PlayedTimeSection(filter: LibraryFilterState, onFilterChange: (Libra
 }
 
 /**
- * A whole number of hours; empty means no bound. Applied on the keyboard's Done or when the field
+ * A whole number, such as of hours; empty means no bound. Applied on the keyboard's Done or when the field
  * loses focus rather than per keystroke, since every change reloads the list.
  */
 @Composable
-private fun HoursField(label: String, value: Int?, onValueChange: (Int?) -> Unit, modifier: Modifier) {
+internal fun HoursField(label: String, value: Int?, onValueChange: (Int?) -> Unit, modifier: Modifier) {
     var text by remember(value) { mutableStateOf(value?.toString().orEmpty()) }
     val commit = { text.toIntOrNull().let { if (it != value) onValueChange(it) } }
     OutlinedTextField(
@@ -261,7 +246,6 @@ private fun DateSpanSection(
     span: DateSpan?,
     onSpanChange: (DateSpan?) -> Unit
 ) {
-    var showPicker by remember { mutableStateOf(false) }
     FilterCard {
         FilterSectionHeader(icon = icon, title = title) {
             if (span != null) {
@@ -273,19 +257,27 @@ private fun DateSpanSection(
                 }
             }
         }
-        FilledTonalButton(
-            shapes = ButtonDefaults.shapes(),
-            onClick = { showPicker = true },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Icon(
-                Icons.DateRangeW500Rounded,
-                contentDescription = null,
-                modifier = Modifier.size(ButtonDefaults.IconSize)
-            )
-            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-            Text(span?.label() ?: stringResource(Res.string.gamelist__date_any))
-        }
+        DateSpanButton(span, onSpanChange)
+    }
+}
+
+/** Shows the span and picks it in a date range picker. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DateSpanButton(span: DateSpan?, onSpanChange: (DateSpan?) -> Unit) {
+    var showPicker by remember { mutableStateOf(false) }
+    FilledTonalButton(
+        shapes = ButtonDefaults.shapes(),
+        onClick = { showPicker = true },
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Icon(
+            Icons.DateRangeW500Rounded,
+            contentDescription = null,
+            modifier = Modifier.size(ButtonDefaults.IconSize)
+        )
+        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+        Text(span?.label() ?: stringResource(Res.string.gamelist__date_any))
     }
 
     if (showPicker) {

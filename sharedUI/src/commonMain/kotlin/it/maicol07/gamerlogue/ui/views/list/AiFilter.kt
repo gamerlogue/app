@@ -134,7 +134,7 @@ internal fun filterPrompt(request: String, scope: FilterSheetScope, year: Int): 
 
 /**
  * The filters in a model's [answer], on top of the search and sort in force; what it made up or [scope] doesn't
- * support is ignored. Throws an [AiException] when there is nothing usable in it.
+ * support is ignored. They go in the view in use. Throws an [AiException] when there is nothing usable in it.
  */
 internal fun GameListFilterState.withAiFilters(answer: String, scope: FilterSheetScope = FilterSheetScope.GAMES): GameListFilterState {
     val json = "{" + answer.substringAfter('{', "").substringBeforeLast('}', "") + "}"
@@ -181,7 +181,7 @@ internal fun GameListFilterState.withAiFilters(answer: String, scope: FilterShee
         library = libraryFilters,
     )
     if (result == empty) throw AiException("The answer sets no filter")
-    return result
+    return if (advanced == null) result else result.toAdvanced()
 }
 
 private fun AiFilterAnswer.toLibraryFilters(base: LibraryFilterState): LibraryFilterState {

@@ -2,19 +2,12 @@ package it.maicol07.gamerlogue.ui.views.list
 
 import at.released.igdbclient.apicalypse.ApicalypseQueryBuilder
 import at.released.igdbclient.apicalypse.SortOrder
-import at.released.igdbclient.dsl.field.IgdbRequestField
-import at.released.igdbclient.dsl.field.IgdbRequestFieldDsl
 import at.released.igdbclient.dsl.field.field
 import at.released.igdbclient.model.Game
 import com.github.michaelbull.result.get
 import it.maicol07.gamerlogue.extensions.ApicalypseQueryBuilderWhereBuilder
-import it.maicol07.gamerlogue.extensions.alreadyReleased
-import it.maicol07.gamerlogue.extensions.noBundlesOrAddons
-import it.maicol07.gamerlogue.extensions.notYetReleased
 import it.maicol07.gamerlogue.extensions.sort
-import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
@@ -114,73 +107,17 @@ data class GameListFilterState(
     val library: LibraryFilterState = LibraryFilterState(),
     /** Only applies in the calendar: just the games in the user's backlog. */
     val backlogOnly: Boolean = false,
+    /** What the advanced view builds; it replaces every filter above but [backlogOnly]. Null in the basic view. */
+    val advanced: FilterQuery? = null,
 )
 
 /**
- * Editions show up on their base game's page only, bundles and add-ons on their game's page; a
- * category the user picked explicitly wins, bundles and add-ons included.
+ * The `where` clauses of every filter the user can set. [baseGamesOnly] leaves out what shows up on another game's page:
+ * editions, and the bundles and add-ons of a category the user didn't pick explicitly.
  */
-internal fun ApicalypseQueryBuilderWhereBuilder.baseGamesOnly(filter: GameListFilterState) {
-    Game.field.version_parent.isNull()
-    if (filter.categoryIds.isEmpty()) noBundlesOrAddons()
-}
-
-/** The `where` clauses of every filter the user can set, ordered as they appear in the filter sheet. */
-@Suppress("CyclomaticComplexMethod")
-internal fun ApicalypseQueryBuilderWhereBuilder.applyFilters(filter: GameListFilterState) {
-    if (filter.minUserRating > 0f) {
-        Game.field.rating greaterThanOrEqual filter.minUserRating.toDouble()
-    }
-    if (filter.maxUserRating < MaxRating) {
-        Game.field.rating lessThanOrEqual filter.maxUserRating.toDouble()
-    }
-
-    if (filter.minCriticsRating > 0f) {
-        Game.field.aggregated_rating greaterThanOrEqual filter.minCriticsRating.toDouble()
-    }
-    if (filter.maxCriticsRating < MaxRating) {
-        Game.field.aggregated_rating lessThanOrEqual filter.maxCriticsRating.toDouble()
-    }
-
-    when (filter.releaseStatus) {
-        ReleaseStatusFilter.RELEASED -> alreadyReleased()
-        ReleaseStatusFilter.UPCOMING -> notYetReleased()
-        ReleaseStatusFilter.ALL -> {}
-    }
-
-    if (filter.minReleaseYear > MinReleaseYear) {
-        val startEpoch = LocalDateTime(filter.minReleaseYear, 1, 1, 0, 0).toInstant(TimeZone.UTC).epochSeconds
-        Game.field.first_release_date greaterThanOrEqual startEpoch
-    }
-    if (filter.maxReleaseYear < MaxReleaseYear) {
-        // Last second of the year: the start of the next one, minus one.
-        val endEpoch = LocalDateTime(filter.maxReleaseYear + 1, 1, 1, 0, 0).toInstant(TimeZone.UTC).epochSeconds - 1
-        Game.field.first_release_date lessThanOrEqual endEpoch
-    }
-
-    anyOf(Game.field.platforms, filter.platformIds)
-    anyOf(Game.field.player_perspectives, filter.playerPerspectiveIds)
-    // IGDB no longer fills the deprecated `category`; `game_type` ids match its values.
-    anyOf(Game.field.game_type, filter.categoryIds)
-    anyOf(Game.field.status, filter.statusIds)
-    anyOf(Game.field.genres, filter.genreIds)
-    anyOf(Game.field.themes, filter.themeIds)
-    anyOf(Game.field.game_modes, filter.gameModeIds)
-    anyOf(Game.field.franchises, filter.franchiseIds)
-    anyOf(Game.field.game_engines, filter.gameEngineIds)
-    anyOf(Game.field.keywords, filter.keywordIds)
-    anyOf(Game.field.collections, filter.collectionIds)
-
-    filter.companiesClause()?.let { raw(it) }
-}
-
-/** `inAny` over an id set, skipped when the set is empty (an empty `= ()` is an IGDB syntax error). */
-private fun ApicalypseQueryBuilderWhereBuilder.anyOf(field: IgdbRequestField<*>, ids: Set<Int>) {
-    if (ids.isNotEmpty()) field inAny ids.map(Int::toString)
-}
-
-private fun ApicalypseQueryBuilderWhereBuilder.anyOf(field: IgdbRequestFieldDsl<*, *>, ids: Set<Int>) {
-    if (ids.isNotEmpty()) field inAny ids.map(Int::toString)
+internal fun ApicalypseQueryBuilderWhereBuilder.applyFilters(filter: GameListFilterState, baseGamesOnly: Boolean) {
+    if (baseGamesOnly) Game.field.version_parent.isNull()
+    filter.toQuery().gamesClause(hideAddons = baseGamesOnly).takeIf(String::isNotEmpty)?.let(::raw)
 }
 
 /** Sort clause of a custom filter; popularity falls back to the user rating outside a section's query. */
@@ -197,7 +134,30 @@ internal fun ApicalypseQueryBuilder.applySort(filter: GameListFilterState) {
     }
 }
 
+/** These game ids by the [field] of their [games]; the ones without a value come last, whichever [direction]. */
+internal fun List<Int>.sortedByGames(games: List<Game>, field: SortField, direction: SortDirection): List<Int> {
+    val values = games.associate { it.id.toInt() to field.valueOf(it) }
+    val (known, unknown) = partition { values[it] != null }
+    val order: Comparator<Int> = if (direction == SortDirection.DESC) compareByDescending { values[it] } else compareBy { values[it] }
+    return known.sortedWith(order) + unknown
+}
+
+/** What [game] is sorted by, or null when IGDB has no value for it. */
+private fun SortField.valueOf(game: Game): Comparable<*>? = when (this) {
+    SortField.POPULARITY, SortField.USER_RATING -> game.rating.takeIf { it > 0.0 }
+    SortField.CRITICS_RATING -> game.aggregated_rating.takeIf { it > 0.0 }
+    SortField.RELEASE_DATE -> game.first_release_date?.getEpochSecond()
+    SortField.NAME -> game.name.lowercase().ifEmpty { null }
+}
+
 internal val DefaultFilterState = GameListFilterState()
+
+/** These filters, in the order of [other]. */
+internal fun GameListFilterState.withSortOf(other: GameListFilterState) = copy(
+    sortField = other.sortField,
+    sortDirection = other.sortDirection,
+    library = library.copy(sortField = other.library.sortField, sortDirection = other.library.sortDirection),
+)
 
 /**
  * True when anything beyond the section's own default query is set.
@@ -206,35 +166,16 @@ internal val DefaultFilterState = GameListFilterState()
  * moment it is added to [GameListFilterState], with no second list to keep in sync.
  */
 val GameListFilterState.isActive: Boolean
-    get() = this != DefaultFilterState
+    get() = copy(advanced = null) != DefaultFilterState || (advanced != null && toQuery().groups.isNotEmpty())
 
 /**
  * True when a filter other than the search bar query is set.
  *
- * The query has its own visible affordance, so it must not light up the filter button.
+ * The query and the sort have their own visible affordances, so they must not light up the filter button.
  */
 val GameListFilterState.hasActiveFilters: Boolean
-    get() = copy(searchQuery = "").isActive
+    get() = copy(searchQuery = "").withSortOf(DefaultFilterState).isActive
 
-/** True when the time-to-beat range is narrower than the full slider span. */
+/** True when the time to beat is filtered in a way that can drive a list's pages, see [FilterQuery]. */
 val GameListFilterState.hasTimeToBeatFilter: Boolean
-    get() = minHoursToBeat > 0f || maxHoursToBeat < MaxHoursToBeat
-
-/**
- * The `involved_companies` clause, or null when no company is selected.
- *
- * Each company is its own-parenthesised group, so its roles apply to that company alone; the groups
- * are OR-ed together, as are the roles inside a group. A company with no role matches any role.
- */
-private fun GameListFilterState.companiesClause(): String? = companyIds
-    .takeIf { it.isNotEmpty() }
-    ?.joinToString(" | ") { companyId ->
-        val roles = companyRoles[companyId].orEmpty()
-        if (roles.isEmpty()) {
-            "involved_companies.company = $companyId"
-        } else {
-            val roleClause = roles.joinToString(" | ") { "involved_companies.${it.igdbField} = true" }
-            "(involved_companies.company = $companyId & ($roleClause))"
-        }
-    }
-    ?.let { if (companyIds.size > 1) "($it)" else it }
+    get() = toQuery().groups.singleOrNull().orEmpty().any { it is TimeToBeat }

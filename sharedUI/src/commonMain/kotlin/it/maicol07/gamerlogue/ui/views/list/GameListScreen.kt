@@ -174,11 +174,12 @@ fun GameListView(
                         filterActions,
                         viewModel::onLoadMore,
                         section,
-                        uiState.filterState.sortField.takeIf { libraryStatus == null },
+                        // An event's games come in its own order.
+                        sortScope = filterScope.takeIf { eventId == null },
                         showStatus = libraryStatus == null,
-                        preset,
-                        (if (pick == null) selection.ids else selected).toSet(),
-                        pick?.hint(),
+                        preset = preset,
+                        selected = (if (pick == null) selection.ids else selected).toSet(),
+                        hint = pick?.hint(),
                         onSelect = if (pick == null) ({ selection.start(it.id.toInt()) }) else null,
                     ) { game ->
                         when {
@@ -286,8 +287,8 @@ private fun pickGame(
 
 /**
  * The active filters above the cover grid; the games in [selected] show as picked, under [hint] if any.
- * Each cover shows the user's library data, plus the value the list is ordered by: [section]'s, or
- * [sortField]'s (null when the filter's sort doesn't order the list, as in the library). [onSelect] starts
+ * Each cover shows the user's library data, plus the value of the game the list is ordered by. [sortScope] decides
+ * the fields the list can be sorted by, null when it cannot be sorted. [onSelect] starts
  * selecting games to act on together, where that is possible. [showStatus] as in `GameCoverCard`.
  */
 @Composable
@@ -297,7 +298,7 @@ internal fun GameListBody(
     filterActions: GameListFilterActions,
     onLoadMore: (lastVisibleIndex: Int) -> Unit,
     section: DiscoverSection?,
-    sortField: SortField?,
+    sortScope: FilterSheetScope?,
     showStatus: Boolean,
     preset: GameListPreset?,
     selected: Set<Int>,
@@ -305,19 +306,34 @@ internal fun GameListBody(
     onSelect: ((Game) -> Unit)?,
     onGameClick: (Game) -> Unit,
 ) = Column(Modifier.fillMaxSize()) {
-    AnimatedVisibility(visible = uiState.filterState.hasActiveFilters) {
+    val filter = uiState.filterState
+    val inLibrary = sortScope == FilterSheetScope.LIBRARY
+    // A search is ordered by relevance and the time to beat by its own source; the library keeps its order in both.
+    val canSort = inLibrary || (sortScope != null && filter.searchQuery.isBlank() && !filter.hasTimeToBeatFilter)
+    AnimatedVisibility(visible = canSort || filter.hasActiveFilters) {
         ActiveFilterChips(
-            filterState = uiState.filterState,
+            filterState = filter,
             knownOptions = filterOptions.knownOptions,
             preset = preset,
             onFilterChange = filterActions.onFilterChange,
             onReset = filterActions.onReset,
-            modifier = Modifier.padding(top = ChipRowPadding)
+            modifier = Modifier.padding(top = ChipRowPadding),
+            leading = if (canSort) {
+                {
+                    SortChip(
+                        filterState = filter,
+                        inLibrary = inLibrary,
+                        inSection = section != null && !filter.hasActiveFilters,
+                        onFilterChange = filterActions.onFilterChange,
+                    )
+                }
+            } else {
+                null
+            },
         )
     }
-    val filter = uiState.filterState
-    // A search is ordered by relevance, and a custom filter drops the section's own query.
-    val listSort = sortField?.takeIf { filter.searchQuery.isBlank() }
+    val listSort = if (inLibrary) filter.library.sortField.gameField else filter.sortField.takeIf { filter.searchQuery.isBlank() }
+    // A custom filter drops the section's own query.
     val listSection = section?.takeUnless { filter.isActive }
     GameListResults(
         uiState = uiState,

@@ -286,6 +286,7 @@ class AccountSettingsSync(
 
         private val GENERAL_SETTINGS = listOf(
             SettingsKeys.CALENDAR_BACKLOG_ONLY,
+            SettingsKeys.ADVANCED_FILTERS,
             SettingsKeys.RATING_SCALE,
             SettingsKeys.REVIEW_MODE,
             SettingsKeys.WISHLIST_PLATFORMS,

@@ -96,6 +96,12 @@ interface LibraryEntrySchema {
         get() = startDate?.let(::parseCalendarDate)
     val endLocalDate: LocalDate?
         get() = endDate?.let(::parseCalendarDate)
+
+    /** When the game entered the collection, or was added here if no service reported it. */
+    val addedLocalDate: LocalDate?
+        get() = (addedAt ?: createdAt)?.let(::parseCalendarDate)
+    val serviceUpdatedLocalDate: LocalDate?
+        get() = serviceUpdatedAt?.let(::parseCalendarDate)
 }
 
 /**

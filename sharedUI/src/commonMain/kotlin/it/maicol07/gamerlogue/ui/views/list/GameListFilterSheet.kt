@@ -147,15 +147,15 @@ internal val ReleaseStatusFilter.label: StringResource
     }
 
 /** Slider stops of both rating sliders: one every 5 points across 0..[MaxRating]. */
-private const val RatingSteps = 19
+internal const val RatingSteps = 19
 
 /** IGDB ids of the option sets that are fixed rather than looked up. */
-private val PlayerPerspectiveIds = 1..7
-private val GenreIds = listOf(4, 5, 7, 8, 9, 10, 12, 13, 14, 15, 25, 31, 32, 33, 34, 35, 36)
-private val ThemeIds = listOf(1, 17, 18, 19, 20, 21, 22, 23, 27, 33, 35, 38, 39, 43, 44)
-private val GameModeIds = 1..6
+internal val PlayerPerspectiveIds = 1..7
+internal val GenreIds = listOf(4, 5, 7, 8, 9, 10, 12, 13, 14, 15, 25, 31, 32, 33, 34, 35, 36)
+internal val ThemeIds = listOf(1, 17, 18, 19, 20, 21, 22, 23, 27, 33, 35, 38, 39, 43, 44)
+internal val GameModeIds = 1..6
 
-private val FilterCategories = listOf(
+internal val FilterCategories = listOf(
     GameCategoryEnum.MAIN_GAME,
     GameCategoryEnum.DLC_ADDON,
     GameCategoryEnum.EXPANSION,
@@ -166,7 +166,7 @@ private val FilterCategories = listOf(
     GameCategoryEnum.MOD,
 )
 
-private val FilterStatuses = listOf(
+internal val FilterStatuses = listOf(
     GameStatusEnum.RELEASED,
     GameStatusEnum.EARLY_ACCESS,
     GameStatusEnum.ALPHA,
@@ -203,10 +203,8 @@ enum class FilterSheetScope {
 }
 
 /**
- * In [FilterSheetScope.LIBRARY] the IGDB sort, which a library list ignores, gives way to the
- * library sort and filters; in [FilterSheetScope.CALENDAR] it gives way to the backlog toggle, along
- * with the release status. The time-to-beat filter takes over pagination with its own order, so it
- * only shows in [FilterSheetScope.GAMES]. [leadingSections] go first, e.g. the grid columns.
+ * [FilterSheetScope.LIBRARY] adds the library filters; [FilterSheetScope.CALENDAR] has the backlog
+ * toggle instead of the release status. The sort is not here, see [SortChip]. [leadingSections] go first, e.g. the grid columns.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -238,7 +236,6 @@ fun GameListFilterSheet(
  * Scrollable filter controls shared by [GameListFilterSheet] and docked desktop sidebars.
  */
 @Composable
-@Suppress("LongMethod", "CyclomaticComplexMethod")
 fun GameListFilterPanel(
     filterState: GameListFilterState,
     scope: FilterSheetScope,
@@ -249,7 +246,6 @@ fun GameListFilterPanel(
     modifier: Modifier = Modifier,
     leadingSections: @Composable ColumnScope.() -> Unit = {},
 ) {
-    val (filterSearches, defaultOptions, knownOptions) = options
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -282,19 +278,8 @@ fun GameListFilterPanel(
         AiFilterField(filterState, scope, onFilterChange)
         leadingSections()
 
-        when (scope) {
-            FilterSheetScope.GAMES -> SortSection(filterState = filterState, onFilterChange = onFilterChange)
-            // The entry filters and the game filters form two titled groups: they act on
-            // different data, the user's entries versus IGDB's games.
-            FilterSheetScope.LIBRARY -> {
-                FilterGroupTitle(Res.string.gamelist__group_library)
-                LibraryFilterSections(
-                    filter = filterState.library,
-                    onFilterChange = { onFilterChange(filterState.copy(library = it)) }
-                )
-                FilterGroupTitle(Res.string.gamelist__group_game)
-            }
-            FilterSheetScope.CALENDAR -> FilterCard {
+        if (scope == FilterSheetScope.CALENDAR) {
+            FilterCard {
                 FilterSectionHeader(icon = Icons.BookmarkW500Rounded, title = Res.string.calendar__backlog_only) {
                     Switch(
                         checked = filterState.backlogOnly,
@@ -304,275 +289,320 @@ fun GameListFilterPanel(
             }
         }
 
-        RangeFilterSection(
-            icon = Icons.StarW500Rounded,
-            title = Res.string.gamelist__user_rating,
-            trailingText = { "★ ${it.start.toInt()} – ${it.endInclusive.toInt()}" },
-            value = filterState.minUserRating..filterState.maxUserRating,
-            valueRange = 0f..MaxRating,
-            steps = RatingSteps,
-            onValueChangeFinished = { range ->
-                onFilterChange(filterState.copy(minUserRating = range.start, maxUserRating = range.endInclusive))
-            }
-        )
+        FilterViews(filterState, scope, options, onFilterSearch, onFilterChange)
+    }
+}
 
-        RangeFilterSection(
-            icon = Icons.WandStarsW500Rounded,
-            title = Res.string.gamelist__critics_rating,
-            trailingText = { "★ ${it.start.toInt()} – ${it.endInclusive.toInt()}" },
-            value = filterState.minCriticsRating..filterState.maxCriticsRating,
-            valueRange = 0f..MaxRating,
-            steps = RatingSteps,
-            onValueChangeFinished = { range ->
-                onFilterChange(
-                    filterState.copy(minCriticsRating = range.start, maxCriticsRating = range.endInclusive)
+/** The filters always in view; the others are in [MoreFilterSections]. */
+@Composable
+internal fun MainFilterSections(
+    filterState: GameListFilterState,
+    scope: FilterSheetScope,
+    onFilterChange: (GameListFilterState) -> Unit,
+) {
+    // The entry filters and the game filters form two titled groups: they act on
+    // different data, the user's entries versus IGDB's games.
+    if (scope == FilterSheetScope.LIBRARY) {
+        FilterGroupTitle(Res.string.gamelist__group_library)
+        LibraryFilterSections(
+            filter = filterState.library,
+            onFilterChange = { onFilterChange(filterState.copy(library = it)) }
+        )
+        FilterGroupTitle(Res.string.gamelist__group_game)
+    }
+
+    MultiSelectFilterSection(
+        icon = Icons.CategoryW500Rounded,
+        title = Res.string.game__genres_title,
+        options = GenreIds.map { Genre(it.toLong()) },
+        idOf = { it.id.toInt() },
+        selected = filterState.genreIds,
+        onSelectedChange = { onFilterChange(filterState.copy(genreIds = it)) },
+        label = { it.localizedName },
+        optionIcon = { it.icon }
+    )
+
+    MultiSelectFilterSection(
+        icon = Icons.DevicesW500Rounded,
+        title = Res.string.gamelist__filter_platforms,
+        options = PopularPlatforms,
+        idOf = FilterPlatform::id,
+        selected = filterState.platformIds,
+        onSelectedChange = { onFilterChange(filterState.copy(platformIds = it)) },
+        label = { it.name },
+        optionIcon = { it.icon }
+    )
+
+    RangeFilterSection(
+        icon = Icons.StarW500Rounded,
+        title = Res.string.gamelist__user_rating,
+        trailingText = { "★ ${it.start.toInt()} – ${it.endInclusive.toInt()}" },
+        value = filterState.minUserRating..filterState.maxUserRating,
+        valueRange = 0f..MaxRating,
+        steps = RatingSteps,
+        onValueChangeFinished = { range ->
+            onFilterChange(filterState.copy(minUserRating = range.start, maxUserRating = range.endInclusive))
+        }
+    )
+
+    RangeFilterSection(
+        icon = Icons.HistoryW500Rounded,
+        title = Res.string.gamelist__release_year,
+        trailingText = { "${it.start.toInt()} – ${it.endInclusive.toInt()}" },
+        value = filterState.minReleaseYear.toFloat()..filterState.maxReleaseYear.toFloat(),
+        valueRange = MinReleaseYear.toFloat()..MaxReleaseYear.toFloat(),
+        // One stop per year, both ends included.
+        steps = MaxReleaseYear - MinReleaseYear - 1,
+        onValueChangeFinished = { range ->
+            onFilterChange(
+                filterState.copy(
+                    minReleaseYear = range.start.toInt(),
+                    maxReleaseYear = range.endInclusive.toInt()
                 )
-            }
-        )
-
-        RangeFilterSection(
-            icon = Icons.HistoryW500Rounded,
-            title = Res.string.gamelist__release_year,
-            trailingText = { "${it.start.toInt()} – ${it.endInclusive.toInt()}" },
-            value = filterState.minReleaseYear.toFloat()..filterState.maxReleaseYear.toFloat(),
-            valueRange = MinReleaseYear.toFloat()..MaxReleaseYear.toFloat(),
-            // One stop per year, both ends included.
-            steps = MaxReleaseYear - MinReleaseYear - 1,
-            onValueChangeFinished = { range ->
-                onFilterChange(
-                    filterState.copy(
-                        minReleaseYear = range.start.toInt(),
-                        maxReleaseYear = range.endInclusive.toInt()
-                    )
-                )
-            }
-        )
-
-        // Hours of the "normal" completion time.
-        if (scope == FilterSheetScope.GAMES) {
-            RangeFilterSection(
-                icon = Icons.HourglassW500Rounded,
-                title = Res.string.gamelist__filter_time_to_beat,
-                trailingText = { range ->
-                    if (range.endInclusive >= MaxHoursToBeat) {
-                        stringResource(Res.string.gamelist__hours_range_open, range.start.toInt())
-                    } else {
-                        stringResource(
-                            Res.string.gamelist__hours_range,
-                            range.start.toInt(),
-                            range.endInclusive.toInt()
-                        )
-                    }
-                },
-                value = filterState.minHoursToBeat..filterState.maxHoursToBeat,
-                valueRange = 0f..MaxHoursToBeat,
-                steps = HoursToBeatSteps,
-                onValueChangeFinished = { range ->
-                    onFilterChange(
-                        filterState.copy(minHoursToBeat = range.start, maxHoursToBeat = range.endInclusive)
-                    )
-                }
             )
         }
+    )
+}
 
-        if (scope != FilterSheetScope.CALENDAR) {
-            FilterCard {
-                FilterSectionHeader(
-                    icon = Icons.CalendarMonthW500Rounded,
-                    title = Res.string.gamelist__release_status
-                )
-                SingleSelectConnectedButtonGroup(
-                    options = ReleaseStatusFilter.entries,
-                    selected = filterState.releaseStatus,
-                    onSelectedChange = { newStatus ->
-                        onFilterChange(filterState.copy(releaseStatus = newStatus ?: ReleaseStatusFilter.ALL))
-                    },
-                    toggleButtonText = { status -> stringResource(status.label) },
-                    deselectable = false
-                )
-            }
+@Composable
+@Suppress("LongMethod")
+internal fun MoreFilterSections(
+    filterState: GameListFilterState,
+    scope: FilterSheetScope,
+    options: FilterOptions.State,
+    onFilterSearch: (FilterSearchTarget, String) -> Unit,
+    onFilterChange: (GameListFilterState) -> Unit,
+) {
+    val (filterSearches, defaultOptions, knownOptions) = options
+    if (scope == FilterSheetScope.LIBRARY) {
+        FilterGroupTitle(Res.string.gamelist__group_library)
+        MoreLibraryFilterSections(
+            filter = filterState.library,
+            onFilterChange = { onFilterChange(filterState.copy(library = it)) }
+        )
+        FilterGroupTitle(Res.string.gamelist__group_game)
+    }
+
+    RangeFilterSection(
+        icon = Icons.WandStarsW500Rounded,
+        title = Res.string.gamelist__critics_rating,
+        trailingText = { "★ ${it.start.toInt()} – ${it.endInclusive.toInt()}" },
+        value = filterState.minCriticsRating..filterState.maxCriticsRating,
+        valueRange = 0f..MaxRating,
+        steps = RatingSteps,
+        onValueChangeFinished = { range ->
+            onFilterChange(
+                filterState.copy(minCriticsRating = range.start, maxCriticsRating = range.endInclusive)
+            )
         }
+    )
 
-        MultiSelectFilterSection(
-            icon = Icons.DevicesW500Rounded,
-            title = Res.string.gamelist__filter_platforms,
-            options = PopularPlatforms,
-            idOf = FilterPlatform::id,
-            selected = filterState.platformIds,
-            onSelectedChange = { onFilterChange(filterState.copy(platformIds = it)) },
-            label = { it.name },
-            optionIcon = { it.icon }
-        )
-
-        MultiSelectFilterSection(
-            icon = Icons.ExploreW500Rounded,
-            title = Res.string.gamelist__filter_player_perspectives,
-            options = PlayerPerspectiveIds.map { PlayerPerspective(it.toLong()) },
-            idOf = { it.id.toInt() },
-            selected = filterState.playerPerspectiveIds,
-            onSelectedChange = { onFilterChange(filterState.copy(playerPerspectiveIds = it)) },
-            label = { it.localizedName },
-            optionIcon = { it.icon }
-        )
-
-        MultiSelectFilterSection(
-            icon = Icons.LayersW500Rounded,
-            title = Res.string.gamelist__filter_categories,
-            options = FilterCategories,
-            idOf = GameCategoryEnum::ordinal,
-            selected = filterState.categoryIds,
-            onSelectedChange = { onFilterChange(filterState.copy(categoryIds = it)) },
-            label = { it.localizedName }
-        )
-
-        MultiSelectFilterSection(
-            icon = Icons.InfoW500Rounded,
-            title = Res.string.gamelist__filter_status,
-            options = FilterStatuses,
-            idOf = GameStatusEnum::ordinal,
-            selected = filterState.statusIds,
-            onSelectedChange = { onFilterChange(filterState.copy(statusIds = it)) },
-            label = { it.localizedName }
-        )
-
-        MultiSelectFilterSection(
-            icon = Icons.CategoryW500Rounded,
-            title = Res.string.game__genres_title,
-            options = GenreIds.map { Genre(it.toLong()) },
-            idOf = { it.id.toInt() },
-            selected = filterState.genreIds,
-            onSelectedChange = { onFilterChange(filterState.copy(genreIds = it)) },
-            label = { it.localizedName },
-            optionIcon = { it.icon }
-        )
-
-        MultiSelectFilterSection(
-            icon = Icons.PaletteW500Rounded,
-            title = Res.string.game__themes_title,
-            options = ThemeIds.map { Theme(it.toLong()) },
-            idOf = { it.id.toInt() },
-            selected = filterState.themeIds,
-            onSelectedChange = { onFilterChange(filterState.copy(themeIds = it)) },
-            label = { it.localizedName },
-            optionIcon = { it.icon }
-        )
-
-        MultiSelectFilterSection(
-            icon = Icons.JoystickW500Rounded,
-            title = Res.string.game__game_modes_title,
-            options = GameModeIds.map { GameMode(it.toLong()) },
-            idOf = { it.id.toInt() },
-            selected = filterState.gameModeIds,
-            onSelectedChange = { onFilterChange(filterState.copy(gameModeIds = it)) },
-            label = { it.localizedName },
-            optionIcon = { it.icon }
-        )
-
-        // Developer / Publisher, with the role the company had on the game
-        SearchableFilterSection(
-            icon = Icons.DomainW500Rounded,
-            title = Res.string.gamelist__filter_companies,
-            placeholder = stringResource(Res.string.gamelist__search_companies),
-            target = FilterSearchTarget.COMPANY,
-            defaultOptions = defaultOptions[FilterSearchTarget.COMPANY].orEmpty(),
-            searchState = filterSearches[FilterSearchTarget.COMPANY] ?: FilterSearchState(),
-            knownOptions = knownOptions[FilterSearchTarget.COMPANY].orEmpty(),
-            selected = filterState.companyIds,
-            showLogos = true,
-            onFilterSearch = onFilterSearch,
-            onSelectedChange = { ids ->
-                // Drop the roles of a deselected company: a leftover entry (even an empty role
-                // set) would keep the filter looking active while matching nothing.
-                onFilterChange(
-                    filterState.copy(
-                        companyIds = ids,
-                        companyRoles = filterState.companyRoles.filterKeys { it in ids }
-                    )
-                )
-            }
-        ) { selectedCompanies ->
-            // One role group per selected company: the role applies to that company alone.
-            selectedCompanies.forEach { company ->
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = stringResource(Res.string.gamelist__filter_company_roles, company.name),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    val roles = filterState.companyRoles[company.id].orEmpty()
-                    ConnectedButtonGroup(
-                        options = CompanyRole.entries,
-                        checked = { role -> roles.contains(role) },
-                        onCheckedChange = { role, isChecked ->
-                            val updated = if (isChecked) roles + role else roles - role
-                            // An empty set means "any role"; storing it would leave the filter
-                            // looking active with nothing selected.
-                            val companyRoles = if (updated.isEmpty()) {
-                                filterState.companyRoles - company.id
-                            } else {
-                                filterState.companyRoles + (company.id to updated)
-                            }
-                            onFilterChange(filterState.copy(companyRoles = companyRoles))
-                        },
-                        toggleButtonText = { role -> stringResource(role.label) },
-                        showChecks = true,
-                        multiple = true
+    // Hours of the "normal" completion time.
+    if (scope != FilterSheetScope.CALENDAR) {
+        RangeFilterSection(
+            icon = Icons.HourglassW500Rounded,
+            title = Res.string.gamelist__filter_time_to_beat,
+            trailingText = { range ->
+                if (range.endInclusive >= MaxHoursToBeat) {
+                    stringResource(Res.string.gamelist__hours_range_open, range.start.toInt())
+                } else {
+                    stringResource(
+                        Res.string.gamelist__hours_range,
+                        range.start.toInt(),
+                        range.endInclusive.toInt()
                     )
                 }
+            },
+            value = filterState.minHoursToBeat..filterState.maxHoursToBeat,
+            valueRange = 0f..MaxHoursToBeat,
+            steps = HoursToBeatSteps,
+            onValueChangeFinished = { range ->
+                onFilterChange(
+                    filterState.copy(minHoursToBeat = range.start, maxHoursToBeat = range.endInclusive)
+                )
             }
+        )
+    }
+
+    if (scope != FilterSheetScope.CALENDAR) {
+        FilterCard {
+            FilterSectionHeader(
+                icon = Icons.CalendarMonthW500Rounded,
+                title = Res.string.gamelist__release_status
+            )
+            SingleSelectConnectedButtonGroup(
+                options = ReleaseStatusFilter.entries,
+                selected = filterState.releaseStatus,
+                onSelectedChange = { newStatus ->
+                    onFilterChange(filterState.copy(releaseStatus = newStatus ?: ReleaseStatusFilter.ALL))
+                },
+                toggleButtonText = { status -> stringResource(status.label) },
+                deselectable = false
+            )
         }
+    }
 
-        SearchableFilterSection(
-            icon = Icons.NewsstandW500Rounded,
-            title = Res.string.gamelist__filter_franchises,
-            placeholder = stringResource(Res.string.gamelist__search_franchises),
-            target = FilterSearchTarget.FRANCHISE,
-            defaultOptions = defaultOptions[FilterSearchTarget.FRANCHISE].orEmpty(),
-            searchState = filterSearches[FilterSearchTarget.FRANCHISE] ?: FilterSearchState(),
-            knownOptions = knownOptions[FilterSearchTarget.FRANCHISE].orEmpty(),
-            selected = filterState.franchiseIds,
-            onFilterSearch = onFilterSearch,
-            onSelectedChange = { onFilterChange(filterState.copy(franchiseIds = it)) }
-        )
+    MultiSelectFilterSection(
+        icon = Icons.ExploreW500Rounded,
+        title = Res.string.gamelist__filter_player_perspectives,
+        options = PlayerPerspectiveIds.map { PlayerPerspective(it.toLong()) },
+        idOf = { it.id.toInt() },
+        selected = filterState.playerPerspectiveIds,
+        onSelectedChange = { onFilterChange(filterState.copy(playerPerspectiveIds = it)) },
+        label = { it.localizedName },
+        optionIcon = { it.icon }
+    )
 
-        SearchableFilterSection(
-            icon = Icons.Inventory2W500Rounded,
-            title = Res.string.game__collections_title,
-            placeholder = stringResource(Res.string.gamelist__search_collections),
-            target = FilterSearchTarget.COLLECTION,
-            defaultOptions = defaultOptions[FilterSearchTarget.COLLECTION].orEmpty(),
-            searchState = filterSearches[FilterSearchTarget.COLLECTION] ?: FilterSearchState(),
-            knownOptions = knownOptions[FilterSearchTarget.COLLECTION].orEmpty(),
-            selected = filterState.collectionIds,
-            onFilterSearch = onFilterSearch,
-            onSelectedChange = { onFilterChange(filterState.copy(collectionIds = it)) }
-        )
+    MultiSelectFilterSection(
+        icon = Icons.LayersW500Rounded,
+        title = Res.string.gamelist__filter_categories,
+        options = FilterCategories,
+        idOf = GameCategoryEnum::ordinal,
+        selected = filterState.categoryIds,
+        onSelectedChange = { onFilterChange(filterState.copy(categoryIds = it)) },
+        label = { it.localizedName }
+    )
 
-        SearchableFilterSection(
-            icon = Icons.CodeW500Rounded,
-            title = Res.string.gamelist__filter_engines,
-            placeholder = stringResource(Res.string.gamelist__search_engines),
-            target = FilterSearchTarget.ENGINE,
-            defaultOptions = defaultOptions[FilterSearchTarget.ENGINE].orEmpty(),
-            searchState = filterSearches[FilterSearchTarget.ENGINE] ?: FilterSearchState(),
-            knownOptions = knownOptions[FilterSearchTarget.ENGINE].orEmpty(),
-            selected = filterState.gameEngineIds,
-            showLogos = true,
-            onFilterSearch = onFilterSearch,
-            onSelectedChange = { onFilterChange(filterState.copy(gameEngineIds = it)) }
-        )
+    MultiSelectFilterSection(
+        icon = Icons.InfoW500Rounded,
+        title = Res.string.gamelist__filter_status,
+        options = FilterStatuses,
+        idOf = GameStatusEnum::ordinal,
+        selected = filterState.statusIds,
+        onSelectedChange = { onFilterChange(filterState.copy(statusIds = it)) },
+        label = { it.localizedName }
+    )
 
-        SearchableFilterSection(
-            icon = Icons.StyleW500Rounded,
-            title = Res.string.gamelist__filter_keywords,
-            placeholder = stringResource(Res.string.gamelist__search_keywords),
-            target = FilterSearchTarget.KEYWORD,
-            defaultOptions = defaultOptions[FilterSearchTarget.KEYWORD].orEmpty(),
-            searchState = filterSearches[FilterSearchTarget.KEYWORD] ?: FilterSearchState(),
-            knownOptions = knownOptions[FilterSearchTarget.KEYWORD].orEmpty(),
-            selected = filterState.keywordIds,
-            onFilterSearch = onFilterSearch,
-            onSelectedChange = { onFilterChange(filterState.copy(keywordIds = it)) }
-        )
+    MultiSelectFilterSection(
+        icon = Icons.PaletteW500Rounded,
+        title = Res.string.game__themes_title,
+        options = ThemeIds.map { Theme(it.toLong()) },
+        idOf = { it.id.toInt() },
+        selected = filterState.themeIds,
+        onSelectedChange = { onFilterChange(filterState.copy(themeIds = it)) },
+        label = { it.localizedName },
+        optionIcon = { it.icon }
+    )
+
+    MultiSelectFilterSection(
+        icon = Icons.JoystickW500Rounded,
+        title = Res.string.game__game_modes_title,
+        options = GameModeIds.map { GameMode(it.toLong()) },
+        idOf = { it.id.toInt() },
+        selected = filterState.gameModeIds,
+        onSelectedChange = { onFilterChange(filterState.copy(gameModeIds = it)) },
+        label = { it.localizedName },
+        optionIcon = { it.icon }
+    )
+
+    // Developer / Publisher, with the role the company had on the game
+    SearchableFilterSection(
+        icon = Icons.DomainW500Rounded,
+        title = Res.string.gamelist__filter_companies,
+        placeholder = stringResource(Res.string.gamelist__search_companies),
+        target = FilterSearchTarget.COMPANY,
+        defaultOptions = defaultOptions[FilterSearchTarget.COMPANY].orEmpty(),
+        searchState = filterSearches[FilterSearchTarget.COMPANY] ?: FilterSearchState(),
+        knownOptions = knownOptions[FilterSearchTarget.COMPANY].orEmpty(),
+        selected = filterState.companyIds,
+        showLogos = true,
+        onFilterSearch = onFilterSearch,
+        onSelectedChange = { ids ->
+            // Drop the roles of a deselected company: a leftover entry (even an empty role
+            // set) would keep the filter looking active while matching nothing.
+            onFilterChange(
+                filterState.copy(
+                    companyIds = ids,
+                    companyRoles = filterState.companyRoles.filterKeys { it in ids }
+                )
+            )
+        }
+    ) { selectedCompanies ->
+        CompanyRoles(selectedCompanies, filterState.companyRoles) { onFilterChange(filterState.copy(companyRoles = it)) }
+    }
+
+    SearchableFilterSection(
+        icon = Icons.NewsstandW500Rounded,
+        title = Res.string.gamelist__filter_franchises,
+        placeholder = stringResource(Res.string.gamelist__search_franchises),
+        target = FilterSearchTarget.FRANCHISE,
+        defaultOptions = defaultOptions[FilterSearchTarget.FRANCHISE].orEmpty(),
+        searchState = filterSearches[FilterSearchTarget.FRANCHISE] ?: FilterSearchState(),
+        knownOptions = knownOptions[FilterSearchTarget.FRANCHISE].orEmpty(),
+        selected = filterState.franchiseIds,
+        onFilterSearch = onFilterSearch,
+        onSelectedChange = { onFilterChange(filterState.copy(franchiseIds = it)) }
+    )
+
+    SearchableFilterSection(
+        icon = Icons.Inventory2W500Rounded,
+        title = Res.string.game__collections_title,
+        placeholder = stringResource(Res.string.gamelist__search_collections),
+        target = FilterSearchTarget.COLLECTION,
+        defaultOptions = defaultOptions[FilterSearchTarget.COLLECTION].orEmpty(),
+        searchState = filterSearches[FilterSearchTarget.COLLECTION] ?: FilterSearchState(),
+        knownOptions = knownOptions[FilterSearchTarget.COLLECTION].orEmpty(),
+        selected = filterState.collectionIds,
+        onFilterSearch = onFilterSearch,
+        onSelectedChange = { onFilterChange(filterState.copy(collectionIds = it)) }
+    )
+
+    SearchableFilterSection(
+        icon = Icons.CodeW500Rounded,
+        title = Res.string.gamelist__filter_engines,
+        placeholder = stringResource(Res.string.gamelist__search_engines),
+        target = FilterSearchTarget.ENGINE,
+        defaultOptions = defaultOptions[FilterSearchTarget.ENGINE].orEmpty(),
+        searchState = filterSearches[FilterSearchTarget.ENGINE] ?: FilterSearchState(),
+        knownOptions = knownOptions[FilterSearchTarget.ENGINE].orEmpty(),
+        selected = filterState.gameEngineIds,
+        showLogos = true,
+        onFilterSearch = onFilterSearch,
+        onSelectedChange = { onFilterChange(filterState.copy(gameEngineIds = it)) }
+    )
+
+    SearchableFilterSection(
+        icon = Icons.StyleW500Rounded,
+        title = Res.string.gamelist__filter_keywords,
+        placeholder = stringResource(Res.string.gamelist__search_keywords),
+        target = FilterSearchTarget.KEYWORD,
+        defaultOptions = defaultOptions[FilterSearchTarget.KEYWORD].orEmpty(),
+        searchState = filterSearches[FilterSearchTarget.KEYWORD] ?: FilterSearchState(),
+        knownOptions = knownOptions[FilterSearchTarget.KEYWORD].orEmpty(),
+        selected = filterState.keywordIds,
+        onFilterSearch = onFilterSearch,
+        onSelectedChange = { onFilterChange(filterState.copy(keywordIds = it)) }
+    )
+}
+
+/** One role group per selected company: the role applies to that company alone. */
+@Composable
+internal fun CompanyRoles(
+    companies: List<NamedSearchResult>,
+    companyRoles: Map<Int, Set<CompanyRole>>,
+    onRolesChange: (Map<Int, Set<CompanyRole>>) -> Unit,
+) = Column(verticalArrangement = Arrangement.spacedBy(CardGap)) {
+    companies.forEach { company ->
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = stringResource(Res.string.gamelist__filter_company_roles, company.name),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            val roles = companyRoles[company.id].orEmpty()
+            ConnectedButtonGroup(
+                options = CompanyRole.entries,
+                checked = { role -> roles.contains(role) },
+                onCheckedChange = { role, isChecked ->
+                    val updated = if (isChecked) roles + role else roles - role
+                    // An empty set means "any role"; storing it would leave the filter
+                    // looking active with nothing selected.
+                    onRolesChange(if (updated.isEmpty()) companyRoles - company.id else companyRoles + (company.id to updated))
+                },
+                toggleButtonText = { role -> stringResource(role.label) },
+                showChecks = true,
+                multiple = true
+            )
+        }
     }
 }

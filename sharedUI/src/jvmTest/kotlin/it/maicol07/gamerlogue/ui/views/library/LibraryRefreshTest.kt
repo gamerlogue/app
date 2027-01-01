@@ -22,7 +22,11 @@ import it.maicol07.gamerlogue.core.LibraryChanges
 import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.services.LibraryStatuses
 import it.maicol07.gamerlogue.ui.defaultPreferences
+import it.maicol07.gamerlogue.ui.views.list.GameListFilterState
 import it.maicol07.gamerlogue.ui.views.list.GameListViewModel
+import it.maicol07.gamerlogue.ui.views.list.LibraryFilterState
+import it.maicol07.gamerlogue.ui.views.list.LibrarySortField
+import it.maicol07.gamerlogue.ui.views.list.SortDirection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -122,6 +126,17 @@ class LibraryRefreshTest : StringSpec({
         readable = false
         changes.notifyChanged(LibraryChange.Other)
         shows(1, 2, 3)
+    }
+
+    "the library can be sorted by what only IGDB knows" {
+        val viewModel = GameListViewModel(null, null, null, GameLibraryStatus.BACKLOG, null)
+        withTimeout(5.seconds) { viewModel.uiState.first { !it.loading && it.games.size == 3 } }
+
+        viewModel.updateFilter(
+            GameListFilterState(library = LibraryFilterState(LibrarySortField.GAME_NAME, SortDirection.DESC))
+        )
+
+        withTimeout(5.seconds) { viewModel.uiState.first { !it.loading && it.games.map(Game::id) == listOf(3L, 2L, 1L) } }
     }
 
     "the statuses on the covers follow the library, and go at sign-out" {

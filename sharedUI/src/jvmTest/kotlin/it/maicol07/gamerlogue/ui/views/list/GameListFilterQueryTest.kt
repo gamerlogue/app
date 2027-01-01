@@ -6,7 +6,7 @@ import io.kotest.matchers.shouldBe
 import it.maicol07.gamerlogue.extensions.ApicalypseQueryBuilderWhereBuilder
 
 private fun clauses(filter: GameListFilterState) =
-    ApicalypseQueryBuilderWhereBuilder().apply { applyFilters(filter) }.build()
+    ApicalypseQueryBuilderWhereBuilder().apply { applyFilters(filter, baseGamesOnly = false) }.build()
 
 private fun sorted(filter: GameListFilterState) = apicalypseQuery { applySort(filter) }.toString()
 
@@ -25,7 +25,7 @@ class GameListFilterQueryTest : StringSpec({
                 minReleaseYear = 2000,
                 maxReleaseYear = 2001,
             )
-        ) shouldBe "rating >= 50.0 & rating <= 90.0 & aggregated_rating >= 40.0 & aggregated_rating <= 80.0 & " +
+        ) shouldBe "rating >= 50 & rating <= 90 & aggregated_rating >= 40 & aggregated_rating <= 80 & " +
             "first_release_date >= 946684800 & first_release_date <= 1009843199"
     }
 
