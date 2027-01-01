@@ -411,7 +411,7 @@ class LibrarySync(
         val ids = saved.mapTo(mutableSetOf()) { it.gameId }
         entries.removeAll { it.gameId in ids }
         entries.addAll(saved)
-        if (saved.isNotEmpty()) libraryChanges.notifyChanged(LibraryChange.Other)
+        if (saved.isNotEmpty()) libraryChanges.notifyChanged(LibraryChange.Unpushed(saved.associate { it.gameId to it.status }))
         return ids
     }
 
@@ -469,7 +469,7 @@ class LibrarySync(
                 entries.removeAll { it.gameId in ids }
                 entries.addAll(saved)
             }
-            if (saved.isNotEmpty()) libraryChanges.notifyChanged(LibraryChange.Other)
+            if (saved.isNotEmpty()) libraryChanges.notifyChanged(LibraryChange.Unpushed(saved.associate { it.gameId to it.status }))
         }
     }
 

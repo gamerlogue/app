@@ -111,11 +111,11 @@ class LibraryRefreshTest : StringSpec({
         shows(1, 2, 3)
 
         statuses[2] = GameLibraryStatus.PLAYING
-        changes.notifyChanged(LibraryChange.Saved(GameLibraryStatus.PLAYING))
+        changes.notifyChanged(LibraryChange.Saved(2, GameLibraryStatus.PLAYING))
         shows(1, 3).libraryEntries.keys shouldBe setOf(1L, 3L)
 
         statuses[2] = GameLibraryStatus.BACKLOG
-        changes.notifyChanged(LibraryChange.Saved(GameLibraryStatus.BACKLOG))
+        changes.notifyChanged(LibraryChange.Saved(2, GameLibraryStatus.BACKLOG))
         shows(1, 2, 3)
 
         // A failed refresh leaves the list as it was.
@@ -127,19 +127,25 @@ class LibraryRefreshTest : StringSpec({
     "the statuses on the covers follow the library, and go at sign-out" {
         val auth = FakeAuth()
         val statusesShown = LibraryStatuses(auth, changes, ExceptionReporter()).statuses
-        suspend fun shows(expected: Map<Int, GameLibraryStatus>) = withTimeout(5.seconds) { statusesShown.first { it == expected } }
-        shows(statuses.toMap())
+        suspend fun shows(vararg expected: Pair<Int, GameLibraryStatus?>) =
+            withTimeout(5.seconds) { statusesShown.first { it == expected.toMap() } }
+        val backlog = GameLibraryStatus.BACKLOG
+        shows(1 to backlog, 2 to backlog, 3 to backlog)
 
-        statuses[2] = GameLibraryStatus.PLAYING
-        changes.notifyChanged(LibraryChange.Saved(GameLibraryStatus.PLAYING))
-        shows(statuses.toMap())
+        // Each change says what it did: nothing is read again.
+        readable = false
+        changes.notifyChanged(LibraryChange.Saved(2, GameLibraryStatus.PLAYING))
+        shows(1 to backlog, 2 to GameLibraryStatus.PLAYING, 3 to backlog)
+        changes.notifyChanged(LibraryChange.Removed(1, restorable = null))
+        shows(1 to null, 2 to GameLibraryStatus.PLAYING, 3 to backlog)
 
-        statuses.remove(1)
-        changes.notifyChanged(LibraryChange.Removed(restorable = null))
-        shows(statuses.toMap())
+        // Unless it can't.
+        readable = true
+        changes.notifyChanged(LibraryChange.Other)
+        shows(1 to backlog, 2 to backlog, 3 to backlog)
 
         auth.clearSession()
-        shows(emptyMap())
+        shows()
     }
 
     "the library previews move a game to its new status" {
@@ -153,7 +159,7 @@ class LibraryRefreshTest : StringSpec({
         shows(GameLibraryStatus.BACKLOG, 1, 2, 3)
 
         statuses[2] = GameLibraryStatus.PLAYING
-        changes.notifyChanged(LibraryChange.Saved(GameLibraryStatus.PLAYING))
+        changes.notifyChanged(LibraryChange.Saved(2, GameLibraryStatus.PLAYING))
 
         shows(GameLibraryStatus.BACKLOG, 1, 3)
         shows(GameLibraryStatus.PLAYING, 2)

@@ -13,22 +13,24 @@ import it.maicol07.gamerlogue.extensions.currentUserEntries
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onSubscription
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.Single
 
-/** The signed-in user's status for each game of their library, by game id: every cover shows it, on any screen. */
+/** The signed-in user's status for each game of their library, by game id (null once removed): every cover shows it, on any screen. */
 @Single
 class LibraryStatuses(auth: AuthTokenProvider, libraryChanges: LibraryChanges, private val exceptionReporter: ExceptionReporter) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    val statuses: StateFlow<Map<Int, GameLibraryStatus>>
+    val statuses: StateFlow<Map<Int, GameLibraryStatus?>>
         field = MutableStateFlow(emptyMap())
 
     init {
@@ -36,12 +38,22 @@ class LibraryStatuses(auth: AuthTokenProvider, libraryChanges: LibraryChanges, p
             auth.session.map { it.userId }.distinctUntilChanged().collectLatest { userId ->
                 statuses.value = emptyMap()
                 if (userId == null) return@collectLatest
-                // ponytail: re-reads the whole library at each change; patch the changed entry once changes carry
-                // it and none can be dropped, if big libraries make the badges lag.
+                var isLoaded = false
                 libraryChanges.changes
                     .onSubscription { emit(LibraryChange.Other) }
-                    .filter { it != LibraryChange.Reviewed }
-                    .collect { load()?.let { loaded -> statuses.value = loaded } }
+                    // Patches can't be skipped: the ones sent during a load wait for it.
+                    .buffer(Channel.UNLIMITED)
+                    .collect { change ->
+                        val changed = change.statuses
+                        if (isLoaded && changed != null) {
+                            statuses.update { it + changed }
+                        } else {
+                            load()?.let {
+                                statuses.value = it
+                                isLoaded = true
+                            }
+                        }
+                    }
             }
         }
     }

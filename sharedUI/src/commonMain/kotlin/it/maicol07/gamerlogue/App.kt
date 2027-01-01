@@ -308,7 +308,7 @@ private fun ReviewPromptHost() {
     val libraryChanges = koinInject<LibraryChanges>()
     LaunchedEffect(requestReview, libraryChanges) {
         libraryChanges.changes
-            .filter { it == LibraryChange.Saved(GameLibraryStatus.COMPLETED) }
+            .filter { it is LibraryChange.Saved && it.status == GameLibraryStatus.COMPLETED }
             .collect { requestReview() }
     }
 }

@@ -24,6 +24,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import it.maicol07.gamerlogue.core.ExceptionReporter
+import it.maicol07.gamerlogue.core.LibraryChange
 import it.maicol07.gamerlogue.core.LibraryChanges
 import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.IgdbLookup
@@ -31,6 +32,9 @@ import it.maicol07.gamerlogue.data.ProfileApi
 import it.maicol07.gamerlogue.ui.defaultPreferences
 import it.maicol07.gamerlogue.ui.views.bulk.BulkEditViewModel.ConfirmationReason
 import it.maicol07.gamerlogue.ui.views.bulk.confirmationReason
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -116,7 +120,7 @@ private class FakeLibrary(private val failing: Set<String> = emptySet()) {
     }
 }
 
-private suspend fun withEditor(library: FakeLibrary, test: suspend LibraryBulkEditor.() -> Unit) {
+private suspend fun withEditor(library: FakeLibrary, changes: LibraryChanges = LibraryChanges(), test: suspend LibraryBulkEditor.() -> Unit) {
     startKoin {
         modules(
             module {
@@ -126,7 +130,7 @@ private suspend fun withEditor(library: FakeLibrary, test: suspend LibraryBulkEd
         )
     }
     try {
-        LibraryBulkEditor(IgdbLookup(BulkFixtureIgdb()), ProfileApi(), ExceptionReporter(), LibraryChanges()).test()
+        LibraryBulkEditor(IgdbLookup(BulkFixtureIgdb()), ProfileApi(), ExceptionReporter(), changes).test()
     } finally {
         stopKoin()
     }
@@ -154,6 +158,23 @@ class LibraryBulkEditorTest : StringSpec({
             library.of(2).shouldBeNull()
             for (field in listOf("status", "rating", "review", "played_time")) library.of(1)?.get(field) shouldBe before.getValue("10")[field]
         }
+    }
+
+    "a bulk edit and its undo tell the new status of the games they changed, and of no other" {
+        val changes = LibraryChanges()
+        val sent = mutableListOf<LibraryChange>()
+        withEditor(FakeLibrary(failing = setOf("50")), changes) {
+            coroutineScope {
+                val collector = launch(Dispatchers.Unconfined) { changes.changes.collect(sent::add) }
+                val report = apply(plan(BulkEdit.SetStatus(GameLibraryStatus.PLAYING), listOf(1, 2, 5)).shouldNotBeNull())
+                undo(report)
+                collector.cancel()
+            }
+        }
+        sent.map { it.statuses } shouldBe listOf(
+            mapOf(1 to GameLibraryStatus.PLAYING, 2 to GameLibraryStatus.PLAYING),
+            mapOf(1 to GameLibraryStatus.COMPLETED, 2 to null),
+        )
     }
 
     "a failed write is left out of the report" {

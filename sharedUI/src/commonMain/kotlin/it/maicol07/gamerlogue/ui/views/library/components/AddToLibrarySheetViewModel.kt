@@ -167,7 +167,9 @@ class AddToLibrarySheetViewModel(
         deleteLoading = true
         error = null
         if (existingEntry != null) {
-            if (safeRequest { existingEntry.destroy() }.isOk) libraryChanges.notifyChanged(LibraryChange.Removed(existingEntry))
+            if (safeRequest { existingEntry.destroy() }.isOk) {
+                libraryChanges.notifyChanged(LibraryChange.Removed(existingEntry.gameId, existingEntry))
+            }
             onDelete()
         }
         deleteLoading = false
@@ -193,7 +195,7 @@ class AddToLibrarySheetViewModel(
         saveLoading = true
         val entry = getEntryToSave()
         val saved = safeRequest { entry.save() }.isOk
-        if (saved) libraryChanges.notifyChanged(LibraryChange.Saved(entry.status))
+        if (saved) libraryChanges.notifyChanged(LibraryChange.Saved(entry.gameId, entry.status))
         saveLoading = false
         return entry to saved
     }

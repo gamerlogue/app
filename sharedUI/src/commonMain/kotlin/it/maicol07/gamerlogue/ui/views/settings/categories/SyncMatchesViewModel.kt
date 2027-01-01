@@ -150,7 +150,7 @@ class SyncMatchesViewModel(
         oldMatch.value = null
         viewModelScope.launch {
             if (safeRequest { old.entry.destroy() }.isOk) {
-                libraryChanges.notifyChanged(LibraryChange.Removed(restorable = null))
+                libraryChanges.notifyChanged(LibraryChange.Removed(old.entry.gameId, restorable = null))
             }
         }
     }

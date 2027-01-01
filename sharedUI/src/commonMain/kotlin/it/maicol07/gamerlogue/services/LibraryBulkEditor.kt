@@ -98,13 +98,15 @@ class LibraryBulkEditor(
             }
         }
         val toBacklog = plan.edit == BulkEdit.SetStatus(GameLibraryStatus.BACKLOG)
-        if (done.isNotEmpty()) libraryChanges.notifyChanged(LibraryChange.BulkEdited(toBacklog))
+        if (done.isNotEmpty()) {
+            libraryChanges.notifyChanged(LibraryChange.BulkEdited(done.associate { it.gameId to it.after?.status }, toBacklog))
+        }
         return BulkReport(plan.edit, done, unchanged = plan.selected - done.size)
     }
 
     /** Takes back every change of [report]; a failed one is reported and stays. */
     suspend fun undo(report: BulkReport) {
-        saveEach(report.done) { (before, after), batch ->
+        val undone = saveEach(report.done) { (before, after), batch ->
             when {
                 before == null -> after?.destroy()
                 after == null -> profileApi.saveImported(before.recreated(), batch)
@@ -114,7 +116,9 @@ class LibraryBulkEditor(
                 }
             }
         }
-        libraryChanges.notifyChanged(LibraryChange.Other)
+        if (undone.isNotEmpty()) {
+            libraryChanges.notifyChanged(LibraryChange.Unpushed(undone.associate { it.gameId to it.before?.status }))
+        }
     }
 
     /**

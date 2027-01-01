@@ -9,26 +9,40 @@ import org.koin.core.annotation.Single
 
 /** What changed in the library, for the background sync to pick what to push. */
 sealed interface LibraryChange {
-    /** The user saved an entry, now with [status]. */
-    data class Saved(val status: GameLibraryStatus) : LibraryChange
+    /** The status each changed game now has, by game id: null for one removed. Null as a whole when it isn't known. */
+    val statuses: Map<Int, GameLibraryStatus?>?
+
+    /** The user saved the entry of [gameId], now with [status]. */
+    data class Saved(val gameId: Int, val status: GameLibraryStatus) : LibraryChange {
+        override val statuses get() = mapOf(gameId to status)
+    }
 
     /** The user saved a review: the review syncs push it. */
-    data object Reviewed : LibraryChange
+    data object Reviewed : LibraryChange {
+        override val statuses get() = emptyMap<Int, GameLibraryStatus?>()
+    }
 
     /**
-     * The user removed an entry; never propagated to the services. [restorable] is the entry when
+     * The user removed the entry of [gameId]; never propagated to the services. [restorable] is the entry when
      * the user may take the removal back, null when they already confirmed it elsewhere.
      */
-    data class Removed(val restorable: LibraryEntry?) : LibraryChange
+    data class Removed(val gameId: Int, val restorable: LibraryEntry?) : LibraryChange {
+        override val statuses get() = mapOf(gameId to null)
+    }
 
     /**
      * The user edited several entries at once; [toBacklog] when some went to the backlog. The screen they did it
      * from tells the outcome, with its own undo.
      */
-    data class BulkEdited(val toBacklog: Boolean) : LibraryChange
+    data class BulkEdited(override val statuses: Map<Int, GameLibraryStatus?>, val toBacklog: Boolean) : LibraryChange
 
-    /** A change the background sync pushes nothing for: a sync's own writes. */
-    data object Other : LibraryChange
+    /** Writes the background sync pushes nothing for: a sync's own, or the undo of several edits. */
+    data class Unpushed(override val statuses: Map<Int, GameLibraryStatus?>) : LibraryChange
+
+    /** A change the background sync pushes nothing for either, of which only a new read tells the outcome. */
+    data object Other : LibraryChange {
+        override val statuses get() = null
+    }
 }
 
 /**

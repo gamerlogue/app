@@ -96,13 +96,13 @@ fun AppScaffold(
                         SnackbarAction(Res.string.common_undo) {
                             val restored = entry.recreated()
                             if (reporter.safeRequest { restored.save() }.isOk) {
-                                libraryChanges.notifyChanged(LibraryChange.Saved(restored.status))
+                                libraryChanges.notifyChanged(LibraryChange.Saved(entry.gameId, restored.status))
                             }
                         }
                     },
                 )
                 LibraryChange.Reviewed -> snackbar.show(Res.string.library__review_saved)
-                is LibraryChange.BulkEdited, LibraryChange.Other -> Unit
+                is LibraryChange.BulkEdited, is LibraryChange.Unpushed, LibraryChange.Other -> Unit
             }
         }
     }

@@ -181,7 +181,7 @@ class SyncCoordinator(
                             schedulePush(scheduler, wishlist = change.status == GameLibraryStatus.BACKLOG)
                         is LibraryChange.BulkEdited -> schedulePush(scheduler, wishlist = change.toBacklog)
                         LibraryChange.Reviewed -> schedulePush(scheduler, wishlist = false)
-                        is LibraryChange.Removed, LibraryChange.Other -> Unit
+                        is LibraryChange.Removed, is LibraryChange.Unpushed, LibraryChange.Other -> Unit
                     }
                 }
             }
