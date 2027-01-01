@@ -358,6 +358,7 @@
     <string name="install__play_store">Google Play</string>
     <string name="install__apk">APK</string>
     <string name="install__download">Scarica</string>
+    <string name="install__other_formats">Altri formati</string>
     <string name="updates__changelog_empty_hint">Attiva le versioni pre-release per vedere le build beta pubblicate finora.</string>
     <string name="settings__linked_services_hint">Accedi dalla pagina del servizio: collegamenti e credenziali restano salvati solo su questo dispositivo e non vengono mai inviati altrove. Tocca un servizio collegato per vederne le opzioni: l'interruttore attiva la sincronizzazione automatica, il pulsante ▶ sincronizza subito dopo aver rivisto le modifiche.</string>
     <string name="sync__history">Storico sincronizzazioni</string>

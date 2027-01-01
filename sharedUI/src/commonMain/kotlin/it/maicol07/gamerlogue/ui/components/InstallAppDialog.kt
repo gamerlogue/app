@@ -14,6 +14,7 @@ import gamerlogue.sharedui.generated.resources.install__apk
 import gamerlogue.sharedui.generated.resources.install__desktop
 import gamerlogue.sharedui.generated.resources.install__download
 import gamerlogue.sharedui.generated.resources.install__ios
+import gamerlogue.sharedui.generated.resources.install__other_formats
 import gamerlogue.sharedui.generated.resources.install__play_store
 import gamerlogue.sharedui.generated.resources.install__pwa
 import gamerlogue.sharedui.generated.resources.install__title
@@ -21,6 +22,7 @@ import gamerlogue.sharedui.generated.resources.updates__later
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.DownloadW500Rounded
 import it.maicol07.gamerlogue.InstallableApp
+import it.maicol07.gamerlogue.core.GitHubReleases
 import it.maicol07.gamerlogue.core.OFFICIAL_SERVER_URL
 import it.maicol07.gamerlogue.ui.components.layout.AppAlertDialog
 import org.jetbrains.compose.resources.StringResource
@@ -30,6 +32,9 @@ private const val PLAY_STORE_URL = "https://play.google.com/store/apps/details?i
 
 /** The site redirects each platform under it to the newest release's file. */
 private const val DOWNLOAD_URL = "$OFFICIAL_SERVER_URL/download"
+
+/** Every file of every release. Not /releases/latest: GitHub leaves pre-releases out of it. */
+private const val RELEASES_URL = "https://github.com/${GitHubReleases.OWNER}/${GitHubReleases.REPO}/releases"
 
 /**
  * Invites a web visitor to install [app]: Google Play or the APK on Android (and ChromeOS), the installers on the
@@ -54,6 +59,13 @@ fun InstallAppDialog(app: InstallableApp, onDismiss: () -> Unit) {
     fun DismissButton(label: StringResource) =
         TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(label)) }
 
+    @Composable
+    fun DesktopButtons(platform: String) {
+        // The dialog lays its buttons out from the end: the first is the rightmost.
+        LinkButton(Res.string.install__download, "$DOWNLOAD_URL/$platform")
+        LinkButton(Res.string.install__other_formats, RELEASES_URL)
+    }
+
     AppAlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
@@ -62,9 +74,9 @@ fun InstallAppDialog(app: InstallableApp, onDismiss: () -> Unit) {
                     LinkButton(Res.string.install__apk, "$DOWNLOAD_URL/android")
                     LinkButton(Res.string.install__play_store, PLAY_STORE_URL)
                 }
-                InstallableApp.WINDOWS -> LinkButton(Res.string.install__download, "$DOWNLOAD_URL/windows")
-                InstallableApp.MACOS -> LinkButton(Res.string.install__download, "$DOWNLOAD_URL/macos")
-                InstallableApp.LINUX -> LinkButton(Res.string.install__download, "$DOWNLOAD_URL/linux")
+                InstallableApp.WINDOWS -> DesktopButtons("windows")
+                InstallableApp.MACOS -> DesktopButtons("macos")
+                InstallableApp.LINUX -> DesktopButtons("linux")
                 InstallableApp.IOS_PWA, InstallableApp.PWA -> DismissButton(Res.string.common_ok)
             }
         },

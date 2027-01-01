@@ -355,6 +355,7 @@
     <string name="install__play_store">Google Play</string>
     <string name="install__apk">APK</string>
     <string name="install__download">Download</string>
+    <string name="install__other_formats">Other formats</string>
     <string name="updates__changelog_empty_hint">Turn on pre-release versions to see the beta builds published so far.</string>
     <string name="settings__linked_services_hint">You sign in on the service's own page: links and credentials stay saved on this device only and are never sent anywhere else. Tap a linked service to see its options: the switch turns automatic sync on, the ▶ button syncs now after you review the changes.</string>
     <string name="sync__history">Sync history</string>
