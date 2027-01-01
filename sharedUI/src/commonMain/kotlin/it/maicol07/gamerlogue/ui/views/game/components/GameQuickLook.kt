@@ -6,21 +6,25 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorPosition
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -265,7 +270,11 @@ fun GameContextMenu(game: Game, offset: DpOffset, onSelect: (() -> Unit)?, onDis
         action()
     }
 
-    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, offset = offset) {
+    DropdownMenuPopup(
+        expanded = menuOpen,
+        onDismissRequest = { menuOpen = false },
+        popupPositionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(MenuAnchorPosition.Below, offset),
+    ) {
         GameContextMenuItems(
             game = game,
             uiState = uiState,
@@ -294,69 +303,76 @@ internal fun GameContextMenuItems(
 ) {
     val details = uiState.game
     val current = uiState.libraryEntry?.status
-    DropdownMenuItem(
-        text = { Text(stringResource(Res.string.game__open_details)) },
-        leadingIcon = { Icon(Icons.InfoW500Rounded, contentDescription = null) },
-        onClick = onOpen
-    )
-    onSelect?.let {
-        DropdownMenuItem(
-            text = { Text(stringResource(Res.string.bulk__select_game)) },
-            leadingIcon = { Icon(Icons.ChecklistW500Rounded, contentDescription = null) },
-            onClick = it
-        )
+    val isReleased = details?.isReleased() == true
+    val editorText = if (current != null) {
+        stringResource(Res.string.library__edit_in_library)
+    } else {
+        stringResource(Res.string.library__add_to_library, game.name)
     }
-    HorizontalDivider()
-    DropdownMenuItem(
-        text = { Text(stringResource(backlogToggleText(current))) },
-        leadingIcon = { Icon(Icons.BookmarkW500Rounded, contentDescription = null) },
-        enabled = details != null && canToggleBacklog(current),
-        onClick = { onToggle(GameLibraryStatus.BACKLOG) }
-    )
-    DropdownMenuItem(
-        text = { Text(stringResource(collectionToggleText(current))) },
-        leadingIcon = { Icon(Icons.Inventory2W500Rounded, contentDescription = null) },
-        enabled = details != null && canToggleCollection(current, details.isReleased()),
-        onClick = { onToggle(GameLibraryStatus.OWNED) }
-    )
-    DropdownMenuItem(
-        text = { Text(stringResource(playingToggleText(current))) },
-        leadingIcon = { Icon(Icons.PlayCircleW500Rounded, contentDescription = null) },
-        enabled = details != null && canTogglePlaying(current, details.isReleased()),
-        onClick = { onToggle(GameLibraryStatus.PLAYING) }
-    )
-    DropdownMenuItem(
-        text = { Text(stringResource(Res.string.library__mark_completed)) },
-        leadingIcon = { Icon(Icons.CheckCircleW500Rounded, contentDescription = null) },
-        enabled = details != null && canComplete(current, details.isReleased()),
-        onClick = { onToggle(GameLibraryStatus.COMPLETED) }
-    )
-    DropdownMenuItem(
-        text = {
-            Text(
-                if (current != null) {
-                    stringResource(Res.string.library__edit_in_library)
-                } else {
-                    stringResource(Res.string.library__add_to_library, game.name)
-                }
-            )
-        },
-        leadingIcon = {
-            Icon(if (current != null) Icons.EditW500Rounded else Icons.AddW500Rounded, contentDescription = null)
-        },
-        enabled = details != null,
-        onClick = onEditor
-    )
-    if (canReview(current)) {
-        DropdownMenuItem(
-            text = { Text(stringResource(reviewText(uiState.libraryEntry?.hasReview == true))) },
-            leadingIcon = { Icon(Icons.RateReviewW500Rounded, contentDescription = null) },
-            onClick = onReview
+    MenuGroup(
+        index = 0,
+        listOfNotNull(
+            MenuAction(stringResource(Res.string.game__open_details), Icons.InfoW500Rounded, onClick = onOpen),
+            onSelect?.let { MenuAction(stringResource(Res.string.bulk__select_game), Icons.ChecklistW500Rounded, onClick = it) },
         )
-    }
-    DropdownMenuItem(
-        text = { Text(stringResource(Res.string.lists__add_to_list)) },
-        leadingIcon = { Icon(Icons.PlaylistAddW500Rounded, contentDescription = null) },
-        onClick = onLists
+    )
+    Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+    MenuGroup(
+        index = 1,
+        listOfNotNull(
+            MenuAction(
+                stringResource(backlogToggleText(current)),
+                Icons.BookmarkW500Rounded,
+                enabled = details != null && canToggleBacklog(current),
+            ) { onToggle(GameLibraryStatus.BACKLOG) },
+            MenuAction(
+                stringResource(collectionToggleText(current)),
+                Icons.Inventory2W500Rounded,
+                enabled = details != null && canToggleCollection(current, isReleased),
+            ) { onToggle(GameLibraryStatus.OWNED) },
+            MenuAction(
+                stringResource(playingToggleText(current)),
+                Icons.PlayCircleW500Rounded,
+                enabled = details != null && canTogglePlaying(current, isReleased),
+            ) { onToggle(GameLibraryStatus.PLAYING) },
+            MenuAction(
+                stringResource(Res.string.library__mark_completed),
+                Icons.CheckCircleW500Rounded,
+                enabled = details != null && canComplete(current, isReleased),
+            ) { onToggle(GameLibraryStatus.COMPLETED) },
+            MenuAction(
+                editorText,
+                if (current != null) Icons.EditW500Rounded else Icons.AddW500Rounded,
+                enabled = details != null,
+                onClick = onEditor,
+            ),
+            if (canReview(current)) {
+                MenuAction(
+                    stringResource(reviewText(uiState.libraryEntry?.hasReview == true)),
+                    Icons.RateReviewW500Rounded,
+                    onClick = onReview,
+                )
+            } else {
+                null
+            },
+            MenuAction(stringResource(Res.string.lists__add_to_list), Icons.PlaylistAddW500Rounded, onClick = onLists),
+        )
     )
 }
+
+private class MenuAction(val label: String, val icon: ImageVector, val enabled: Boolean = true, val onClick: () -> Unit)
+
+/** One of the two groups of [GameContextMenuItems]. */
+@Composable
+private fun MenuGroup(index: Int, actions: List<MenuAction>) =
+    DropdownMenuGroup(shapes = MenuDefaults.groupShape(index, count = 2)) {
+        actions.forEachIndexed { position, action ->
+            DropdownMenuItem(
+                text = { Text(action.label) },
+                shape = MenuDefaults.itemShape(position, actions.size).shape,
+                leadingIcon = { Icon(action.icon, contentDescription = null) },
+                enabled = action.enabled,
+                onClick = action.onClick,
+            )
+        }
+    }

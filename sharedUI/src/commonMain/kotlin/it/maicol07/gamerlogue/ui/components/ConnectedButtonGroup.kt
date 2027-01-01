@@ -11,14 +11,18 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -29,8 +33,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
+import gamerlogue.sharedui.generated.resources.Res
+import gamerlogue.sharedui.generated.resources.common__more_options
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.CheckW500Rounded
+import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.MoreVertW500Rounded
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun <T> ConnectedButtonGroup(
@@ -127,6 +135,7 @@ private fun Modifier.overflowLikeLookahead() = approachLayout(
  * Never give it a minimum width (e.g. `fillMaxWidth`): ButtonGroup keeps it while measuring the
  * overflow button and crashes with maxWidth < minWidth.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun <T> ConnectedActionButtonGroup(
     options: List<T>,
@@ -135,46 +144,58 @@ fun <T> ConnectedActionButtonGroup(
     buttonIcon: (T) -> ImageVector,
     trailingIcon: ImageVector,
     modifier: Modifier = Modifier,
-) = ButtonGroup(
-    overflowIndicator = { menuState ->
-        ButtonGroupDefaults.OverflowIndicator(
-            menuState,
-            shape = ButtonGroupDefaults.connectedTrailingButtonShapes().shape,
-            colors = IconButtonDefaults.filledTonalIconButtonColors()
-        )
-    },
-    modifier = modifier.overflowLikeLookahead(),
-    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
 ) {
-    for ((index, option) in options.withIndex()) {
-        customItem(
-            buttonGroupContent = {
-                val shapes = connectedShapes(index, options.lastIndex)
-                Button(
-                    onClick = { onClick(option) },
-                    shapes = ButtonDefaults.shapes(shapes.shape, shapes.pressedShape),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                ) {
-                    ButtonIcon(buttonIcon(option))
-                    Text(buttonText(option))
-                    ButtonIcon(trailingIcon, end = true)
-                }
-            },
-            menuContent = { menuState ->
-                DropdownMenuItem(
-                    text = { Text(buttonText(option)) },
-                    leadingIcon = { Icon(buttonIcon(option), contentDescription = null) },
-                    trailingIcon = { Icon(trailingIcon, contentDescription = null) },
-                    onClick = {
-                        menuState.dismiss()
-                        onClick(option)
-                    }
-                )
+    val overflow = remember { OverflowMenuState() }
+    ButtonGroup(
+        overflowIndicator = {
+            val label = stringResource(Res.string.common__more_options)
+            TooltipBox({ PlainTooltip { Text(label) } }) {
+                FilledTonalIconButton(
+                    onClick = { overflow.isOpen = true },
+                    modifier = with(overflow) { Modifier.overflowButton() },
+                    shape = ButtonGroupDefaults.connectedTrailingButtonShapes().shape,
+                ) { Icon(Icons.MoreVertW500Rounded, contentDescription = label) }
             }
-        )
+            GroupedMenu(expanded = overflow.isOpen, onDismissRequest = { overflow.isOpen = false }) {
+                val hidden = options.filterIndexed { index, _ -> overflow.isHidden(index) }
+                hidden.forEachIndexed { index, option ->
+                    DropdownMenuItem(
+                        text = { Text(buttonText(option)) },
+                        shape = MenuDefaults.itemShape(index, hidden.size).shape,
+                        leadingIcon = { Icon(buttonIcon(option), contentDescription = null) },
+                        trailingContent = { Icon(trailingIcon, contentDescription = null) },
+                        onClick = {
+                            overflow.isOpen = false
+                            onClick(option)
+                        },
+                    )
+                }
+            }
+        },
+        modifier = modifier.overflowLikeLookahead(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
+        for ((index, option) in options.withIndex()) {
+            customItem(
+                buttonGroupContent = {
+                    val shapes = connectedShapes(index, options.lastIndex)
+                    Button(
+                        onClick = { onClick(option) },
+                        modifier = with(overflow) { Modifier.overflowItem(index) },
+                        shapes = ButtonDefaults.shapes(shapes.shape, shapes.pressedShape),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    ) {
+                        ButtonIcon(buttonIcon(option))
+                        Text(buttonText(option))
+                        ButtonIcon(trailingIcon, end = true)
+                    }
+                },
+                menuContent = {},
+            )
+        }
     }
 }
 

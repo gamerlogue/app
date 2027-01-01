@@ -1,17 +1,24 @@
 package it.maicol07.gamerlogue.ui.views.settings.categories
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import gamerlogue.sharedui.generated.resources.Res
+import gamerlogue.sharedui.generated.resources.common__more_options
 import gamerlogue.sharedui.generated.resources.settings__service_connect
 import gamerlogue.sharedui.generated.resources.settings__service_disconnect
 import gamerlogue.sharedui.generated.resources.settings__service_resync_ids
+import gamerlogue.sharedui.generated.resources.sync__matches
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import it.maicol07.gamerlogue.services.ExternalService
@@ -67,6 +74,26 @@ class ServiceItemTest : StringSpec({
             onNodeWithContentDescription(string(Res.string.settings__service_resync_ids)).performClick()
 
             events shouldBe listOf("resync")
+        }
+    }
+
+    "the actions that don't fit a narrow row are in its menu, those that do are not" {
+        for ((width, isHidden) in listOf(300.dp to true, 700.dp to false)) {
+            runComposeUiTest {
+                val events = mutableListOf<String>()
+                setContent {
+                    Box(Modifier.width(width)) {
+                        Item(connected = true, expanded = null, canOpenProfile = true, canResync = true, onEvent = { events += it })
+                    }
+                }
+
+                onNodeWithContentDescription(string(Res.string.common__more_options)).performClick()
+                val resync = onNodeWithText(string(Res.string.settings__service_resync_ids))
+                if (isHidden) resync.assertIsDisplayed() else resync.assertDoesNotExist()
+                onNodeWithText(string(Res.string.sync__matches)).performClick()
+
+                events shouldBe listOf("matches")
+            }
         }
     }
 })

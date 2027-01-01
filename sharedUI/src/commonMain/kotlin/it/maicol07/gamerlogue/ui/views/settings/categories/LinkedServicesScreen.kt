@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AppBarMenuState
 import androidx.compose.material3.AppBarRow
 import androidx.compose.material3.AppBarRowScope
 import androidx.compose.material3.DropdownMenuItem
@@ -25,6 +24,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
@@ -98,7 +98,9 @@ import it.maicol07.gamerlogue.services.ExternalService
 import it.maicol07.gamerlogue.services.ServiceCategory
 import it.maicol07.gamerlogue.services.isServiceSyncSupported
 import it.maicol07.gamerlogue.ui.components.ConfirmDialog
+import it.maicol07.gamerlogue.ui.components.GroupedMenu
 import it.maicol07.gamerlogue.ui.components.HintCard
+import it.maicol07.gamerlogue.ui.components.OverflowMenuState
 import it.maicol07.gamerlogue.ui.components.SectionIcon
 import it.maicol07.gamerlogue.ui.components.TooltipBox
 import it.maicol07.gamerlogue.ui.components.labelRes
@@ -393,21 +395,30 @@ internal fun ServiceItem(
                     val moreOptions = stringResource(Res.string.common__more_options)
                     val refreshProfile = stringResource(Res.string.settings__service_refresh_profile)
                     val openProfile = stringResource(Res.string.settings__service_open_profile)
+                    val buttons = listOfNotNull(
+                        ServiceAction(MaterialSymbols.LinkOffW500Rounded, disconnect, onDisconnect),
+                        onResyncIds?.let { ServiceAction(MaterialSymbols.SyncW500Rounded, resyncIds, it) },
+                    )
+                    val menuOnly = listOfNotNull(
+                        ServiceAction(MaterialSymbols.LinkW500Rounded, matches, onOpenMatches),
+                        ServiceAction(MaterialSymbols.RefreshW500Rounded, refreshProfile, onRefreshProfile),
+                        onOpenProfile?.let { ServiceAction(MaterialSymbols.OpenInNewW500Rounded, openProfile, it) },
+                    )
+                    val overflow = remember { OverflowMenuState() }
                     AppBarRow(
                         modifier = Modifier.weight(1f, fill = false),
-                        overflowIndicator = { menu ->
+                        overflowIndicator = {
                             IconButton(
-                                onClick = { if (menu.isShowing) menu.dismiss() else menu.show() },
-                                modifier = Modifier.padding(horizontal = ActionGap),
+                                onClick = { overflow.isOpen = true },
+                                modifier = with(overflow) { Modifier.overflowButton() }.padding(horizontal = ActionGap),
                                 shapes = IconButtonDefaults.shapes(),
                             ) { Icon(MaterialSymbols.MoreVertW500Rounded, contentDescription = moreOptions) }
+                            ServiceMenu(overflow, buttons, menuOnly)
                         },
                     ) {
-                        serviceAction(MaterialSymbols.LinkOffW500Rounded, disconnect, onDisconnect)
-                        onResyncIds?.let { serviceAction(MaterialSymbols.SyncW500Rounded, resyncIds, it) }
-                        serviceMenuAction(MaterialSymbols.LinkW500Rounded, matches, onOpenMatches)
-                        serviceMenuAction(MaterialSymbols.RefreshW500Rounded, refreshProfile, onRefreshProfile)
-                        onOpenProfile?.let { serviceMenuAction(MaterialSymbols.OpenInNewW500Rounded, openProfile, it) }
+                        for (action in buttons) serviceButton(action, overflow)
+                        // Fills the whole width, so it never fits and the overflow button is always there.
+                        customItem(appbarContent = { Spacer(Modifier.fillMaxWidth()) }, menuContent = {})
                     }
                     expanded?.let { ExpandArrow(it, Modifier.padding(start = ActionGap)) }
                 }
@@ -440,38 +451,41 @@ internal fun ServiceItem(
     }
 }
 
-/** A connected service's action: a spaced icon button with a tooltip, or a menu entry once overflowed. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-private fun AppBarRowScope.serviceAction(icon: ImageVector, label: String, onClick: () -> Unit) = customItem(
+private class ServiceAction(val icon: ImageVector, val label: String, val onClick: () -> Unit)
+
+/** A connected service's action: an icon button while it fits, then an item of [ServiceMenu]. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
+private fun AppBarRowScope.serviceButton(action: ServiceAction, overflow: OverflowMenuState) = customItem(
     appbarContent = {
-        TooltipBox({ PlainTooltip { Text(label) } }, Modifier.padding(horizontal = ActionGap)) {
-            IconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
-                Icon(icon, contentDescription = label)
+        TooltipBox(
+            { PlainTooltip { Text(action.label) } },
+            with(overflow) { Modifier.overflowItem(action.label) }.padding(horizontal = ActionGap)
+        ) {
+            IconButton(onClick = action.onClick, shapes = IconButtonDefaults.shapes()) {
+                Icon(action.icon, contentDescription = action.label)
             }
         }
     },
-    menuContent = { menu -> ServiceMenuItem(menu, icon, label, onClick) },
+    menuContent = {},
 )
 
-/**
- * A connected service's action that always lives in the overflow menu: its row content fills the whole width,
- * so it never fits and AppBarRow moves it (and every item after it) to the menu.
- */
-private fun AppBarRowScope.serviceMenuAction(icon: ImageVector, label: String, onClick: () -> Unit) = customItem(
-    appbarContent = { Spacer(Modifier.fillMaxWidth()) },
-    menuContent = { menu -> ServiceMenuItem(menu, icon, label, onClick) },
-)
-
+/** The [buttons] the row has no room for, then the actions that are only here. */
 @Composable
-private fun ServiceMenuItem(menu: AppBarMenuState, icon: ImageVector, label: String, onClick: () -> Unit) =
-    DropdownMenuItem(
-        text = { Text(label) },
-        onClick = {
-            menu.dismiss()
-            onClick()
-        },
-        leadingIcon = { Icon(icon, contentDescription = null) },
-    )
+private fun ServiceMenu(overflow: OverflowMenuState, buttons: List<ServiceAction>, menuOnly: List<ServiceAction>) =
+    GroupedMenu(expanded = overflow.isOpen, onDismissRequest = { overflow.isOpen = false }) {
+        val actions = buttons.filter { overflow.isHidden(it.label) } + menuOnly
+        actions.forEachIndexed { index, action ->
+            DropdownMenuItem(
+                text = { Text(action.label) },
+                shape = MenuDefaults.itemShape(index, actions.size).shape,
+                leadingIcon = { Icon(action.icon, contentDescription = null) },
+                onClick = {
+                    overflow.isOpen = false
+                    action.onClick()
+                },
+            )
+        }
+    }
 
 // One branch per service; a map would only lose the exhaustiveness check.
 @Suppress("CyclomaticComplexMethod")
