@@ -310,6 +310,7 @@ private fun ReviewContent(
         // The review and its sections translate together. Spoilers stay keyed on the original: translating hides nothing again.
         val originals = remember(entry) { listOf(entry.review.orEmpty()) + entry.reviewSections.map { it.review } }
         val translatable = rememberTranslatable(originals)
+        TranslateButton(translatable)
         SpoilerContent(originals.first(), entry.reviewSpoiler, Modifier) {
             MarkdownText(translatable.texts.first(), MaterialTheme.typography.bodyLarge)
         }
@@ -321,7 +322,6 @@ private fun ReviewContent(
                     Icon(Icons.FlagW500Rounded, contentDescription = stringResource(Res.string.profile__report))
                 }
             }
-            TranslateButton(translatable)
         }
     }
     if (reportOpen) entry.id?.let { ReportDialog(InteractionTarget.REVIEW, it, onDismiss = { reportOpen = false }) }

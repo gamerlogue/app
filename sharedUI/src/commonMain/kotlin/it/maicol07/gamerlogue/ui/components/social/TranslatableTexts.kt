@@ -15,7 +15,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.TranslateW500Rounded
 import it.maicol07.gamerlogue.services.ai.AiAssistant
 import it.maicol07.gamerlogue.services.ai.AiException
-import it.maicol07.gamerlogue.ui.components.ProgressTextButton
+import it.maicol07.gamerlogue.ui.components.OutlinedIconProgressButton
 import it.maicol07.gamerlogue.ui.components.rememberTranslationTask
 import org.jetbrains.compose.resources.StringResource
 import org.koin.compose.koinInject
@@ -82,7 +82,7 @@ fun TranslateAction(translatable: TranslatableTexts, content: @Composable (label
 @Composable
 fun TranslateButton(translatable: TranslatableTexts, modifier: Modifier = Modifier) =
     TranslateAction(translatable) { label, onClick ->
-        ProgressTextButton(
+        OutlinedIconProgressButton(
             label = label,
             icon = Icons.TranslateW500Rounded,
             isRunning = translatable.isTranslating,

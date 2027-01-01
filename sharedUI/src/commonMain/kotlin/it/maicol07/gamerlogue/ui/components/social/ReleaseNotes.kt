@@ -1,5 +1,6 @@
 package it.maicol07.gamerlogue.ui.components.social
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.Composable
@@ -14,6 +15,7 @@ import gamerlogue.sharedui.generated.resources.ai__summary
 import it.maicol07.gamerlogue.ui.components.AiAnswerCard
 import it.maicol07.gamerlogue.ui.components.AiButton
 import it.maicol07.gamerlogue.ui.components.rememberAiTask
+import it.maicol07.gamerlogue.ui.theme.Dimens
 
 /** A release's notes ([html]), to translate or sum up when AI is on. */
 @Composable
@@ -21,7 +23,7 @@ fun ReleaseNotesContent(html: String, modifier: Modifier = Modifier) = Column(mo
     val task = rememberAiTask()
     val translatable = rememberTranslatableHtml(html)
     var summary by rememberSaveable(html) { mutableStateOf<String?>(null) }
-    FlowRow {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.ItemGap)) {
         TranslateButton(translatable)
         if (task != null && summary == null) AiButton(task, Res.string.ai__summarize) { summary = summarizeNotes(html) }
     }

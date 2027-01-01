@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -264,8 +265,9 @@ private fun ExpandableText(text: String) = Surface(
             overflow = TextOverflow.Ellipsis,
             onTextLayout = { if (!expanded) overflows = it.hasVisualOverflow }
         )
-        FlowRow(Modifier.align(Alignment.End)) {
+        FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically) {
             TranslateButton(translatable)
+            Spacer(Modifier.weight(1f))
             if (overflows) {
                 TextButton(onClick = { expanded = !expanded }, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(if (expanded) Res.string.game__show_less else Res.string.game__show_more))

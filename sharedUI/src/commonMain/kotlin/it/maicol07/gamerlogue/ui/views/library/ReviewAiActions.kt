@@ -53,7 +53,7 @@ internal fun ReviewAiActions(review: RichTextState, wholeReview: () -> String, i
     var spoilers by remember { mutableStateOf(emptyList<String>()) }
     val hasText = review.annotatedString.isNotBlank()
 
-    FlowRow {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.ItemGap)) {
         AiButton(task, Res.string.ai__draft, enabled = hasText) { proposal = draftReview(review.toMarkdown()) }
         AiButton(task, Res.string.ai__correct, enabled = hasText) { proposal = correct(review.toMarkdown()) }
         if (!isMarkedAsSpoiler) {
