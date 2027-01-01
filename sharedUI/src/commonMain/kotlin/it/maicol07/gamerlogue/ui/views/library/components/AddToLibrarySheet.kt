@@ -154,6 +154,7 @@ fun GameAddEditLibrarySheet(
             item {
                 PlatformSection(
                     platforms = viewModel.platforms,
+                    wished = status == GameLibraryStatus.BACKLOG && !viewModel.owned,
                     selected = viewModel.selectedPlatforms,
                     owned = viewModel.ownedPlatforms,
                     onToggle = viewModel::togglePlatformSelection,

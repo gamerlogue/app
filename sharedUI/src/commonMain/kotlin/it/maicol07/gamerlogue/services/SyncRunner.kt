@@ -509,8 +509,8 @@ class SyncRunner(
     ): WishlistPush {
         val write = connector.wishlistWrite
         if (write == null || games.isEmpty()) return WishlistPush(0, emptyList(), emptyList())
-        // Only games on this platform and not already wishlisted; URL-based strategies also need a store page.
-        val onPlatform = games.filter { it.onPlatform && !it.alreadyOnWishlist }
+        // Only games on this platform, wanted on it and not already wishlisted; URL-based strategies also need a store page.
+        val onPlatform = games.filter { it.onPlatform && it.wanted && !it.alreadyOnWishlist }
         val withStorePage = onPlatform.filter { it.storeUrl != null }
         val missed = mutableListOf<LibrarySync.OutgoingGame>()
         val pushed = writeWishlist(write, session, onPlatform, withStorePage, missed)

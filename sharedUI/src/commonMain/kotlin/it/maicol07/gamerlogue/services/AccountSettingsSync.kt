@@ -271,7 +271,7 @@ class AccountSettingsSync(
         const val DOCUMENT = "account-settings"
 
         private const val PICKS = "match-picks"
-        private val BASELINES = listOf("library-sync", "completion-sync", "wishlist-sync", "review-sync")
+        private val BASELINES = listOf("library-sync", "completion-sync", "wishlist-sync", "wishlist-placed", "review-sync")
         private val SHARED_DOCUMENTS = BASELINES + PICKS
 
         private val SERVICE_SETTINGS = listOf(

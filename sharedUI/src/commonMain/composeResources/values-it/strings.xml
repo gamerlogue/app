@@ -300,6 +300,7 @@
     <string name="library__owned_description">Indica se possiedi una copia di questo gioco.</string>
     <string name="library__edition_description">Seleziona le edizioni del gioco che possiedi o a cui hai giocato.</string>
     <string name="library__platforms_description">Seleziona le piattaforme su cui giochi a questo titolo e segna quelle su cui lo possiedi.</string>
+    <string name="library__platforms_wanted_description">Seleziona le piattaforme su cui vuoi questo gioco: viene inviato solo alle wishlist dei loro store. Se non ne selezioni nessuna, va a tutti gli store.</string>
     <string name="library__owned_on_platform">Posseduto su questa piattaforma</string>
     <string name="library__dates_description">Registra le date in cui hai iniziato e terminato di giocare.</string>
     <string name="library__played_time_description">Inserisci il tempo totale trascorso a giocare.</string>
@@ -434,7 +435,7 @@
         <item quantity="one">%1$d gioco da decidere: guarda la sincronizzazione più recente di questo servizio</item>
         <item quantity="other">%1$d giochi da decidere: guarda la sincronizzazione più recente di questo servizio</item>
     </plurals>
-    <string name="sync__removed_here_title">Eliminato da Gamerlogue</string>
+    <string name="sync__removed_here_title">Eliminato da Gamerlogue o non più voluto lì</string>
     <string name="sync__removed_here_remove">Rimuovi da %1$s</string>
     <string name="sync__removed_here_keep">Lascia su %1$s</string>
     <string name="sync__removed_here_confirm_title">Rimuovere %1$s da %2$s?</string>
@@ -442,8 +443,8 @@
     <string name="sync__removed_here_failed_title">Non rimosso</string>
     <string name="sync__removed_here_failed_text">%1$s non ha rimosso %2$s. Riprova più tardi, oppure rimuovilo direttamente su %1$s.</string>
     <plurals name="sync__removed_here_count">
-        <item quantity="one">%1$d gioco eliminato da Gamerlogue ma ancora sul servizio: scegli cosa farne</item>
-        <item quantity="other">%1$d giochi eliminati da Gamerlogue ma ancora sul servizio: scegli cosa farne</item>
+        <item quantity="one">%1$d gioco eliminato da Gamerlogue o non più voluto lì, ma ancora sul servizio: scegli cosa farne</item>
+        <item quantity="other">%1$d giochi eliminati da Gamerlogue o non più voluti lì, ma ancora sul servizio: scegli cosa farne</item>
     </plurals>
     <plurals name="sync__to_confirm_count">
         <item quantity="one">%1$d gioco del servizio da confermare: non viene sincronizzato finché non lo fai</item>
@@ -458,7 +459,7 @@
     <string name="sync__to_confirm_confirm">È questo</string>
     <string name="sync__to_confirm_ignore">Ignora sempre</string>
     <string name="sync__to_confirm_pick">Scegline un altro</string>
-    <string name="sync__help_removed_here">Alcuni giochi non sono più nella tua libreria ma sono ancora su %1$s. Lascia su %1$s li tiene lì e non te lo chiede più; Rimuovi da %1$s li rimuove anche lì, dopo la tua conferma.</string>
+    <string name="sync__help_removed_here">Alcuni giochi non sono più nella tua libreria, o non li vuoi più su quella piattaforma, ma sono ancora su %1$s. Lascia su %1$s li tiene lì e non te lo chiede più; Rimuovi da %1$s li rimuove anche lì, dopo la tua conferma.</string>
     <string name="sync__help_to_confirm">%1$s ha giochi che Gamerlogue ha riconosciuto solo dal nome, quindi sono stati lasciati fuori. Conferma il gioco proposto e verrà sincronizzato dalla prossima volta; scegline un altro per indicarlo in una sincronizzazione con revisione; oppure ignoralo, e non te lo chiederà più.</string>
     <string name="sync__undo_game">Annulla</string>
     <string name="sync__undone">Annullato</string>
@@ -670,6 +671,7 @@
     <string name="settings__wishlist_push_hint">Questi sono i giochi del tuo Backlog che non possiedi. Scegli quali aggiungere alla wishlist dello store; quelli già presenti, senza corrispondenza o non venduti per questa piattaforma restano esclusi.</string>
     <string name="settings__wishlist_push_hint_platform">Lo store chiede anche la piattaforma: sceglila su ogni gioco, o per più giochi insieme con “Piattaforma per tutti”.</string>
     <string name="settings__wishlist_push_off_platform">Non disponibili su questa piattaforma (%1$d)</string>
+    <string name="settings__wishlist_group_not_wanted">Non voluti su questa piattaforma (%1$d)</string>
     <string name="settings__wishlist_group_to_add">Da aggiungere (%1$d)</string>
     <string name="settings__wishlist_group_choose_platform">Scegli una piattaforma (%1$d)</string>
     <string name="settings__wishlist_group_no_match">Senza corrispondenza (%1$d)</string>

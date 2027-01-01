@@ -399,6 +399,15 @@ fun ServiceConnector.platformIdsFor(game: Game, preferred: Int?): List<Int> {
     return if (preferred in available) listOfNotNull(preferred) else available
 }
 
+/**
+ * Whether a game wanted on [platforms] is wanted on this service: with none chosen it is wanted anywhere, and a service
+ * that says nothing about the platform (a tracker, or a store IGDB knows no release of [game] for) never rules it out.
+ */
+fun ServiceConnector.wants(game: Game, platforms: List<Int>): Boolean {
+    val here = platformIdsFor(game, preferred = null)
+    return platforms.isEmpty() || here.isEmpty() || platforms.any { it in here }
+}
+
 /** JSON array literal of the refs' uids, e.g. `["12","34"]`, for embedding in an injected script. */
 internal fun List<ExternalGameRef>.uidJsonArray(): String =
     joinToString(prefix = "[", postfix = "]") { """"${it.uid.replace("\"", "")}"""" }

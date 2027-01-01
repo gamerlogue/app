@@ -55,6 +55,32 @@ internal fun nextWishlistBase(previous: Set<Int>, wishlist: Set<Int>, library: S
     (previous + (wishlist intersect library)) intersect (wishlist + library)
 
 /**
+ * The platforms the store wishlist's [games] add to the [entries] wanted elsewhere only (by IGDB id): being on that
+ * wishlist, they are wanted there too. Not the [placed] ones: wanted there at a past sync, it's the user who took that
+ * platform off since.
+ */
+internal fun wantedPlatformAdditions(
+    connector: ServiceConnector,
+    games: List<Game>,
+    entries: List<LibraryEntry>,
+    placed: Set<Int>,
+    platformsOf: (Game) -> List<Int>,
+): Map<Int, List<Int>> {
+    val wished = entries.filter { it.isWished }.associateBy { it.gameId }
+    return games.mapNotNull { game ->
+        val entry = wished[game.baseGameId]?.takeIf { it.gameId !in placed } ?: return@mapNotNull null
+        (entry.gameId to entry.chosenPlatforms + platformsOf(game)).takeUnless { connector.wants(game, entry.chosenPlatforms) }
+    }.toMap()
+}
+
+/** Whether the entry belongs on a wishlist: an owned game isn't "wished for". */
+private val LibraryEntry.isWished: Boolean get() = status == GameLibraryStatus.BACKLOG && !owned
+
+/** `platformsIds`, which throws on an entry that never had it set: that is none chosen. */
+private val LibraryEntry.chosenPlatforms: List<Int>
+    get() = runCatching { platformsIds }.getOrDefault(emptyList())
+
+/**
  * The entries that take a service review: each one with no review of its own whose game's [refs] entry (by IGDB id)
  * carries a rating or a text. A review written in Gamerlogue is never replaced: reviews are only imported.
  */
@@ -157,13 +183,32 @@ class WishlistSyncState(storage: SyncStorage) {
         default = emptyMap(),
     )
 
+    private val placedStore = storage.dataStore(
+        name = "wishlist-placed",
+        serializer = MapSerializer(ExternalService.serializer(), SetSerializer(Int.serializer())),
+        default = emptyMap(),
+    )
+
+    /** IGDB ids on the [service] wishlist that were wanted there at a past sync (see [ServiceConnector.wants]). */
+    @Suppress("RedundantSuspendModifier") // As in [base].
+    suspend fun placed(service: ExternalService): Set<Int> = placedStore.data.first()[service].orEmpty()
+
     /** IGDB ids on both the [service] wishlist and in the library at a past wishlist sync, and still on one side. */
     @Suppress("RedundantSuspendModifier") // False positive: detekt has no serialization plugin, `data` resolves wrong.
     suspend fun base(service: ExternalService): Set<Int> = store.data.first()[service].orEmpty()
 
-    /** Record the baseline of [service] after a sync that saw [wishlist] on the store and [entries] locally. */
-    suspend fun record(service: ExternalService, wishlist: Set<Int>, entries: List<LibraryEntry>) {
-        val library = entries.mapTo(mutableSetOf()) { it.gameId }
+    /** Record the baselines of [service] after a sync that saw [wishlist] on the store, [entries] locally and the
+     *  [wished] ones among them. A game not wanted there and gone from the store is forgotten: wanted again, it is sent. */
+    suspend fun record(
+        service: ExternalService,
+        wishlist: Set<Int>,
+        entries: List<LibraryEntry>,
+        wished: List<LibrarySync.OutgoingGame>,
+    ) {
+        val (wanted, unwanted) = wished.partition { it.wanted }
+        val library = entries.mapTo(mutableSetOf()) { it.gameId } - unwanted.mapTo(mutableSetOf()) { it.gameId }
+        val wantedIds = wanted.mapTo(mutableSetOf()) { it.gameId }
+        placedStore.updateData { it + (service to (it[service].orEmpty() + wantedIds intersect wishlist)) }
         store.updateData { it + (service to nextWishlistBase(it[service].orEmpty(), wishlist, library)) }
     }
 
@@ -174,6 +219,7 @@ class WishlistSyncState(storage: SyncStorage) {
 
     suspend fun forget(service: ExternalService) {
         store.updateData { it - service }
+        placedStore.updateData { it - service }
     }
 }
 
@@ -203,7 +249,7 @@ class LibrarySync(
         const val MAX_CONCURRENT_SAVES = 4
     }
 
-    /** [added] = entries created in Gamerlogue, [addedGames] their games; [toPush] = backlog games to add to the store
+    /** [added] = entries created in Gamerlogue or given the store's platforms, [addedGames] their games; [toPush] = backlog games to add to the store
      *  wishlist; [removedOnOneSide] = games removed on one side since the last sync and left on the other. */
     data class WishlistResult(
         val added: Int,
@@ -212,7 +258,8 @@ class LibrarySync(
         val addedGames: List<Game> = emptyList(),
         /** The store games matched only by a guess or not at all: left out, waiting for the user. */
         val unsure: List<GameMatcher.Match> = emptyList(),
-        /** The games removed from the library since a past sync and still on the store wishlist, by IGDB id. */
+        /** The games removed from the library since a past sync, or no longer wanted on the store's platforms, and still
+         *  on the store wishlist, by IGDB id. */
         val removedHere: Map<Int, ExternalGameRef> = emptyMap(),
     )
 
@@ -233,6 +280,8 @@ class LibrarySync(
         /** Removed from the store wishlist since the last sync — shown in the preview, but not preselected. */
         val removedFromStore: Boolean = false,
         val matchesPublisher: Boolean = true,
+        /** Whether the platforms chosen in the library include the store's ([ServiceConnector.wants]); never pushed if not. */
+        val wanted: Boolean = true,
         val platformIds: List<Int> = emptyList(),
         val platformNames: Map<Int, List<String>> = emptyMap(),
     ) {
@@ -322,6 +371,13 @@ class LibrarySync(
                 platformsIds = platformsOf(game),
             ).apply { this.owned = owned }
         }.count { it.gameId !in existing }
+    }
+
+    /** Give the entries of the store wishlist's [games] its platforms (see [wantedPlatformAdditions]); returns the ids saved. */
+    suspend fun addWantedPlatforms(connector: ServiceConnector, games: List<Game>, entries: MutableList<LibraryEntry>): Set<Int> {
+        val placed = wishlistState.placed(connector.service)
+        val additions = wantedPlatformAdditions(connector, games, entries, placed) { platformsFor(connector, it) }
+        return saveChanges(entries, additions, NO_PROGRESS) { platformsIds = it }
     }
 
     /** Set each game's status: existing entries are updated in place (keeping `owned`), missing ones are
@@ -490,8 +546,7 @@ class LibrarySync(
         matchedWishlistIds: Set<Int>? = null,
     ): List<OutgoingGame> {
         val entries = snapshot ?: allEntries()
-        // Only un-owned backlog games belong on a wishlist — an owned game isn't "wished for".
-        val backlogIds = entries.filter { it.status == GameLibraryStatus.BACKLOG && !it.owned }.map { it.gameId }
+        val backlogIds = entries.filter { it.isWished }.map { it.gameId }
         if (backlogIds.isEmpty()) return emptyList()
         val onWishlistIds =
             matchedWishlistIds ?: matcher.match(connector, storeWishlist).mapNotNull { it.game?.baseGameId }.toSet()
@@ -501,7 +556,7 @@ class LibrarySync(
         val needsUrls = connector.wishlistWrite?.needsStorePage == true
         val urls = if (needsUrls) matcher.urlsForGames(connector, backlogIds) else emptyMap()
         val games = matcher.gamesByIds(backlogIds).associateBy { it.id.toInt() }
-        val platforms = entries.associate { it.gameId to runCatching { it.platformsIds }.getOrDefault(emptyList()) }
+        val platforms = entries.associate { it.gameId to it.chosenPlatforms }
         val family = connector.platformFamily
         // Show every backlog game in the preview: ones already on the store wishlist are flagged so the UI
         // disables/deselects them, games with no store mapping (storeUrl=null) are shown disabled, and
@@ -511,6 +566,7 @@ class LibrarySync(
             val game = games[id]
             val onPlatform = family == null ||
                 game?.platforms?.any { it.platform_family?.id?.toInt() == family } == true
+            val wanted = game == null || connector.wants(game, platforms[id].orEmpty())
             OutgoingGame(
                 id,
                 url?.let { connector.uidFromUrl(it) } ?: id.toString(),
@@ -519,8 +575,9 @@ class LibrarySync(
                 url?.let { connector.normalizePushUrl(it) },
                 onPlatform,
                 alreadyOnWishlist = id in onWishlistIds,
-                removedFromStore = id in base && id !in onWishlistIds,
+                removedFromStore = wanted && id in base && id !in onWishlistIds,
                 matchesPublisher = game != null && connector.matchesPublisher(game),
+                wanted = wanted,
                 platformIds = platforms[id].orEmpty(),
                 platformNames = game?.platformNames.orEmpty(),
             )
@@ -531,6 +588,8 @@ class LibrarySync(
      * Merge the store wishlist with the Gamerlogue backlog (additive both ways; removals aren't propagated).
      * Adds wishlisted games missing from the library as backlog (owned=false), and returns the backlog
      * games not yet on the store wishlist so the caller can push them (except the [OutgoingGame.removedFromStore] ones).
+     * One added on the store while wanted elsewhere only is now wanted there too ([addWantedPlatforms]); one whose
+     * store platforms the user took off since the last sync is offered for removal there ([WishlistResult.removedHere]).
      */
     suspend fun pullWishlist(connector: ServiceConnector, serviceWishlist: List<ExternalGameRef>): WishlistResult {
         val matches = matcher.match(connector, serviceWishlist)
@@ -541,18 +600,21 @@ class LibrarySync(
         val incoming = matches.filter { it.confident }.mapNotNull { it.game }.filterNot { it.baseGameId in removed }
         val known = entries.mapTo(mutableSetOf()) { it.gameId }
         val added = importWishlist(connector, incoming, entries)
+        val placed = wishlistState.placed(connector.service)
+        val widened = addWantedPlatforms(connector, incoming, entries)
         val toPush = computeWishlistPush(connector, serviceWishlist, entries, onWishlist)
-        wishlistState.record(connector.service, onWishlist, entries)
+        wishlistState.record(connector.service, onWishlist, entries, toPush)
+        val unwanted = toPush.filter { !it.wanted && it.gameId in placed }.map { it.gameId }
         return WishlistResult(
-            added,
+            added + widened.size,
             toPush,
             (removed intersect onWishlist).size + toPush.count { it.removedFromStore },
-            // The games that made new entries, which is what `added` counts.
-            incoming.filterNot { it.baseGameId in known }.distinctBy { it.baseGameId },
+            // The games that made new entries or gained platforms, which is what `added` counts.
+            incoming.filter { it.baseGameId !in known || it.baseGameId in widened }.distinctBy { it.baseGameId },
             matches.filterNot { it.confident },
             // One game of a bundle can't be taken off the store wishlist without the others.
             matches.filter { it.ref.bundleUid == null }
-                .mapNotNull { m -> m.game?.baseGameId?.takeIf { it in removed }?.let { it to m.ref } }.toMap(),
+                .mapNotNull { m -> m.game?.baseGameId?.takeIf { it in removed || it in unwanted }?.let { it to m.ref } }.toMap(),
         )
     }
 

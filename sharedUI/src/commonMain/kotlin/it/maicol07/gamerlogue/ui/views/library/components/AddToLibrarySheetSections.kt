@@ -73,6 +73,7 @@ import gamerlogue.sharedui.generated.resources.library__owned_on_platform
 import gamerlogue.sharedui.generated.resources.library__platform_owned
 import gamerlogue.sharedui.generated.resources.library__platforms
 import gamerlogue.sharedui.generated.resources.library__platforms_description
+import gamerlogue.sharedui.generated.resources.library__platforms_wanted_description
 import gamerlogue.sharedui.generated.resources.library__played_hours
 import gamerlogue.sharedui.generated.resources.library__played_minutes
 import gamerlogue.sharedui.generated.resources.library__played_time_description
@@ -337,6 +338,8 @@ private const val MAX_PLAYED_HOURS = 99_999
 @Composable
 internal fun LazyItemScope.PlatformSection(
     platforms: List<Platform>,
+    /** The game is on the wishlist: the platforms are the ones it is wanted on, not played on. */
+    wished: Boolean,
     selected: List<Platform>,
     owned: Set<Long>,
     onToggle: (Platform) -> Unit,
@@ -360,7 +363,9 @@ internal fun LazyItemScope.PlatformSection(
             )
         }
         Text(
-            text = stringResource(Res.string.library__platforms_description),
+            text = stringResource(
+                if (wished) Res.string.library__platforms_wanted_description else Res.string.library__platforms_description
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

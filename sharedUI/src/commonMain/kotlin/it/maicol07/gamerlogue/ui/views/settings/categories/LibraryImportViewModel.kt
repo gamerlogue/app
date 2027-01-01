@@ -468,7 +468,7 @@ class LibraryImportViewModel(
     }
 
     /** Count what the import of the [included] rows left in [entries], and record the baselines. */
-    private suspend fun finishImport(included: List<Row>, entries: List<LibraryEntry>) {
+    private suspend fun finishImport(included: List<Row>, entries: MutableList<LibraryEntry>) {
         val saved = entries.associateBy { it.gameId }
         val (updates, additions) = included.partition { it.isUpdate }
         val imported = additions.mapNotNull { it.game?.baseGameId }.distinct().count { it in saved }
@@ -498,16 +498,17 @@ class LibraryImportViewModel(
     )
 
     /** Prepare the outgoing step of the reviewed wishlist, if any, and record the wishlist baseline. */
-    private suspend fun finishWishlist(imported: Int, entries: List<LibraryEntry>) {
+    private suspend fun finishWishlist(imported: Int, entries: MutableList<LibraryEntry>) {
         // Every matched row is on the wishlist, whether or not its match was confirmed: same as the automatic path.
         val wishlistIds = state.rows.mapNotNull { it.game?.baseGameId }.toSet()
+        librarySync.addWantedPlatforms(connector, state.rows.filter { it.confident }.mapNotNull { it.game }, entries)
+        val outgoing = librarySync.computeWishlistPush(connector, emptyList(), entries, wishlistIds)
         if (canPushWishlist) {
-            val outgoing = librarySync.computeWishlistPush(connector, emptyList(), entries, wishlistIds)
             // The previews already flag what was removed on one side.
             librarySync.pendingWishlistImports[service] =
                 LibrarySync.WishlistResult(imported, outgoing, removedOnOneSide = 0)
         }
-        librarySync.wishlistState.record(service, wishlistIds, entries)
+        librarySync.wishlistState.record(service, wishlistIds, entries, outgoing)
     }
 
     /** The IGDB id the user picked, by store uid. */

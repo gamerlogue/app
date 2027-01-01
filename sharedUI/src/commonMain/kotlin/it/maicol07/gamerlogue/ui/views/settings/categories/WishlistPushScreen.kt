@@ -51,6 +51,7 @@ import gamerlogue.sharedui.generated.resources.settings__wishlist_choose_platfor
 import gamerlogue.sharedui.generated.resources.settings__wishlist_group_already_present
 import gamerlogue.sharedui.generated.resources.settings__wishlist_group_choose_platform
 import gamerlogue.sharedui.generated.resources.settings__wishlist_group_no_match
+import gamerlogue.sharedui.generated.resources.settings__wishlist_group_not_wanted
 import gamerlogue.sharedui.generated.resources.settings__wishlist_group_removed
 import gamerlogue.sharedui.generated.resources.settings__wishlist_group_to_add
 import gamerlogue.sharedui.generated.resources.settings__wishlist_no_platform
@@ -296,12 +297,14 @@ private enum class PushSection(val title: StringResource, val startsExpanded: Bo
     NO_MATCH(Res.string.settings__wishlist_group_no_match, true),
     REMOVED(Res.string.settings__wishlist_group_removed, false),
     ALREADY_PRESENT(Res.string.settings__wishlist_group_already_present, false),
+    NOT_WANTED(Res.string.settings__wishlist_group_not_wanted, false),
     OFF_PLATFORM(Res.string.settings__wishlist_push_off_platform, false),
 }
 
 private fun LibrarySync.OutgoingGame.pushSection(matchesByName: Boolean, requiresPlatform: Boolean) = when {
     !onPlatform -> PushSection.OFF_PLATFORM
     alreadyOnWishlist -> PushSection.ALREADY_PRESENT
+    !wanted -> PushSection.NOT_WANTED
     !hasPushTarget(matchesByName) -> PushSection.NO_MATCH
     removedFromStore -> PushSection.REMOVED
     requiresPlatform && platformIds.isEmpty() -> PushSection.CHOOSE_PLATFORM
@@ -409,4 +412,5 @@ private fun LibrarySync.OutgoingGame.hasPushTarget(matchesByName: Boolean) =
     storeUrl != null || (matchesByName && matchesPublisher)
 
 private fun LibrarySync.OutgoingGame.isPushable(matchesByName: Boolean, requiresPlatform: Boolean) =
-    hasPushTarget(matchesByName) && onPlatform && !alreadyOnWishlist && (!requiresPlatform || platformIds.isNotEmpty())
+    hasPushTarget(matchesByName) && onPlatform && wanted && !alreadyOnWishlist &&
+        (!requiresPlatform || platformIds.isNotEmpty())

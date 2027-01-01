@@ -297,6 +297,7 @@
     <string name="library__owned_description">Indicate whether you own a copy of this game.</string>
     <string name="library__edition_description">Select the edition(s) of the game you possess or played.</string>
     <string name="library__platforms_description">Select the platform(s) you play this game on, and mark the ones you own it on.</string>
+    <string name="library__platforms_wanted_description">Select the platform(s) you want this game on: it is only sent to the wishlists of their stores. With none selected, it goes to every store.</string>
     <string name="library__owned_on_platform">Owned on this platform</string>
     <string name="library__dates_description">Record the dates you started and finished playing.</string>
     <string name="library__played_time_description">Enter the total time you spent playing.</string>
@@ -431,7 +432,7 @@
         <item quantity="one">%1$d game to settle: see the latest sync of this service</item>
         <item quantity="other">%1$d games to settle: see the latest sync of this service</item>
     </plurals>
-    <string name="sync__removed_here_title">Removed from Gamerlogue</string>
+    <string name="sync__removed_here_title">Removed from Gamerlogue, or no longer wanted there</string>
     <string name="sync__removed_here_remove">Remove from %1$s</string>
     <string name="sync__removed_here_keep">Keep on %1$s</string>
     <string name="sync__removed_here_confirm_title">Remove %1$s from %2$s?</string>
@@ -439,8 +440,8 @@
     <string name="sync__removed_here_failed_title">Not removed</string>
     <string name="sync__removed_here_failed_text">%1$s couldn't remove %2$s. Try again later, or remove it on %1$s yourself.</string>
     <plurals name="sync__removed_here_count">
-        <item quantity="one">%1$d game removed from Gamerlogue but still on the service: choose what to do</item>
-        <item quantity="other">%1$d games removed from Gamerlogue but still on the service: choose what to do</item>
+        <item quantity="one">%1$d game removed from Gamerlogue or no longer wanted there, but still on the service: choose what to do</item>
+        <item quantity="other">%1$d games removed from Gamerlogue or no longer wanted there, but still on the service: choose what to do</item>
     </plurals>
     <plurals name="sync__to_confirm_count">
         <item quantity="one">%1$d game of the service to confirm: it isn't synced until you do</item>
@@ -455,7 +456,7 @@
     <string name="sync__to_confirm_confirm">It's this one</string>
     <string name="sync__to_confirm_ignore">Always ignore</string>
     <string name="sync__to_confirm_pick">Pick another</string>
-    <string name="sync__help_removed_here">Some games are no longer in your library but are still on %1$s. Keep on %1$s leaves them there and doesn't ask again; Remove from %1$s removes them there too, after you confirm.</string>
+    <string name="sync__help_removed_here">Some games are no longer in your library, or no longer wanted on that platform, but are still on %1$s. Keep on %1$s leaves them there and doesn't ask again; Remove from %1$s removes them there too, after you confirm.</string>
     <string name="sync__help_to_confirm">%1$s has games Gamerlogue recognised only by name, so they were left out. Confirm the suggested game and it syncs from the next sync on; pick another to choose it in a reviewed sync; or ignore it, and it isn't asked about again.</string>
     <string name="sync__undo_game">Undo</string>
     <string name="sync__undone">Undone</string>
@@ -667,6 +668,7 @@
     <string name="settings__wishlist_push_hint">These are the games in your Backlog that you don't own. Pick which to add to the store wishlist; the ones already there, with no match on the store or not sold for this platform are left out.</string>
     <string name="settings__wishlist_push_hint_platform">The store also needs a platform: choose it on each game, or for several at once with “Platform for all”.</string>
     <string name="settings__wishlist_push_off_platform">Not available on this platform (%1$d)</string>
+    <string name="settings__wishlist_group_not_wanted">Not wanted on this platform (%1$d)</string>
     <string name="settings__wishlist_group_to_add">To add (%1$d)</string>
     <string name="settings__wishlist_group_choose_platform">Choose a platform (%1$d)</string>
     <string name="settings__wishlist_group_no_match">No match (%1$d)</string>
