@@ -51,6 +51,7 @@ private val Indeterminate = SemanticsMatcher.expectValue(SemanticsProperties.Pro
 private fun Results(state: GameListViewModel.UiState, header: (@Composable () -> Unit)? = null) = GameListResults(
     uiState = state,
     cardMetadata = { emptyList() },
+    showStatus = true,
     onGameClick = {},
     onLoadMore = {},
     header = header,

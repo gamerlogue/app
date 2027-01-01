@@ -15,10 +15,12 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import it.maicol07.gamerlogue.auth.AuthTokenProvider
 import it.maicol07.gamerlogue.core.ExceptionReporter
 import it.maicol07.gamerlogue.core.LibraryChange
 import it.maicol07.gamerlogue.core.LibraryChanges
 import it.maicol07.gamerlogue.data.GameLibraryStatus
+import it.maicol07.gamerlogue.services.LibraryStatuses
 import it.maicol07.gamerlogue.ui.defaultPreferences
 import it.maicol07.gamerlogue.ui.views.list.GameListViewModel
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +48,15 @@ private object AnyGameIgdb : IgdbClient {
     }
 }
 
+private class FakeAuth : AuthTokenProvider() {
+    init {
+        restore()
+    }
+
+    override fun loadPersistedSession() = PersistedSession("access", "refresh", "1", Long.MAX_VALUE, Long.MAX_VALUE)
+    override fun savePersistedSession(persisted: PersistedSession) = Unit
+}
+
 /** The screens that list the library stay alive while an entry changes from a menu on them, or from another screen. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LibraryRefreshTest : StringSpec({
@@ -58,7 +69,8 @@ class LibraryRefreshTest : StringSpec({
     val client = HttpClient(
         MockEngine { request ->
             val asked = request.url.parameters.entries().flatMap { it.value }.flatMap { it.split(",") }
-            val data = statuses.filterValues { it.name in asked }.keys.sorted().map {
+            val anyStatus = GameLibraryStatus.entries.none { it.name in asked }
+            val data = statuses.filterValues { anyStatus || it.name in asked }.keys.sorted().map {
                 """{"type":"LibraryEntry","id":"$it","attributes":{"game_id":$it,"status":"${statuses[it]}","owned":false,""" +
                     """"editions_ids":[],"platforms_ids":[],"owned_platforms_ids":[]}}"""
             }
@@ -110,6 +122,24 @@ class LibraryRefreshTest : StringSpec({
         readable = false
         changes.notifyChanged(LibraryChange.Other)
         shows(1, 2, 3)
+    }
+
+    "the statuses on the covers follow the library, and go at sign-out" {
+        val auth = FakeAuth()
+        val statusesShown = LibraryStatuses(auth, changes, ExceptionReporter()).statuses
+        suspend fun shows(expected: Map<Int, GameLibraryStatus>) = withTimeout(5.seconds) { statusesShown.first { it == expected } }
+        shows(statuses.toMap())
+
+        statuses[2] = GameLibraryStatus.PLAYING
+        changes.notifyChanged(LibraryChange.Saved(GameLibraryStatus.PLAYING))
+        shows(statuses.toMap())
+
+        statuses.remove(1)
+        changes.notifyChanged(LibraryChange.Removed(restorable = null))
+        shows(statuses.toMap())
+
+        auth.clearSession()
+        shows(emptyMap())
     }
 
     "the library previews move a game to its new status" {

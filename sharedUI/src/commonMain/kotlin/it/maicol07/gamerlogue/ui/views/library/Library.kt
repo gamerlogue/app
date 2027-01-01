@@ -132,6 +132,7 @@ private fun LibrarySection(
         else -> GameCarousel(
             games = section.entries.keys.toList(),
             onGameClick = onGameClick,
+            showStatus = false,
             metadata = { section.entries.getValue(it).cardMetadata() },
             badge = {}
         )

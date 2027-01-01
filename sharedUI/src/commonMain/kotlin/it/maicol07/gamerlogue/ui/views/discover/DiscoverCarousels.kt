@@ -84,7 +84,7 @@ private const val COUNTDOWN_MAX_DAYS = 30
 internal fun GameCarousel(section: DiscoverSection, games: List<Game>, onGameClick: (Game) -> Unit) {
     // Upcoming dates start relative; tapping any date pill flips the whole row between the two.
     var absoluteDates by rememberSaveable { mutableStateOf(false) }
-    GameCarousel(games = games, onGameClick = onGameClick, metadata = { emptyList() }) { game ->
+    GameCarousel(games = games, onGameClick = onGameClick, showStatus = true, metadata = { emptyList() }) { game ->
         SectionBadge(
             section = section,
             game = game,
@@ -97,12 +97,13 @@ internal fun GameCarousel(section: DiscoverSection, games: List<Game>, onGameCli
 
 /**
  * A multi-browse carousel of covers with press-morphing cards: [metadata] feeds the card's own
- * badges, [badge] overlays a custom one on top of the cover.
+ * badges, [badge] overlays a custom one on top of the cover. [showStatus] as in [GameCoverCard], on the items wide enough.
  */
 @Composable
 internal fun GameCarousel(
     games: List<Game>,
     onGameClick: (Game) -> Unit,
+    showStatus: Boolean,
     metadata: @Composable (Game) -> List<CoverBadge>,
     badge: @Composable BoxScope.(Game) -> Unit
 ) {
@@ -119,6 +120,7 @@ internal fun GameCarousel(
                 game = game,
                 metadata = metadata(game),
                 showTitle = carouselItemDrawInfo.size > titleMinWidthPx,
+                showStatus = showStatus && carouselItemDrawInfo.size > titleMinWidthPx,
                 // The carousel sizes its items, and a large item can be wider than the preferred width.
                 sizeModifier = Modifier.fillMaxSize(),
                 interactionSource = interactionSource,
@@ -181,6 +183,7 @@ private fun RankedItems(state: CarouselState, games: List<Game>, onGameClick: (G
                     game = game,
                     metadata = emptyList(),
                     showTitle = true,
+                    showStatus = true,
                     interactionSource = interactionSource,
                     onClick = onGameClick
                 )

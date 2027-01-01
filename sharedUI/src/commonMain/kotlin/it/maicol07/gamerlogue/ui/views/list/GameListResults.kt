@@ -71,7 +71,7 @@ private const val SelectedCoverScale = 0.92f
  *
  * [onLoadMore] receives the last visible item index whenever it changes, to prefetch the next
  * page. Pass [header] to prepend a full-width block that scrolls with the grid (e.g., the details
- * of the event the list is scoped to). [cardMetadata] supplies each cover's badges; the games in
+ * of the event the list is scoped to). [cardMetadata] supplies each cover's badges, [showStatus] adds the user's status; the games in
  * [selected] show as picked, and [onSelect], if any, starts selecting from a game's own menu.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -79,6 +79,7 @@ private const val SelectedCoverScale = 0.92f
 fun GameListResults(
     uiState: GameListViewModel.UiState,
     cardMetadata: @Composable (Game) -> List<CoverBadge>,
+    showStatus: Boolean,
     onGameClick: (Game) -> Unit,
     onLoadMore: (lastVisibleIndex: Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -118,6 +119,7 @@ fun GameListResults(
                         game = game,
                         metadata = cardMetadata(game),
                         showTitle = true,
+                        showStatus = showStatus,
                         modifier = Modifier.clip(MaterialTheme.shapes.large).then(selectionSemantics),
                         sizeModifier = Modifier.fillMaxWidth().aspectRatio(CoverAspectRatio),
                         onClick = onGameClick,

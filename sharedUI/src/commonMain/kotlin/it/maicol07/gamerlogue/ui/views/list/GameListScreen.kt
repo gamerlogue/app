@@ -175,6 +175,7 @@ fun GameListView(
                         viewModel::onLoadMore,
                         section,
                         uiState.filterState.sortField.takeIf { libraryStatus == null },
+                        showStatus = libraryStatus == null,
                         preset,
                         (if (pick == null) selection.ids else selected).toSet(),
                         pick?.hint(),
@@ -287,7 +288,7 @@ private fun pickGame(
  * The active filters above the cover grid; the games in [selected] show as picked, under [hint] if any.
  * Each cover shows the user's library data, plus the value the list is ordered by: [section]'s, or
  * [sortField]'s (null when the filter's sort doesn't order the list, as in the library). [onSelect] starts
- * selecting games to act on together, where that is possible.
+ * selecting games to act on together, where that is possible. [showStatus] as in `GameCoverCard`.
  */
 @Composable
 internal fun GameListBody(
@@ -297,6 +298,7 @@ internal fun GameListBody(
     onLoadMore: (lastVisibleIndex: Int) -> Unit,
     section: DiscoverSection?,
     sortField: SortField?,
+    showStatus: Boolean,
     preset: GameListPreset?,
     selected: Set<Int>,
     hint: StringResource?,
@@ -323,6 +325,7 @@ internal fun GameListBody(
             uiState.libraryEntries[game.id]?.cardMetadata().orEmpty() +
                 listOfNotNull((listSection?.cardMetadata(game) ?: listSort?.cardMetadata(game))?.let(::CoverBadge))
         },
+        showStatus = showStatus,
         onGameClick = onGameClick,
         onLoadMore = onLoadMore,
         modifier = Modifier.weight(1f),

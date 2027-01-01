@@ -35,13 +35,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import at.released.igdbclient.model.Game
 import gamerlogue.sharedui.generated.resources.Res
 import gamerlogue.sharedui.generated.resources.game__quick_look
 import it.maicol07.gamerlogue.extensions.onContextMenuRequest
+import it.maicol07.gamerlogue.services.LibraryStatuses
 import it.maicol07.gamerlogue.ui.views.game.components.GameContextMenu
 import it.maicol07.gamerlogue.ui.views.game.components.GameQuickLookSheet
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 /**
  * A game cover with an optional overlaid title and a metadata badge (rating, release date, …).
@@ -49,13 +52,15 @@ import org.jetbrains.compose.resources.stringResource
  * caller supplies the clip via [modifier] (carousel: `maskClip`, grid: `clip`).
  *
  * A long press opens the game's quick look sheet and a right click its context menu, both with the
- * library actions. With [onSelect] both also offer to select the game, to act on several together.
+ * library actions. [showStatus] marks the cover with the game's status in the user's library: off where the whole list
+ * is one status. With [onSelect] both also offer to select the game, to act on several together.
  */
 @Composable
 fun GameCoverCard(
     game: Game,
     metadata: List<CoverBadge>,
     showTitle: Boolean,
+    showStatus: Boolean,
     onClick: (Game) -> Unit,
     modifier: Modifier = Modifier,
     sizeModifier: Modifier = Modifier.width(CoverWidth).height(CoverHeight),
@@ -108,6 +113,8 @@ fun GameCoverCard(
             }
         }
 
+        if (showStatus) StatusBadge(game, Modifier.align(Alignment.TopEnd).padding(8.dp))
+
         AnimatedVisibility(
             visible = showTitle,
             modifier = Modifier.fillMaxWidth()
@@ -124,6 +131,21 @@ fun GameCoverCard(
                 maxLines = 1
             )
         }
+    }
+}
+
+/** The game's status in the user's library, kept current by [LibraryStatuses]; nothing for a game that isn't there. */
+@Composable
+private fun StatusBadge(game: Game, modifier: Modifier) {
+    val statuses by koinInject<LibraryStatuses>().statuses.collectAsStateWithLifecycle()
+    val status = statuses[game.id.toInt()] ?: return
+    Surface(
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        shape = MaterialTheme.shapes.small,
+        modifier = modifier,
+    ) {
+        Icon(status.icon, contentDescription = stringResource(status.displayName), modifier = Modifier.padding(4.dp).size(16.dp))
     }
 }
 

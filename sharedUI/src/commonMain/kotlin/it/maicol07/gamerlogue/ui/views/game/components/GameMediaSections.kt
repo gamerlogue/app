@@ -500,6 +500,7 @@ private fun RelatedGamesRow(gamesList: List<Game>, onGameClick: (Game) -> Unit) 
             game = relatedGame,
             metadata = listOf(CoverBadge(metadata)),
             showTitle = true,
+            showStatus = true,
             modifier = Modifier.maskClip(MaterialTheme.shapes.extraLarge),
             onClick = onGameClick
         )

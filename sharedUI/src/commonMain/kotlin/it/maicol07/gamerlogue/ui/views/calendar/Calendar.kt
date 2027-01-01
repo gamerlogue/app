@@ -445,6 +445,7 @@ private fun TimelineDay(
                         game = game,
                         metadata = emptyList(),
                         showTitle = true,
+                        showStatus = true,
                         modifier = Modifier.clip(MaterialTheme.shapes.large),
                         sizeModifier = Modifier.width(DayCoverWidth).aspectRatio(CoverAspectRatio),
                         onClick = onGameClick
