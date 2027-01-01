@@ -24,7 +24,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /** Runs the [LocalModel]s with LiteRT-LM, on the GPU when it can. Each has its own folder under [directory]. */
 internal class LiteRtAi(
@@ -190,7 +190,7 @@ internal class LiteRtAi(
     private class LoadedEngine(val model: LocalModel, val engine: Engine)
 
     private companion object {
-        val IDLE_TIMEOUT = 2.minutes
+        val IDLE_TIMEOUT = 30.seconds
         const val MAX_GPU_CRASHES = 2
         const val PROGRESS_STEP = 0.001f
 
