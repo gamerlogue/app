@@ -49,6 +49,18 @@
             ]
         },
         {
+            "type": "pt.davidafsilva.apple.OSXKeychainException",
+            "jniAccessible": true,
+            "methods": [
+                {
+                    "name": "<init>",
+                    "parameterTypes": [
+                        "java.lang.String"
+                    ]
+                }
+            ]
+        },
+        {
             "type": {
                 "proxy": [
                     "com.github.javakeyring.internal.windows.Advapi32"
@@ -305,6 +317,9 @@
         },
         {
             "glob": "logback.xml"
+        },
+        {
+            "glob": "osxkeychain.so"
         }
     ]
 }
