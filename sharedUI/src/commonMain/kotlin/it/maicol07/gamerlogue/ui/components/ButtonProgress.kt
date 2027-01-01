@@ -8,7 +8,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +25,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ButtonProgress(
     loading: Boolean,
@@ -32,11 +34,7 @@ fun ButtonProgress(
     var width by remember { mutableStateOf(0.dp) }
     AnimatedVisibility(loading) {
         Column(Modifier.width(width), horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(ButtonDefaults.IconSize),
-                color = LocalContentColor.current,
-                strokeWidth = 1.5f.dp
-            )
+            LoadingIndicator(Modifier.size(ButtonDefaults.IconSize), color = LocalContentColor.current)
         }
     }
 
