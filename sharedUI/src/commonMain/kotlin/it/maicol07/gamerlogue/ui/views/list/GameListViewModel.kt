@@ -24,6 +24,8 @@ import at.released.igdbclient.multiquery
 import com.github.michaelbull.result.get
 import com.github.michaelbull.result.unwrap
 import it.maicol07.gamerlogue.auth.AuthTokenProvider
+import it.maicol07.gamerlogue.core.LibraryChange
+import it.maicol07.gamerlogue.core.LibraryChanges
 import it.maicol07.gamerlogue.core.StateViewModel
 import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.LibraryEntry
@@ -40,6 +42,7 @@ import it.maicol07.gamerlogue.services.EventGamesStream
 import it.maicol07.gamerlogue.ui.views.discover.DiscoverSection
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.InjectedParam
 import org.koin.core.annotation.KoinViewModel
@@ -108,6 +111,7 @@ class GameListViewModel(
     private val igdb: IgdbClient by inject()
     private val eventGamesStream: EventGamesStream by inject()
     private val auth: AuthTokenProvider by inject()
+    private val libraryChanges: LibraryChanges by inject()
     private var offset = 0
     private var loadJob: Job? = null
     private var searchJob: Job? = null
@@ -123,6 +127,10 @@ class GameListViewModel(
         preset?.let { viewModelScope.launch { fetchPresetDetails(it) } }
         eventId?.let { id ->
             viewModelScope.launch { eventGamesStream.gameIds(id).collect { onEventGamesChanged(id, it) } }
+        }
+        viewModelScope.launch {
+            // The selection bar reports its own edits, see [onLibraryEdit].
+            libraryChanges.changes.filter { it !is LibraryChange.BulkEdited }.collect { onLibraryChanged()?.join() }
         }
     }
 
@@ -147,14 +155,43 @@ class GameListViewModel(
                 return@launch
             }
             eventGameIds = ids
-            // A partial last page leaves `offset` at its start: once the end is reached, all of it is loaded.
-            offset = if (state.endReached) ids.size else offset
-            val loadedIds = ids.take(offset)
-            val newIds = loadedIds - oldIds.toSet()
-            val fetched = if (newIds.isEmpty()) emptyList() else fetchGames(state.filterState, newIds, 0).orEmpty()
-            val gamesById = (state.games + fetched).associateBy { it.id.toInt() }
-            update { copy(games = loadedIds.mapNotNull(gamesById::get), loading = false, endReached = ids.size <= offset) }
+            mergeGames(oldIds, ids)
         }
+    }
+
+    /** Turns the loaded games of [oldIds] into those of [ids], fetching only the ones new to the range paged in. */
+    private suspend fun mergeGames(oldIds: List<Int>, ids: List<Int>) {
+        // A partial last page leaves `offset` at its start: once the end is reached, all of it is loaded.
+        offset = if (state.endReached) ids.size else offset
+        val loadedIds = ids.take(offset)
+        val newIds = loadedIds - oldIds.toSet()
+        val fetched = if (newIds.isEmpty()) emptyList() else fetchGames(state.filterState, newIds, 0).orEmpty()
+        val gamesById = (state.games + fetched).associateBy { it.id.toInt() }
+        update { copy(games = loadedIds.mapNotNull(gamesById::get), loading = false, endReached = ids.size <= offset) }
+    }
+
+    /**
+     * Shows the library as it is after an entry changed, here or on another screen: the games that left the section
+     * leave the grid, which keeps its scroll. Null when the list shows someone else's entries.
+     */
+    private fun onLibraryChanged(): Job? {
+        if (libraryStatus != null && !isOwnLibrary) return null
+        if (libraryStatus == null) {
+            return viewModelScope.launch { state.games.map(Game::id).chunked(PAGE_SIZE).forEach { fetchOwnEntries(it) } }
+        }
+        val previous = loadJob
+        update { copy(loading = true) }
+        return viewModelScope.launch {
+            previous?.join()
+            val oldIds = libraryGameIds.orEmpty()
+            val ids = fetchLibraryEntries(libraryStatus, state.filterState.library)
+            if (ids == null) {
+                update { copy(loading = false) }
+                return@launch
+            }
+            libraryGameIds = ids
+            mergeGames(oldIds, ids)
+        }.also { loadJob = it }
     }
 
     /**
@@ -473,25 +510,23 @@ class GameListViewModel(
      * library filters is fetched once and paged client-side.
      */
     private suspend fun libraryGameIdPage(status: GameLibraryStatus, offset: Int): List<Int> {
-        val ids = libraryGameIds ?: fetchLibraryEntries(status, state.filterState.library).also { libraryGameIds = it }
+        val ids = libraryGameIds ?: fetchLibraryEntries(status, state.filterState.library).orEmpty().also { libraryGameIds = it }
         return ids.drop(offset).take(PAGE_SIZE)
     }
 
-    /** Loads the user's entries in [status], publishes them for the card badges and returns their game ids. */
-    private suspend fun fetchLibraryEntries(status: GameLibraryStatus, filter: LibraryFilterState): List<Int> {
+    /** Loads the user's entries in [status], publishes them for the card badges and returns their game ids; null when the request fails. */
+    private suspend fun fetchLibraryEntries(status: GameLibraryStatus, filter: LibraryFilterState): List<Int>? {
         val scope = libraryUserId?.let { LibraryEntry.userEntries(it, status) }
             ?: LibraryEntry.currentUserEntries(status)
-        val entries = safeRequest { scope.applyFilter(filter).allPages() }
-            .get()
-            .orEmpty()
+        val entries = safeRequest { scope.applyFilter(filter).allPages() }.get() ?: return null
         update { copy(libraryEntries = entries.associateBy { it.gameId.toLong() }) }
         return entries.map { it.gameId }
     }
 
-    /** Adds the signed-in user's entries for [gameIds] to the card badges of a list outside the library. */
+    /** Shows the signed-in user's entries for [gameIds] on the card badges of a list outside the library. */
     private suspend fun fetchOwnEntries(gameIds: List<Long>) {
-        val entries = safeRequest { LibraryEntry.currentUserEntriesForGames(gameIds).allPages() }.get().orEmpty()
-        update { copy(libraryEntries = libraryEntries + entries.associateBy { it.gameId.toLong() }) }
+        val entries = safeRequest { LibraryEntry.currentUserEntriesForGames(gameIds).allPages() }.get() ?: return
+        update { copy(libraryEntries = libraryEntries - gameIds.toSet() + entries.associateBy { it.gameId.toLong() }) }
     }
 
     private suspend fun fetchTimeToBeatGameIds(filter: GameListFilterState, offset: Int): List<Int> {

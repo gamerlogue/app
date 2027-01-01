@@ -8,12 +8,14 @@ import at.released.igdbclient.model.Game
 import co.touchlab.kermit.Logger
 import com.github.michaelbull.result.unwrap
 import com.github.michaelbull.result.unwrapError
+import it.maicol07.gamerlogue.core.LibraryChanges
 import it.maicol07.gamerlogue.core.StateViewModel
 import it.maicol07.gamerlogue.data.GameLibraryStatus
 import it.maicol07.gamerlogue.data.LibraryEntry
 import it.maicol07.gamerlogue.extensions.currentUserEntries
 import it.maicol07.gamerlogue.extensions.totalItems
 import it.maicol07.gamerlogue.extensions.where
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
 import org.koin.core.component.inject
@@ -41,11 +43,31 @@ class LibraryViewModel : StateViewModel<LibraryViewModel.UiState>(UiState()) {
     }
 
     private val igdb by inject<IgdbClient>()
+    private val libraryChanges by inject<LibraryChanges>()
+    private var loadJob: Job? = null
+
+    init {
+        viewModelScope.launch { libraryChanges.changes.collect { refreshPreviews().join() } }
+    }
 
     /** Reloads every status preview in parallel. */
-    fun loadPreviews() = viewModelScope.launch {
+    fun loadPreviews() {
         update { UiState() }
-        GameLibraryStatus.entries.forEach { status -> launch { setSection(status, loadSection(status)) } }
+        refreshPreviews()
+    }
+
+    /** Re-reads the previews over the ones on screen, which a failed request leaves there. */
+    private fun refreshPreviews(): Job {
+        // A slower answer from before the change would bring the old entries back.
+        loadJob?.cancel()
+        return viewModelScope.launch {
+            GameLibraryStatus.entries.forEach { status ->
+                launch {
+                    val section = loadSection(status)
+                    if (!section.error || state.sections.getValue(status).loading) setSection(status, section)
+                }
+            }
+        }.also { loadJob = it }
     }
 
     /** The status' first page (the backend's page size is fixed), whose meta also carries the total. */
