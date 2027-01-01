@@ -845,6 +845,7 @@
     <string name="gamelist__max_hours">Ore massime</string>
     <string name="gamelist__hours_range_up_to">fino a %1$d h</string>
     <string name="gamelist__date_any">Qualsiasi data</string>
+    <string name="gamelist__resize_panel">Ridimensiona il pannello</string>
     <string name="gamelist__view_basic">Base</string>
     <string name="gamelist__view_advanced">Avanzato</string>
     <string name="gamelist__more_filters">Altri filtri</string>

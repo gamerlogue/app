@@ -4,14 +4,17 @@
 package it.maicol07.gamerlogue.ui.views.list
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
@@ -21,12 +24,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import at.released.igdbclient.model.GameCategoryEnum
 import at.released.igdbclient.model.GameMode
@@ -105,19 +111,28 @@ import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.icons.Play
 import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.icons.Playstation5SimpleIcons
 import io.github.kingsword09.symbolcraft.symbols.icons.svgl.icons.WindowsSvgl
 import io.github.kingsword09.symbolcraft.symbols.icons.svgl.icons.XboxSvgl
+import it.maicol07.gamerlogue.core.AppPreferences
 import it.maicol07.gamerlogue.extensions.igdb.icon
 import it.maicol07.gamerlogue.extensions.igdb.localizedName
 import it.maicol07.gamerlogue.ui.components.ConnectedButtonGroup
 import it.maicol07.gamerlogue.ui.components.SingleSelectConnectedButtonGroup
 import it.maicol07.gamerlogue.ui.components.layout.AdaptiveModalSheet
+import it.maicol07.gamerlogue.ui.components.layout.SidePanelHandle
+import it.maicol07.gamerlogue.ui.components.layout.SidePanelWidth
 import it.maicol07.gamerlogue.ui.components.layout.rememberExpandedSheetState
+import it.maicol07.gamerlogue.ui.theme.Dimens
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+import kotlin.math.roundToInt
 import io.github.kingsword09.symbolcraft.symbols.icons.`simple-icons`.Icons as SimpleIcons
 import io.github.kingsword09.symbolcraft.symbols.icons.svgl.Icons as SvglIcons
 
 private val SheetPadding = 16.dp
 private val CardGap = 12.dp
+
+/** What the docked filters at their widest leave to the list. */
+private val DockedListWidth = 480.dp
 
 /** Slider stops every 5 hours across the 0..[MaxHoursToBeat] span. */
 private const val HoursToBeatSteps = 19
@@ -219,7 +234,8 @@ fun GameListFilterSheet(
     leadingSections: @Composable ColumnScope.() -> Unit = {},
 ) = AdaptiveModalSheet(
     onDismissRequest = onDismiss,
-    sheetState = rememberExpandedSheetState()
+    sheetState = rememberExpandedSheetState(),
+    sideWidth = rememberFilterPanelWidth(),
 ) {
     GameListFilterPanel(
         filterState = filterState,
@@ -232,8 +248,29 @@ fun GameListFilterSheet(
     )
 }
 
+/** The width last given to the filters, whether in the sheet or docked. */
+@Composable
+private fun rememberFilterPanelWidth(): SidePanelWidth {
+    val preferences = koinInject<AppPreferences>()
+    return remember(preferences) { SidePanelWidth(preferences.filterPanelWidth.dp) { preferences.filterPanelWidth = it.value.roundToInt() } }
+}
+
+/** [panel] docked at the end of a screen [screenWidth] wide, resized from the divider. */
+@Composable
+internal fun DockedFilters(screenWidth: Dp, panel: @Composable (Modifier) -> Unit) {
+    val width = rememberFilterPanelWidth()
+    val max = screenWidth - DockedListWidth
+    Row(Modifier.fillMaxHeight()) {
+        VerticalDivider()
+        Box {
+            panel(Modifier.width(width.within(max)).fillMaxHeight().padding(top = Dimens.ScreenPadding))
+            SidePanelHandle(width, max)
+        }
+    }
+}
+
 /**
- * Scrollable filter controls shared by [GameListFilterSheet] and docked desktop sidebars.
+ * Scrollable filter controls shared by [GameListFilterSheet] and [DockedFilters].
  */
 @Composable
 fun GameListFilterPanel(

@@ -838,6 +838,7 @@
     <string name="gamelist__max_hours">Max hours</string>
     <string name="gamelist__hours_range_up_to">up to %1$d h</string>
     <string name="gamelist__date_any">Any date</string>
+    <string name="gamelist__resize_panel">Resize the panel</string>
     <string name="gamelist__view_basic">Basic</string>
     <string name="gamelist__view_advanced">Advanced</string>
     <string name="gamelist__more_filters">More filters</string>

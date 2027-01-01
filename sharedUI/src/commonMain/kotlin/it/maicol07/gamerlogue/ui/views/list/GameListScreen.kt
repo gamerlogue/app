@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -24,7 +23,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -82,7 +80,6 @@ import org.koin.core.parameter.parametersOf
 
 private val ChipRowPadding = 8.dp
 private val FILTER_SIDEBAR_BREAKPOINT = 1200.dp
-private val FILTER_SIDEBAR_WIDTH = 360.dp
 
 @Branch(RootTree::class, metadata = ListPaneMetadata::class)
 @Composable
@@ -125,6 +122,7 @@ fun GameListView(
         ?: preset?.name
         ?: stringResource(libraryStatus?.displayName ?: Res.string.search__global_hint)
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        val screenWidth = maxWidth
         val canDockFilters = maxWidth >= FILTER_SIDEBAR_BREAKPOINT
         if (hasWindowTitleBar) {
             BindWindowTitleBarSearch(
@@ -205,8 +203,7 @@ fun GameListView(
                     enter = expandHorizontally() + fadeIn(),
                     exit = shrinkHorizontally() + fadeOut(),
                 ) {
-                    Row(Modifier.fillMaxHeight()) {
-                        VerticalDivider()
+                    DockedFilters(screenWidth) { panelModifier ->
                         GameListFilterPanel(
                             filterState = uiState.filterState,
                             scope = filterScope,
@@ -214,7 +211,7 @@ fun GameListView(
                             onFilterSearch = filterActions.onFilterSearch,
                             onFilterChange = filterActions.onFilterChange,
                             onReset = filterActions.onReset,
-                            modifier = Modifier.width(FILTER_SIDEBAR_WIDTH).fillMaxHeight().padding(top = Dimens.ScreenPadding),
+                            modifier = panelModifier,
                         ) {
                             GridColumnsSection(uiState.columnCount, filterActions.onColumnCountChange)
                         }

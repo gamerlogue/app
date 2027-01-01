@@ -93,6 +93,7 @@ import it.maicol07.gamerlogue.ui.theme.Dimens
 import it.maicol07.gamerlogue.ui.views.auth.LoginView
 import it.maicol07.gamerlogue.ui.views.auth.isAuthenticated
 import it.maicol07.gamerlogue.ui.views.list.ActiveFilterChips
+import it.maicol07.gamerlogue.ui.views.list.DockedFilters
 import it.maicol07.gamerlogue.ui.views.list.FilterButton
 import it.maicol07.gamerlogue.ui.views.list.FilterSheetScope
 import it.maicol07.gamerlogue.ui.views.list.GameListFilterPanel
@@ -143,6 +144,7 @@ private fun CalendarScreen(viewModel: CalendarViewModel = koinViewModel()) {
     val filterOptions by viewModel.filterOptions.state.collectAsStateWithLifecycle()
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        val screenWidth = maxWidth
         val canDockSidebar = maxWidth >= CALENDAR_SIDEBAR_BREAKPOINT
         ScreenScaffold(
             title = Res.string.nav__calendar,
@@ -175,18 +177,20 @@ private fun CalendarScreen(viewModel: CalendarViewModel = koinViewModel()) {
                     )
                 }
                 if (canDockSidebar) {
-                    VerticalDivider()
                     if (uiState.showFilterSheet) {
-                        GameListFilterPanel(
-                            filterState = uiState.filterState,
-                            scope = FilterSheetScope.CALENDAR,
-                            options = filterOptions,
-                            onFilterSearch = viewModel.filterOptions::search,
-                            onFilterChange = viewModel::updateFilter,
-                            onReset = viewModel::resetFilter,
-                            modifier = Modifier.width(CALENDAR_SIDEBAR_WIDTH).fillMaxHeight().padding(top = Dimens.ScreenPadding),
-                        )
+                        DockedFilters(screenWidth) { panelModifier ->
+                            GameListFilterPanel(
+                                filterState = uiState.filterState,
+                                scope = FilterSheetScope.CALENDAR,
+                                options = filterOptions,
+                                onFilterSearch = viewModel.filterOptions::search,
+                                onFilterChange = viewModel::updateFilter,
+                                onReset = viewModel::resetFilter,
+                                modifier = panelModifier,
+                            )
+                        }
                     } else {
+                        VerticalDivider()
                         DockedCalendarPicker(
                             onDaySelect = viewModel::jumpTo,
                             modifier = Modifier.width(CALENDAR_SIDEBAR_WIDTH).fillMaxHeight(),

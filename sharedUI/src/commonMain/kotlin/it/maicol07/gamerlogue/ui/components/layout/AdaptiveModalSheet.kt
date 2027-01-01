@@ -6,6 +6,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,8 +44,10 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.window.core.layout.WindowSizeClass
 
-private val SideSheetWidth = 400.dp
 private val SideSheetCorner = 16.dp
+
+/** What a side sheet at its widest leaves of the window, to tap outside it. */
+private val SideSheetMargin = 56.dp
 
 /** The state of a sheet that opens at its full height, with no partially expanded stop. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,6 +72,8 @@ fun sheetContentPadding(padding: PaddingValues): PaddingValues =
  * The side sheet does not attach [sheetState], so `sheetState.hide()` returns at once there: callers that hide
  * before dismissing keep working, without the exit animation.
  *
+ * With [sideWidth] the user can resize the side sheet.
+ *
  * [content] reaches the bottom edge, behind the navigation bar: it pads its end inside the scroll
  * (`navigationBarsPadding()` after `verticalScroll`, or [sheetContentPadding]), so what scrolls is not cut above it.
  */
@@ -77,13 +83,14 @@ fun AdaptiveModalSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     sheetState: SheetState = rememberBottomSheetState(SheetValue.Hidden),
+    sideWidth: SidePanelWidth? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ModalOpenEffect()
     val wide = currentWindowAdaptiveInfoV2().windowSizeClass
         .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
     if (wide) {
-        ModalSideSheet(onDismissRequest, modifier, content)
+        ModalSideSheet(onDismissRequest, modifier, sideWidth, content)
     } else {
         ModalBottomSheet(
             onDismissRequest = onDismissRequest,
@@ -103,6 +110,7 @@ fun AdaptiveModalSheet(
 private fun ModalSideSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier,
+    width: SidePanelWidth?,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val currentOnDismiss by rememberUpdatedState(onDismissRequest)
@@ -115,7 +123,8 @@ private fun ModalSideSheet(
     val top = LocalWindowTitleBar.current?.contentTop ?: 0.dp
     // The platform dialog draws the scrim; the transparent box behind the sheet takes the taps outside it.
     Dialog(onDismissRequest = dismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(modifier.fillMaxSize()) {
+        BoxWithConstraints(modifier.fillMaxSize()) {
+            val max = maxWidth - SideSheetMargin
             Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null, onClick = dismiss))
             AnimatedVisibility(
                 visibleState = visible,
@@ -124,11 +133,12 @@ private fun ModalSideSheet(
                 exit = slideOutHorizontally { it },
             ) {
                 Surface(
-                    modifier = Modifier.fillMaxHeight().width(SideSheetWidth),
+                    modifier = Modifier.fillMaxHeight().width(width?.within(max) ?: SideSheetWidth),
                     shape = RoundedCornerShape(topStart = SideSheetCorner, bottomStart = SideSheetCorner),
                     color = BottomSheetDefaults.ContainerColor,
                 ) {
                     Column(Modifier.padding(top = SideSheetCorner), content = content)
+                    width?.let { SidePanelHandle(it, max, Modifier.wrapContentWidth(Alignment.Start)) }
                 }
             }
         }

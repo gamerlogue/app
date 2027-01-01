@@ -264,6 +264,11 @@ class AppPreferences(private val settings: ObservableSettings) {
         get() = settings.getBoolean(SettingsKeys.ADVANCED_FILTERS.name, false)
         set(value) = settings.putBoolean(SettingsKeys.ADVANCED_FILTERS.name, value)
 
+    /** The width in dp the user gave the filter panel on this device; 0 until then. */
+    var filterPanelWidth: Int
+        get() = settings.getInt(SettingsKeys.FILTER_PANEL_WIDTH.name, 0)
+        set(value) = settings.putInt(SettingsKeys.FILTER_PANEL_WIDTH.name, value)
+
     /** IGDB platforms used in past wishlist pushes, most preferred first: preselected for games without one. */
     var wishlistPlatforms: List<Int>
         get() = settings.getString(SettingsKeys.WISHLIST_PLATFORMS.name, "").split(',').mapNotNull(String::toIntOrNull)
