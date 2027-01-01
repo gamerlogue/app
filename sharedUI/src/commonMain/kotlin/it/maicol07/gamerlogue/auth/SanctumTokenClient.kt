@@ -33,7 +33,8 @@ internal class SanctumTokenClient(private val httpClient: HttpClient, private va
             setBody(FormDataContent(parameters { append("refresh_token", refreshToken) }))
         }
         if (response.status == HttpStatusCode.OK) return tokensOf(response)
-        if (response.status == HttpStatusCode.TooManyRequests) {
+        // The server is busy or down: it said nothing about the refresh token, which may still be good.
+        if (response.status == HttpStatusCode.TooManyRequests || response.status.value >= HttpStatusCode.InternalServerError.value) {
             throw TokenEndpointException(response.status, response.bodyAsText())
         }
 

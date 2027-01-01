@@ -128,6 +128,16 @@ class AuthenticationHandlerTest : StringSpec({
         provider.persisted shouldBe AuthTokenProvider.PersistedSession()
     }
 
+    "a server that is down keeps the session" {
+        val provider = TestAuthTokenProvider()
+        provider.updateCredentials("expired", "refresh", "1", 1, Long.MAX_VALUE)
+        val engine = MockEngine { respond("<html></html>", HttpStatusCode.BadGateway) }
+
+        shouldThrow<TokenEndpointException> { TestAuthenticationHandler(provider, testClient(engine)).loadBearerTokens() }
+        provider.session.value.refreshToken shouldBe "refresh"
+        provider.persisted.refreshToken shouldBe "refresh"
+    }
+
     "a web page instead of the tokens is an IOException and keeps the session" {
         val provider = TestAuthTokenProvider()
         provider.updateCredentials("expired", "refresh", "1", 1, Long.MAX_VALUE)
