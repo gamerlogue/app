@@ -83,6 +83,10 @@ internal const val PARAGRAPH_SEPARATOR = "\n\n"
 private val PARAGRAPH_BREAK = Regex("""\n\s*\n""")
 private val SENTENCE_END = Regex("""[.!?…。！？](?=\s)|[。！？]""")
 
+/** [html], still being written, up to the tag it breaks off in. */
+internal fun withoutOpenTag(html: String): String =
+    html.lastIndexOf('<').let { if (it > html.lastIndexOf('>')) html.take(it) else html }
+
 /** Like [splitForModel] for HTML, cut only between lines: GitHub writes a block, or a list's item, on each. */
 internal fun splitHtml(html: String, maxLength: Int): List<String> = html.lines().filter { it.isNotBlank() }
     .fold(mutableListOf()) { pieces, line ->

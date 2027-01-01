@@ -13,6 +13,44 @@
             ]
         },
         {
+            "type": "com.google.ai.edge.litertlm.Conversation$JniMessageCallbackImpl",
+            "jniAccessible": true,
+            "methods": [
+                {
+                    "name": "onMessage",
+                    "parameterTypes": [
+                        "java.lang.String"
+                    ]
+                },
+                {
+                    "name": "onDone",
+                    "parameterTypes": [
+                        "java.lang.String"
+                    ]
+                },
+                {
+                    "name": "onError",
+                    "parameterTypes": [
+                        "int",
+                        "java.lang.String"
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "java.lang.String",
+            "jniAccessible": true,
+            "methods": [
+                {
+                    "name": "<init>",
+                    "parameterTypes": [
+                        "byte[]",
+                        "java.lang.String"
+                    ]
+                }
+            ]
+        },
+        {
             "type": "androidx.compose.ui.platform.GlobalSnapshotManager$Registration"
         },
         {

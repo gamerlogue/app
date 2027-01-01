@@ -6,8 +6,11 @@ import it.maicol07.gamerlogue.services.ai.ModelState
 import it.maicol07.gamerlogue.services.ai.TextGenerator
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** Every model downloaded; by default it answers with the text it was given, after "AI: ". */
-class FakeLocalAi(private val answer: (prompt: String) -> String = { "AI: " + it.substringAfterLast("\n\n") }) : LocalAi {
+/** Every model downloaded; by default it answers with the text it was given, after "AI: ". Each of [partials] comes first. */
+class FakeLocalAi(
+    private val partials: List<String> = emptyList(),
+    private val answer: (prompt: String) -> String = { "AI: " + it.substringAfterLast("\n\n") },
+) : LocalAi {
     override val models = MutableStateFlow(LocalModel.entries.filter { it.file != null })
     override val states = MutableStateFlow(models.value.associateWith<LocalModel, ModelState> { ModelState.Ready })
 
@@ -27,8 +30,9 @@ class FakeLocalAi(private val answer: (prompt: String) -> String = { "AI: " + it
         override val maxPromptLength = 7000
         override val maxAnswerLength = 3000
 
-        override suspend fun generate(prompt: String): String {
+        override suspend fun generate(prompt: String, onPartial: (String) -> Unit): String {
             prompts += prompt
+            partials.forEach(onPartial)
             return answer(prompt)
         }
     }

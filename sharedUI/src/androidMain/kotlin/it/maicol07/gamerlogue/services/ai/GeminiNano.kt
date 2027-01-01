@@ -94,9 +94,12 @@ internal class GeminiNano(private val scope: CoroutineScope) : LocalAi {
         override val maxPromptLength = MAX_PROMPT_LENGTH
         override val maxAnswerLength = MAX_ANSWER_LENGTH
 
-        override suspend fun generate(prompt: String): String = lock.withLock {
+        override suspend fun generate(prompt: String, onPartial: (String) -> Unit): String = lock.withLock {
+            val text = StringBuilder()
             val candidate = try {
-                nano.generateContent(generateContentRequest(TextPart(prompt)) { temperature = TEMPERATURE }).candidates.firstOrNull()
+                nano.generateContent(generateContentRequest(TextPart(prompt)) { temperature = TEMPERATURE }) { piece ->
+                    onPartial(text.append(piece).toString())
+                }.candidates.firstOrNull()
             } catch (e: GenAiException) {
                 throw AiException("Gemini Nano failed (${e.errorCode})", e)
             } ?: throw AiException("Gemini Nano refused to answer", reason = AiException.Reason.REFUSED)

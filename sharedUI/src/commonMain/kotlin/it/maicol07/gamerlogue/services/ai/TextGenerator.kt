@@ -11,11 +11,15 @@ interface TextGenerator {
     /** The longest answer to count on, in characters. */
     val maxAnswerLength: Int
 
-    /** Throws an [AiException] when the engine can't answer. */
-    suspend fun generate(prompt: String): String
+    /**
+     * The whole answer. While it is written, [onPartial] gets all there is of it so far, on any thread; an engine that
+     * can't tell never calls it. Throws an [AiException] when the engine can't answer, also after some partial ones.
+     */
+    suspend fun generate(prompt: String, onPartial: (String) -> Unit = {}): String
 
-    /** [text] in the language [to]. */
-    suspend fun translate(text: String, to: TranslationLanguage, markup: TextMarkup): String = generate(translationPrompt(text, to, markup))
+    /** [text] in the language [to]; [onPartial] as in [generate]. */
+    suspend fun translate(text: String, to: TranslationLanguage, markup: TextMarkup, onPartial: (String) -> Unit = {}): String =
+        generate(translationPrompt(text, to, markup), onPartial)
 }
 
 /** What answers the prompts, chosen in the settings and stored there by [name]: a [LocalModel] or a [CloudProvider]. */

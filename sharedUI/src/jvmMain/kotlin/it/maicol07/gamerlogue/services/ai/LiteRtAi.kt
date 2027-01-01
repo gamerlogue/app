@@ -6,12 +6,17 @@ import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.LiteRtLmJniException
+import com.google.ai.edge.litertlm.Message
+import com.google.ai.edge.litertlm.MessageCallback
 import com.google.ai.edge.litertlm.SamplerConfig
 import com.google.ai.edge.litertlm.ThinkingConfig
 import io.ktor.client.plugins.ResponseException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -97,15 +102,14 @@ internal class LiteRtAi(
         override val maxPromptLength = MAX_PROMPT_LENGTH
         override val maxAnswerLength = MAX_ANSWER_LENGTH
 
-        override suspend fun generate(prompt: String): String = withPlainSymbols(prompt) { answer(model, it) }
+        override suspend fun generate(prompt: String, onPartial: (String) -> Unit): String =
+            withPlainSymbols(prompt, onPartial) { plain, onPlainPartial -> answer(model, plain, onPlainPartial) }
     }
 
-    private suspend fun answer(model: LocalModel, prompt: String): String = engineLock.withLock {
+    private suspend fun answer(model: LocalModel, prompt: String, onPartial: (String) -> Unit): String = engineLock.withLock {
         unloading?.cancel()
         try {
-            // ponytail: native calls ignore cancellation, so leaving the screen still waits for the answer in the
-            // background; switch to sendMessageAsync + cancelProcess if that ever holds up the next one.
-            withContext(Dispatchers.IO) { engineFor(model).reply(prompt) }
+            withContext(Dispatchers.IO) { engineFor(model).reply(prompt, onPartial) }
         } catch (e: LiteRtLmJniException) {
             throw AiException("${model.name} failed", e)
         } catch (e: UnsatisfiedLinkError) {
@@ -158,9 +162,37 @@ internal class LiteRtAi(
     private fun start(model: LocalModel, backend: Backend) =
         Engine(EngineConfig(fileOf(model).path, backend, maxNumTokens = CONTEXT_TOKENS)).apply { initialize() }
 
-    private fun Engine.reply(prompt: String): String =
-        createConversation(ConversationConfig(samplerConfig = GREEDY, thinkingConfig = ThinkingConfig(false, 0)))
-            .use { it.sendMessage(prompt).toString().trim() }
+    private suspend fun Engine.reply(prompt: String, onPartial: (String) -> Unit): String =
+        createConversation(ConversationConfig(samplerConfig = GREEDY, thinkingConfig = ThinkingConfig(false, 0))).use { conversation ->
+            val text = StringBuilder()
+            val end = CompletableDeferred<Unit>()
+            conversation.sendMessageStream(
+                prompt,
+                object : MessageCallback {
+                    override fun onMessage(message: Message) {
+                        text.append(message.toString())
+                        onPartial(text.toString())
+                    }
+
+                    override fun onDone() {
+                        end.complete(Unit)
+                    }
+
+                    override fun onError(throwable: Throwable) {
+                        end.completeExceptionally(throwable)
+                    }
+                },
+            )
+            try {
+                end.await()
+            } catch (e: CancellationException) {
+                conversation.cancelProcess()
+                // The conversation can't be closed while the engine still writes in it.
+                withContext(NonCancellable) { end.join() }
+                throw e
+            }
+            text.toString().trim()
+        }
 
     private fun unload() {
         loaded?.engine?.close()
@@ -205,17 +237,23 @@ internal class LiteRtAi(
 }
 
 /**
- * What [answer] gives for [prompt], with every emoji swapped for a plain symbol on the way in and put back on the way
+ * What [answer] gives for [prompt], and [onPartial] on the way, with every emoji swapped for a plain symbol on the way in and put back on the way
  * out: LiteRT-LM takes the whole app down on a character beyond U+FFFF (LiteRT-LM#5225, open as of 0.21.0; drop this
  * once it is fixed). Past the symbols at hand they are left out.
  */
-internal suspend fun withPlainSymbols(prompt: String, answer: suspend (String) -> String): String {
+internal suspend fun withPlainSymbols(
+    prompt: String,
+    onPartial: (String) -> Unit,
+    answer: suspend (prompt: String, onPartial: (String) -> Unit) -> String,
+): String {
     val symbols = PLAIN_SYMBOLS.filter { it !in prompt }.iterator()
     val swapped = mutableMapOf<String, String>()
     val plain = BEYOND_BMP.replace(prompt) { match ->
         swapped.getOrPut(match.value) { if (symbols.hasNext()) symbols.next().toString() else "" }
     }
-    return swapped.entries.filter { it.value.isNotEmpty() }.fold(answer(plain)) { text, (emoji, symbol) -> text.replace(symbol, emoji) }
+    val restored = swapped.entries.filter { it.value.isNotEmpty() }
+    fun restore(text: String) = restored.fold(text) { result, (emoji, symbol) -> result.replace(symbol, emoji) }
+    return restore(answer(plain) { onPartial(restore(it)) })
 }
 
 /** Emoji with what joins them into one, and halves of them that a cut left alone. */

@@ -44,9 +44,9 @@ internal object BrowserTranslator : LocalAi {
         override val maxPromptLength = MAX_LENGTH
         override val maxAnswerLength = MAX_LENGTH
 
-        override suspend fun generate(prompt: String): String = throw AiException("The browser can only translate")
+        override suspend fun generate(prompt: String, onPartial: (String) -> Unit): String = throw AiException("The browser can only translate")
 
-        override suspend fun translate(text: String, to: TranslationLanguage, markup: TextMarkup): String =
+        override suspend fun translate(text: String, to: TranslationLanguage, markup: TextMarkup, onPartial: (String) -> Unit): String =
             markup.translateWords(text) { words -> if (words.isEmpty()) words else translate(words, to) }
     }
 

@@ -6,12 +6,17 @@ import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
-import io.ktor.client.request.post
+import io.ktor.client.request.preparePost
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpStatement
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import io.ktor.utils.io.readLine
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.addJsonObject
@@ -27,7 +32,8 @@ internal class CloudAccess(val key: String?, val baseUrl: String?)
 internal interface CloudApi {
     suspend fun models(client: HttpClient, access: CloudAccess): List<String>
 
-    suspend fun generate(client: HttpClient, access: CloudAccess, model: String, prompt: String): String
+    /** Streamed: [onPartial] gets the answer so far, each time more of it comes. */
+    suspend fun generate(client: HttpClient, access: CloudAccess, model: String, prompt: String, onPartial: (String) -> Unit): String
 }
 
 /** https://ai.google.dev/api: its own API, as the OpenAI-compatible one refuses requests from a web page. */
@@ -42,19 +48,26 @@ internal object GeminiApi : CloudApi {
             .filter { "generateContent" in it.supportedGenerationMethods }
             .map { it.name.removePrefix("models/") }
 
-    override suspend fun generate(client: HttpClient, access: CloudAccess, model: String, prompt: String): String {
-        val answer = client.post("$URL/models/$model:generateContent") {
+    override suspend fun generate(
+        client: HttpClient,
+        access: CloudAccess,
+        model: String,
+        prompt: String,
+        onPartial: (String) -> Unit,
+    ): String {
+        val answer = StreamedAnswer(onPartial)
+        client.preparePost("$URL/models/$model:streamGenerateContent") {
             authorize(access)
+            parameter("alt", "sse")
             jsonBody { putJsonArray("contents") { addJsonObject { putJsonArray("parts") { addJsonObject { put("text", prompt) } } } } }
-        }.body<Answer>()
-        // A blocked prompt has no candidate at all.
-        val candidate = answer.candidates.firstOrNull() ?: refused()
-        return completeAnswer(
-            candidate.content?.parts.orEmpty().filterNot { it.thought }.joinToString("") { it.text },
-            stop = candidate.finishReason,
-            complete = "STOP",
-            truncated = "MAX_TOKENS",
-        )
+        }.forEachEvent<Answer> { chunk ->
+            failOn(chunk.error)
+            if (chunk.promptFeedback?.blockReason != null) refused()
+            chunk.candidates.firstOrNull()?.let { candidate ->
+                answer.add(candidate.content?.parts.orEmpty().filterNot { it.thought }.joinToString("") { it.text }, candidate.finishReason)
+            }
+        }
+        return answer.complete(complete = "STOP", truncated = "MAX_TOKENS")
     }
 
     private fun HttpRequestBuilder.authorize(access: CloudAccess) = header("x-goog-api-key", access.key)
@@ -66,7 +79,14 @@ internal object GeminiApi : CloudApi {
     private class Model(val name: String, val supportedGenerationMethods: List<String> = emptyList())
 
     @Serializable
-    private class Answer(val candidates: List<Candidate> = emptyList())
+    private class Answer(
+        val candidates: List<Candidate> = emptyList(),
+        val promptFeedback: PromptFeedback? = null,
+        val error: JsonElement? = null,
+    )
+
+    @Serializable
+    private class PromptFeedback(val blockReason: String? = null)
 
     @Serializable
     private class Candidate(val content: Content? = null, val finishReason: String? = null)
@@ -83,15 +103,29 @@ internal object OpenAiApi : CloudApi {
     override suspend fun models(client: HttpClient, access: CloudAccess): List<String> =
         client.get("${access.url}/models") { authorize(access) }.body<Models>().data.map { it.id }.sorted()
 
-    override suspend fun generate(client: HttpClient, access: CloudAccess, model: String, prompt: String): String {
-        val choice = client.post("${access.url}/chat/completions") {
+    override suspend fun generate(
+        client: HttpClient,
+        access: CloudAccess,
+        model: String,
+        prompt: String,
+        onPartial: (String) -> Unit,
+    ): String {
+        val answer = StreamedAnswer(onPartial)
+        client.preparePost("${access.url}/chat/completions") {
             authorize(access)
             jsonBody {
                 put("model", model)
+                put("stream", true)
                 userMessage(prompt)
             }
-        }.body<Answer>().choices.firstOrNull() ?: refused()
-        return completeAnswer(choice.message.content.orEmpty(), stop = choice.finishReason, complete = "stop", truncated = "length")
+        }.forEachEvent<Answer> { chunk ->
+            failOn(chunk.error)
+            chunk.choices.firstOrNull()?.let { choice ->
+                if (!choice.delta.refusal.isNullOrEmpty()) refused()
+                answer.add(choice.delta.content.orEmpty(), choice.finishReason)
+            }
+        }
+        return answer.complete(complete = "stop", truncated = "length")
     }
 
     private val CloudAccess.url get() = baseUrl?.trimEnd('/') ?: "https://api.openai.com/v1"
@@ -105,13 +139,13 @@ internal object OpenAiApi : CloudApi {
     private class Model(val id: String)
 
     @Serializable
-    private class Answer(val choices: List<Choice> = emptyList())
+    private class Answer(val choices: List<Choice> = emptyList(), val error: JsonElement? = null)
 
     @Serializable
-    private class Choice(val message: Message, @SerialName("finish_reason") val finishReason: String? = null)
+    private class Choice(val delta: Delta = Delta(), @SerialName("finish_reason") val finishReason: String? = null)
 
     @Serializable
-    private class Message(val content: String? = null)
+    private class Delta(val content: String? = null, val refusal: String? = null)
 }
 
 /** https://platform.claude.com/docs/en/api/messages */
@@ -136,26 +170,33 @@ internal object ClaudeApi : CloudApi {
             parameter("limit", "1000")
         }.body<Models>().data.map { it.id }
 
-    override suspend fun generate(client: HttpClient, access: CloudAccess, model: String, prompt: String): String {
-        val answer = client.post("$URL/messages") {
+    override suspend fun generate(
+        client: HttpClient,
+        access: CloudAccess,
+        model: String,
+        prompt: String,
+        onPartial: (String) -> Unit,
+    ): String {
+        val answer = StreamedAnswer(onPartial)
+        client.preparePost("$URL/messages") {
             authorize(access)
             if (model in WITH_EFFORT_AND_FALLBACK) header("anthropic-beta", "server-side-fallback-2026-07-01")
             jsonBody {
                 put("model", model)
                 put("max_tokens", MAX_TOKENS)
+                put("stream", true)
                 if (model in WITH_EFFORT_AND_FALLBACK) {
                     putJsonObject("output_config") { put("effort", "low") }
                     put("fallbacks", "default")
                 }
                 userMessage(prompt)
             }
-        }.body<Answer>()
-        return completeAnswer(
-            answer.content.filter { it.type == "text" }.joinToString("") { it.text.orEmpty() },
-            stop = answer.stopReason,
-            complete = "end_turn",
-            truncated = "max_tokens",
-        )
+        }.forEachEvent<Event> { event ->
+            failOn(event.error)
+            // The thinking comes in deltas of other types, without a text. A fallback goes on from the text already sent.
+            event.delta?.let { answer.add(it.text.orEmpty(), it.stopReason) }
+        }
+        return answer.complete(complete = "end_turn", truncated = "max_tokens")
     }
 
     private fun HttpRequestBuilder.authorize(access: CloudAccess) {
@@ -172,10 +213,10 @@ internal object ClaudeApi : CloudApi {
     private class Model(val id: String)
 
     @Serializable
-    private class Answer(val content: List<Block> = emptyList(), @SerialName("stop_reason") val stopReason: String? = null)
+    private class Event(val delta: Delta? = null, val error: JsonElement? = null)
 
     @Serializable
-    private class Block(val type: String, val text: String? = null)
+    private class Delta(val text: String? = null, @SerialName("stop_reason") val stopReason: String? = null)
 }
 
 private fun HttpRequestBuilder.jsonBody(build: JsonObjectBuilder.() -> Unit) {
@@ -190,11 +231,40 @@ private fun JsonObjectBuilder.userMessage(prompt: String) = putJsonArray("messag
     }
 }
 
-/** [text] when the answer is whole: half a translation or a refusal must not pass for one. */
-private fun completeAnswer(text: String, stop: String?, complete: String, truncated: String): String = when (stop) {
-    complete, null -> text
-    truncated -> throw AiException("The answer was cut short")
-    else -> refused()
+/** Sends the request and gives [onEvent] each server-sent event as it comes; all three services put one on a line. */
+private suspend inline fun <reified T> HttpStatement.forEachEvent(crossinline onEvent: (T) -> Unit) = execute { response ->
+    val lines = response.bodyAsChannel()
+    while (true) {
+        val line = lines.readLine() ?: break
+        val data = line.removePrefix("data:").trim()
+        // Chat Completions ends with a mark that is no event.
+        if (line.startsWith("data:") && data != "[DONE]") onEvent(CloudJson.decodeFromString<T>(data))
+    }
+}
+
+/** An answer put together from its pieces; [onPartial] gets what there is of it after each. */
+private class StreamedAnswer(private val onPartial: (String) -> Unit) {
+    private val text = StringBuilder()
+    private var stop: String? = null
+
+    fun add(piece: String, stop: String?) {
+        if (stop != null) this.stop = stop
+        if (piece.isEmpty()) return
+        text.append(piece)
+        onPartial(text.toString())
+    }
+
+    /** The text when the answer is whole: half a translation or a refusal must not pass for one. */
+    fun complete(complete: String, truncated: String): String = when (stop) {
+        complete -> text.toString()
+        null, truncated -> throw AiException("The answer was cut short")
+        else -> refused()
+    }
+}
+
+/** An error can come after the answer has started, when the status can't tell any more. */
+private fun failOn(error: JsonElement?) {
+    if (error != null && error != JsonNull) throw AiException("The service broke off the answer: $error")
 }
 
 private fun refused(): Nothing = throw AiException("The service refused to answer", reason = AiException.Reason.REFUSED)

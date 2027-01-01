@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.io.IOException
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -121,8 +122,8 @@ class CloudAi(private val preferences: AppPreferences, private val keys: CloudKe
             override val maxPromptLength = MAX_PROMPT_LENGTH
             override val maxAnswerLength = MAX_ANSWER_LENGTH
 
-            override suspend fun generate(prompt: String): String =
-                calling(provider) { provider.api.generate(client, access(provider), model, prompt) }
+            override suspend fun generate(prompt: String, onPartial: (String) -> Unit): String =
+                calling(provider) { provider.api.generate(client, access(provider), model, prompt, onPartial) }
         }
     }
 
@@ -153,6 +154,8 @@ class CloudAi(private val preferences: AppPreferences, private val keys: CloudKe
             else -> AiException.Reason.OTHER
         }
         throw AiException("${provider.title} answered $status", e, reason)
+    } catch (e: SerializationException) {
+        throw AiException("${provider.title} answered something else", e)
     } catch (e: IllegalArgumentException) {
         throw AiException("${provider.title} rejected the request", e, AiException.Reason.KEY)
     } catch (e: IOException) {

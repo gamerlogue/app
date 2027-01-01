@@ -58,6 +58,23 @@ class AiAssistantTest : StringSpec({
         local.prompts.size shouldBe 2
     }
 
+    "a long text's translation is shown as it is written, the finished pieces first" {
+        val preferences = aiPreferences()
+        val local = FakeLocalAi(partials = listOf("A")) { "AI" }
+        val translations = AiAssistant(preferences, local, noCloud(preferences))
+        translations.isAvailable.first { it }
+
+        val partials = mutableListOf<String>()
+        translations.translate("a".repeat(2000) + "\n\n" + "b".repeat(2000), partials::add) shouldBe "AI\n\nAI"
+        partials shouldBe listOf("A", "AI\n\nA")
+    }
+
+    "an HTML translation is shown without the tag still being written" {
+        withoutOpenTag("<p>Ciao</p") shouldBe "<p>Ciao"
+        withoutOpenTag("<p>Ciao</p>") shouldBe "<p>Ciao</p>"
+        withoutOpenTag("Ciao") shouldBe "Ciao"
+    }
+
     "the target follows the app's language unless one is chosen" {
         targetLanguage(TranslationLanguage.GERMAN, "it") shouldBe TranslationLanguage.GERMAN
         targetLanguage(null, "it") shouldBe TranslationLanguage.ITALIAN

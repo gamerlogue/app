@@ -23,9 +23,48 @@ import kotlinx.coroutines.flow.first
 import java.io.IOException
 
 private const val KEY = "test-key"
-private const val CLAUDE_ANSWER = """{"content":[{"type":"thinking","thinking":""},{"type":"text","text":"Ciao"}],"stop_reason":"end_turn"}"""
-private const val GEMINI_ANSWER = """{"candidates":[{"content":{"parts":[{"text":"hm","thought":true},{"text":"Ciao"}]},"finishReason":"STOP"}]}"""
-private const val OPENAI_ANSWER = """{"choices":[{"message":{"content":"Ciao"},"finish_reason":"stop"}]}"""
+
+private val CLAUDE_ANSWER = """
+    event: message_start
+    data: {"type":"message_start","message":{"content":[],"stop_reason":null}}
+
+    event: content_block_delta
+    data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"hm"}}
+
+    event: ping
+    data: {"type":"ping"}
+
+    event: content_block_delta
+    data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"Ci"}}
+
+    event: content_block_delta
+    data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ao"}}
+
+    event: message_delta
+    data: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":2}}
+
+    event: message_stop
+    data: {"type":"message_stop"}
+
+""".trimIndent()
+private val GEMINI_ANSWER = """
+    data: {"candidates":[{"content":{"parts":[{"text":"hm","thought":true},{"text":"Ci"}]}}]}
+
+    data: {"candidates":[{"content":{"parts":[{"text":"ao"}]},"finishReason":"STOP"}]}
+
+""".trimIndent()
+private val OPENAI_ANSWER = """
+    data: {"choices":[{"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+    data: {"choices":[{"delta":{"content":"Ci"},"finish_reason":null}]}
+
+    data: {"choices":[{"delta":{"content":"ao"},"finish_reason":null}]}
+
+    data: {"choices":[{"delta":{},"finish_reason":"stop"}]}
+
+    data: [DONE]
+
+""".trimIndent()
 
 class CloudAiTest : StringSpec({
     "Claude is asked with its key, low effort and a fallback" {
@@ -54,7 +93,7 @@ class CloudAiTest : StringSpec({
         service.ai(CloudProvider.GEMINI, "gemini-x").generator(CloudProvider.GEMINI).generate("Hi") shouldBe "Ciao"
 
         val request = service.requests.single()
-        request.url.toString() shouldBe "https://generativelanguage.googleapis.com/v1beta/models/gemini-x:generateContent"
+        request.url.toString() shouldBe "https://generativelanguage.googleapis.com/v1beta/models/gemini-x:streamGenerateContent?alt=sse"
         request.headers["x-goog-api-key"] shouldBe KEY
     }
 
@@ -73,6 +112,29 @@ class CloudAiTest : StringSpec({
         ai.generator(CloudProvider.OPENAI).generate("Hi")
         service.requests.last().url.toString() shouldBe "http://localhost:1234/v1/chat/completions"
         service.requests.last().headers[HttpHeaders.Authorization] shouldBe null
+    }
+
+    "each service's answer comes a piece at a time" {
+        val answers = mapOf(
+            CloudProvider.CLAUDE to CLAUDE_ANSWER,
+            CloudProvider.GEMINI to GEMINI_ANSWER,
+            CloudProvider.OPENAI to OPENAI_ANSWER,
+        )
+        answers.forEach { (provider, answer) ->
+            val partials = mutableListOf<String>()
+            FakeService(answer).ai(provider, "m").generator(provider).generate("Hi", partials::add) shouldBe "Ciao"
+            partials shouldContainExactly listOf("Ci", "Ciao")
+        }
+    }
+
+    "an answer that breaks off, or is blocked, is no answer" {
+        reasonOf(CLAUDE_ANSWER.substringBefore("event: message_delta")) shouldBe AiException.Reason.OTHER
+        reasonOf(
+            CLAUDE_ANSWER.substringBefore("event: message_delta") +
+                """data: {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}""" + "\n\n"
+        ) shouldBe AiException.Reason.OTHER
+        val blocked = FakeService("""data: {"promptFeedback":{"blockReason":"SAFETY"}}""" + "\n\n").ai(CloudProvider.GEMINI, "m")
+        shouldThrow<AiException> { blocked.generator(CloudProvider.GEMINI).generate("Hi") }.reason shouldBe AiException.Reason.REFUSED
     }
 
     "a refusal, a cut answer and a wrong key are told apart" {
