@@ -253,10 +253,10 @@ fun GameListFilterPanel(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = SheetPadding)
             .padding(bottom = SheetPadding)
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState()),
+            .navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(CardGap)
     ) {
         Row(

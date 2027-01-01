@@ -2,7 +2,6 @@ package it.maicol07.gamerlogue.ui.views.settings.categories
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -39,6 +38,7 @@ import it.maicol07.gamerlogue.ui.components.currentRatingScale
 import it.maicol07.gamerlogue.ui.components.game.rememberPlatforms
 import it.maicol07.gamerlogue.ui.components.labelRes
 import it.maicol07.gamerlogue.ui.components.layout.AdaptiveModalSheet
+import it.maicol07.gamerlogue.ui.components.layout.sheetContentPadding
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -52,9 +52,8 @@ internal fun ImportChangesSheet(row: LibraryImportViewModel.Row, onDismiss: () -
     AdaptiveModalSheet(onDismissRequest = onDismiss) {
         val changes = row.changes.orEmpty()
         LazyColumn(
-            Modifier.navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = sheetContentPadding(PaddingValues(16.dp)),
         ) {
             item {
                 Text(stringResource(Res.string.settings__import_changes_title), style = MaterialTheme.typography.headlineSmall)

@@ -8,9 +8,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.plus
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetDefaults
@@ -45,11 +54,22 @@ fun rememberExpandedSheetState(): SheetState = rememberBottomSheetState(
 )
 
 /**
+ * [padding] plus the navigation bar, as the `contentPadding` of a lazy list that reaches the bottom of an
+ * [AdaptiveModalSheet].
+ */
+@Composable
+fun sheetContentPadding(padding: PaddingValues): PaddingValues =
+    padding + WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).asPaddingValues()
+
+/**
  * A [ModalBottomSheet] on compact windows, a modal side sheet at the end edge from the medium width up, where a
  * sheet rising from the bottom leaves most of the window empty.
  *
  * The side sheet does not attach [sheetState], so `sheetState.hide()` returns at once there: callers that hide
  * before dismissing keep working, without the exit animation.
+ *
+ * [content] reaches the bottom edge, behind the navigation bar: it pads its end inside the scroll
+ * (`navigationBarsPadding()` after `verticalScroll`, or [sheetContentPadding]), so what scrolls is not cut above it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,7 +85,14 @@ fun AdaptiveModalSheet(
     if (wide) {
         ModalSideSheet(onDismissRequest, modifier, content)
     } else {
-        ModalBottomSheet(onDismissRequest = onDismissRequest, modifier = modifier, sheetState = sheetState) {
+        ModalBottomSheet(
+            onDismissRequest = onDismissRequest,
+            modifier = modifier,
+            sheetState = sheetState,
+            contentWindowInsets = {
+                BottomSheetDefaults.modalWindowInsets.only(WindowInsetsSides.Top).union(WindowInsets.ime)
+            },
+        ) {
             content()
         }
     }

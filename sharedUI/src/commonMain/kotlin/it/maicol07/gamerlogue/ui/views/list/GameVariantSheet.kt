@@ -37,6 +37,7 @@ import it.maicol07.gamerlogue.services.GameMatcher
 import it.maicol07.gamerlogue.ui.components.HintCard
 import it.maicol07.gamerlogue.ui.components.layout.AdaptiveModalSheet
 import it.maicol07.gamerlogue.ui.components.layout.rememberExpandedSheetState
+import it.maicol07.gamerlogue.ui.components.layout.sheetContentPadding
 import it.maicol07.gamerlogue.ui.views.library.components.EditionCover
 import it.maicol07.gamerlogue.ui.views.settings.components.SettingsGroupHeader
 import kotlinx.coroutines.Job
@@ -113,7 +114,7 @@ private fun GameVariantSheet(
             (type?.let { gameCategoryStringResource(it.name) } ?: Res.string.game_category__unknown) to
                 games.map { it to it.name.withoutPrefix(game.name) }
         }
-    LazyColumn(contentPadding = PaddingValues(vertical = 16.dp)) {
+    LazyColumn(contentPadding = sheetContentPadding(PaddingValues(vertical = 16.dp))) {
         item {
             Text(
                 game.name,

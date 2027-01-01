@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -157,7 +158,11 @@ internal fun QuickLookContent(
     onLists: () -> Unit,
     onSelect: (() -> Unit)?,
 ) = Column(
-    Modifier.fillMaxWidth().padding(horizontal = Dimens.ScreenPadding).padding(bottom = Dimens.ScreenPadding),
+    Modifier
+        .fillMaxWidth()
+        .navigationBarsPadding()
+        .padding(horizontal = Dimens.ScreenPadding)
+        .padding(bottom = Dimens.ScreenPadding),
     verticalArrangement = Arrangement.spacedBy(Dimens.SectionGap)
 ) {
     QuickLookHeader(game, uiState.libraryEntry, Modifier.clickable(onClick = onOpen))

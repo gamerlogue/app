@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -91,6 +92,7 @@ import it.maicol07.gamerlogue.ui.components.game.Image
 import it.maicol07.gamerlogue.ui.components.layout.AdaptiveModalSheet
 import it.maicol07.gamerlogue.ui.components.layout.LocalAppSnackbar
 import it.maicol07.gamerlogue.ui.components.layout.rememberExpandedSheetState
+import it.maicol07.gamerlogue.ui.components.layout.sheetContentPadding
 import it.maicol07.gamerlogue.ui.components.user.UserAvatar
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import it.maicol07.gamerlogue.ui.views.userlist.SwitchRow
@@ -127,6 +129,7 @@ internal fun EditProfileSheet(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = Dimens.ScreenPadding)
+                .padding(bottom = Dimens.ScreenPadding)
                 .navigationBarsPadding()
                 .imePadding(),
             verticalArrangement = Arrangement.spacedBy(Dimens.SectionGap),
@@ -361,7 +364,7 @@ private fun BannerEditor(state: EditProfileViewModel.UiState, onChoose: () -> Un
 private fun PlatformsSheet(state: EditProfileViewModel.UiState, onToggle: (Int) -> Unit, onDismiss: () -> Unit) {
     val query = rememberTextFieldState()
     AdaptiveModalSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.padding(horizontal = Dimens.ScreenPadding).navigationBarsPadding()) {
+        Column(Modifier.padding(horizontal = Dimens.ScreenPadding)) {
             TextField(
                 state = query,
                 placeholder = { Text(stringResource(Res.string.profile__platforms_search)) },
@@ -383,7 +386,7 @@ private fun PlatformsSheet(state: EditProfileViewModel.UiState, onToggle: (Int) 
                     contentAlignment = Alignment.Center
                 ) { LoadingIndicator() }
             }
-            LazyColumn {
+            LazyColumn(contentPadding = sheetContentPadding(PaddingValues(bottom = Dimens.ScreenPadding))) {
                 items(platforms, key = { it.id }) { platform ->
                     val checked = platform.id.toInt() in state.platformIds
                     ListItem(
@@ -409,12 +412,13 @@ private fun BannerImagesSheet(
     onDismiss: () -> Unit,
 ) = AdaptiveModalSheet(onDismissRequest = onDismiss) {
     Column(
-        Modifier.padding(horizontal = Dimens.ScreenPadding).navigationBarsPadding(),
+        Modifier.padding(horizontal = Dimens.ScreenPadding),
         verticalArrangement = Arrangement.spacedBy(Dimens.ItemGap)
     ) {
         Text(game.name, style = MaterialTheme.typography.titleMediumEmphasized)
         LazyVerticalGrid(
             columns = GridCells.Adaptive(160.dp),
+            contentPadding = sheetContentPadding(PaddingValues(bottom = Dimens.ScreenPadding)),
             horizontalArrangement = Arrangement.spacedBy(Dimens.ItemGap),
             verticalArrangement = Arrangement.spacedBy(Dimens.ItemGap),
         ) {

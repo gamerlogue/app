@@ -40,6 +40,7 @@ import it.maicol07.gamerlogue.extensions.getDisplayLanguage
 import it.maicol07.gamerlogue.extensions.getFlag
 import it.maicol07.gamerlogue.ui.components.layout.AdaptiveModalSheet
 import it.maicol07.gamerlogue.ui.components.layout.rememberExpandedSheetState
+import it.maicol07.gamerlogue.ui.components.layout.sheetContentPadding
 import org.jetbrains.compose.resources.stringResource
 
 // IGDB language support type ids.
@@ -105,7 +106,7 @@ fun LanguagesBottomSheet(
 
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(2.dp),
-        contentPadding = PaddingValues(16.dp)
+        contentPadding = sheetContentPadding(PaddingValues(16.dp))
     ) {
         item {
             Text(

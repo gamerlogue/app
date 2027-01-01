@@ -23,6 +23,7 @@ import it.maicol07.gamerlogue.extensions.expressiveSegmentedColors
 import it.maicol07.gamerlogue.extensions.expressiveSegmentedShapes
 import it.maicol07.gamerlogue.ui.components.layout.AdaptiveModalSheet
 import it.maicol07.gamerlogue.ui.components.layout.rememberExpandedSheetState
+import it.maicol07.gamerlogue.ui.components.layout.sheetContentPadding
 import it.maicol07.gamerlogue.ui.views.list.GameListPreset
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -40,7 +41,7 @@ fun MetadataChooserSheet(
     onDismissRequest = onDismissRequest,
     sheetState = rememberExpandedSheetState()
 ) {
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = PaddingValues(16.dp)) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = sheetContentPadding(PaddingValues(16.dp))) {
         item {
             Text(
                 stringResource(choice.title),

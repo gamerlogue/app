@@ -10,9 +10,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -65,6 +65,7 @@ import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.Pla
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.SearchW500Rounded
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.icons.StarShineW500Rounded
 import it.maicol07.gamerlogue.ui.components.layout.AdaptiveModalSheet
+import it.maicol07.gamerlogue.ui.components.layout.sheetContentPadding
 import it.maicol07.gamerlogue.ui.theme.Dimens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -114,7 +115,7 @@ internal fun EmojiPickerSheet(onPick: (String) -> Unit, onDismiss: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var playing by rememberSaveable { mutableStateOf(true) }
     AdaptiveModalSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(Dimens.ItemGap)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Dimens.ItemGap)) {
             TextField(
                 state = query,
                 placeholder = { Text(stringResource(Res.string.reactions__search)) },
@@ -191,6 +192,7 @@ private fun GroupTabs(catalog: EmojiCatalog, selected: Int, onSelect: (Int) -> U
 private fun EmojiGrid(emojis: List<Emoji>, animated: Boolean, onPick: (String) -> Unit) = LazyVerticalGrid(
     columns = GridCells.Adaptive(EmojiCellSize),
     modifier = Modifier.fillMaxWidth().height(GridHeight).padding(horizontal = Dimens.ItemGap),
+    contentPadding = sheetContentPadding(PaddingValues(bottom = Dimens.ItemGap)),
 ) {
     items(emojis, key = { it.details.string }) { emoji ->
         Box(

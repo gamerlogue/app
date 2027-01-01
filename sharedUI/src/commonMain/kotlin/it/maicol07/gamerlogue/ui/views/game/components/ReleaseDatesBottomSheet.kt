@@ -29,6 +29,7 @@ import it.maicol07.gamerlogue.extensions.igdb.localizedName
 import it.maicol07.gamerlogue.ui.components.game.Image
 import it.maicol07.gamerlogue.ui.components.layout.AdaptiveModalSheet
 import it.maicol07.gamerlogue.ui.components.layout.rememberExpandedSheetState
+import it.maicol07.gamerlogue.ui.components.layout.sheetContentPadding
 import it.maicol07.gamerlogue.ui.views.list.GameListPreset
 import it.maicol07.gamerlogue.ui.views.list.GameListPresetType
 import org.jetbrains.compose.resources.stringResource
@@ -43,7 +44,7 @@ fun ReleaseDatesBottomSheet(
     onDismissRequest = onDismissRequest,
     sheetState = rememberExpandedSheetState()
 ) {
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = PaddingValues(16.dp)) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = sheetContentPadding(PaddingValues(16.dp))) {
         item {
             Text(
                 stringResource(Res.string.game__release_dates_title),
