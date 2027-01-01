@@ -6,6 +6,10 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -32,18 +36,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import at.released.igdbclient.model.Game
 import gamerlogue.sharedui.generated.resources.Res
+import gamerlogue.sharedui.generated.resources.bulk__select_game
 import gamerlogue.sharedui.generated.resources.gamelist__empty_hint
 import gamerlogue.sharedui.generated.resources.home__empty_section
 import io.github.kingsword09.symbolcraft.symbols.icons.materialsymbols.Icons
@@ -64,6 +73,8 @@ private val EmptyStatePadding = 48.dp
 private val SelectedBorder = 3.dp
 private val SelectedCheckPadding = 4.dp
 private val SelectedCheckSize = 18.dp
+private val UnselectedCheckBorder = 1.5.dp
+private const val UnselectedCheckScrimAlpha = 0.55f
 private const val SelectedCoverScale = 0.92f
 
 /**
@@ -72,7 +83,8 @@ private const val SelectedCoverScale = 0.92f
  * [onLoadMore] receives the last visible item index whenever it changes, to prefetch the next
  * page. Pass [header] to prepend a full-width block that scrolls with the grid (e.g., the details
  * of the event the list is scoped to). [cardMetadata] supplies each cover's badges, [showStatus] adds the user's status; the games in
- * [selected] show as picked, and [onSelect], if any, starts selecting from a game's own menu.
+ * [selected] show as picked, and [onSelect], if any, starts selecting from a game's own menu
+ * or from the check a hovered cover shows.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -114,16 +126,18 @@ fun GameListResults(
                 val isSelected = game.id.toInt() in selected
                 // Said only once something is selected: a list to browse has no "not selected" games.
                 val selectionSemantics = if (selected.isEmpty()) Modifier else Modifier.semantics { this.selected = isSelected }
-                SelectableCover(isSelected, Modifier.animateItem()) {
+                val select = onSelect?.let { { it(game) } }
+                SelectableCover(isSelected, select, Modifier.animateItem()) { checkShown ->
                     GameCoverCard(
                         game = game,
                         metadata = cardMetadata(game),
                         showTitle = true,
-                        showStatus = showStatus,
+                        // Both sit in the top end corner.
+                        showStatus = showStatus && !checkShown,
                         modifier = Modifier.clip(MaterialTheme.shapes.large).then(selectionSemantics),
                         sizeModifier = Modifier.fillMaxWidth().aspectRatio(CoverAspectRatio),
                         onClick = onGameClick,
-                        onSelect = onSelect?.let { { it(game) } },
+                        onSelect = select,
                     )
                 }
             }
@@ -153,42 +167,75 @@ fun GameListResults(
     }
 }
 
-/** A cover that shrinks, gains a primary outline and a check when [selected], springing between the two. */
+/**
+ * A cover that shrinks, gains a primary outline and a check when [selected], springing between the two.
+ *
+ * With [onSelect], hovering it with a mouse shows an empty check that selects it. [cover] is told whether a check shows.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SelectableCover(selected: Boolean, modifier: Modifier, cover: @Composable () -> Unit) {
+internal fun SelectableCover(
+    selected: Boolean,
+    onSelect: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    cover: @Composable (checkShown: Boolean) -> Unit,
+) {
     val scale by animateFloatAsState(
         if (selected) SelectedCoverScale else 1f,
         MaterialTheme.motionScheme.fastSpatialSpec()
     )
     val shape = MaterialTheme.shapes.large
+    val hoverSource = remember { MutableInteractionSource() }
+    val hovered by hoverSource.collectIsHoveredAsState()
+    val checkShown = selected || (hovered && onSelect != null)
     Box(
         modifier
+            .hoverable(hoverSource, enabled = onSelect != null)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
             }
             .then(if (selected) Modifier.border(SelectedBorder, MaterialTheme.colorScheme.primary, shape) else Modifier)
     ) {
-        cover()
+        cover(checkShown)
         AnimatedVisibility(
-            selected,
+            checkShown,
             enter = scaleIn(MaterialTheme.motionScheme.fastSpatialSpec()),
             exit = scaleOut(MaterialTheme.motionScheme.fastSpatialSpec()),
             modifier = Modifier.align(Alignment.TopEnd).padding(Dimens.ItemGap),
         ) {
-            Icon(
-                Icons.CheckW500Rounded,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier
-                    .background(MaterialTheme.colorScheme.primary, CircleShape)
-                    .padding(SelectedCheckPadding)
-                    .size(SelectedCheckSize)
-            )
+            if (selected || onSelect == null) SelectedCheck() else UnselectedCheck(onSelect)
         }
     }
 }
+
+/** Takes no clicks: they reach the cover below, which deselects. */
+@Composable
+private fun SelectedCheck() = Icon(
+    Icons.CheckW500Rounded,
+    contentDescription = null,
+    tint = MaterialTheme.colorScheme.onPrimary,
+    modifier = Modifier
+        .background(MaterialTheme.colorScheme.primary, CircleShape)
+        .padding(SelectedCheckPadding)
+        .size(SelectedCheckSize)
+)
+
+@Composable
+private fun UnselectedCheck(onSelect: () -> Unit) = Icon(
+    Icons.CheckW500Rounded,
+    contentDescription = stringResource(Res.string.bulk__select_game),
+    tint = Color.White,
+    modifier = Modifier
+        .clip(CircleShape)
+        .background(Color.Black.copy(alpha = UnselectedCheckScrimAlpha))
+        .border(UnselectedCheckBorder, Color.White, CircleShape)
+        // Focusing it on press would scroll a partly visible cover away from under the pointer.
+        .focusProperties { canFocus = false }
+        .clickable(role = Role.Button, onClick = onSelect)
+        .padding(SelectedCheckPadding)
+        .size(SelectedCheckSize)
+)
 
 @Composable
 private fun NoResults() = EmptyState(
