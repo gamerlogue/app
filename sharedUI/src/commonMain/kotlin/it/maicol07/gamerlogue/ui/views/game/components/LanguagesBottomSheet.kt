@@ -241,7 +241,8 @@ private fun StatusIcon(enabled: Boolean, modifier: Modifier) {
     }
 }
 
-private fun parseLanguageInfo(rawName: String, currentLocale: Locale): Pair<Locale?, String> {
+/** The locale behind an IGDB language name, when known, and the name as [currentLocale] writes it. */
+internal fun parseLanguageInfo(rawName: String, currentLocale: Locale): Pair<Locale?, String> {
     val lower = rawName.lowercase()
     val isItalian = currentLocale.language.equals("it", ignoreCase = true)
 

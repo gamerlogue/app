@@ -748,6 +748,8 @@
     <string name="common_loading">Loading</string>
     <string name="common_close">Close</string>
     <string name="common_ok">OK</string>
+    <string name="common_copy">Copy</string>
+    <string name="common_copied">Copied</string>
     <string name="common_undo">Undo</string>
     <string name="common_select_date">Select date</string>
     <string name="date__input_placeholder">MM/DD/YYYY</string>
