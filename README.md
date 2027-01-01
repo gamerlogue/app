@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://app.gamerlogue.maicol07.it">Web App</a> •
-  <a href="https://github.com/maicol07/gamerlogue/releases">Releases</a> •
+  <a href="https://github.com/gamerlogue/app/releases">Releases</a> •
   <a href="#features">Features</a> •
   <a href="#screenshots">Screenshots</a> •
   <a href="#development">Development</a>
