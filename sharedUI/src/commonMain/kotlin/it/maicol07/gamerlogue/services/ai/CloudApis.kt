@@ -40,6 +40,20 @@ internal interface CloudApi {
 internal object GeminiApi : CloudApi {
     private const val URL = "https://generativelanguage.googleapis.com/v1beta"
 
+    /**
+     * The models that think longer than this unless told (https://ai.google.dev/gemini-api/docs/thinking). Not the Lite
+     * ones, which think less, nor those before Gemini 3, which refuse the field.
+     */
+    private val WITH_LOW_THINKING = setOf(
+        "gemini-4-carbon",
+        "gemini-4-neon",
+        "gemini-4-hydrogen",
+        "gemini-helium",
+        "gemini-3.8-flash",
+        "gemini-3.6-flash",
+        "gemini-3.1-pro-preview",
+    )
+
     override suspend fun models(client: HttpClient, access: CloudAccess): List<String> =
         client.get("$URL/models") {
             authorize(access)
@@ -59,7 +73,12 @@ internal object GeminiApi : CloudApi {
         client.preparePost("$URL/models/$model:streamGenerateContent") {
             authorize(access)
             parameter("alt", "sse")
-            jsonBody { putJsonArray("contents") { addJsonObject { putJsonArray("parts") { addJsonObject { put("text", prompt) } } } } }
+            jsonBody {
+                putJsonArray("contents") { addJsonObject { putJsonArray("parts") { addJsonObject { put("text", prompt) } } } }
+                if (model in WITH_LOW_THINKING) {
+                    putJsonObject("generationConfig") { putJsonObject("thinkingConfig") { put("thinkingLevel", "LOW") } }
+                }
+            }
         }.forEachEvent<Answer> { chunk ->
             failOn(chunk.error)
             if (chunk.promptFeedback?.blockReason != null) refused()
@@ -100,6 +119,9 @@ internal object GeminiApi : CloudApi {
 
 /** Chat Completions, the API the compatible servers copy. */
 internal object OpenAiApi : CloudApi {
+    /** The models that reason more than this unless told: https://developers.openai.com/api/docs/guides/reasoning */
+    private val WITH_LOW_EFFORT = setOf("gpt-6.3-astra", "gpt-6.1-sol", "gpt-6-sol", "gpt-6-luna", "gpt-5.6", "gpt-5.5")
+
     override suspend fun models(client: HttpClient, access: CloudAccess): List<String> =
         client.get("${access.url}/models") { authorize(access) }.body<Models>().data.map { it.id }.sorted()
 
@@ -116,6 +138,8 @@ internal object OpenAiApi : CloudApi {
             jsonBody {
                 put("model", model)
                 put("stream", true)
+                // Only on OpenAI's own server: a compatible one may refuse the field.
+                if (access.baseUrl == null && model in WITH_LOW_EFFORT) put("reasoning_effort", "low")
                 userMessage(prompt)
             }
         }.forEachEvent<Answer> { chunk ->

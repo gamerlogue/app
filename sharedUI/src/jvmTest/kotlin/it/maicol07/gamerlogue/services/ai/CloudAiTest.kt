@@ -114,6 +114,18 @@ class CloudAiTest : StringSpec({
         service.requests.last().headers[HttpHeaders.Authorization] shouldBe null
     }
 
+    "Gemini and OpenAI are asked to think little, only with the models that take it" {
+        suspend fun bodyFor(provider: CloudProvider, model: String, answer: String): String {
+            val service = FakeService(answer)
+            service.ai(provider, model).generator(provider).generate("Hi")
+            return service.requests.single().body.toByteArray().decodeToString()
+        }
+        bodyFor(CloudProvider.GEMINI, "gemini-4-neon", GEMINI_ANSWER) shouldContain """"thinkingConfig":{"thinkingLevel":"LOW"}"""
+        bodyFor(CloudProvider.GEMINI, "gemini-2.5-flash", GEMINI_ANSWER) shouldNotContain "thinkingLevel"
+        bodyFor(CloudProvider.OPENAI, "gpt-5.5", OPENAI_ANSWER) shouldContain """"reasoning_effort":"low""""
+        bodyFor(CloudProvider.OPENAI, "gpt-4o", OPENAI_ANSWER) shouldNotContain "reasoning_effort"
+    }
+
     "each service's answer comes a piece at a time" {
         val answers = mapOf(
             CloudProvider.CLAUDE to CLAUDE_ANSWER,
