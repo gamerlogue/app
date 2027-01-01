@@ -43,6 +43,26 @@
 | :---: | :---: | :---: |
 | <img src="docs/assets/screenshots/calendar.png" alt="Calendar" width="260" /> | <img src="docs/assets/screenshots/linked_services.png" alt="Linked Services" width="260" /> | <img src="docs/assets/screenshots/stats.png" alt="Stats" width="260" /> |
 
+## Installing on macOS
+
+Requires a Mac with Apple silicon. Install or update from the terminal with [this script](scripts/install-macos.sh):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/gamerlogue/app/main/scripts/install-macos.sh | sh
+```
+
+If you download the `.dmg` from the [releases](https://github.com/gamerlogue/app/releases) instead, macOS blocks the first launch: the app is not notarized by Apple, so macOS cannot check it for malware. To allow it:
+
+1. Drag Gamerlogue to **Applications**, open it, and dismiss the warning.
+2. Open **System Settings → Privacy & Security**, scroll to **Security**, and click **Open Anyway** next to Gamerlogue.
+3. Confirm with your password or Touch ID.
+
+Or remove the quarantine flag from the terminal:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Gamerlogue.app
+```
+
 ## Architecture
 
 All UI and business logic live in `:sharedUI`; platform modules (`androidApp`, `desktopApp`, `webApp`) are thin launchers.
