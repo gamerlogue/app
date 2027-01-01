@@ -23,8 +23,10 @@ class GameSelection(active: Boolean = false, ids: List<Int> = emptyList()) {
         if (gameId != null && gameId !in ids) ids = ids + gameId
     }
 
+    /** Deselecting the last game stops selecting. */
     fun toggle(gameId: Int) {
         ids = if (gameId in ids) ids - gameId else ids + gameId
+        active = ids.isNotEmpty()
     }
 
     fun selectAll(gameIds: List<Int>) {
