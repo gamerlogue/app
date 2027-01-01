@@ -1,5 +1,138 @@
 # Changelog
 
+<a name="0.20.0"></a>
+## [0.20.0](https://github.com/gamerlogue/app/compare/0.19.0...0.20.0)
+
+> Released on January 01, 2027
+
+### ✨ Features
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/a0f8ca6c775697348ae038bd683df48674cbcb57"><code>a0f8ca6</code></a> <b>desktop:</b> ✨ add an install script for macOS</summary>
+
+  > The app is not notarized: installed with curl it gets no quarantine flag, so Gatekeeper does not block it.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/a6b8c6fe672b2d37a16fda4ad067cabdda4c51e0"><code>a6b8c6f</code></a> <b>web:</b> ✨ download the app straight from the site</summary>
+
+  > The install dialog links the site's download route for the visitor's system instead of the GitHub releases page.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/2f08442593b621beadc735b68dce939d48679b97"><code>2f08442</code></a> <b>web:</b> ✨ link the other download formats</summary>
+
+  > The direct download gives one file per system: the releases page has the others.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/dedb8d22c8688d7e72732ae53bae7fde5819064b"><code>dedb8d2</code></a> <b>library:</b> ✨ show each game&#x27;s status on its cover</summary>
+
+  > LibraryStatuses holds the user's statuses and re-reads them whenever the library changes, so every screen's covers stay current.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/ae883eb84f1f1da2d02ef3906c99923b6680c400"><code>ae883eb</code></a> <b>ai:</b> ✨ stream the answers from every engine</summary>
+
+  > The cloud services answer over server-sent events, LiteRT-LM and Gemini Nano through their callbacks. Only the whole
+  > answer is returned and cached: one that breaks off is still an error. Leaving the screen now stops LiteRT-LM too.
+  >
+  > The native image needs the callback and the String constructor registered for JNI: without them it never answers.
+
+  </details>
+- [`d4d60a8`](https://github.com/gamerlogue/app/commit/d4d60a8819d5d8d4eafb95dd2cd906b0725b628e) **ai:** ✨ show summaries and translations as they are written
+
+### 🐛 Bug Fixes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/827b1734ce022bf21ba8aecbd4c6428f017a6db9"><code>827b173</code></a> <b>desktop:</b> 🐛 crash at startup on macOS</summary>
+
+  > platformtools' dark mode detector loads a JNA library whose proxy is missing from the native image. Compose's isSystemInDarkTheme, which Nucleus feeds, replaces it.
+
+  </details>
+- [`55b25ec`](https://github.com/gamerlogue/app/commit/55b25ec7d49b535c5043af53f3c90bf70490bcb6) **desktop:** 🐛 register the macOS Keychain library in the native image
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/9585ade8fa362f26af2741351937cec9f8ffebed"><code>9585ade</code></a> <b>library:</b> 🐛 refresh the lists when a game&#x27;s status changes</summary>
+
+  > The library previews and the game lists only followed the selection bar's edits: a game changed from its menu or its page stayed in its old section.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/f2380fc609762dd93195be135f20cad31b7535bb"><code>f2380fc</code></a> <b>ai:</b> ⚡ free the video memory 30 seconds after the last answer</summary>
+
+  > It took two minutes. Loading Gemma 4 12B again takes about 3 seconds on an RTX 4080.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/e2bbff986a3e38b90c0cf7885c0fd896c7a2f19d"><code>e2bbff9</code></a> <b>sync:</b> 🐛 stop waiting on a page that answers no script</summary>
+
+  > When the unattended sign-in wait ran out, the check for an anti-bot page had
+  > no bound of its own: on Android a WebView that stopped running scripts kept
+  > the sync on "Signing in" until the 10-minute run timeout. It now fails within
+  > seconds, as a page that stopped responding rather than a missing sign-in.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/1d28f3e585f30095f6ef3fbc76e0216de90098ce"><code>1d28f3e</code></a> <b>sync:</b> 🐛 keep Android from freezing a background sync halfway</summary>
+
+  > WorkManager starts a due sync in a process still alive without waiting for
+  > its system job. With the app off screen that process is cached: the store
+  > sign-in failed and the system froze the app mid-sync, its timeouts running
+  > out meanwhile. The worker now waits until the process is no longer cached.
+
+  </details>
+
+### ⚡ Performance Improvements
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/489be5997fc17eb0b21ebdbc6ad626bac4bf775e"><code>489be59</code></a> <b>library:</b> ⚡ update only the changed games&#x27; statuses on covers</summary>
+
+  > Each LibraryChange now carries the new status of the games it touched, so the whole library is read again only when that isn't known (the undo of a sync).
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/63dce17e235c2101a4aabd0ff08692d102d39ddd"><code>63dce17</code></a> <b>ai:</b> ⚡ ask Gemini and OpenAI to think less</summary>
+
+  > The wait for the first word is mostly their thinking, which translations and summaries hardly need. Only the models
+  > documented to take the setting get it.
+
+  </details>
+
+### 💄 UI & Style
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/4a1c77ed1518d2d03acdef3c2a1c93530513fb97"><code>4a1c77e</code></a> <b>ai:</b> 💄 make the translate and summarize buttons stand out</summary>
+
+  > They are outlined, and a review's translate button sits above its text instead of after the like button.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/62634206024eeb654eff8022d4dffb4b23818319"><code>6263420</code></a> 💄 use the grouped menu everywhere</summary>
+
+  > AppBarRow and ButtonGroup can only open a plain menu, so OverflowMenuState finds the items they left out.
+
+  </details>
+- [`8016aad`](https://github.com/gamerlogue/app/commit/8016aad312572285c21955c8e29ed42ff3e48c01) 💄 use the expressive loading indicator in ButtonProgress
+
+### 📝 Docs changes
+
+- [`2ddc77d`](https://github.com/gamerlogue/app/commit/2ddc77ddcd0647a905d220fadeb605255a2e8877) 📝 fix the Releases link
+- [`8bcb769`](https://github.com/gamerlogue/app/commit/8bcb7699f664ea0f2d15872b3259f86711085be9) 📝 announce the search for an iOS maintainer
+
+### Other changes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/bb181ca9867534f54bfe3b0301d2659d247bf5ff"><code>bb181ca</code></a> <b>deps:</b> Bump org.jetbrains.kotlinx:kotlinx-datetime</summary>
+
+  > Bumps the gradle group with 1 update: [org.jetbrains.kotlinx:kotlinx-datetime](https://github.com/Kotlin/kotlinx-datetime).
+  >
+  >
+  > Updates `org.jetbrains.kotlinx:kotlinx-datetime` from 0.9.0 to 0.9.1
+  > - [Release notes](https://github.com/Kotlin/kotlinx-datetime/releases)
+  > - [Changelog](https://github.com/Kotlin/kotlinx-datetime/blob/master/CHANGELOG.md)
+  > - [Commits](https://github.com/Kotlin/kotlinx-datetime/compare/v0.9.0...v0.9.1)
+  >
+  > ---
+  > updated-dependencies:
+  > - dependency-name: org.jetbrains.kotlinx:kotlinx-datetime
+  >   dependency-version: 0.9.1
+  >   dependency-type: direct:production
+  >   update-type: version-update:semver-patch
+  >   dependency-group: gradle
+  > ...
+
+  </details>
+
+### 🔀 Pull Requests
+
+- [`2352d9c`](https://github.com/gamerlogue/app/commit/2352d9c970a4a95183dfb8b217e998131465b42b) Merge pull request #53 from gamerlogue/release/next
+- [`f9f72c5`](https://github.com/gamerlogue/app/commit/f9f72c53415bc6dc065e50318414ef7308e55802) Merge pull request #50 from gamerlogue/dependabot/gradle/gradle-2c96cd9ccd
+
 <a name="0.19.0"></a>
 ## [0.19.0](https://github.com/gamerlogue/app/compare/0.18.0...0.19.0)
 
