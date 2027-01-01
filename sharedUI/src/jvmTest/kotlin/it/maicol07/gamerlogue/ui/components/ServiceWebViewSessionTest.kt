@@ -9,17 +9,22 @@ import it.maicol07.gamerlogue.services.DataSource
 import it.maicol07.gamerlogue.services.LibrarySync
 import it.maicol07.gamerlogue.services.LoginRequiredException
 import it.maicol07.gamerlogue.services.ServiceConnector
+import it.maicol07.gamerlogue.services.ServiceReadException
 import it.maicol07.gamerlogue.services.SyncPhase
 import it.maicol07.gamerlogue.services.SyncScripts
 import it.maicol07.gamerlogue.services.UnattendedSession
+import it.maicol07.gamerlogue.services.WebSession
 import it.maicol07.gamerlogue.services.WebStep
 import it.maicol07.gamerlogue.services.connectors.StashConnector
 import it.maicol07.gamerlogue.services.settingsKey
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import java.util.prefs.Preferences
+import kotlin.time.Duration.Companion.minutes
 
 private class FakeBrowser(
     override var lastLoadedUrl: String? = null,
@@ -88,6 +93,20 @@ class ServiceWebViewSessionTest : StringSpec({
             val session = ServiceWebViewSession(browser, bridgeBootstrap = "")
 
             shouldThrow<LoginRequiredException> { UnattendedSession(session) {}.awaitLogin(connector) }
+        }
+    }
+
+    "an unattended login on a page that answers no script fails instead of hanging" {
+        runTest {
+            val connector = stashConnector("player")
+            // Like the headless Android session, whose check waits for the WebView's answer.
+            val session = object : WebSession by ServiceWebViewSession(FakeBrowser(), bridgeBootstrap = "") {
+                override suspend fun isChallenge(): Boolean = awaitCancellation()
+            }
+
+            shouldThrow<ServiceReadException> {
+                withTimeout(2.minutes) { UnattendedSession(session) {}.awaitLogin(connector) }
+            }
         }
     }
 

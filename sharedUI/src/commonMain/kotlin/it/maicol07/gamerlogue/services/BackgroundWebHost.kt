@@ -86,11 +86,12 @@ internal class UnattendedSession(
         withTimeoutOrNull(LOGIN_WAIT) {
             session.read(DataSource.Web(WebStep(connector.loginUrl, SyncScripts.wrap("")), parse = {}), SyncPhase.LOGGED_IN)
             session.awaitLogin(connector)
-        } ?: throw if (session.isChallenge()) {
+        } ?: throw when (withTimeoutOrNull(ANSWER_WAIT) { session.isChallenge() }) {
             // The session's own wait for the check to pass outlasts this one, so it never gets to tell the two apart.
-            CheckRequiredException(connector.service)
-        } else {
-            LoginRequiredException(connector.service)
+            true -> CheckRequiredException(connector.service)
+            false -> LoginRequiredException(connector.service)
+            // A WebView that stopped running scripts never answers: it says nothing about the sign-in.
+            null -> ServiceReadException("${connector.service} page stopped responding")
         }
     }
 
@@ -99,5 +100,8 @@ internal class UnattendedSession(
     private companion object {
         /** A stored session moves past the login page within seconds (see HeadlessWebSession.awaitLogin). */
         val LOGIN_WAIT = 30.seconds
+
+        /** A live page answers a script at once. */
+        val ANSWER_WAIT = 5.seconds
     }
 }
