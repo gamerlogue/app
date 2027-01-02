@@ -1,5 +1,99 @@
 # Changelog
 
+<a name="0.21.0"></a>
+## [0.21.0](https://github.com/gamerlogue/app/compare/0.20.0...0.21.0)
+
+> Released on January 01, 2027
+
+### ✨ Features
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/ca8bd1a4d4740d20cdb8bdf905c9aee7871d88c6"><code>ca8bd1a</code></a> <b>library:</b> ✨ select a game from its cover on mouse hover</summary>
+
+  > Hovering a cover in a game grid shows an empty check in its corner: a
+  > click there starts the selection, without going through the context menu.
+  > The status badge shares that corner, so it hides while a check shows.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/261a9c5a2e26a834c8ba9e43b06102a409d1a962"><code>261a9c5</code></a> <b>library:</b> ✨ set and show the play time in hours and minutes</summary>
+
+  > The server stores minutes, but the form and the cover badge rounded them
+  > to whole hours. The form now has a field for each, and the badge and the
+  > import changes leave out the parts that are zero.
+  > Both fields take digits only: a decimal such as 1.5 was accepted and then
+  > failed to parse on save.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/1a0b196cecfdcff7df28c6b0c591e37a69d66852"><code>1a0b196</code></a> <b>ui:</b> ✨ make titles, descriptions and reviews selectable</summary>
+
+  > Game, profile, list and event headers, reviews, comments, release notes, AI answers and sync errors can now be selected and copied. Long descriptions in list headers open with a button, since a click on the text selects it.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/0191d6cd886be4a4a1d58fccd45963252d873277"><code>0191d6c</code></a> <b>game:</b> ✨ copy the values of the game details</summary>
+
+  > A long press or a right click on a row offers to copy its whole value, also where the row only sums it up.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/d2d8904f292a4c059fd5a3a96767808f1839b10b"><code>d2d8904</code></a> <b>filters:</b> ✨ combine filters in groups and sort from a chip</summary>
+
+  > The filters have a basic view with the most used ones and an advanced one, where conditions with their own operators combine in alternative groups. A basic filter opens in the advanced view as it is; the other way round it warns before dropping what doesn't fit.
+  >
+  > The sort leaves the filters for a chip above the grid, and the library can also be sorted by the fields of the game. The rating filters send whole numbers, since IGDB rejected the decimals of Android and the desktop.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/88252902691bd7b6a339441a2c71180c547d9ab5"><code>8825290</code></a> <b>filters:</b> ✨ resize the filter panel</summary>
+
+  > Dragging its edge sets the width and a click switches between narrow and wide, both in the side sheet and docked beside the list. The width is remembered on the device.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/54f66ba8ce773ac476ba11c3f608b8283b8d79ba"><code>54f66ba</code></a> <b>sync:</b> ✨ continue a manual sync in the background</summary>
+
+  > The sync screen and its interrupt dialog can leave the sync to a background
+  > run of that service and kind alone. It starts over and skips the review, so
+  > conflicts and uncertain matches aren't applied. Not offered before the
+  > reviewed first library sync, nor over choices already reviewed.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/463c6ec2535484551426842f2ca9db41f1287ecb"><code>463c6ec</code></a> <b>sync:</b> ✨ sync wishlist games only with the stores of their platforms</summary>
+
+  > The platforms of a backlog game that isn't owned are now the ones it is
+  > wanted on: a store outside them doesn't get it, and none chosen means every
+  > store. A game added on a store gains that store's platform, while one whose
+  > platform was taken off after a sync is offered for removal there.
+
+  </details>
+
+### 🐛 Bug Fixes
+
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/d58068bbfc9e8e87786a3285b539d4e0f4a0e392"><code>d58068b</code></a> <b>ui:</b> 🐛 let sheets scroll to their bottom edge</summary>
+
+  > The bottom padding sat outside the scroll, so the content was cut above
+  > an empty strip. It now follows the last element, in side sheets and in
+  > bottom sheets, which also scroll behind the navigation bar.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/d7a5076bf644920d2ba3ee2c8d148e17ecfeecd7"><code>d7a5076</code></a> <b>library:</b> 🐛 stop selecting when the last game is deselected</summary>
+
+  > The selection bar stayed open with nothing selected, and a tap on a game
+  > kept selecting it instead of opening it.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/c1f326bfc9b357fc59604491c7c5ccb107871a25"><code>c1f326b</code></a> <b>auth:</b> 🐛 keep the session when the server is down</summary>
+
+  > A 5xx answer while refreshing the tokens says nothing about the refresh token, but it signed the user out.
+
+  </details>
+- <details><summary><a href="https://github.com/gamerlogue/app/commit/ba5d90d1ce1ae1e0cdb7bc9d5b988b4cc7f82ea6"><code>ba5d90d</code></a> <b>library:</b> 💄 stop showing the profile&#x27;s platforms as selected</summary>
+
+  > The platforms of the user's profile had a tinted background in the add to
+  > library sheet, which read as a selection. They keep their place at the top
+  > and their label.
+
+  </details>
+
+### 🔀 Pull Requests
+
+- [`2bce135`](https://github.com/gamerlogue/app/commit/2bce13514405ebce1076a03feaea75759787b30a) Merge pull request #54 from gamerlogue/release/next
+
 <a name="0.20.0"></a>
 ## [0.20.0](https://github.com/gamerlogue/app/compare/0.19.0...0.20.0)
 
